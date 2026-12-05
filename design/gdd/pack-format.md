@@ -1,0 +1,659 @@
+# Formato dei pack e validazione
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-05
+> **Last Verified**: 2026-12-05
+> **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-05 — Lean mode
+
+## Summary
+
+Il formato dei pack definisce come si scrive, in soli dati, tutto ciò che fa una
+partita di open-oca (regole, attributi, caselle, eventi, temi, testi) e come il
+gioco lo controlla prima di usarlo. Per chi gioca significa mappe e temi nuovi,
+anche da un link, senza rischi e senza partite che si rompono a metà; per chi
+crea un pack, errori chiari con il punto esatto e il modo di correggerli. Esiste
+perché le regole vivono nei pack, non nel codice (Pilastri 3 e 5).
+
+> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `None` (completato da 3, 5, 26; usato da 1, 3, 4, 7, 8, 9, 10, 11, 13, 32)
+
+## Overview
+
+Un **pack** è l'unità con cui open-oca riceve tutto ciò che rende una partita
+quella partita: regole (dado, vittoria, bancarotta), attributi, tabellone e
+caselle, mazzi di carte, temi visivi e testi. È fatto **solo di dati**, cioè
+file JSON con chiavi snake_case più asset nei formati ammessi, e **mai di
+codice**. Così un link malevolo non può far girare nulla nel browser di un
+altro. Ogni pack dichiara chi è (id, nome), la propria versione e la versione
+del gioco per cui è scritto, entrambe in semver. Può essere **completo** oppure **derivato**: in quel caso
+nomina il pack base e contiene solo ciò che cambia. Come i due si fondono lo
+decide il GDD 3. Questo sistema definisce lo **schema** di ogni parte del pack
+e il **validatore**, che controlla il pack al caricamento senza DOM né
+three.js. Il validatore restituisce **tutti** gli errori insieme, ognuno con il
+punto esatto e una frase leggibile, e un pack non valido non avvia mai una
+partita.
+
+Per chi gioca, il sistema non si vede: si vedono le mappe, gli imprevisti e i
+temi che rende possibili. Il gioco dell'oca "openoca" è a sua volta un pack,
+caricato come qualunque altro. Per chi crea un pack (l'oca master o chi fa una
+versione derivata), il formato è lo strumento di lavoro: si scrive un file, e
+se qualcosa non va il gioco dice dove e perché invece di rompersi a metà
+partita. Senza questo sistema le regole finirebbero nel codice (contro il
+Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
+(contro il Pilastro 5).
+
+## Detailed Design
+
+### Core Rules
+
+**1. Contenitore**
+
+1. Un pack è una **cartella** oppure uno **zip con la stessa struttura
+   interna**. Il validatore lavora sul contenuto aperto (un elenco di percorsi e
+   file), mai sul contenitore. La cartella serve a chi scrive un pack e ai pack
+   inclusi nel gioco; lo zip a scaricare un pack da un link.
+2. Struttura, con nomi di file fissi:
+
+   ```text
+   pack.json                  manifest (obbligatorio)
+   rules.json                 regole di partita
+   attributes.json            attributi
+   tile_types.json            tipi di casella
+   board.json                 tabellone
+   events.json                gruppi di eventi (imprevisti, regista, …)
+   themes/<tema>/theme.json   un tema, con i suoi asset nelle sottocartelle
+                              (pawns, markers, props, dice, ui) — art bible, Sezione 8
+   ```
+
+3. **Percorsi ammessi:** solo minuscole, cifre, `_`, `-`, `.` e `/`. Vietati
+   `..`, percorsi assoluti, `\` e file nascosti.
+4. **Estensioni ammesse:** `.json`, `.glb`, `.png`, `.svg`, `.woff2`. L'elenco
+   cresce solo quando un GDD aggiunge un formato (per esempio l'audio, GDD 23).
+   Qualunque altro file è un errore: niente `.js`, `.html`, `.wasm`.
+5. **Il contenuto deve corrispondere all'estensione:** un `.glb` inizia con la
+   firma glTF, un `.png` con la firma PNG; un `.svg` è XML senza `<script>`,
+   senza attributi `on*`, senza URL `javascript:`, senza `<foreignObject>` e
+   senza riferimenti a risorse esterne.
+
+**2. Manifest (`pack.json`)**
+
+| Chiave | Obbligo | Valore |
+|---|---|---|
+| `game_version` | sì | semver: la versione del gioco per cui il pack è scritto, per esempio `"0.1.0"` |
+| `id` | sì | `[a-z0-9_-]`, da 3 a 40 caratteri |
+| `version` | sì | semver del pack, per esempio `"1.2.0"`; cresce a ogni rilascio |
+| `name` | sì | Testo |
+| `description` | no | Testo: stringa nella lingua di default oppure `{ "it": "…", "en": "…" }`, traducibile anche da un pack derivato |
+| `authors` | no | lista di stringhe |
+| `license` | sì | identificativo della licenza oppure `proprietary` (GDD 26) |
+| `default_language` | sì | codice di lingua, per esempio `it` |
+| `base` | no | `{ "id", "min_version" }` (`min_version` in semver): se presente il pack è **derivato** |
+
+- **Anteprima:** un file facoltativo `preview.png` nella radice del pack, da
+  mostrare in lobby o in un elenco di pack (dimensioni nel GDD 3).
+- **Versione del gioco:** è quella di `package.json` (la prossima versione
+  giocabile è `0.1.0`), stampata nella schermata del titolo e nei messaggi
+  d'errore dei pack (GDD 22).
+- **Compatibilità (semver):**
+  - una **patch** del gioco non cambia mai il formato: un pack per `0.1.3` si
+    carica su `0.1.0` e viceversa;
+  - un pack scritto per una versione **più vecchia** si carica sempre: se il
+    formato è cambiato, il motore lo converte con le migrazioni, legate alla
+    versione del gioco che ha introdotto il cambio;
+  - un pack per una versione **minor o major più nuova** è rifiutato: "Questo
+    pack è per open-oca 0.3.0, tu hai la 0.2.1: aggiorna il gioco";
+  - finché il gioco è in `0.x` una minor può cambiare il formato; da `1.0.0`
+    una minor può solo aggiungere, e solo una major può rompere.
+- Un pack **completo** (senza `base`) deve avere `rules`, `attributes`,
+  `tile_types`, `board`, `events` e almeno un tema.
+- Un pack **derivato** può contenere qualunque sottoinsieme, anche solo testi
+  tradotti o solo un tema. Come si fonde con il base lo decide il GDD 3.
+
+**3. Regole comuni a ogni file JSON**
+
+- Chiavi in snake_case. **Una chiave sconosciuta è un errore**, così gli errori
+  di battitura emergono subito.
+- Vietate le chiavi `__proto__`, `constructor` e `prototype`.
+- **Testo:** una stringa (nella lingua di default del pack) oppure un oggetto
+  `{ "it": "…", "en": "…" }` che contiene la lingua di default. Se manca la
+  lingua corrente si usa quella di default. Una traduzione può arrivare anche
+  come pack derivato che sovrascrive solo i testi.
+- I testi sono **sempre testo semplice**: nessun motore li interpreta come
+  HTML. I segnaposto (`{name}`…) ammessi sono quelli definiti dal GDD 5.
+
+**4. Vocabolario degli effetti (chiuso, del motore)**
+
+Caselle ed eventi parlano la stessa lingua. Un pack combina effetti, non ne
+inventa: un effetto nuovo lo aggiunge il motore come capacità generica
+(Pilastro 5).
+
+| Effetto | Parametri | Significato definito da |
+|---|---|---|
+| `attribute` | `attribute` + `delta`, oppure `min` / `max` | GDD 4 |
+| `move` | `by`, oppure `min` / `max` | GDD 8 |
+| `move_to` | `to` | GDD 8 |
+| `move_again` | — (l'oca: rifà lo stesso tiro) | GDD 8 |
+| `skip` | `turns` ≥ 1 | GDD 7 |
+| `trap` | — (fermo finché un altro non arriva e lo libera) | GDD 7 |
+| `reroll` | — | GDD 8 |
+| `event` | `group`: estrae un evento da quel gruppo | GDD 9 |
+
+I valori `min` / `max` si estraggono con il generatore casuale del regista
+(GDD 1), mai con un caso non riproducibile.
+
+**5. Tipi di casella (`tile_types.json`)**
+
+- Un tipo è `{ name, text?, effects, look, relief }`: `effects` è una lista
+  (anche vuota), `look` è l'id di un segnaposto del tema, `relief` è uno tra
+  `bonus`, `neutral`, `malus`, `blocking`, `by_destination`.
+- `by_destination` è ammesso solo con un effetto `move_to`: diventa `bonus` se
+  la destinazione è più avanti, `malus` se è più indietro (art bible, Sezione 3:
+  il salto).
+- I classici (oca, ponte, pozzo, locanda…) **non sono nel motore**: sono tipi
+  del pack openoca.
+
+**6. Tabellone (`board.json`)**
+
+- `length` intero ≥ 2; la casella 0 è la partenza, `length` l'arrivo.
+- `tiles`: mappa indice → `{ "type": … }`, con indici da 1 a `length − 1`. Una
+  casella non elencata è una casella semplice.
+- Una casella può sovrascrivere `name`, `text`, `look` ed `effects` del suo
+  tipo (per esempio il ponte dice a quale casella porta).
+
+**7. Eventi (`events.json`)**
+
+- Mappa id del gruppo → lista di eventi. Per convenzione il pack openoca ha i
+  gruppi `imprevisti` e `regista`.
+- Un evento è `{ id, title, text, target, effects | options }`: `target` è
+  `current` (chi sta giocando il loop) o `all` (tutti); un evento ha **o**
+  `effects` **o** `options`, cioè esattamente 2 scelte `{ label, effects }`,
+  ammesse solo con `target: current`.
+- "Card" è solo il nome del riquadro a schermo che mostra un evento (art bible,
+  GDD 20): nel gioco non ci sono carte né mazzi.
+
+**8. Attributi (`attributes.json`)**
+
+- Un attributo è `{ id, label, initial, min?, max?, icon }`; `icon` è il nome
+  di un'icona del tema.
+- L'id `position` è **riservato**: la posizione è un attributo del motore
+  (GDD 4). Il pack può darle solo `label` e `icon`.
+
+**9. Regole e tema**
+
+- `rules.json` è una cornice: ogni blocco ha un GDD proprietario: `dice`
+  (GDD 8), `win` e `max_rounds` (GDD 11), `bankruptcy` (GDD 4), `max_chain`
+  (GDD 1), `triggers` (GDD 10, sostituisce il `director_event_chance` del
+  prototipo).
+- Lo schema di `theme.json` è del GDD 32. I **controlli numerici** dell'art
+  bible (fascia dei colori dei giocatori, grigio del regista, contrasti) li
+  esegue questo validatore (Sezione Formulas).
+
+**10. Risultato della validazione**
+
+- Il validatore **non si ferma al primo errore**: restituisce la lista
+  completa dei problemi.
+- Ogni problema è `{ severity, file, path, code, message }`, per esempio
+  `path: board.tiles.31.effects[0].to`, con un `message` leggibile.
+- `severity` è `error` o `warning`. Un **errore** blocca: il pack non avvia
+  nessuna partita. Un **avviso** no (per esempio un tipo di casella mai usato o
+  un gruppo di eventi che nessuno estrae).
+- Se un file JSON non si legge, si saltano gli altri controlli su quel file;
+  gli altri file vengono comunque controllati.
+
+**11. Dopo la validazione** il pack è **di sola lettura** per tutta la partita.
+La partita registra `id` e `version` del pack, così replay e rete usano lo
+stesso pack.
+
+**12. Il formato del prototipo non è supportato:** `pack_classic.json` va
+riscritto nel formato nuovo con `game_version: "0.1.0"`.
+
+### States and Transitions
+
+| Stato | Passa a | Quando |
+|---|---|---|
+| Ricevuto | Contenitore ok / Non valido | percorsi, estensioni e firme a posto (regole 1.3–1.5) e limiti di dimensione del GDD 3 rispettati |
+| Contenitore ok | Letto / Non valido | ogni JSON si legge |
+| Letto | Migrato / Non valido | `game_version` compatibile (regole di compatibilità, punto 2): le versioni vecchie si convertono con le migrazioni del motore; una minor o major più nuova dà "aggiorna il gioco" |
+| Migrato | Strutturato / Non valido | tipi, chiavi obbligatorie, nessuna chiave sconosciuta (un pack derivato qui può essere parziale) |
+| Strutturato | Fuso | solo pack derivati: fusione con il base (GDD 3) |
+| Strutturato o Fuso | Valido / Non valido | riferimenti (attributi, gruppi, tipi, asset, temi), regole di significato, colori |
+| Valido | — | sola lettura fino alla fine della partita |
+
+### Interactions with Other Systems
+
+| Sistema | Riceve da questo sistema | Gli fornisce |
+|---|---|---|
+| 3 Caricamento e override | validatore e schema | file aperti, fusione, limiti di dimensione |
+| 1 Regista | pack valido in sola lettura, vocabolario degli effetti | generatore casuale per `min` / `max`; `max_chain` |
+| 4 Attributi | schema degli attributi, id `position` riservato | significato di `attribute` e della bancarotta |
+| 5 Localizzazione | tipo Testo, regola della lingua di default | segnaposto ammessi |
+| 7 Tabellone | `tile_types`, `board` | significato di `skip`, `trap` e dei rilievi |
+| 8 Dado e movimento | `dice`, effetti di movimento | il loro significato |
+| 9 Imprevisti | `events` | significato di eventi e scelte |
+| 10 Regole di innesco | blocco `triggers` | il suo schema |
+| 11 Vittoria | `win`, `max_rounds` | il loro significato |
+| 22 Schermate | lista dei problemi | schermata d'errore leggibile |
+| 26 Pipeline asset | controlli su percorsi, formati, licenza | elenco dei formati e delle licenze |
+| 31 Lobby | elenco dei temi del pack | scelta del tema |
+| 32 Temi | controlli numerici sui colori | schema di `theme.json` |
+
+*Provvisorio:* nessuno di questi GDD esiste ancora; la colonna "Gli fornisce" è
+un'ipotesi da confermare quando verranno scritti.
+
+## Formulas
+
+Il validatore non bilancia il gioco: misura i colori dei temi. Le soglie vengono
+dall'art bible (`design/art/art-bible.md`, Sezione 4); queste formule le rendono
+verificabili. Ogni colore in un tema si scrive `#rrggbb` (6 cifre, nessuna
+trasparenza); un altro formato è un errore. Nessuna formula crea cicli di
+retroazione: il validatore misura, non cambia nulla nel gioco.
+
+### D1. Luminanza relativa
+
+The relative_luminance formula is defined as:
+
+`Y = 0.2126·lin(R) + 0.7152·lin(G) + 0.0722·lin(B)`, con
+`lin(c) = c / 12.92` se `c ≤ 0.04045`, altrimenti `((c + 0.055) / 1.055)^2.4`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| R, G, B | float | 0–1 | data file (hex ÷ 255) | i canali del colore |
+
+**Output Range:** da 0 (nero) a 1 (bianco).
+**Example:** crema `#f3e7cf` → Y = 0,807.
+
+### D2. Contrasto
+
+The contrast formula is defined as:
+
+`contrast = (Y_chiaro + 0.05) / (Y_scuro + 0.05)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| Y_chiaro | float | 0–1 | calculated (D1) | luminanza del colore più chiaro della coppia |
+| Y_scuro | float | 0–1 | calculated (D1) | luminanza del colore più scuro della coppia |
+
+**Output Range:** da 1 (colori uguali) a 21 (bianco su nero); il +0,05 esclude
+la divisione per zero.
+**Example:** tavolo `#2d1c12` contro crema `#f3e7cf` → 13,3:1.
+
+**Soglie (art bible, Sezione 4):**
+- testo dell'interfaccia ≥ 4,5; grafica dell'interfaccia ≥ 3 (le coppie da
+  controllare le definisce lo schema del GDD 32);
+- variante scura di ogni giocatore (D4) ≥ 3 contro la casella semplice e contro
+  il pannello chiaro del tema;
+- ogni colore pieno di giocatore ≥ 3 contro la cornice-tavolo;
+- cornice-tavolo ≥ 3 contro il tabellone e contro lo sfondo.
+
+### D3. L\* e C\* (CIELAB, D65)
+
+The lab_lightness_chroma formula is defined as:
+
+`L* = 116·f(Y) − 16`; `a* = 500·(f(X / 0.9505) − f(Y))`;
+`b* = 200·(f(Y) − f(Z / 1.0890))`; `C* = √(a*² + b*²)`,
+con `f(t) = t^(1/3)` se `t > 0.008856`, altrimenti `7.787·t + 16/116`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| X, Y, Z | float | 0–1,09 | calculated (canali di D1, matrice sRGB→XYZ standard) | il colore nello spazio XYZ |
+
+**Output Range:** L\* da 0 a 100; C\* da 0 a circa 134 nello sRGB.
+**Example:** senape `#b0a010` → L\* 65,3, C\* 66,6: dentro la fascia.
+
+**Soglie:** colore di giocatore L\* 45–70 e C\* ≥ 35; grigio del regista
+C\* ≤ 8; casella L\* ≥ 75 (oppure ≤ 30 nei temi scuri).
+
+### D4. Variante scura
+
+The dark_variant formula is defined as:
+
+`scuro = round(colore·(1 − k) + inchiostro·k)`, canale per canale in sRGB
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| colore | hex | — | data file (tema) | colore pieno del giocatore |
+| inchiostro | hex | — | data file (tema) | inchiostro del tema (openoca `#2b2433`) |
+| k | float | 0,35 | constant (art bible 4c) | quota d'inchiostro |
+
+**Output Range:** un colore tra il colore pieno e l'inchiostro. `k` è costante:
+a 0 la variante sarebbe uguale al colore pieno, a 1 all'inchiostro.
+**Example:** corallo `#e06070` → `#a14b5b`.
+
+La variante non si scrive nel tema: la calcola il motore, e il validatore ne
+verifica la soglia di D2.
+
+### D5. Distanza tra i colori dei giocatori
+
+The player_color_distance formula is defined as:
+
+`ΔE = √((L1 − L2)² + (a1 − a2)² + (b1 − b2)²)` (ΔE76), su tutte le 66 coppie
+dei 12 colori; ogni coppia deve avere `ΔE ≥ ΔE_min`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| L, a, b | float | da D3 | calculated (D3) | i due colori in CIELAB |
+| ΔE_min | float | 20 | constant | distanza minima ammessa (decisione 2026-12-05) |
+
+**Output Range:** da 0 (colori identici) a circa 150.
+**Example:** nella palette openoca la coppia più vicina ha ΔE 20,9: passa.
+
+*Perché 20:* due colori devono distinguersi a colpo d'occhio anche piccoli su
+un telefono; la palette openoca passa, e i simboli fissi restano il segnale di
+supporto per i daltonici.
+
+### D6. Cielo nello scuro forzato
+
+The forced_dark_sky formula is defined as:
+
+`Y(cielo_scuro_forzato) ≤ 0.35`, con Y da D1
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| cielo_scuro_forzato | hex | — | data file (tema, art bible 4d) | il cielo di giorno con lo scuro forzato |
+
+**Output Range:** da 0 a 1; sopra 0,35 è un errore.
+**Example:** `#90a0a9` → 0,339: passa.
+
+### Valori estremi verificati
+
+- D2 con due colori uguali dà 1 e fallisce correttamente; nessuna divisione per
+  zero.
+- D3 sul nero dà L\* 0, sul bianco L\* 100; un grigio puro ha C\* 0: valido per
+  il regista, rifiutato per un giocatore.
+- D5 con due colori identici dà 0 e fallisce; un tema con meno di 12 colori
+  fallisce prima, sulla regola dei 12.
+
+## Edge Cases
+
+**Contenitore e file**
+
+- **Se lo zip ha una cartella in più** (`mio_pack/pack.json` invece di
+  `pack.json`): se la radice non contiene `pack.json` e c'è **una sola** cartella
+  di primo livello che lo contiene, la radice è quella cartella. In ogni altro
+  caso: errore "pack.json non trovato".
+- **Se manca `pack.json`**: un solo errore, nessun altro controllo.
+- **Se un nome di file ha maiuscole o spazi** (`Pozzo.glb`): errore sul
+  percorso, con il nome corretto suggerito (`pozzo.glb`).
+- **Se un asset citato nei dati non esiste**: errore. **Se un asset esiste ma
+  nessuno lo usa**: avviso (`preview.png` escluso).
+- **Se lo stesso JSON contiene due volte la stessa chiave**: errore (un parser
+  normale terrebbe l'ultima in silenzio).
+
+**Versioni e identità**
+
+- **Se `game_version` è una minor o major più nuova del gioco**: un solo
+  errore, con le due versioni a confronto, e nessun altro controllo.
+- **Se `game_version`, `version` o `base.min_version` non sono semver validi**
+  (`"1.0"`, `"v1"`): errore, con un esempio del formato giusto.
+- **Se `base.id` è uguale a `id`**: errore. Catene e cicli tra pack diversi li
+  gestisce il GDD 3.
+
+**Testi**
+
+- **Se un Testo in forma `{ it, en }` non contiene la lingua di default**:
+  errore.
+- **Se un testo obbligatorio è vuoto o fatto solo di spazi** (`name`, `title`,
+  `label` di una scelta): errore.
+
+**Effetti, caselle e tabellone**
+
+- **Se un effetto ha un tipo sconosciuto**: errore, con l'elenco degli effetti
+  che il motore conosce.
+- **Se `move` ha `by: 0`**: errore. **Se `min` > `max`**: errore. **Se
+  `min` = `max`**: avviso ("usa `by`").
+- **Se un effetto `attribute` punta a `position`**: errore; la posizione si
+  cambia con gli effetti di movimento.
+- **Se una casella è definita all'indice 0 o a `length`**: errore; partenza e
+  arrivo sono fissi.
+- **Se un `move_to` porta alla casella da cui parte**: avviso (non fa nulla).
+- **Se dei `move_to` formano un giro** (6 → 12 e 12 → 6): avviso; in partita il
+  giro lo interrompe `max_chain` (GDD 1).
+- **Se un tipo di casella ha `by_destination` senza un `move_to`**: errore.
+
+**Eventi e attributi**
+
+- **Se un evento con `options` ha `target: all`**: errore.
+- **Se un evento ha sia `effects` sia `options`, o nessuno dei due**: errore.
+- **Se due eventi dello stesso gruppo, o due attributi, hanno lo stesso `id`**:
+  errore.
+- **Se un gruppo di eventi citato è vuoto**: errore. **Se un gruppo non lo cita
+  nessuno** (né una casella né una regola di innesco): avviso.
+- **Se `initial` di un attributo è fuori da `min` / `max`**: errore. I valori
+  degli attributi sono **interi**: un decimale è un errore.
+
+**Temi**
+
+- **Se un tema non ha esattamente 12 colori di giocatori, o due colori hanno lo
+  stesso simbolo**: errore. I simboli sono i 12 dell'art bible; un tema ne
+  cambia lo stile, non la forma.
+- **Se un tema non supera una soglia della Sezione Formulas**: errore, con la
+  coppia di colori, il valore misurato e la soglia ("giallo contro tavolo:
+  2,4:1, serve 3:1").
+
+**Risultato**
+
+- **Se i problemi sono centinaia**: il validatore li restituisce tutti; quanti
+  mostrarne a schermo lo decide il GDD 22.
+
+## Dependencies
+
+**A monte: nessuna dipendenza forte.** Il formato definisce i contenitori; il
+significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
+**completano** il formato senza bloccarlo:
+
+| Sistema | Cosa completa | Finché il suo GDD manca |
+|---|---|---|
+| 5 Localizzazione | segnaposto ammessi nei testi | valgono quelli del prototipo |
+| 26 Pipeline asset | elenco dei formati e delle licenze | glb, png, svg, woff2 (art bible, Sezione 8) |
+| 3 Caricamento e override | limiti di dimensione, fusione dei derivati | nessun limite; validazione pack per pack |
+
+**A valle:**
+
+| Sistema | Tipo | Cosa usa |
+|---|---|---|
+| 1 Regista | forte | pack valido in sola lettura, vocabolario degli effetti, `max_chain` |
+| 3 Caricamento e override | forte | validatore, stati, manifest (`base`, versioni) |
+| 4 Attributi | forte | `attributes.json`, id `position` riservato |
+| 7 Tabellone | forte | `tile_types.json`, `board.json`, rilievi |
+| 8 Dado e movimento | forte | `rules.dice`, effetti di movimento |
+| 9 Imprevisti | forte | `events.json`, effetto `event` |
+| 10 Regole di innesco | forte | `rules.triggers` |
+| 11 Vittoria | forte | `rules.win`, `rules.max_rounds` |
+| 13 Giocatori | forte | i 12 colori del tema con il loro simbolo |
+| 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
+| 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
+| 31 Lobby | debole | elenco dei temi, `preview.png` |
+
+**Bidirezionalità:** nessuno di questi GDD esiste ancora; ognuno, quando verrà
+scritto, deve citare questo documento. Nell'indice dei sistemi il 2 va aggiunto
+alle dipendenze di 4, 8, 9 e 11 (decisione 2026-12-05).
+
+## Visual/Audio Requirements
+
+*`art-director` non consultato — modalità Lean (sistema Core, non visivo).
+Rivedere a mano prima della produzione.*
+
+- Il sistema non ha grafica nel mondo 3D. Ha due uscite visive:
+  - **la schermata d'errore**, con il mood delle schermate d'errore dell'art
+    bible (Sezione 2): scena ferma, −30% di luce e −50% di saturazione dietro
+    una card calma; nessun rosso d'allarme, solo un accento salmone sull'icona;
+    un'icona illustrata (pedina rovesciata, oca assonnata);
+  - **`preview.png`** nelle schermate di scelta del pack (lobby).
+- **Audio:** nessun suono d'allarme; al massimo l'effetto neutro di "card che
+  compare", deciso dal GDD 23.
+
+## Game Feel
+
+- **Per chi crea un pack:** risposta immediata (< 100 ms, AC-28); ogni messaggio
+  dice **dove** è il problema e **come** si sistema. "Correggo, ricarico,
+  funziona" in un solo giro.
+- **Per chi gioca:** un pack rotto **non rompe mai una partita in corso**: è
+  fermato prima, con chiarezza e con una via d'uscita.
+
+## UI Requirements
+
+La schermata la disegna il GDD 22; qui sta cosa deve contenere.
+
+1. Un titolo che dice chiaramente che c'è **un errore grave**: "Questo pack non
+   si può usare". Poi nome e versione del pack e versione del gioco.
+2. Il numero di errori e i problemi **raggruppati per file**; ogni problema
+   mostra il punto (`board.tiles.31`), la frase e, se c'è, la correzione
+   suggerita.
+3. I primi 20 problemi, poi "e altri N".
+4. Due azioni:
+   - **"Gioca con il pack openoca"**: un ripiego offerto comunque, così chi è
+     arrivato da un link può giocare (Pilastro 1). Il pulsante dice in modo
+     esplicito che **non** è il pack del link: per esempio "Il pack del link non
+     funziona. Vuoi giocare con il pack openoca?". Anche in partita resta
+     visibile quale pack è in uso;
+   - **"Copia i problemi"**: copia l'elenco completo negli appunti, da mandare
+     a chi ha creato il pack.
+5. Gli **avvisi** non si mostrano a chi gioca: compaiono nei dettagli del pack
+   in lobby (GDD 31) e nella console.
+6. Testo di almeno 16 px, con i contrasti dell'art bible (Sezione 7).
+
+> **📌 UX Flag — Formato dei pack e validazione**: questo sistema ha requisiti
+> di interfaccia (la schermata d'errore). Prima delle epiche, `/ux-design`
+> deve produrre la specifica della schermata (`design/ux/`), insieme al GDD 22.
+
+## Cross-References
+
+| Documento | Cosa si usa |
+|---|---|
+| `design/gdd/game-concept.md` | Pilastri 3 e 5, anti-pilastro "niente script nei pack", Pilastro 1 (AC-28, ripiego su openoca) |
+| `design/gdd/systems-index.md` | definizione del sistema 2, rischio "pack da URL" |
+| `design/art/art-bible.md` Sezione 2 | mood della schermata d'errore |
+| `design/art/art-bible.md` Sezione 3 | rilievo delle caselle, `by_destination`, 12 simboli |
+| `design/art/art-bible.md` Sezione 4 | soglie di colore e contrasto (Formulas D1–D6), variante scura |
+| `design/art/art-bible.md` Sezioni 7–8 | 16 px, formati e nomi degli asset, cartelle dei temi |
+| GDD 1, 3, 4, 5, 7, 8, 9, 10, 11, 13, 22, 26, 31, 32 | non ancora scritti: vedi Dependencies |
+
+## Acceptance Criteria
+
+Tutti i criteri sono **test automatici** (Vitest, `tests/unit/pack/`) tranne
+AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
+**fixture**: un pack minimo valido, a cui ogni test cambia una cosa sola.
+
+**Contenitore (regola 1)**
+
+- **AC-01** — **GIVEN** la fixture come cartella e la stessa come zip, **WHEN**
+  si validano, **THEN** la lista dei problemi è identica (vuota).
+- **AC-02** — **GIVEN** la fixture con un file `x.js`, oppure un percorso
+  `../a.json`, oppure `Pozzo.glb`, **WHEN** si valida, **THEN** c'è un errore
+  con quel `file` e la partita non parte.
+- **AC-03** — **GIVEN** un `.png` che è testo, oppure un `.svg` con `<script>`
+  o `onload=`, **WHEN** si valida, **THEN** c'è un errore per ognuno.
+- **AC-04** — **GIVEN** uno zip con tutto dentro `mio_pack/`, **WHEN** si
+  valida, **THEN** è valido; **GIVEN** uno zip con due cartelle di primo
+  livello e nessun `pack.json` in radice, **THEN** c'è un solo errore
+  "pack.json non trovato".
+
+**Manifest e versioni (regola 2)**
+
+- **AC-05** — **GIVEN** il gioco a 0.2.1, **WHEN** si validano pack con
+  `game_version` 0.2.5, 0.1.0, 0.3.0 e 1.0.0, **THEN** i primi due sono
+  accettati (il secondo dopo le migrazioni) e gli ultimi due rifiutati con un
+  solo errore che contiene "0.2.1" e la versione del pack.
+- **AC-06** — **GIVEN** `version: "1.0"` o `game_version: "v1"`, **WHEN** si
+  valida, **THEN** c'è un errore con un esempio di semver.
+- **AC-07** — **GIVEN** un pack completo senza `events.json`, **WHEN** si
+  valida, **THEN** c'è un errore; **GIVEN** un pack derivato con solo
+  `pack.json` e un tema, **THEN** la validazione strutturale passa.
+- **AC-08** — **GIVEN** `base.id` uguale a `id`, **WHEN** si valida, **THEN**
+  c'è un errore.
+
+**JSON e testi (regola 3)**
+
+- **AC-09** — **GIVEN** una chiave `nmae`, una chiave duplicata o una chiave
+  `__proto__`, **WHEN** si valida, **THEN** c'è un errore per ognuna con il
+  `path` esatto.
+- **AC-10** — **GIVEN** `default_language: "it"` e un titolo
+  `{ "en": "Storm" }`, **WHEN** si valida, **THEN** c'è un errore; **GIVEN**
+  `{ "it": "Temporale", "en": "Storm" }` e lingua corrente `de`, **WHEN** si
+  chiede il testo, **THEN** si ottiene "Temporale".
+- **AC-11** — **GIVEN** un testo `<b>ciao</b>`, **WHEN** è mostrato, **THEN**
+  si vedono i caratteri `<b>` letterali: non è interpretato come HTML.
+
+**Effetti, caselle, tabellone, eventi, attributi (regole 4–8)**
+
+- **AC-12** — **GIVEN** un effetto `{ "type": "teleport" }`, **WHEN** si
+  valida, **THEN** c'è un errore il cui messaggio elenca gli 8 effetti noti.
+- **AC-13** — **GIVEN** `move` con `by: 0`, con `min: 3, max: 1` e con
+  `min: 2, max: 2`, **WHEN** si valida, **THEN** ci sono due errori e un
+  avviso.
+- **AC-14** — **GIVEN** una casella all'indice 0, una a `length` e un
+  `move_to` oltre `length`, **WHEN** si valida, **THEN** ci sono tre errori.
+- **AC-15** — **GIVEN** un tipo `by_destination` con `move_to: 12` posato
+  sulla casella 6 e sulla 20, **WHEN** si chiede il rilievo, **THEN** è
+  `bonus` sulla 6 e `malus` sulla 20; **GIVEN** `by_destination` senza
+  `move_to`, **THEN** c'è un errore.
+- **AC-16** — **GIVEN** un evento con `options` e `target: all`, uno senza
+  `effects` né `options` e due con lo stesso `id`, **WHEN** si valida,
+  **THEN** ci sono tre errori.
+- **AC-17** — **GIVEN** un effetto `attribute` su `position`, un
+  `initial: 150` con `max: 100` e un `delta: 2.5`, **WHEN** si valida,
+  **THEN** ci sono tre errori.
+
+**Risultato e sola lettura (regole 10–12)**
+
+- **AC-18** — **GIVEN** la fixture con 5 errori in 3 file, uno dei quali è un
+  JSON illeggibile, **WHEN** si valida, **THEN** tornano tutti gli errori degli
+  altri due file più un errore di lettura per il terzo.
+- **AC-19** — **GIVEN** un pack valido caricato in partita, **WHEN** il codice
+  prova a modificarne un valore, **THEN** il valore non cambia e la partita
+  registra `id` e `version` del pack.
+- **AC-20** *(screenshot in `production/qa/evidence/`)* — **GIVEN** un pack non
+  valido, **WHEN** si avvia il gioco, **THEN** compare la schermata d'errore con
+  i problemi leggibili e la versione del gioco, e la partita non parte.
+
+**Formule (D1–D6)**
+
+- **AC-21** — **GIVEN** `#ffffff` e `#000000`, **WHEN** si calcola il
+  contrasto, **THEN** è 21,0 ± 0,01; con due colori uguali è 1,0; `#2d1c12`
+  contro `#f3e7cf` è 13,3 ± 0,1.
+- **AC-22** — **GIVEN** `#b0a010`, **WHEN** si calcolano L\* e C\*, **THEN**
+  sono 65,3 ± 0,2 e 66,6 ± 0,2; `#808080` ha C\* < 0,5.
+- **AC-23** — **GIVEN** corallo `#e06070` e inchiostro `#2b2433`, **WHEN** si
+  calcola la variante scura, **THEN** è `#a14b5b`.
+- **AC-24** — **GIVEN** la palette openoca, **WHEN** si calcola il ΔE minimo,
+  **THEN** è 20,9 ± 0,1 e il tema è valido; **GIVEN** il blu sostituito da un
+  colore a ΔE 10 dal viola, **THEN** c'è un errore che nomina la coppia.
+- **AC-25** — **GIVEN** un tema con un giocatore a L\* 40, il regista a C\* 12
+  e il cielo scuro forzato a Y 0,40, **WHEN** si valida, **THEN** ci sono tre
+  errori, ognuno con valore misurato e soglia.
+- **AC-26** — **GIVEN** un tema con 11 colori, o due colori con lo stesso
+  simbolo, o un colore `#abc`, **WHEN** si valida, **THEN** c'è un errore per
+  ognuno.
+
+**Tra sistemi e prestazioni**
+
+- **AC-27** — **GIVEN** `pack_classic` riscritto nel formato nuovo, **WHEN** il
+  regista (GDD 1) gioca una partita con seed 7, **THEN** finisce senza errori,
+  e lo stesso seed produce lo stesso log due volte di fila.
+- **AC-28** *(misura sul dispositivo)* — **GIVEN** il pack openoca completo,
+  **WHEN** si valida sul OnePlus Nord 2, **THEN** la validazione dura meno di
+  100 ms (Pilastro 1: l'ingresso da link non rallenta).
+
+**Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
+(regola 9) li coprono i GDD proprietari (4, 8, 10, 11, 32); i limiti di
+dimensione si testano quando il GDD 3 li fissa.
+
+## Open Questions
+
+| # | Domanda | Chi | Entro |
+|---|---|---|---|
+| 1 | Tag dei pack: id da un elenco fisso del motore, tradotti dal gioco (né testo libero né inglese obbligatorio)? | utente + GDD 31 | dopo l'MVP |
+| 2 | Eventi con più di 2 scelte? | GDD 9 | GDD 9 |
+| 3 | Quale libreria apre gli zip nel browser; limiti contro le zip bomb | GDD 3 + ADR | GDD 3 |
+| 4 | Un pack derivato può **togliere** qualcosa (una casella, un evento) o solo aggiungere e sovrascrivere? | GDD 3 | GDD 3 |
+| 5 | Controlli sui `.glb` oltre la firma (triangoli, materiali)? | GDD 26 / 27 | GDD 27 |
+| 6 | Formati audio ammessi | GDD 23 | GDD 23 |
+| 7 | Dove vivono e come si testano le migrazioni tra versioni del gioco | ADR | prima della 0.2.0 |
+| 8 | I pack dentro `assets/openoca/` devono avere una licenza libera: controllo del validatore o della pipeline? | GDD 26 | GDD 26 |

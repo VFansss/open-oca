@@ -121,16 +121,16 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Regista globale e loop a eventi | Core | MVP | Not Started | — | 2, 4 |
-| 2 | Formato dei pack e validazione | Core | MVP | Not Started | — | — |
+| 2 | Formato dei pack e validazione | Core | MVP | Designed | [pack-format.md](pack-format.md) | — |
 | 3 | Caricamento pack e override | Core | MVP | Not Started | — | 2 |
-| 4 | Attributi ed entità | Economy | MVP | Not Started | — | — |
+| 4 | Attributi ed entità | Economy | MVP | Not Started | — | 2 |
 | 5 | Localizzazione dei testi (inferred) | Core | MVP | Not Started | — | — |
 | 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | Not Started | — | 1, 13 |
 | 7 | Tabellone e caselle | Gameplay | MVP | Not Started | — | 2, 4 |
-| 8 | Dado e movimento | Gameplay | MVP | Not Started | — | 1, 4, 7 |
-| 9 | Imprevisti e carte | Gameplay | MVP | Not Started | — | 1, 4, 7 |
+| 8 | Dado e movimento | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
+| 9 | Imprevisti e carte | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 10 | Regole di innesco degli eventi | Gameplay | MVP | Not Started | — | 1, 2, 9 |
-| 11 | Vittoria e fine partita | Gameplay | MVP | Not Started | — | 1, 4, 7 |
+| 11 | Vittoria e fine partita | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 12 | IA avversaria | Gameplay | MVP | Not Started | — | 1, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Not Started | — | 2, 4 |
 | 14 | Oca master: regole di partita e map rotation | Gameplay | Vertical Slice | Not Started | — | 1, 3, 11 |
@@ -195,7 +195,7 @@ già strutturato come dati.
 ### Foundation Layer (no dependencies)
 
 1. 2 Formato dei pack e validazione — tutti i dati del gioco passano da qui (pilastro 3).
-2. 4 Attributi ed entità — il modello di stato di ogni entità, posizione inclusa.
+2. 4 Attributi ed entità — il modello di stato di ogni entità, posizione inclusa (legge il suo schema dal 2).
 3. 5 Localizzazione dei testi — nessuna stringa visibile fuori dalle tabelle.
 4. 25 Impostazioni e profilo locale — preferenze lette da ritmo, temi e lobby.
 5. 26 Pipeline degli asset e licenze — formato degli asset di temi e pack.
@@ -210,10 +210,10 @@ già strutturato come dati.
 
 ### Feature Layer (depends on core)
 
-1. 8 Dado e movimento — depends on: 1, 4, 7
-2. 9 Imprevisti e carte — depends on: 1, 4, 7
+1. 8 Dado e movimento — depends on: 1, 2, 4, 7
+2. 9 Imprevisti e carte — depends on: 1, 2, 4, 7
 3. 10 Regole di innesco degli eventi — depends on: 1, 2, 9
-4. 11 Vittoria e fine partita — depends on: 1, 4, 7
+4. 11 Vittoria e fine partita — depends on: 1, 2, 4, 7
 5. 12 IA avversaria — depends on: 1, 9
 6. 30 Ritmo di presentazione — depends on: 1, 5, 25
 7. 31 Lobby e configurazione partita — depends on: 3, 5, 13, 25
@@ -398,10 +398,10 @@ indicato deve coprirle.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 32 |
-| Design docs started | 0 |
+| Design docs started | 1 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 0/23 |
+| MVP systems designed | 1/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---

@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-05"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -123,7 +123,69 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+formulas:
+  - name: contrast_ratio
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+      - design/art/art-bible.md
+    variables:
+      - y_light
+      - y_dark
+    output_range: [1, 21]
+    expression: "(y_light + 0.05) / (y_dark + 0.05)"
+    notes: "WCAG 2.x; Y from relative luminance (D1). Thresholds in art bible Section 4."
+    added: 2026-12-05
+    revised: ""
+  - name: lab_lightness_chroma
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+      - design/art/art-bible.md
+    variables:
+      - x
+      - y
+      - z
+    output_range: [0, 134]
+    expression: "L* = 116 f(Y) - 16; C* = sqrt(a*^2 + b*^2)"
+    notes: "CIELAB D65. L* 0-100, C* 0-134 in sRGB."
+    added: 2026-12-05
+    revised: ""
+  - name: dark_variant
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+      - design/art/art-bible.md
+    variables:
+      - color
+      - ink
+      - k
+    output_range: [0, 255]
+    expression: "round(color * (1 - k) + ink * k) per sRGB channel"
+    notes: "k is the constant dark_variant_ink_ratio."
+    added: 2026-12-05
+    revised: ""
+  - name: player_color_distance
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+      - design/art/art-bible.md
+    variables:
+      - l1
+      - a1
+      - b1
+      - l2
+      - a2
+      - b2
+    output_range: [0, 150]
+    expression: "sqrt((l1-l2)^2 + (a1-a2)^2 + (b1-b2)^2)"
+    notes: "DeltaE76 over the 66 pairs of the 12 player colours; min is player_color_delta_e_min."
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -156,7 +218,106 @@ formulas: []
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: player_color_delta_e_min
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 20
+    unit: deltaE76
+    added: 2026-12-05
+    revised: ""
+  - name: dark_variant_ink_ratio
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 0.35
+    unit: ratio
+    added: 2026-12-05
+    revised: ""
+  - name: ui_text_contrast_min
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 4.5
+    unit: contrast ratio
+    added: 2026-12-05
+    revised: ""
+  - name: ui_graphic_contrast_min
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 3
+    unit: contrast ratio
+    added: 2026-12-05
+    revised: ""
+  - name: player_color_lightness_min
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 45
+    unit: L*
+    added: 2026-12-05
+    revised: ""
+  - name: player_color_lightness_max
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 70
+    unit: L*
+    added: 2026-12-05
+    revised: ""
+  - name: player_color_chroma_min
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 35
+    unit: C*
+    added: 2026-12-05
+    revised: ""
+  - name: director_color_chroma_max
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 8
+    unit: C*
+    added: 2026-12-05
+    revised: ""
+  - name: forced_dark_sky_luminance_max
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 0.35
+    unit: relative luminance
+    added: 2026-12-05
+    revised: ""
+  - name: pack_validation_budget_ms
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: 100
+    unit: ms
+    added: 2026-12-05
+    revised: ""
+  - name: reserved_attribute_id
+    status: active
+    source: design/gdd/pack-format.md
+    referenced_by:
+      - design/gdd/pack-format.md
+    value: position
+    unit: attribute id
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
