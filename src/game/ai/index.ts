@@ -2,9 +2,9 @@
 // Implements design/game-brief.md (Features: "N AI configurabili a livello normale";
 // three levels exist, only "normal" is required by the prototype).
 
-import type { Action, AiLevel, Director } from './director';
-import type { Effect } from './pack';
-import type { Rng } from './rng';
+import type { Action, AiLevel, Director } from '../director';
+import type { Effect } from '../pack';
+import type { Rng } from '../rng';
 
 /** How the AI values an effect; from data/config.json's `ai` block. */
 export interface AiTuning {

@@ -19,10 +19,10 @@
 // Between waits the director runs loops on its own (skipped turns, players stuck
 // in a trap, director events), so each act() may emit many events.
 
-import { Attributes } from './attributes';
-import { Board } from './board';
-import type { CardDef, Effect, PackDef, TileDef } from './pack';
-import { pick, randInt, type Rng } from './rng';
+import { Attributes } from '../attributes';
+import { Board } from '../board';
+import type { CardDef, Effect, PackDef, TileDef } from '../pack';
+import { pick, randInt, type Rng } from '../rng';
 
 /** Who controls a seat. */
 export type Controller = 'human' | 'ai';

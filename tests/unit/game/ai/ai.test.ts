@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aiAction, bestOption, scoreEffects, type AiTuning } from '../../../src/game/ai';
-import { Director } from '../../../src/game/director';
-import { choiceCard, die, makePack, scriptedRng } from './fixtures';
+import { aiAction, bestOption, scoreEffects, type AiTuning } from '../../../../src/game/ai';
+import { Director } from '../../../../src/game/director';
+import { choiceCard, die, makePack, scriptedRng } from '../fixtures';
 
 const T: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
 

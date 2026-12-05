@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { aiAction, type AiTuning } from '../../../src/game/ai';
-import { Director, type GameEvent } from '../../../src/game/director';
-import { makeRng } from '../../../src/game/rng';
-import { choiceCard, classicPack, die, makePack, scriptedRng, seats, started, textCard } from './fixtures';
+import { aiAction, type AiTuning } from '../../../../src/game/ai';
+import { Director, type GameEvent } from '../../../../src/game/director';
+import { makeRng } from '../../../../src/game/rng';
+import { choiceCard, classicPack, die, makePack, scriptedRng, seats, started, textCard } from '../fixtures';
 
 const types = (d: Director): string[] => d.events.map(e => e.type);
 const last = <T extends GameEvent['type']>(d: Director, type: T): Extract<GameEvent, { type: T }> =>

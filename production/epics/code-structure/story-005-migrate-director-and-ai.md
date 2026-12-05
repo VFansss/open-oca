@@ -1,12 +1,12 @@
 # Story 005: Sposta regista e IA in `game/<sistema>/`
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -53,12 +53,11 @@
 
 ## Files
 
-- `src/game/director/index.ts` (+ file interni)
-- `src/game/ai/index.ts` (+ file interni)
-- `tests/unit/game/director/`, `tests/unit/game/ai/`, `tests/unit/game/fixtures.ts` (spostato dove serve)
-- import aggiornati in `src/config.ts`, `src/main.ts`, `src/play/match-controller.ts`, `src/ui/*`
+- `src/game/director/index.ts` (spostato intero da `src/game/director.ts`, nessun file interno)
+- `src/game/ai/index.ts` (spostato da `src/game/ai.ts`)
+- `tests/unit/game/director/director.test.ts`, `tests/unit/game/ai/ai.test.ts` (spostati)
 
----
+`tests/unit/game/fixtures.ts` resta in `tests/unit/game/`: lo usano i test di più sistemi e di `play/` e `ui/`. Gli import di `config.ts`, `main.ts`, `play/match-controller.ts` e `ui/*` erano già `game/director` e `game/ai`: ora si risolvono negli `index.ts` senza cambiare. Diff: solo righe di import. Archi tra sistemi: `ai → director, pack, rng`; `director → attributes, board, pack, rng`; nessun ciclo. 104 test, typecheck e smoke `@boot` verdi.
 
 ## QA Test Cases
 
