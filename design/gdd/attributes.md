@@ -441,3 +441,4 @@ del GDD 21; il modellino 3D di un attributo (`model`) del GDD 17.
 | 2 | Gli attributi nascosti si rivelano nella schermata dei risultati (colpo di scena)? Non contano per la classifica | GDD 11 / 22 | GDD 11 |
 | 3 | ~~Vittoria basata su un attributo?~~ **Risolta 2026-12-05:** no. Gli attributi, soldi compresi, non contano per vittoria e classifica: decide la posizione. Vincolo per il GDD 11 | utente | — |
 | 4 | Un suono diverso per ogni attributo? | GDD 23 | GDD 23 |
+| 5 | Che conseguenze hanno vita e fortuna? Oggi nessun effetto le legge e openoca non ha soglie su di loro. **Rimandata (decisione utente 2026-12-05):** restano nel pack per usi futuri; non blocca l'MVP | utente / GDD 9 | dopo l'MVP |

@@ -485,6 +485,7 @@ constants:
     source: design/gdd/attributes.md
     referenced_by:
       - design/gdd/attributes.md
+      - design/gdd/pack-format.md
     value: 9999
     unit: absolute attribute value, engine bound when the pack gives no min or max
     added: 2026-12-05

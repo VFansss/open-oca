@@ -286,8 +286,11 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
 
 - `chance 0`, oppure `to < from`: la regola non può mai scattare → **avviso**
   del validatore.
-- `cooldown_rounds: 1` non ha effetto (la regola è di nuovo pronta al round
-  dopo) → **avviso** del validatore.
+- `cooldown_rounds: 1` vale "al massimo una volta per round" (T3): utile a
+  `tile_landed`, `loop_start` / `loop_end` e `attribute_threshold` (per
+  esempio un freno alla bancarotta ripetuta). A `match_start`, `round_start` e
+  `round_end` la regola scatta già al massimo una volta per round, quindi non
+  ha effetto → **avviso** del validatore solo in quei tre punti.
 - `at: loop_end` (o `loop_start`) con `loop: event`, senza `cooldown_rounds` e
   con `chance 1`: ogni evento lancia il successivo e i turni non tornano mai.
   `max_chain` non lo ferma (gli eventi non sono annidati) → **avviso** del

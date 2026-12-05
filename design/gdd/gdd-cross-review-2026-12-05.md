@@ -215,3 +215,16 @@ Systems index: all four GDDs already `Needs Revision`; unchanged.
 ### Required actions before re-running
 1. B-N1: one tie rule for same-slot launches; align D3, registry, ET rule 10, AC-01.
 2. S-A: define `round_start` vs turn planning and slot 1 with no current loop; fix AC-07.
+
+## Fourth pass — fixes applied in the same session
+
+- ✅ B-N1, S-A, N-W1, N-W2, W4, W5, N-W3, N-W5, N-W6, N-W8 — director.md / event-triggers.md / registry (commit 1ff113d). User decisions: same-trigger-point ties keep launch order, a later insert goes first; `round_start` runs after turn planning and the first queued loop acts as current; projection rest = N − planned, carried round to round; G counts racing players only; end check after `loop_end` rules and their `now` loops, `max_rounds` only before planning a round. Defaults: a demoted `now` skips the min lead; draw before drop; `event` effect inside an `all` event has no subject (director Open Question 6).
+- ✅ W6 — pack-format rule 7: `current` is the loop's subject named by the launcher (GDD 1 rule 9); `all` is every player in the race.
+- ✅ W9 — pack-format inherited checks: `min > max` (attribute or `attribute` effect), `initial` out of range and anything beyond ±9 999 are errors (the bound beats the threshold warning); AC-30; registry `attribute_value_bound` referenced by pack-format.
+- ✅ N-W4 — `cooldown_rounds: 1` warns only at `match_start` / `round_start` / `round_end` (event-triggers, pack-format, AC-30).
+- ✅ H4 — trap deadlock (user decision): at the start of a trapped player's turn, if no other free racer is behind them the trap opens (`trapReleased`, `unreachable`); director rule 7, AC-02, AC-30; constraint for GDD 7.
+- ⏸ H2 — vita/fortuna consequences deferred by the user: they stay in the pack for future use (attributes Open Question 5). The concept's MVP hypothesis still names them.
+
+Still open, non-blocking: W12, N-W6 (index), N-W7 content (GDD 8/9), H1, H3, H5–H8, I-1–I-5.
+
+### Status after fixes: CONCERNS expected — confirm with a fifth run in a clean context.

@@ -137,7 +137,7 @@ inventa: un effetto nuovo lo aggiunge il motore come capacità generica
 | `move_to` | `to` | GDD 8 |
 | `move_again` | — (l'oca: avanza ancora dello stesso numero del tiro) | GDD 8 |
 | `skip` | `turns` ≥ 1 | GDD 7 |
-| `trap` | — (fermo finché un altro non arriva e lo libera) | GDD 7 |
+| `trap` | — (fermo finché un altro non arriva e lo libera; si apre da sola se nessuno può più liberarlo, GDD 1 regola 7) | GDD 7 |
 | `reroll` | — (un nuovo tiro di dado, nello stesso turno) | GDD 8 |
 | `event` | `group`: estrae un evento da quel gruppo | GDD 9 |
 
@@ -168,7 +168,7 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 - Mappa id del gruppo → lista di eventi. Per convenzione il pack openoca ha i
   gruppi `events`, `director` e `bankruptcy` (id sempre in inglese, GDD 10).
 - Un evento è `{ id, title, text, target, effects | options }`: `target` è
-  `current` (chi sta giocando il loop) o `all` (tutti); un evento ha **o**
+  `current` (il soggetto del loop, indicato da chi lo lancia: GDD 1, regola 9) o `all` (tutti i giocatori in gara); un evento ha **o**
   `effects` **o** `options`, cioè esattamente 2 scelte `{ label, effects }`,
   ammesse solo con `target: current`.
 - `default` (facoltativo, solo con `options`): `0` o `1`, la scelta che il
@@ -485,13 +485,18 @@ The forced_dark_sky formula is defined as:
 significato è del GDD indicato)
 
 - *Attributi (GDD 4):* effetto o regola che cita un attributo non dichiarato →
-  errore; `min` = `max` → avviso; soglia fuori da `min`–`max` → avviso; effetto
+  errore; `min` > `max` (di un attributo o di un effetto `attribute` con
+  `min` / `max`) → errore; `initial` fuori da `min`–`max` → errore; un
+  `initial`, `min`, `max`, `delta`, `set` o una soglia fuori da ±9 999 →
+  errore, che prevale sull'avviso per la soglia; `min` = `max` → avviso;
+  soglia fuori da `min`–`max` (ma dentro ±9 999) → avviso; effetto
   su un attributo il cui `entities` non comprende chi lo riceve → errore se
   l'entità è nota, avviso se non lo è (soggetto non giocatore).
 - *Regista (GDD 1):* `rules.max_chain` fuori da 1–20 → errore, sotto 3 → avviso.
 - *Regole di innesco (GDD 10):* i controlli elencati in quel GDD
   (Validazione); `rules.min_lead_loops` fuori da 0–5 → errore;
-  `cooldown_rounds: 1` → avviso.
+  `cooldown_rounds: 1` su `match_start`, `round_start` o `round_end` →
+  avviso (negli altri punti vale "una volta per round" ed è lecito).
 
 ## Dependencies
 
@@ -701,6 +706,12 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
 - **AC-29** — **GIVEN** `max_chain: 25`, `min_lead_loops: 6`, `skip` con
   `turns: 0` e un effetto `event` verso un gruppo inesistente, **WHEN** si
   valida, **THEN** ci sono quattro errori; con `max_chain: 2` c'è un avviso.
+- **AC-30** (controlli ereditati dal GDD 4, decisione 2026-12-05) — **GIVEN**
+  un attributo con `min: 10, max: 5`, un effetto `attribute` con
+  `min: 8, max: 3`, un `delta: 12000` e una regola `at_most: -10000` su un
+  attributo senza `min`, **WHEN** si valida, **THEN** ci sono quattro errori e
+  nessun avviso sulla soglia; con `cooldown_rounds: 1` su `round_start` c'è un
+  avviso, su `tile_landed` nessuno.
 
 **Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
 (regola 9) li coprono i GDD proprietari (1, 4, 8, 10, 11, 32), tranne i range di

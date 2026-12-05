@@ -90,7 +90,13 @@ quel log, con un ritmo che decide il GDD 30.
 
 **Turno di un giocatore**
 
-7. Se è **in trappola** → `stuck`, fine. Se ha **turni da saltare** → ne scala
+7. Se è **in trappola** → `stuck`, fine; **tranne** quando nessun altro può
+   più liberarlo: se all'inizio del suo turno nessun altro giocatore in gara e
+   libero sta dietro di lui (posizione minore), la trappola si apre
+   (`trapReleased`, motivo `unreachable`) e il turno prosegue normalmente
+   (decisione 2026-12-05, vincolo per il GDD 7). Copre il single-player, chi
+   è rimasto ultimo e il caso in cui sono tutti in trappola: la partita non si
+   blocca mai. Se ha **turni da saltare** → ne scala
    uno, `skipped`, fine. Altrimenti il regista **aspetta il tiro**; poi dado e
    cammino (GDD 8), effetti della casella d'arrivo, eventi uno dopo l'altro.
    Un evento con opzioni fa **aspettare la scelta**, un evento di solo testo la
@@ -475,7 +481,8 @@ pack di prova e un seed fisso.
 - **AC-01** — **GIVEN** 3 giocatori, **WHEN** parte la partita, **THEN** il log
   inizia con `matchStarted` (con il seed), `roundStarted` e 3 turni
   nell'ordine dei posti.
-- **AC-02** — **GIVEN** il giocatore 2 in trappola e il 3 con 1 turno da
+- **AC-02** — **GIVEN** il giocatore 2 in trappola (con il giocatore 1 libero
+  dietro di lui, così la trappola resta chiusa, regola 7) e il 3 con 1 turno da
   saltare, **WHEN** si gioca il round, **THEN** il turno 2 produce `stuck`, il 3
   `skipped`, nessuno aspetta un tiro, e il 3 ha poi 0 turni da saltare.
 - **AC-03** — **GIVEN** una casella con `reroll`, **WHEN** il giocatore ci
@@ -530,6 +537,12 @@ pack di prova e un seed fisso.
 - **AC-15** — **GIVEN** `max_rounds: 3`, **WHEN** finisce il round 3, **THEN**
   la partita si chiude prima di pianificare il round 4 e i loop pianificati
   cadono.
+
+- **AC-30 Trappola senza via d'uscita** — **GIVEN** 2 giocatori, P1 in
+  trappola sulla 20 e P2 libero sulla 25, **WHEN** tocca a P1, **THEN** il log
+  ha `trapReleased` (`unreachable`) e P1 tira; **GIVEN** P2 libero sulla 15,
+  **THEN** P1 produce `stuck`; **GIVEN** 1 solo giocatore in trappola,
+  **THEN** al turno dopo la trappola si apre.
 
 **Formule e determinismo**
 
