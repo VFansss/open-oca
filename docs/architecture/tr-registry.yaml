@@ -37,10 +37,233 @@
 #   its fields sit two columns past the dash. Quote a value that holds ": ". A
 #   line in any other shape is reported as unsupported layout, with its number.
 
-version: 1
-last_updated: ""
+version: 2
+last_updated: "2026-12-05"
 
-requirements: []
+requirements:
+- id: TR-director-001
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Macchina TS pura: niente orologio, DOM o rete"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-002
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Determinismo, mulberry32 con seed e vettori di prova"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-003
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Log solo in aggiunta, ricostruzione rigiocando le azioni"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-004
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Coda, quattro momenti di inserimento, loop sospesi, proiezione D3"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-005
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Azioni con autore, rifiuto senza traccia, timeout da fuori"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-006
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "max_chain, annidamenti, confini di fine lista, evento all"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-007
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Sette punti di innesco e controllo della fine"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-director-008
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Fasi del regista e stato suspended"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-001
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Pack come cartella o zip, allowlist dei percorsi, firme dei file, SVG senza script"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-002
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Lettore JSON rigoroso (chiavi doppie, __proto__, numeri)"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-003
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Versioni semver e migrazioni in catena"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-004
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Pack completi e derivati, fusione base e derivato"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-005
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Vocabolario chiuso di 8 effetti"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-006
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Lista completa dei problemi, messaggio costruito da code e params"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-007
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Controlli colore D1-D6"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-008
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Pack in sola lettura, id e version registrati nella partita"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-009
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Validazione di un pack completo sotto i 100 ms (AC-28), decompressione esclusa"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-attributes-001
+  system: attributes
+  gdd: design/gdd/attributes.md
+  requirement: "Attributi interi dichiarati nel pack"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-attributes-002
+  system: attributes
+  gdd: design/gdd/attributes.md
+  requirement: "F1-F3 e voce di cambio nel log"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-attributes-003
+  system: attributes
+  gdd: design/gdd/attributes.md
+  requirement: "Soglie F4 valutate ai confini di fine lista"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-attributes-004
+  system: attributes
+  gdd: design/gdd/attributes.md
+  requirement: "position riservato al motore"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-attributes-005
+  system: attributes
+  gdd: design/gdd/attributes.md
+  requirement: "Pillole HUD, forma lunga e corta, +N"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-event-triggers-001
+  system: event-triggers
+  gdd: design/gdd/event-triggers.md
+  requirement: "Regole valutate in ordine del pack, caso consumato in ordine fisso"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-event-triggers-002
+  system: event-triggers
+  gdd: design/gdd/event-triggers.md
+  requirement: "Soggetto della regola e for_each"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-event-triggers-003
+  system: event-triggers
+  gdd: design/gdd/event-triggers.md
+  requirement: "Ricarica per soggetto"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-event-triggers-004
+  system: event-triggers
+  gdd: design/gdd/event-triggers.md
+  requirement: "launch e anticipo minimo T4"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-event-triggers-005
+  system: event-triggers
+  gdd: design/gdd/event-triggers.md
+  requirement: "triggerFired e timeline col gruppo"
+  created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-event-triggers-006
+  system: event-triggers
+  gdd: design/gdd/event-triggers.md
+  requirement: "Schema di rules.triggers validato dal GDD 2"
+  created: 2026-12-05
+  revised: ""
+  status: active
 
 # --- EXAMPLE ENTRIES (remove when first real entries are added) ---
 #
