@@ -154,3 +154,64 @@ Also decided in session (user): `min_lead_loops` is **per player** — `N_eff = 
 N1–N5, game-concept MDA: CLOSED. Still open (warnings): W3 round-head ordering, W4 end check vs `round_end` (incl. `now` at final round_end), W5 demoted "subito" vs min_lead, W6 `current` in pack-format rule 7, W8 formula prefix clash, W9 ±9 999 / min > max in pack-format inherited checks, W10 (narrowed), W12 system 33. Design: D1 (GDD 9), D2 (GDD 11/30/31), vita/fortuna (GDD 9), Competence line depends on GDD 9.
 
 ### Status after fixes: CONCERNS expected — confirm with a fourth run in a clean context.
+
+---
+
+# Re-run — 2026-12-05 (fourth pass)
+
+GDDs Reviewed: 4 of 4 present · Not read: none · Focus: full · Phase agents: `game-designer` ×2 (read the files themselves); Phase 4 in main session. B-N1 and N-W1 re-verified against the GDD text in the main session. Registry used as baseline.
+
+## Verdict: FAIL (2 blocking)
+
+### Blocking
+🔴 **B-N1 — Same-slot tie order contradicts.** director.md D3: "un loop già a quel posto scala di uno (l'ultimo inserito va prima)" (registry `scheduled_in_loops` agrees) vs event-triggers.md rule 10 "due lanci nello stesso momento entrano in ordine di lancio" and AC-01 "i loop evento entrano in quell'ordine". Two `round_start` rules A, B with default `next` get the same N_eff: D3 plays B, A; ET plays A, B. Director rule 4 already uses launch order at round head. Options: (a) ties from one trigger point keep launch order, LIFO only for later inserts; (b) LIFO everywhere, rewrite ET rule 10 / AC-01; (c) batch insert per trigger point in written order.
+
+🔴 **S-A (W3 escalated) — `next` / `in_loops` with no current loop.** openoca `director_surprise` is `round_start` + default `next` → N_eff = G. Undefined: `round_start` before or after rule 4 plans turns; where slot 1 is without a current loop; `now` vs events already at round head. The surprise may play before the last turn, after the round, or in the next round. Director AC-07 ("lanciato a fine round") tests this case. Options: (a) slot 1 = queue head, `round_start` after planning; (b) last ended loop counts as current; (c) at player-less points, append after the last planned loop.
+
+### Consistency warnings
+- ⚠️ W4 OPEN — final `loop_end` check may end the match before `round_end`; order of `loop_end` rules vs end check undefined; ET "uno `now` sì" at final `round_end` not backed by director rule 14.
+- ⚠️ W5 OPEN (half closed: registry now says "pack trigger rules only") — does a pack `now` demoted to "prossimo" by the nesting limit use N_eff? If so a bankrupt player plays ~a round with money ≤ 0.
+- ⚠️ W6 OPEN — pack-format rule 7 `current` "(chi sta giocando il loop)" vs director rule 9; `all` "(tutti)" vs "in gara".
+- ⚠️ W9 OPEN — `min > max`, ±9 999 not in pack-format inherited checks; `attribute` effect `min > max` unchecked; `at_most -10000` error (attributes) vs warning (pack-format); no AC tests the ±9 999 validator error.
+- ⚠️ W12 OPEN, wider — system 33 missing in director/pack-format downstream, index Dependency Map, bottleneck list, Categories row; risk table says "32 sistemi".
+- ⚠️ N-W1 — D3 projection "`N − pianificati − 1` dopo l'ultimo loop" is off by one under rule 6's meaning of "posto" (N = 3, p = 0 → slot 2; AC-07/T4 say 3). Becomes blocking if read literally.
+- ⚠️ N-W2 — projection beyond one round undefined; G counts finished players but rounds plan only racers, so late-match `next` breaks "circa un giro dopo"; N_eff up to 60 spans several rounds.
+- ⚠️ N-W3 — ET AC-20 "`in_loops 3` → 3° posto" ignores min lead (default + ≥4 players → 4th).
+- ⚠️ N-W4 — `cooldown_rounds: 1` "non ha effetto" is false outside match/round points (T3 makes it once per round); validator warning discourages a real brake.
+- ⚠️ N-W5 — director.md "tranne il 2 e il 4, nessuno di questi GDD esiste ancora" is stale; no Cross-References row for event-triggers.
+- ⚠️ N-W6 — director.md "come dice l'indice" for 7, 13, 31 depending on 1; index does not list it.
+- ⚠️ N-W7 — subject of an `event` effect inside an `all` event loop undefined (director rule 7).
+- ⚠️ N-W8 — gone subject: ET draws the event (one RNG call) then drops; director states read as drop without draw → possible log divergence (rule 17).
+
+### Info
+W8 now cosmetic (labels clash, all citations carry the GDD) · W10 CLOSED · registry `attribute_change` range should be ±19 998 (`set`) · `launch.round` has no range · `matchOver.dropped` vs events still projected · T5 silent on min lead.
+
+## Game design (no blocking)
+- ⚠️ H1 (D1, sharper) — money is only a bankruptcy buffer; vita/fortuna costs are free, so options costing them are strictly dominant; no guideline that option 0 (timeout default) is the safe one.
+- ⚠️ H2 (vita/fortuna, re-scoped) — only `attribute_threshold` rules can give them weight; openoca's written triggers (GDD 10) have none. Not only a GDD 9 gap.
+- ⚠️ H3 (D2, wider) — ~20 rounds regardless of G: ~20 min at 2 players, 240 turns at 12; 45 min holds at 4–5.
+- ⚠️ H4 (new) — `trap` can deadlock (single-player, other player past it, all racers trapped) unless `max_rounds` is set. Constraint for GDD 7 / 11.
+- ⚠️ H7 (new) — no player-to-player effect; Fellowship (aesthetic #2) has no mechanical support.
+- ℹ️ flat pacing (≈2.25 surprises on a 30-tile map) · surprises always at round boundary (depends on S-A) · author-side trigger complexity · ET Overview "in mezzo al turno" only true for bankruptcy · attention budget 3 (OK) · single progression loop (position) · no anti-pillar violations.
+
+## Scenarios (5)
+1. Round-start surprise with N_eff = G — **blocking** (S-A).
+2. `now` at final `round_end` — warning (W4).
+3. `all` surprise moving every player onto tiles — ⚠️ new: `reroll` / `move_again` for a target inside an event loop has no turn or roll (GDD 8 constraint); `event` subject undefined (N-W7).
+4. Late match with finished players — warning (N-W2).
+5. Bankruptcy inside an `all` event / multiple bankruptcies — consistent.
+
+## GDDs flagged for revision
+| GDD | Reason | Type | Priority |
+|---|---|---|---|
+| director.md | B-N1, S-A/W3, W4, W5, N-W1, N-W2, N-W5, N-W6, N-W8 | Consistency | Blocking |
+| event-triggers.md | B-N1, S-A, N-W2, N-W3, N-W4, N-W8; H2 | Consistency | Blocking |
+| pack-format.md | W6, W9, W12 | Consistency | Warning |
+| systems-index.md | W12, N-W6 | Consistency | Warning |
+| attributes.md | W9, H2 | Design Theory | Warning |
+
+Systems index: all four GDDs already `Needs Revision`; unchanged.
+
+### Required actions before re-running
+1. B-N1: one tie rule for same-slot launches; align D3, registry, ET rule 10, AC-01.
+2. S-A: define `round_start` vs turn planning and slot 1 with no current loop; fix AC-07.
