@@ -257,8 +257,8 @@ formulas:
       - n
       - planned
     output_range: [1, 99]
-    expression: "insert at queue position n after the current loop (projected into the next round if n > planned + 1)"
-    notes: "Positional, not a counter (2026-12-05): afterwards it is an ordinary queue loop that moves up when a loop ahead drops and back when one is inserted ahead; now-loops never enter the queue. n = 1 is 'next'. A later insert at an occupied slot goes first."
+    expression: "insert at queue position n after the current loop; if n > planned + 1, carry rest = n - planned into later rounds (enter at slot rest when rest <= k + 1, else rest -= k)"
+    notes: "Positional, not a counter (2026-12-05): afterwards it is an ordinary queue loop that moves up when a loop ahead drops and back when one is inserted ahead; now-loops never enter the queue. n = 1 is 'next'. Ties: launches from the same trigger point keep launch order; a later insert at an occupied slot goes first. With no current loop (match_start, round_start, round_end) the first queued loop acts as current (first of the next round if the queue is empty); at loop_end the ending loop is current. Projected loops do not move and are listed in matchOver.dropped."
     added: 2026-12-05
     revised: 2026-12-05  # was "starts when started == n" (cross-review B1)
   - name: chain_depth
@@ -329,9 +329,9 @@ formulas:
       - G
     output_range: [1, 99]
     expression: "min(99, max(N, min_lead_loops * G))"
-    notes: "G = players in the match at launch (finished included, left/kicked excluded). next counts as N = 1; not applied to now or round launches; pack trigger rules only, never master launches (GDD 29)."
+    notes: "G = players still racing at launch (finished, left and kicked excluded; G = 0 gives N). next counts as N = 1; not applied to now, round launches or a now demoted to next by the nesting limit; pack trigger rules only, never master launches (GDD 29)."
     added: 2026-12-05
-    revised: 2026-12-05  # was max(N, min_lead_loops), user decision: lead per player
+    revised: 2026-12-05  # was max(N, min_lead_loops), user decision: lead per player; G racing only (cross-review 4)
   - name: expected_fires
     status: active
     source: design/gdd/event-triggers.md
@@ -517,7 +517,7 @@ constants:
       - design/gdd/event-triggers.md
       - design/gdd/pack-format.md
     value: 1
-    unit: loops per player in the match (pack range 0-5)
+    unit: loops per player still racing (pack range 0-5)
     added: 2026-12-05
     revised: 2026-12-05  # was 3 loops (range 0-10)
 

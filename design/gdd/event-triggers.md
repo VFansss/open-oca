@@ -128,16 +128,17 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
 
 9. **Anticipo minimo:** `rules.min_lead_loops` (default 1, 0–5) è un numero
    **per giocatore**: porta `next` e `in_loops: N` almeno a
-   `min_lead_loops × G` loop di distanza, dove G sono i giocatori in partita
+   `min_lead_loops × G` loop di distanza, dove G sono i giocatori **in gara**
    (T4). Con il default l'evento arriva circa un giro dopo, qualunque sia il
-   numero di giocatori: si vede arrivare nella timeline e resta raro
-   (decisione 2026-12-05). `now` e i lanci a round non sono
-   toccati. L'anticipo vale solo per le **regole del pack**: il lancio
-    dell'oca master (GDD 29) non lo usa e il suo "prossimo" resta subito dopo
-    il loop corrente (GDD 1, regola 6).
+   numero di giocatori, anche quando alcuni sono già arrivati: si vede arrivare
+   nella timeline e resta raro (decisione 2026-12-05). `now` e i lanci a round
+   non sono toccati, e nemmeno un "subito" che il limite agli annidamenti
+   trasforma in "prossimo" (GDD 1, Edge Cases). L'anticipo vale solo per le
+   **regole del pack**: il lancio dell'oca master (GDD 29) non lo usa e il suo
+   "prossimo" resta subito dopo il loop corrente (GDD 1, regola 6).
 10. Se più regole scattano nello stesso punto, lanciano tutte, nell'ordine in
-    cui sono scritte; due lanci nello stesso momento entrano in ordine di
-    lancio.
+    cui sono scritte; due lanci nello stesso punto entrano e giocano in ordine
+    di lancio, anche se puntano allo stesso posto (GDD 1, regola 6, parità).
 
 **Pack openoca** (frequenza scelta in Formulas, T5; id di regole e gruppi
 sempre in inglese):
@@ -246,7 +247,7 @@ The effective_lead formula is defined as:
 |----------|------|-------|--------|-------------|
 | N | int | 1–99 | data file (`launch`) | distanza scritta nella regola |
 | min_lead_loops | int | 0–5 | data file (`rules`) | anticipo per giocatore; default 1 |
-| G | int | 1–12 | calculated (GDD 13) | giocatori in partita al momento del lancio, compresi quelli che hanno già finito la gara; esclusi chi è uscito o è stato cacciato |
+| G | int | 0–12 | calculated (GDD 13) | giocatori **in gara** al momento del lancio: esclusi chi ha già finito la gara, chi è uscito e chi è stato cacciato (decisione 2026-12-05). Con G = 0 vale N |
 
 **Output Range:** 1–99 (con 12 giocatori e `min_lead_loops 5`, 60). Con
 `min_lead_loops = 0` le distanze restano quelle scritte. La distanza è il posto in coda di `scheduled_in_loops` (GDD 1
@@ -254,6 +255,9 @@ D3: posto N dopo il corrente, anche nel round dopo). Non vale per `now` e per i 
 **Example:** 4 giocatori, `min_lead_loops 1` → `next` entra al 4° posto della
 coda dopo il corrente (ne passano 3; i "subito" non lo spostano);
 `in_loops: 6` → resta il 6°. Con 12 giocatori `next` entra al 12° posto.
+Con 4 giocatori di cui 2 arrivati, G = 2: `next` entra al 2° posto, un giro
+dei due rimasti. Se il posto supera la coda, il resto passa di round in round
+(GDD 1, D3).
 
 ### T5. Frequenza attesa (strumento di taratura, non regola del motore)
 
@@ -301,9 +305,13 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   scritto. Il validatore non può saperlo: dipende dalla partita.
 - **Se `launch: "now"` scatta dove non c'è un loop corrente** (`match_start`,
   `round_start`, `round_end`), o a `loop_end`, dove il loop è già finito:
-  equivale alla testa della coda, senza sospendere niente.
+  equivale alla testa della coda, senza sospendere niente, prima anche degli
+  eventi in testa al round. `next` e `in_loops` in quei punti contano dal
+  primo loop della coda, o dal primo del round dopo se la coda è vuota; a
+  `loop_end` contano dal loop che sta finendo (GDD 1, regola 6, "Da dove si
+  conta"). Il `director_surprise` di openoca entra quindi in fondo al round.
 - **Se l'anticipo minimo o `in_loops` portano l'evento oltre la fine del
-  round**: entra nel round successivo (conteggio del GDD 1, D3).
+  round**: il resto passa di round in round finché trova posto (GDD 1, D3).
 - **Se la partita finisce prima che un evento lanciato arrivi**: non parte
   mai; con `matchOver` la coda si chiude (GDD 1, regola 14).
 - **Se una regola scatta dentro un loop ripreso dopo un "subito"**:
@@ -420,7 +428,7 @@ dei GDD 20 e 21.
 
 - **AC-01 Ordine** — **GIVEN** due regole `round_start` con `chance 1`, in
   ordine A, B, **WHEN** inizia il round 2, **THEN** il log ha `triggerFired`
-  A poi B, e i loop evento entrano in quell'ordine.
+  A poi B, e i loop evento giocano in quell'ordine (GDD 1, AC-24).
 - **AC-02 Schema** — **GIVEN** un pack con `id` duplicato, `at: "dawn"`, un
   `group` assente da `events.json`, `at_most` + `at_least` nella stessa
   regola, `tiles` con `round_start`, `round` con `match_start`, **WHEN** si
@@ -457,7 +465,8 @@ dei GDD 20 e 21.
 - **AC-11 T4 anticipo** — **GIVEN** `min_lead_loops 1` e 4 giocatori,
   **THEN** `next` entra al 4° posto dopo il corrente e `in_loops 6` al 6°;
   con 12 giocatori `next` entra al 12°; con `min_lead_loops 0` `next` è il
-  loop successivo; `now` non cambia mai.
+  loop successivo; `now` non cambia mai. **GIVEN** 4 giocatori di cui 2
+  arrivati, **THEN** `next` entra al 2° posto.
 - **AC-12 Lanci a round** — **GIVEN** il round 3, **THEN** `in_rounds: 2`
   mette l'evento in testa al round 5 e `round: 2` (passato) in testa al
   round 4.
@@ -488,7 +497,7 @@ dei GDD 20 e 21.
 
 *UI — screenshot in `production/qa/evidence/`*
 
-- **AC-20 Timeline** *(differito finché non esiste il GDD 20)* — **GIVEN** un evento lanciato con `in_loops 3`,
+- **AC-20 Timeline** *(differito finché non esiste il GDD 20)* — **GIVEN** `min_lead_loops 0` e un evento lanciato con `in_loops 3`,
   **THEN** la timeline lo mostra al 3° posto dopo il corrente, con il colore e l'icona del
   gruppo (GDD 20, *provvisorio*).
 
