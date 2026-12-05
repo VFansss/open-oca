@@ -146,10 +146,11 @@ interi a 32 bit):
 - `fnv64` lavora sui **byte UTF-8** della stringa (`TextEncoder`), non sulle
   unità UTF-16; si calcola con due metà a 32 bit e `Math.imul` (niente
   `BigInt` sul percorso caldo).
-- `pack.hash` = `fnv64` della forma canonica di tutti i file del pack, in
-  ordine di percorso: i JSON già letti e ricanonicalizzati, i file di testo
-  normalizzati in NFC con fine riga LF (stesso hash tra Windows e Linux), i
-  binari come byte grezzi.
+- `pack.hash` = `fnv64` di tutti i file del pack in ordine di percorso
+  (percorso + byte): i file di testo (JSON, SVG) normalizzati in NFC con fine
+  riga LF (stesso hash tra Windows e Linux), i binari come byte grezzi. Non si
+  ricanonicalizza il JSON: i pack contengono decimali (`chance`), che la forma
+  canonica del log non ammette (correzione 2026-12-05, ADR-0002).
 - `seed` è un intero senza segno a 32 bit: all'ingresso si applica `>>> 0`.
 
 ### Implementation Guidelines

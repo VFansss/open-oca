@@ -74,6 +74,17 @@ state_ownership:
       - docs/architecture/adr-0001-deterministic-director.md
     added: 2026-12-05
     revised: ""
+  - state: validated_pack
+    status: active
+    owner_system: pack-validator
+    adr: docs/architecture/adr-0002-pack-validator.md
+    interface: "validatePack(files, { gameVersion, language }) -> { ok, pack (deep-frozen, id maps as Map), hash, problems }"
+    write_access: none-after-validation
+    referenced_by:
+      - docs/architecture/adr-0002-pack-validator.md
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -208,6 +219,16 @@ api_decisions:
       - docs/architecture/adr-0001-deterministic-director.md
     added: 2026-12-05
     revised: ""
+  - purpose: pack_schema_validation
+    status: active
+    api: "zod/mini 4.6.7 strictObject, z.config({ jitless: true }) first"
+    not: "JSON.parse on pack files; Ajv; classic zod import"
+    adr: docs/architecture/adr-0002-pack-validator.md
+    reason: "Typed schema, all issues with paths, ~7.5 kB gzip, no new Function under jitless"
+    referenced_by:
+      - docs/architecture/adr-0002-pack-validator.md
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -245,6 +266,18 @@ forbidden_patterns:
     description: "Presentation code reads the log and state only; it never mutates director state"
     why: "State changes outside act() are not in the record and cannot be replayed"
     adr: docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+  - pattern: pack_text_as_html
+    status: active
+    description: "Pack texts never reach innerHTML or similar; presentation uses textContent"
+    why: "Packs are hostile data loaded from links"
+    adr: docs/architecture/adr-0002-pack-validator.md
+    added: 2026-12-05
+  - pattern: pack_id_lookup_on_plain_object
+    status: active
+    description: "Pack ids are looked up in Map or with Object.hasOwn, never as plain object keys"
+    why: "An id like constructor would resolve to a prototype function"
+    adr: docs/architecture/adr-0002-pack-validator.md
     added: 2026-12-05
 
 # Example:

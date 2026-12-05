@@ -197,8 +197,10 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 
 - Il validatore **non si ferma al primo errore**: restituisce la lista
   completa dei problemi.
-- Ogni problema è `{ severity, file, path, code, message }`, per esempio
-  `path: board.tiles.31.effects[0].to`, con un `message` leggibile.
+- Ogni problema è `{ severity, file, path, code, params, message }`, per
+  esempio `file: board.json`, `path: tiles.31.effects[0].to`; `code` è un
+  codice stabile del gioco, `message` si costruisce da `code` e `params` nella
+  lingua del giocatore (ADR-0002).
 - `severity` è `error` o `warning`. Un **errore** blocca: il pack non avvia
   nessuna partita. Un **avviso** no (per esempio un tipo di casella mai usato o
   un gruppo di eventi che nessuno estrae).
