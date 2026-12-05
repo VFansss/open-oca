@@ -228,3 +228,56 @@ Systems index: all four GDDs already `Needs Revision`; unchanged.
 Still open, non-blocking: W12, N-W6 (index), N-W7 content (GDD 8/9), H1, H3, H5–H8, I-1–I-5.
 
 ### Status after fixes: CONCERNS expected — confirm with a fifth run in a clean context.
+
+---
+
+# Re-run — 2026-12-05 (fifth pass)
+
+GDDs Reviewed: 4 of 4 present · Not read: none · Focus: full · Phase agents: `game-designer` ×2 (read the files themselves, as in pass 4); Phase 4 in main session. B5-1 found independently by the Phase 2 agent and the main session. Registry used as baseline.
+
+## Verdict: FAIL (2 blocking)
+
+### Blocking
+🔴 **B5-1 — Relative launch with an empty queue (`round_end`, `match_start`): rule 6 vs D3 disagree by one slot.** director.md rule 6 "Da dove si conta" (and ET Edge Cases, registry `scheduled_in_loops` note): with an empty queue "fa da corrente il primo loop del round successivo". D3: `pianificati = 0` → `resto = N` → slot `resto` of the new round. `round_end`, 4 racers, N_eff = 4: rule 6 → [T1, T2, T3, T4, E]; D3 → [T1, T2, T3, E, T4]. With N = 1, D3's `N ≤ pianificati + 1` branch says "entra subito al posto 1" of an empty queue (a third answer, before the next round is planned). AC-26 ("N = 7 lanciato a fine round") passes under D3, fails under rule 6. The queue is always empty at `round_end` and `match_start`, so every relative launch there is affected (openoca's two rules are not). Options: (a) keep rule 6, add the empty-queue case to D3 (`resto = N + 1`), reword AC-26 to `loop_end`, add a `round_end` AC; (b) keep D3 (last ended loop is current), rewrite rule 6, ET edge case, registry; (c) validator error for `next` / `in_loops` at `match_start` / `round_end`.
+
+🔴 **S5-1 — `all` event that moves pawns (scenario).** attributes.md Edge Cases / director rule 8: in an `all` event thresholds are evaluated "una volta, dopo l'ultimo bersaglio"; director rule 8 also: "Se una lista ne fa scattare un'altra, si valuta alla fine di ciascuna, la più interna per prima"; ET Edge Cases: every arrival, "anche con i movimenti degli eventi `all`", is its own `tile_landed`. When P1's move lands on a tile with effects, the end of that inner list is an evaluation point: P2's bankruptcy (or a `tile_landed` `now`) can fire before P3 receives the effect — attributes AC-15 fails in that setup. Also undefined: effect-major vs target-major application in an `all` event. pack-format already allows `move` in `all` events. Options: (a) inner lists of an `all` event defer thresholds and `now` rules until after the last target; (b) declare target-major order with evaluation at each inner list, rewrite AC-15; (c) forbid movement effects in `all` events until GDD 8/9.
+
+### Consistency warnings
+- ⚠️ W5-1 (new) — attributes.md rule 9 says thresholds are evaluated "infine", after `tile_landed`; director rule 8 step 1 and AC-23 evaluate all thresholds already at each imprevisto's end of list. Implementing from attributes fails AC-23. Fix: one clause or drop the order sentence and point to GDD 1 rule 8.
+- ⚠️ W5-2 (new) — multi-target threshold order (seat-then-rule vs rule-then-seat) unspecified (attributes Edge Cases, director rule 8 step 2, ET Edge Cases). Pick one in director rule 8, add an AC.
+- ⚠️ W5-3 (new) — `now` vs `next` from the same trigger point: tie rule (launch order) vs "now goes to the queue head" + rule 14 give different orders; rule 6 says both "i subito non entrano mai nella coda" and "va in testa alla coda".
+- ⚠️ W5-4 (new) — director AC-07 doesn't say whether N is effective: as a pack rule with default `min_lead_loops 1` and 4 racers it gives [T1, T2, T3, E, T4]. Pin the fixture (`min_lead_loops 0` or master launch).
+- ⚠️ W12 STILL OPEN — system 33 missing from Categories row, Dependency Map, bottleneck list, director / pack-format downstream; "32 sistemi" in the risk table.
+
+### Info
+I-1 `attribute_change` applied range ±19 998 with `set` · I-2 `launch.round` has no range · I-3 T5 / AC-19 count "fires", not "plays" · I-4 "pila" vs "coda" wording · I-5 "subito" in/out of the queue wording · I-6 pack-format "Non coperti qui" lists GDD 4 as a `rules.json` owner · I-7 index item 4 "Include la regola di bancarotta" (now a GDD 10 rule) · I-8 index design-order row "33 | 33" · I-9 registry `effective_lead.referenced_by` lacks director.md · I-10 `round` of a `now` loop at `match_start` · I-11 `director_surprise` lands at round end only with no head-of-round events · I-12 AC order (director AC-30, attributes AC-15).
+
+## Game design (no blocking)
+- ⚠️ H1 STILL OPEN — vita/fortuna costs are free, so options paid with them dominate; no guideline that option 0 (timeout default) is the cautious one; GDD 12 "difficult" AI trivially picks the free option. Owner: GDD 9 content guidelines.
+- ⚠️ H2 STILL OPEN (deferred) — concept MVP hypothesis, Required #3 and Key Dynamics still name vita/fortuna; the MVP playtest will only test money. Narrow the concept text or hide/omit them in the MVP pack.
+- ⚠️ H3 STILL OPEN — ~20 rounds regardless of G: ~20 min at 2, ~2 h at 12; T5 assumes 63 tiles while the prototype map has ~30 (R ≈ 10, E ≈ 2.25). Owners: GDD 11, 30, 31.
+- ⚠️ H7 STILL OPEN — no player-to-player effect; Fellowship rests on `all` events and trap release.
+- ✅ H4 RESOLVED (director rule 7).
+- ℹ️ New: N-H1 rational play makes bankruptcy hit mostly trailing players (intended, measure) · N-H2 trap wait uncapped, a bankruptcy behind stretches it (constraint GDD 7) · N-H3 `unreachable` release is engine logic, not pack data (document as invariant) · N-H4 ranking ties need a rule (constraint GDD 11) · N-H5 MVP says 2–4 players, art bible up to 12. Prior info (ET "in mezzo al turno", flat pacing, author-side complexity) unchanged; H5, H6, H8 were never defined in pass 4.
+- Clean: single progression loop, attention budget 3, no anti-pillar violation, pillar mapping per GDD, fantasy coherence (apart from H1/H2/H7).
+
+## Scenarios (6)
+1. `all` director surprise with money loss and movement — **blocking** (S5-1); ℹ️ trapped player moved by an `all` event: still trapped? (constraint GDD 7).
+2. Choice resolved by `timeout` near 0 money — mechanically consistent (rules 8, 11); design risk H1.
+3. 2 players, A trapped, B bankrupt behind — consistent with rule 7; N-H2.
+4. Late match, one racer left (G = 1) — consistent (surprise after the single turn; trap opens every turn).
+5. Last round with `max_rounds` and `round_end` `now` — consistent (rule 14, AC-27); ranking tie N-H4.
+6. Relative launch at `round_end` / `match_start` — **blocking** (B5-1).
+
+## GDDs flagged for revision
+| GDD | Reason | Type | Priority |
+|---|---|---|---|
+| director.md | B5-1, S5-1, W5-2, W5-3, W5-4, W12 | Consistency | Blocking |
+| event-triggers.md | B5-1 (Edge Cases), I-2, I-3, I-11 | Consistency | Blocking |
+| attributes.md | S5-1, W5-1, W5-2; H1, H2 | Consistency | Blocking |
+| pack-format.md | W12, I-6 | Consistency | Warning |
+| systems-index.md | W12, I-7, I-8 | Consistency | Warning |
+
+### Required actions before re-running
+1. B5-1: one rule for relative launches with an empty queue; align rule 6, D3, ET Edge Cases, registry and AC-26.
+2. S5-1: define effect order in an `all` event and when thresholds / `now` rules are evaluated when it moves pawns; align director rule 8, attributes Edge Cases and AC-15, ET Edge Cases.
