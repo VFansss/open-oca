@@ -255,10 +255,10 @@ formulas:
       - design/gdd/event-triggers.md
     variables:
       - n
-      - started
-    output_range: [0, 1]
-    expression: "the launched loop is the n-th loop to start FROM THE QUEUE after launch (starts when queue_started == n - 1)"
-    notes: "Counts queue loops (turns, planned events) across rounds; n = 1 is 'next'. Now-loops and dropped loops do not count. n in 1-99."
+      - planned
+    output_range: [1, 99]
+    expression: "insert at queue position n after the current loop (projected into the next round if n > planned + 1)"
+    notes: "Positional, not a counter (2026-12-05): afterwards it is an ordinary queue loop that moves up when a loop ahead drops and back when one is inserted ahead; now-loops never enter the queue. n = 1 is 'next'. A later insert at an occupied slot goes first."
     added: 2026-12-05
     revised: 2026-12-05  # was "starts when started == n" (cross-review B1)
   - name: chain_depth

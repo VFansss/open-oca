@@ -245,10 +245,10 @@ The effective_lead formula is defined as:
 | min_lead_loops | int | 0–10 | data file (`rules`) | default 3 |
 
 **Output Range:** 1–99. Con `min_lead_loops = 0` le distanze restano quelle
-scritte. Il conteggio è quello di `scheduled_in_loops` (GDD 1 D3: loop
-avviati, anche attraverso i round). Non vale per `now` e per i lanci a round.
+scritte. La distanza è il posto in coda di `scheduled_in_loops` (GDD 1
+D3: posto N dopo il corrente, anche nel round dopo). Non vale per `now` e per i lanci a round.
 **Example:** `next` con minimo 3 → è il 3° loop della coda dopo il corrente
-(ne passano 2; i "subito" non contano); `in_loops: 5` → resta il 5°.
+(ne passano 2; i "subito" non lo spostano); `in_loops: 5` → resta il 5°.
 
 ### T5. Frequenza attesa (strumento di taratura, non regola del motore)
 

@@ -67,7 +67,7 @@ quel log, con un ritmo che decide il GDD 30.
    | **Subito** | **prima** del loop corrente, che si sospende con tutto il suo stato (anche una scelta aperta) e riprende dopo da dov'era. Se al ritorno il suo attore non esiste più, il loop **cade** (`loopDropped`) |
    | **Prossimo** | subito dopo il loop corrente |
    | **All'inizio del round R** | in testa al round R |
-   | **Tra N loop** | è l'**N-esimo** loop **della coda** a partire dal lancio (D3; N ≥ 1; N = 1 equivale a "prossimo"). Contano solo i loop che partono dalla coda (turni ed eventi pianificati): i "subito" no, e nemmeno un loop che cade senza iniziare |
+   | **Tra N loop** | entra nella coda al **posto N** dopo il loop corrente (D3; N ≥ 1; N = 1 equivale a "prossimo"). Da lì è un loop della coda come gli altri: avanza se un loop davanti cade, arretra se ne viene inserito uno davanti; i "subito" non entrano mai nella coda e non lo spostano |
 
 **Turno di un giocatore**
 
@@ -257,23 +257,26 @@ The event_draw formula is defined as:
 
 The scheduled_in_loops formula is defined as:
 
-`il loop parte quando, dal lancio, sono partiti dalla coda N − 1 loop`: è l'N-esimo della coda
+`posto = N` nella coda, contando dal loop dopo il corrente, al momento del
+lancio (decisione 2026-12-05: posizione, non contatore)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | N | int | 1 – 99 | data file (chi lancia l'evento) | distanza |
-| partiti | int | ≥ 0 | calculated | loop partiti dalla coda dal momento del lancio (esclusi i "subito", i loop caduti e il loop lanciato) |
+| pianificati | int | ≥ 0 | calculated | loop già in coda dopo il corrente al momento del lancio |
 
-**Output Range:** il loop è esattamente l'N-esimo della coda a partire dal
-lancio, anche attraverso un cambio di round. I loop "subito" non contano (non
-partono dalla coda) e nemmeno quelli che cadono (`loopDropped`) prima di
-iniziare: così la posizione mostrata in timeline al lancio resta quella vera
-(decisione 2026-12-05).
-**Example:** coda [A (corrente), B, C, D], N = 3 → [A, B, C, evento, D]:
-l'evento è il terzo loop della coda dopo A, anche se durante A partono
-imprevisti o bancarotte "subito". Con N = 1 → [A, evento, B, C, D]
-("prossimo"). Se N supera
+**Output Range:** un posto nella coda. Se `N ≤ pianificati + 1` il loop entra
+subito al posto N; un loop già a quel posto scala di uno (l'ultimo inserito va
+prima). Se `N > pianificati + 1` il loop resta **proiettato**: quando il regista
+pianifica il round successivo (regola 4), entra al posto che gli resta
+(`N − pianificati − 1` dopo l'ultimo loop della coda precedente), contando
+anche gli eventi in testa a quel round. Dopo l'inserimento è un loop come gli
+altri: la timeline (GDD 20) mostra sempre la sua posizione vera.
+**Example:** coda [A (corrente), B, C, D], N = 3 → [A, B, C, evento, D].
+Se poi B cade → [A, C, evento, D]; se il master lancia un "prossimo" →
+[A, M, B, C, evento, D]; i "subito" giocati durante A non lo spostano. Con
+N = 1 → [A, evento, B, C, D] ("prossimo"). Se N supera
 la coda pianificata, la timeline lo mostra in posizione "proiettata".
 
 ### D4. Profondità della catena
@@ -439,9 +442,11 @@ pack di prova e un seed fisso.
   "all'inizio del round 4", **THEN** è il primo loop del round 4; **WHEN** si
   chiede il round 2 o 1, **THEN** il lancio è rifiutato.
 - **AC-07** — **GIVEN** un evento "tra 3 loop" lanciato a fine round, **WHEN**
-  partono i loop, **THEN** l'evento è il terzo loop della coda a partire dal lancio,
-  anche attraverso un cambio di round; due "subito" giocati nel frattempo e un
-  loop caduto non spostano la sua posizione.
+  partono i loop, **THEN** entra al 3° posto della coda, anche nel round
+  dopo se la coda è più corta; **GIVEN** la coda [A, B, C, evento, D], **WHEN**
+  B cade, **THEN** l'evento parte dopo C; **WHEN** il master inserisce un
+  "prossimo", **THEN** l'evento arretra di un posto; due "subito" giocati
+  durante A non lo spostano.
 - **AC-08** — **GIVEN** due "subito" annidati, **WHEN** finiscono, **THEN** i
   sospesi riprendono in ordine inverso; **GIVEN** `max_chain` + 1 annidamenti,
   **THEN** l'ultimo diventa "prossimo".
