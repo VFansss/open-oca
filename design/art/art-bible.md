@@ -598,31 +598,490 @@ stesso schema vale per le card e per il testo fluttuante.
 
 ## 5. Character Design Direction
 
-[To be designed] — the player character's visual archetype, how players tell
-enemies, NPCs and allies apart at a glance, expression and pose style, and how
-much detail survives at game camera distance (LOD philosophy).
+### Chi sono i personaggi
+
+In open-oca i personaggi sono **solo le pedine dei giocatori**: sul tabellone
+non ci sono nemici né png. Il regista e l'oca master non hanno un corpo:
+esistono nell'interfaccia (grigio, ciak, corona). Gli spettatori non compaiono in
+3D, così il tabellone resta pulito (Principio 1).
+
+### Identità e personaggio sono due cose distinte
+
+- **L'identità** è la coppia **colore + simbolo** (Sezione 4c): unica in
+  partita, dice *chi* è il giocatore.
+- **Il personaggio** è l'archetipo della pedina: dice *chi interpreta*. Due
+  giocatori possono scegliere lo stesso archetipo; li distinguono colore e
+  simbolo.
+
+*Serve il Pilastro 1: un giocatore si ritrova al primo sguardo dal suo colore e
+dal suo simbolo, qualunque personaggio abbia scelto.*
+
+### Archetipi del tema openoca
+
+Sei archetipi, ciascuno con **un solo tratto distintivo** di silhouette:
+
+| Archetipo | Tratto distintivo |
+|---|---|
+| Cavaliere | elmo con pennacchio |
+| Maga | cappello a punta alto |
+| Contadina | cappello di paglia a tesa larga |
+| Mercante | cilindro |
+| Esploratrice | zaino tondo sulla schiena |
+| Monaco | cappuccio a punta morbida |
+
+- Il Mercante sostituisce il "Re" del prototipo: la **corona** è riservata
+  all'oca master e all'arrivo (Sezione 4b) e nessuna pedina la porta.
+- Due archetipi non usano mai la stessa zona per il tratto distintivo (testa
+  alta, testa larga, schiena…): si riconoscono in silhouette nera a 24 px.
+- Ogni tema definisce **almeno 6 archetipi** con la stessa struttura basamento +
+  corpo + cimiero (Sezione 3); il tema ne cambia l'aspetto, non la struttura.
+
+*Test: quando due archetipi si somigliano in silhouette nera a 24 px, si cambia
+il tratto distintivo di uno dei due, non si aggiunge dettaglio.*
+
+### Pedine e segnaposto: come si distinguono a colpo d'occhio
+
+- **Pedine:** hanno sempre basamento scuro e cimiero col simbolo; sono le uniche
+  figure che si muovono.
+- **Segnaposto delle caselle** (oca, teschio, monete…): non hanno mai basamento
+  né cimiero, sono più bassi della spalla di una pedina e restano fermi (al
+  massimo un'animazione ciclica lenta, come il fumo della locanda).
+
+### Posa ed espressione: un giocattolo rigido
+
+- Le pedine **non hanno espressioni facciali** (al massimo due punti per gli
+  occhi) e **non hanno ossa animate**.
+- L'emozione è **movimento di tutto il pezzo**, come un giocattolo mosso da una
+  mano:
+
+  | Momento | Movimento |
+  |---|---|
+  | Movimento sul percorso | saltello con schiacciamento all'atterraggio |
+  | Attesa del proprio turno | oscillazione lenta, solo per la pedina attiva |
+  | Trappola, pozzo, prigione | affonda e trema, poi resta desaturata (Sezione 2) |
+  | Bancarotta | piccolo afflosciamento, si rialza schiacciata |
+  | Vittoria | salto con giravolta sul podio |
+
+- Ogni movimento rispetta la regola del movimento ridotto (Sezione 7): con il
+  movimento ridotto attivo si sostituisce con uno spostamento semplice.
+
+*Serve il Pilastro 4: pezzi statici animati per trasformazione costano poco, e
+vanno d'accordo con modelli generati (Meshy) senza rig.*
+
+### Dettaglio alla distanza di gioco
+
+- **Vicino** (camera di gioco che segue la pedina): il tratto distintivo e il
+  simbolo in rilievo si leggono.
+- **Lontano** (panoramica, risultati, telefono in verticale): il corpo si
+  semplifica e il simbolo del cimiero diventa un'**icona piatta sempre rivolta
+  alla camera**, così l'identità resta leggibile.
+- **Nessun dettaglio sotto i 4 px** alla distanza di gioco: se non si vede, non
+  si modella.
 
 ## 6. Environment Design Language
 
-[To be designed] — architectural style and its tie to the world's culture,
-texture philosophy (painted, PBR or stylised, and why), prop density rules per
-area type, and environmental storytelling guidelines.
+### Architettura e cultura (tema openoca)
+
+**Un borgo di campagna italiano, in versione giocattolo.** Il gioco dell'oca
+nasce in Italia nel Rinascimento, e le sue caselle classiche (ponte, locanda,
+pozzo, labirinto, prigione, teschio) vengono da quel mondo. Lo scenario continua
+quell'iconografia: case in pietra chiara con tetti in coppi, cipressi e ulivi
+tondeggianti, un ponte in pietra, una torretta per la prigione, un pozzo con la
+carrucola. Tutto è low-poly morbido, senza dettaglio realistico: sono **edifici
+da plastico**.
+
+*Test: quando un oggetto di scenario è ambiguo tra "realistico" e "da
+plastico", vince la versione da plastico: meno facce, forme più tonde.*
+
+### Superfici: colori pieni, non PBR
+
+- **Ogni faccia ha un colore pieno della palette** (flat shading). La luce
+  (Sezione 2) fa il lavoro che altrove fa la texture. *Serve il Principio 2 e il
+  Pilastro 4.*
+- Al massimo **una piccola texture-palette condivisa** per tutto il tema; niente
+  texture dipinte per singolo oggetto, niente mappe di dettaglio.
+- I modelli generati (Meshy) arrivano con texture realistiche: vanno **riportati
+  alla palette** del tema. Il come è in Sezione 8.
+
+### Densità degli oggetti, per fascia
+
+| Fascia | Cosa ci può stare |
+|---|---|
+| Percorso | solo caselle e segnaposto |
+| Bordo del percorso (entro 1 casella) | solo oggetti bassi, sotto l'altezza di una pedina: fiori, sassi, steccati |
+| Centro della spirale | un solo protagonista: il traguardo (torre con la corona oro) |
+| Margini del tavolo | scenario a **gruppi** di 3-5 oggetti (alberi più una casetta), mai distribuiti in modo uniforme; spazi vuoti tra un gruppo e l'altro |
+| Oltre il tavolo | sfondo morbido e poco saturo, a bassa densità, che sfuma nella luce del cielo |
+
+*Test: quando non è chiaro se aggiungere un oggetto, lo si aggiunge solo a un
+gruppo già esistente ai margini del tavolo, mai nelle prime tre fasce.*
+
+### Lo scenario racconta il viaggio, senza testo
+
+- **Tappe lungo la spirale:** alla partenza il borgo e le case; a metà campagna,
+  bosco e fiume col ponte; verso la fine un terreno più selvatico (labirinto di
+  siepi, teschio) prima della torre del traguardo. Così ci si accorge di essere
+  avanti o indietro guardando cosa c'è intorno.
+- **I segnaposto raccontano da soli:** la locanda fuma dal camino, il pozzo ha la
+  carrucola, le monete brillano piano (senza bagliore).
+- **L'ora del giorno si vede negli oggetti:** finestre e lanterne si accendono
+  dalla sera all'alba (Sezione 4d).
+
+### Pedine e ambiente si leggono una sull'altro
+
+- Lo scenario è meno saturo e più chiaro dei colori dei giocatori.
+- Il basamento scuro stacca ogni pedina dalla casella.
+- Nessun oggetto di scenario usa uno dei 12 colori dei giocatori o il grigio del
+  regista.
+
+### Temi futuri
+
+Stesse cinque fasce, architettura diversa: **cyberpunk** un quartiere di torri e
+insegne; **giapponese** un villaggio con santuario e ciliegi; **dark fantasy**
+rovine e foresta; **spazio** asteroidi e stazioni. Il tema cambia gli oggetti, le
+fasce restano.
 
 ## 7. UI/HUD Visual Direction
 
-[To be designed] — diegetic versus screen-space HUD, typography (personality,
-weight, size hierarchy, minimum readable size), iconography style, UI animation
-feel, and any art-direction versus readability conflict and how it was decided.
+### Vista artistica
+
+**HUD sullo schermo, pochi elementi nel mondo.** Quasi tutta l'interfaccia sta
+sullo schermo ed è fatta di **pezzi di cartone** (Sezione 3). Nel mondo 3D ci
+sono solo:
+- le **pillole dei valori** sopra le pedine ("−3 [icona casella]", "+50
+  [moneta]");
+- la **pozza di luce** sotto la pedina attiva;
+- il **dado 3D**, lanciato sul tavolo accanto alla pedina attiva. È un asset del
+  tema (Sezione 8); il risultato è ripetuto nella zona azioni, perché su telefono
+  il dado sul tavolo può essere piccolo.
+
+**Tipografia.** Una sola famiglia arrotondata e amichevole, con numeri molto
+chiari: **Nunito** (licenza OFL), ospitata dentro il gioco (nessuna chiamata a
+servizi esterni, Pilastro 1), pesi 400, 700 e 800.
+
+| Uso | Dimensione | Peso |
+|---|---|---|
+| Titolo della card | 22–26 px | 800 |
+| Testo della card | 18 px (16 su telefono) | 400 |
+| Interfaccia (pulsanti, lista giocatori) | 15 px | 700 |
+| Etichette non essenziali ("ORA", "FUTURO", suggerimenti tasti) | 12 px, maiuscoletto | 700 |
+
+**Icone.** Forme piene e arrotondate con contorno d'inchiostro di 2 px, come
+gettoni. I 12 simboli dei giocatori sono gli stessi del 3D.
+**Regola:** le icone degli attributi non riusano mai i simboli dei giocatori.
+- **Vita:** ampolla (il cuore è il simbolo del giocatore 1).
+- **Soldi:** moneta. **Fortuna:** quadrifoglio. **Posizione:** una casella col
+  numero.
+
+**Timeline.** Gettoni, carte e stendardi come in Sezione 3, con l'evidenziazione
+della Sezione 4f.
+- Sopra la voce corrente l'etichetta **ORA**; sopra le successive l'etichetta
+  **FUTURO** con una sottile staffa che le abbraccia. Etichette da 12 px in
+  maiuscoletto, nel colore del testo secondario: discrete ma inequivocabili.
+- Le voci passate sono al 50% di opacità.
+
+**Popup che avanzano da soli.**
+- Lungo il bordo inferiore del popup una **barra di 4 px** si riempie da
+  sinistra a destra; quando arriva al 100% si va avanti.
+- Il pulsante **"Salta"** compare in **due punti**: in basso a sinistra del
+  popup e come primo pulsante della pila nella zona azioni. Anche un **tocco
+  breve sulla card** salta (solo per i popup che avanzano da soli, mai per le
+  card con una scelta).
+- **Colore del "Salta":** pieno, nella **variante scura** del colore
+  dell'evento, con testo crema `#fffaf2`. Se il contrasto è sotto 4,5:1, il
+  fondo si scurisce ancora verso l'inchiostro del tema a passi del 5% finché lo
+  raggiunge. Il calcolo è automatico e vale per ogni tema. Valori per openoca:
+
+  | Giocatore | Variante scura | Fondo del pulsante | Contrasto |
+  |---|---|---|---|
+  | Corallo | `#a14b5b` | `#a14b5b` | 5,5:1 |
+  | Blu | `#4a679e` | `#4a679e` | 5,4:1 |
+  | Giallo | `#ab8a3c` | `#856b39` | 4,9:1 |
+  | Verde | `#4b855d` | `#487b59` | 4,8:1 |
+  | Viola | `#6f569c` | `#6f569c` | 5,8:1 |
+  | Arancio | `#ab6b46` | `#9e6444` | 4,6:1 |
+  | Azzurro | `#4b8ca1` | `#45778b` | 4,7:1 |
+  | Rosa | `#ab6e8f` | `#986381` | 4,6:1 |
+  | Lime | `#819446` | `#6c7841` | 4,6:1 |
+  | Marrone | `#815c46` | `#815c46` | 5,7:1 |
+  | Bordeaux | `#73344e` | `#73344e` | 8,7:1 |
+  | Menta | `#559787` | `#4b7a72` | 4,7:1 |
+
+  Per gli eventi del regista e dell'oca master il fondo è il grigio del regista
+  `#5c6070`.
+
+**Card evento.** Verticale 5:7 su desktop e su telefono in verticale; **su
+telefono in orizzontale si gira in 7:5**, con il testo a sinistra e le due
+scelte impilate a destra.
+
+**Zona azioni.** Il pulsante principale (pillola alta almeno 56 px) sta in basso
+a destra; i pulsanti per andare avanti si **impilano sopra di lui dal basso
+verso l'alto** (pillole da 44 px). È l'unico posto dello schermo dove si preme
+per far avanzare la partita, oltre al "Salta" del popup.
+
+**Animazioni da cartone.** Le card entrano girandosi (250 ms, leggero
+rimbalzo); i pulsanti premuti scendono di 2 px e l'ombra si accorcia; i toast
+salgono dal basso. Nessuna animazione in loop continuo.
+
+**Disposizione.**
+
+| Elemento | Desktop e tablet | Telefono in verticale |
+|---|---|---|
+| Timeline | in basso al centro | verticale a sinistra |
+| Zona azioni | in basso a destra | in basso a destra |
+| Giocatori | in alto a destra, lista completa | giocatore attivo più un contatore, lista a richiesta |
+| Toast | in alto al centro | in alto al centro |
+| Card evento | al centro | al centro |
+
+### Vista UX
+
+1. **Leggibilità.** La card evento è l'unica cosa che copre il tabellone
+   (Principio 4) e la zona azioni è sempre nello stesso posto: il giocatore sa
+   dove guardare e dove premere.
+2. **Tempo regolabile (WCAG 2.2.1).** L'avanzamento automatico deve essere
+   regolabile:
+   - tenendo premuta la card, o con il focus su di essa, la barra **si ferma**;
+   - il turbo la accelera (sistema 30);
+   - nelle impostazioni c'è "**aspetta sempre me**", che spegne l'avanzamento
+     automatico.
+   Il tocco breve sulla card salta, la pressione lunga la ferma: le due azioni
+   si distinguono dalla durata (sotto/sopra 300 ms).
+3. **Dimensione minima.** Il testo che il giocatore deve leggere per decidere
+   non scende mai sotto i 16 px, nemmeno su telefono. Le etichette da 12 px sono
+   ammesse solo per elementi non essenziali. Il testo scala dal 100% al 150%
+   (sistema 24).
+4. **Tastiera e gamepad.** Ogni pulsante mostra il suo tasto ("Spazio", "1",
+   "2"); quando si usa un gamepad, i tasti diventano i pulsanti del gamepad.
+   L'anello di focus è quello della Sezione 4e.
+5. **Feedback.** Ogni cambio di valore ha la sua pillola con icona sopra la
+   pedina e una riga nella timeline: il giocatore sa sempre cosa è successo e
+   perché.
+6. **Movimento ridotto.** Con il movimento ridotto attivo, card, saltelli e
+   rimbalzi diventano dissolvenze brevi; le pedine si spostano senza saltelli
+   (Sezione 5).
+
+### Conflitti e decisioni
+
+| Conflitto | Vista artistica | Vista UX | Decisione (2026-12-05) |
+|---|---|---|---|
+| Dove sta "Salta" | in basso a sinistra del popup | tutti i pulsanti per avanzare nella zona azioni, un solo punto da ricordare | **Entrambi**, più il tocco breve sulla card |
+| Colore di "Salta" | colore dell'evento | il colore pieno dei giocatori non regge il testo (es. bianco su `#5a8ad8` ≈ 3,6:1) | **Variante scura piena**, scurita in automatico fino a 4,5:1 |
+| Card su telefono in orizzontale | carta verticale 5:7 | in ~360 px di altezza non ci sta senza scorrere | **Si gira in 7:5** in orizzontale |
 
 ## 8. Asset Standards
 
-[To be designed] — file formats, naming convention, texture resolution tiers,
-LOD levels, export settings, and the engine's hard limits (poly budgets per
-asset category, texture memory, material slots). Where an art preference and a
-technical limit disagree, record both and the trade-off chosen.
+### Vista artistica
+
+**Formati.**
+
+| Tipo | Formato |
+|---|---|
+| Modelli 3D | glTF 2.0 binario (`.glb`) |
+| Texture-palette | PNG |
+| Icone dell'interfaccia | SVG |
+| Font | woff2 |
+
+**Nomi.** Minuscolo con trattini bassi, `[categoria]_[nome]_[variante]`:
+`pawn_knight.glb`, `marker_well.glb`, `prop_cypress_a.glb`, `die_default.glb`,
+`palette_openoca_256.png`, `icon_coin.svg`. Struttura:
+`assets/openoca/themes/<tema>/{pawns,markers,props,dice,ui}/`.
+
+**Texture.** **Una texture-palette 256×256 per tema**, condivisa da tutti i suoi
+modelli. Niente texture per singolo oggetto; i punti del dado sono geometria, non
+texture.
+
+**Livelli di dettaglio (LOD).**
+
+| Categoria | Livelli |
+|---|---|
+| Pedine | 2: vicino; lontano con corpo semplificato e simbolo come icona piatta rivolta alla camera (Sezione 5) |
+| Segnaposto delle caselle | 2: oggetto vicino; icona stampata sulla casella da lontano (Sezione 3) |
+| Scenario | 1 (già semplice) |
+
+**Esportazione.**
+- **1 unità = la larghezza di una casella.** Asse Y in alto.
+- Pedine: guardano verso +Z; origine al centro del basamento, a terra;
+  basamento di diametro 0,5 unità, altezza 0,8 (proporzione della Sezione 3).
+- Segnaposto e scenario: origine al centro della base, a terra.
+
+**Provenienza e licenze.** Ogni file in `assets/openoca/` ha la sua voce in
+`assets/provenance.yaml` (origine, strumento, licenza, data). La licenza dei
+modelli generati con Meshy va verificata prima di pubblicarli come asset liberi.
+
+### Vista tecnica
+
+**Budget: non ancora fissati.** Né `project.yaml` né
+`.claude/docs/technical-preferences.md` stabiliscono un budget di prestazioni.
+Questa sezione non inventa numeri: sono **da fissare nel GDD 27 (Prestazioni e
+budget mobile)** con misure su dispositivi veri:
+
+- triangoli per categoria (pedina, segnaposto, oggetto di scenario, dado);
+- draw call per frame;
+- memoria per le texture;
+- numero di luci locali reali e di luci con ombra.
+
+**Dispositivi di riferimento per il benchmark** (forniti dall'utente): OnePlus
+Nord 2 (telefono) e Retroid Pocket 6 (console portatile Android, con gamepad).
+
+**Regole che valgono senza numeri.**
+- **Un solo materiale per tema** (la texture-palette). Permette di unire lo
+  scenario fermo in pochi oggetti e ridurre le draw call; il prezzo è che uno
+  scenario unito non si nasconde pezzo per pezzo, cosa che su un tabellone
+  piccolo conta poco.
+- **Caselle e alberi ripetuti si disegnano in istanza** (un modello, molte
+  copie, una chiamata). *Non verificato: il riferimento del motore in
+  `docs/engine-reference/web/` non copre il disegno in istanza.*
+- **Le pedine restano oggetti separati** perché si muovono; al massimo 12.
+- **Ombre:** tipo `PCFShadowMap` (in three.js r182 `PCFSoftShadowMap` è
+  deprecato su `WebGLRenderer`, fonte `threejs.md`); dimensione dalla chiave
+  `graphics.shadow_map_size` di `data/config.json` (oggi 1024).
+- **Densità dei pixel:** limitata da `graphics.max_pixel_ratio` di
+  `data/config.json` (oggi 2, regolabile da 0,5 a 3).
+- **Nessun motore fisico** (`physics: none` in `project.yaml`).
+- **Import da Meshy:** ridurre i triangoli fino al budget della categoria;
+  togliere le texture realistiche e rimappare alla palette del tema; un solo
+  materiale; controllare scala, orientamento e origine come sopra.
+- **Compressione Draco:** disponibile, ma `DRACOLoader.setDecoderConfig()` è
+  deprecato dalla r185 (`threejs.md`) e i decoder sono un download in più, in
+  contrasto con la build in un solo file. Da decidere nel GDD 26.
+- **Caricamento dei modelli glTF:** il loader non è coperto dal riferimento del
+  motore. *Non verificato*: da controllare nel GDD 26 prima dell'uso.
+- **Pack scaricati da un URL:** serve un limite di dimensione per file e per
+  pack (numero nel GDD 3, per sicurezza).
+
+### Conflitti e decisioni
+
+**Conflitto A: il lancio del dado.**
+- *Ideale artistico:* il dado vola, rimbalza e rotola in modo realistico.
+- *Vincolo tecnico:* nessun motore fisico; il risultato lo decide il regista con
+  il suo RNG, e il dado deve fermarsi su quella faccia.
+- **Decisione (2026-12-05): rotolamento animato.** Un'animazione procedurale
+  (rimbalzi, giravolte, assestamento) che finisce sempre sulla faccia decisa dal
+  regista. Leggera e sempre corretta, anche in rete e nei replay.
+
+**Conflitto B: le ombre.**
+- *Ideale artistico:* pedine e oggetti proiettano ombre morbide; di notte anche
+  lanterne e finestre fanno ombra.
+- *Vincolo tecnico:* ogni luce con ombra costa un passaggio di disegno in più,
+  molto pesante su telefono.
+- **Decisione (2026-12-05): anche le luci locali proiettano ombre, con una
+  "modalità performance".**
+  - Di default sole e luci locali possono proiettare ombre.
+  - La **modalità performance** si attiva su desktop, tablet e telefono
+    (impostazione del sistema 25) e spegne le ombre più onerose: restano solo
+    quelle del sole, più un'ombra di contatto finta (disco scuro morbido) sotto
+    le pedine.
+  - **Vincolo del Pilastro 4:** il default deve comunque tenere i 60 fps sui
+    dispositivi di riferimento. Se il benchmark mostra che le ombre delle luci
+    locali li fanno perdere, si torna all'utente per decidere il default di quella
+    classe di dispositivi; il pilastro non si riscrive.
 
 ## 9. Reference Direction
 
-[To be designed] — 3–5 references (games, films, art styles or artists). For
-each: the specific element to take from it, and what to avoid so the result
-does not read as a copy.
+Ogni riferimento **governa una sola area** del tema openoca, così due
+riferimenti non tirano mai nella stessa direzione. Da ciascuno si prende **una
+tecnica**, mai "lo stile in generale". Se un riferimento è in conflitto con le
+Sezioni 1–8, vince la sezione e il riferimento si scarta.
+
+### Tema openoca (default)
+
+| Riferimento | Governa |
+|---|---|
+| *For the King* | luce e superfici |
+| Tavole a stampa del gioco dell'oca | percorso e iconografia |
+| Plastici e fotografia tilt-shift | camera e composizione |
+| Presepe napoletano | disposizione del borgo |
+| Giocattoli di legno dei Monti Metalliferi | riduzione delle forme |
+
+**1. *For the King* (IronOak Games)** — il riferimento principale.
+- **Prendere:** le facce low-poly a colore pieno, dove ogni faccia è un'unica
+  tinta e il volume lo fa solo la luce; e la luce che cambia temperatura con
+  l'ora (giorno caldo, notte fredda) mentre le luci locali restano calde. È il
+  modello diretto per le Sezioni 4d e 6 ("colori pieni, non PBR").
+- **Evitare:** la griglia esagonale (le nostre caselle sono lastre quadrate in
+  spirale); l'interfaccia in pergamena con cornici decorate (la nostra è fatta
+  di pezzi di cartone); i personaggi con volto e arti animati (le nostre pedine
+  sono giocattoli rigidi, Sezione 5); la nebbia di guerra e i toni cupi del
+  combattimento.
+
+**2. Le tavole a stampa del gioco dell'oca (Italia, XVI–XVIII secolo)**
+- **Prendere:** la spirale che corre dal bordo verso il centro, con il traguardo
+  al centro come unico protagonista; e la regola per cui **ogni casella speciale
+  è un solo pittogramma che si legge da solo** (ponte, locanda, pozzo, labirinto,
+  prigione, teschio). È la base delle icone stampate sulle caselle a distanza
+  (LOD) e dei segnaposto della Sezione 3.
+- **Evitare:** il tratteggio a incisione, la carta ingiallita e color seppia, le
+  scritte in volgare, i bordi decorati a riempire ogni vuoto. Nessuna texture
+  "carta antica": il crema `#f3e7cf` è un colore pieno, non un materiale
+  invecchiato.
+
+**3. Plastici ferroviari e fotografia tilt-shift in miniatura**
+- **Prendere:** la grammatica della camera. Inquadratura alta e obliqua (circa
+  35–50°), che fa leggere il mondo come qualcosa che sta su un tavolo; una luce
+  principale da un lato, con ombre corte e nette; il bordo del plastico sempre
+  visibile: il diorama finisce, e la cornice opaca (Sezione 1) lo dichiara.
+- **Evitare:** la sfocatura di profondità (tilt-shift) sul tabellone, che costa
+  frame e toglie leggibilità al percorso: la scala si suggerisce con la camera e
+  l'atmosfera, non con un effetto. Evitare anche i materiali realistici da
+  modellismo (erba elettrostatica, ruggine, sporco invecchiato) e la saturazione
+  gonfiata tipica delle foto tilt-shift.
+
+**4. Il presepe napoletano**
+- **Prendere:** la composizione di un borgo in miniatura su un terreno a
+  gradoni: edifici a **gruppi** collegati da sentieri che salgono verso un unico
+  punto focale, con spazi vuoti tra un gruppo e l'altro. È la regola delle fasce
+  della Sezione 6 (gruppi di 3–5 oggetti ai margini, un solo protagonista al
+  centro), presa da una tradizione italiana di diorami.
+- **Evitare:** ogni iconografia religiosa, le figure in terracotta dettagliate e
+  realistiche, la folla di personaggi (sul tabellone le sole figure sono le
+  pedine, Sezione 5) e l'affollamento barocco: noi teniamo i vuoti.
+
+**5. I giocattoli di legno dei Monti Metalliferi (borghi e figure in legno
+tornito di Seiffen)**
+- **Prendere:** la riduzione di figure e case a pochi volumi torniti e smussati,
+  dipinti in colori pieni, dove **un solo tratto** dice cosa sono (un cappello,
+  un tetto, una chioma). È il modello per gli archetipi delle pedine (Sezione 5)
+  e per gli "edifici da plastico" (Sezione 6).
+- **Evitare:** la venatura del legno come texture (le superfici restano a colore
+  pieno); il legno naturale non dipinto sulle pedine, che cadrebbe nella fascia
+  di luminosità dei giocatori; l'architettura e l'iconografia natalizia tedesca
+  (case a graticcio, candele, schiaccianoci). Le forme sono quelle di un borgo
+  italiano: pietra chiara, tetti in coppi, cipressi.
+
+*Test: quando un elemento nuovo non ha un riferimento chiaro, si sceglie il
+riferimento dell'area a cui appartiene (tabella sopra) e se ne prende la
+tecnica. Non si aggiunge un sesto riferimento per coprirlo.*
+
+### Temi futuri
+
+Ogni riferimento passa per le regole universali: il tabellone si legge su un
+telefono, la cornice è opaca, si tengono i 60 fps e non ci sono flash.
+
+**Cyberpunk — *Cyberpunk 2077***
+- **Prendere:** le insegne al neon come **sorgenti di luce locali che tingono il
+  suolo** intorno a loro, con zone buie tra un'insegna e l'altra; le torri
+  verticali solo ai margini del tavolo.
+- **Evitare:** asfalto bagnato con riflessi, sfarfallii, glitch e aberrazione
+  cromatica (sono flash), materiali PBR, insegne con testo vicino al percorso.
+
+**Giapponese — *Katamari Damacy***
+- **Prendere:** gli oggetti di tutti i giorni ridotti a pochi volumi gonfi, in
+  colori pieni da caramella senza texture; questi colori valgono per pedine e
+  scenario, mai per le caselle.
+- **Evitare:** gli sfondi psichedelici a strisce e a motivi, gli oggetti
+  ammassati senza fasce di densità, i cambi di scala del mondo durante la
+  partita.
+
+**Dark fantasy — *Divinity: Original Sin***
+- **Prendere:** la gerarchia di contrasto: ambiente in pietra e bronzo
+  desaturato, con pedine e caselle attive come unici accenti saturi; la camera
+  alta che legge il terreno come una mappa.
+- **Evitare:** le texture dipinte a mano e i materiali PBR, gli effetti di
+  superficie animati sulle caselle (fuoco, veleno, ghiaccio), il realismo
+  macabro: il teschio resta un giocattolo.
+
+**Spazio — *No Man's Sky***
+- **Prendere:** i cieli in gradiente a due colori complementari e i pianeti come
+  grandi dischi semplici sullo sfondo, che fanno da luce principale (Sezione 2).
+- **Evitare:** la nebbia volumetrica, il bloom sulle stelle e i colori generati a
+  caso: la palette del pack è fissa e verificata contro la Sezione 4h.
