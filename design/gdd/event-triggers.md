@@ -126,9 +126,12 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
    | `{ "in_rounds": K }` | all'inizio del round corrente + K (K 1–99) |
    | `{ "round": R }` | all'inizio del round R |
 
-9. **Anticipo minimo:** `rules.min_lead_loops` (default 3, 0–10) porta
-   `next` e `in_loops: N` almeno a quel numero di loop di distanza, così
-   l'evento si vede arrivare nella timeline. `now` e i lanci a round non sono
+9. **Anticipo minimo:** `rules.min_lead_loops` (default 1, 0–5) è un numero
+   **per giocatore**: porta `next` e `in_loops: N` almeno a
+   `min_lead_loops × G` loop di distanza, dove G sono i giocatori in partita
+   (T4). Con il default l'evento arriva circa un giro dopo, qualunque sia il
+   numero di giocatori: si vede arrivare nella timeline e resta raro
+   (decisione 2026-12-05). `now` e i lanci a round non sono
    toccati. L'anticipo vale solo per le **regole del pack**: il lancio
     dell'oca master (GDD 29) non lo usa e il suo "prossimo" resta subito dopo
     il loop corrente (GDD 1, regola 6).
@@ -140,7 +143,7 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
 sempre in inglese):
 
 ```json
-"min_lead_loops": 3,
+"min_lead_loops": 1,
 "triggers": [
   { "id": "bankruptcy", "at": "attribute_threshold", "attribute": "money",
     "at_most": 0, "group": "bankruptcy", "launch": "now" },
@@ -236,19 +239,21 @@ The cooldown_ready formula is defined as:
 
 The effective_lead formula is defined as:
 
-`N_eff = max(N, min_lead_loops)`, con `next` ≡ N = 1
+`N_eff = min(99, max(N, min_lead_loops × G))`, con `next` ≡ N = 1
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | N | int | 1–99 | data file (`launch`) | distanza scritta nella regola |
-| min_lead_loops | int | 0–10 | data file (`rules`) | default 3 |
+| min_lead_loops | int | 0–5 | data file (`rules`) | anticipo per giocatore; default 1 |
+| G | int | 1–12 | calculated (GDD 13) | giocatori in partita al momento del lancio, compresi quelli che hanno già finito la gara; esclusi chi è uscito o è stato cacciato |
 
-**Output Range:** 1–99. Con `min_lead_loops = 0` le distanze restano quelle
-scritte. La distanza è il posto in coda di `scheduled_in_loops` (GDD 1
+**Output Range:** 1–99 (con 12 giocatori e `min_lead_loops 5`, 60). Con
+`min_lead_loops = 0` le distanze restano quelle scritte. La distanza è il posto in coda di `scheduled_in_loops` (GDD 1
 D3: posto N dopo il corrente, anche nel round dopo). Non vale per `now` e per i lanci a round.
-**Example:** `next` con minimo 3 → è il 3° loop della coda dopo il corrente
-(ne passano 2; i "subito" non lo spostano); `in_loops: 5` → resta il 5°.
+**Example:** 4 giocatori, `min_lead_loops 1` → `next` entra al 4° posto della
+coda dopo il corrente (ne passano 3; i "subito" non lo spostano);
+`in_loops: 6` → resta il 6°. Con 12 giocatori `next` entra al 12° posto.
 
 ### T5. Frequenza attesa (strumento di taratura, non regola del motore)
 
@@ -448,9 +453,10 @@ dei GDD 20 e 21.
 - **AC-10 T3 ricarica** — **GIVEN** `cooldown_rounds 2` e uno scatto al round 4,
   **THEN** non scatta al round 5, può dal 6; con `for_each: each` i contatori
   sono per giocatore, con `random` uno solo.
-- **AC-11 T4 anticipo** — **GIVEN** `min_lead_loops 3`, **THEN** `next` parte
-  al 3° loop dopo il corrente, `in_loops 5` al 5°; con `min_lead_loops 0`,
-  `next` è il loop successivo; `now` non cambia mai.
+- **AC-11 T4 anticipo** — **GIVEN** `min_lead_loops 1` e 4 giocatori,
+  **THEN** `next` entra al 4° posto dopo il corrente e `in_loops 6` al 6°;
+  con 12 giocatori `next` entra al 12°; con `min_lead_loops 0` `next` è il
+  loop successivo; `now` non cambia mai.
 - **AC-12 Lanci a round** — **GIVEN** il round 3, **THEN** `in_rounds: 2`
   mette l'evento in testa al round 5 e `round: 2` (passato) in testa al
   round 4.

@@ -490,7 +490,7 @@ significato è del GDD indicato)
   l'entità è nota, avviso se non lo è (soggetto non giocatore).
 - *Regista (GDD 1):* `rules.max_chain` fuori da 1–20 → errore, sotto 3 → avviso.
 - *Regole di innesco (GDD 10):* i controlli elencati in quel GDD
-  (Validazione); `rules.min_lead_loops` fuori da 0–10 → errore;
+  (Validazione); `rules.min_lead_loops` fuori da 0–5 → errore;
   `cooldown_rounds: 1` → avviso.
 
 ## Dependencies
@@ -698,7 +698,7 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   file già aperti alla lista dei problemi, controlli sui colori e firme degli
   asset compresi; la decompressione dello zip è esclusa (GDD 3).
 
-- **AC-29** — **GIVEN** `max_chain: 25`, `min_lead_loops: 11`, `skip` con
+- **AC-29** — **GIVEN** `max_chain: 25`, `min_lead_loops: 6`, `skip` con
   `turns: 0` e un effetto `event` verso un gruppo inesistente, **WHEN** si
   valida, **THEN** ci sono quattro errori; con `max_chain: 2` c'è un avviso.
 

@@ -326,11 +326,12 @@ formulas:
     variables:
       - N
       - min_lead_loops
+      - G
     output_range: [1, 99]
-    expression: "max(N, min_lead_loops)"
-    notes: "next counts as N = 1; not applied to now or round launches; pack trigger rules only, never master launches (GDD 29)."
+    expression: "min(99, max(N, min_lead_loops * G))"
+    notes: "G = players in the match at launch (finished included, left/kicked excluded). next counts as N = 1; not applied to now or round launches; pack trigger rules only, never master launches (GDD 29)."
     added: 2026-12-05
-    revised: ""
+    revised: 2026-12-05  # was max(N, min_lead_loops), user decision: lead per player
   - name: expected_fires
     status: active
     source: design/gdd/event-triggers.md
@@ -515,10 +516,10 @@ constants:
     referenced_by:
       - design/gdd/event-triggers.md
       - design/gdd/pack-format.md
-    value: 3
-    unit: loops (pack range 0-10)
+    value: 1
+    unit: loops per player in the match (pack range 0-5)
     added: 2026-12-05
-    revised: ""
+    revised: 2026-12-05  # was 3 loops (range 0-10)
 
 # Example:
 #
