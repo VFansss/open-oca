@@ -129,7 +129,9 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
 9. **Anticipo minimo:** `rules.min_lead_loops` (default 3, 0–10) porta
    `next` e `in_loops: N` almeno a quel numero di loop di distanza, così
    l'evento si vede arrivare nella timeline. `now` e i lanci a round non sono
-   toccati.
+   toccati. L'anticipo vale solo per le **regole del pack**: il lancio
+    dell'oca master (GDD 29) non lo usa e il suo "prossimo" resta subito dopo
+    il loop corrente (GDD 1, regola 6).
 10. Se più regole scattano nello stesso punto, lanciano tutte, nell'ordine in
     cui sono scritte; due lanci nello stesso momento entrano in ordine di
     lancio.
@@ -274,6 +276,8 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
 
 - `chance 0`, oppure `to < from`: la regola non può mai scattare → **avviso**
   del validatore.
+- `cooldown_rounds: 1` non ha effetto (la regola è di nuovo pronta al round
+  dopo) → **avviso** del validatore.
 - `at: loop_end` (o `loop_start`) con `loop: event`, senza `cooldown_rounds` e
   con `chance 1`: ogni evento lancia il successivo e i turni non tornano mai.
   `max_chain` non lo ferma (gli eventi non sono annidati) → **avviso** del
@@ -323,6 +327,10 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   resta limitata da `max_chain`.
 - **Se più soglie o regole scattano nello stesso punto**: lanciano
   nell'ordine di `rules.triggers` (regola 10; GDD 4).
+- **Se `round_end` e la fine della partita coincidono** (ultimo round): le
+  regole `round_end` si valutano prima del controllo della fine (GDD 1,
+  regola 14); un evento `next` o `in_loops` lanciato lì non parte mai, uno
+  `now` sì.
 - **Se un punto è `attribute_threshold`**: si valuta a fine di ogni lista di
   effetti, non dopo ogni singolo cambio (GDD 4 regola 9, GDD 1 regola 8); un
   evento `now` entra a quel confine.
@@ -460,14 +468,14 @@ dei GDD 20 e 21.
 
 *Integrazione — simulazione headless*
 
-- **AC-19 T5** — **GIVEN** il pack openoca, 4 IA, 1 000 partite con seed
+- **AC-19 T5** *(differito finché non esistono i GDD 8, 9, 11, 12, 13)* — **GIVEN** il pack openoca, 4 IA, 1 000 partite con seed
   1–1 000, **THEN** `director_surprise` scatta in media tra 3,5 e 6,5 volte a
   partita (obiettivo 4,75); la media di R si registra per verificare la stima
   di 20 round.
 
 *UI — screenshot in `production/qa/evidence/`*
 
-- **AC-20 Timeline** — **GIVEN** un evento lanciato con `in_loops 3`,
+- **AC-20 Timeline** *(differito finché non esiste il GDD 20)* — **GIVEN** un evento lanciato con `in_loops 3`,
   **THEN** la timeline lo mostra al 3° posto con il colore e l'icona del
   gruppo (GDD 20, *provvisorio*).
 

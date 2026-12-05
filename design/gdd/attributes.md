@@ -69,7 +69,9 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
 7. **Posizione:** `position` è del motore. Vale da 0 alla lunghezza del
    tabellone, cambia solo con gli effetti di movimento (GDD 8), è sempre
    visibile; il pack le dà solo `label` e `icon`. Il suo cambio usa la stessa
-   grammatica: "−3 [icona della casella]".
+   grammatica: "−3 [icona della casella]". Limiti e rimbalzo oltre l'arrivo sono
+   del GDD 8; qui il cambio applicato è la differenza tra posizione finale e
+   iniziale.
 8. **Attributi nascosti** (`visible: false`): nessun feedback a schermo, niente
    HUD, niente classifica. Restano nel log e le regole possono usarli.
 9. **Soglie:** una regola di innesco del pack (GDD 10) può osservare un
@@ -93,7 +95,8 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
 
 ### States and Transitions
 
-Per ogni coppia (entità, soglia):
+Per ogni coppia (entità, regola di innesco con soglia; due regole con la stessa
+soglia hanno stati separati):
 
 | Stato | Passa a | Quando |
 |---|---|---|
@@ -213,8 +216,10 @@ effetti, regola 9): `valore` è quello di quel momento.
   ±9 999**: errore del validatore (GDD 2).
 - **Se `min` = `max`**: avviso; l'attributo non può cambiare.
 - **Se un attributo con `entities: ["director"]` viene cambiato sul giocatore
-  (o il contrario)**: errore del validatore. Un'entità ha solo gli attributi
-  dichiarati per il suo tipo.
+  (o il contrario)**: errore del validatore se l'entità è nota (una casella, un
+  evento `current` su un giocatore), avviso se non lo è (soggetto non
+  giocatore, GDD 9). Un'entità ha solo gli attributi dichiarati per il suo
+  tipo.
 
 **Cambi**
 
@@ -291,6 +296,15 @@ quindi è il 1 a dipendere dal 4, non il contrario.
 
 Nell'indice dei sistemi il 4 va aggiunto alle dipendenze di 10, 12 e 21
 (decisione 2026-12-05).
+
+## Tuning Knobs
+
+| Manopola | Dove | Intervallo sicuro | Cosa cambia |
+|---|---|---|---|
+| `initial`, `min`, `max` di un attributo | pack (`attributes.json`) | dentro ±9 999; `min` ≤ `initial` ≤ `max` | quanto pesa ogni scelta; `min` = `max` blocca l'attributo |
+| `delta`, `min` / `max`, `set` di un effetto | pack (caselle, eventi) | dentro ±9 999 | quanto costa o rende un evento (il bilancio è del GDD 9 e dei playtest) |
+| soglia `N` di una regola | pack (`rules.triggers`) | dentro `min`–`max` dell'attributo | quando scatta la bancarotta o un evento a soglia |
+| limite ±9 999 | costante del motore | non modificabile dal pack | lunghezza delle pillole di feedback; cambiarlo richiede una minor del gioco |
 
 ## Visual/Audio Requirements
 

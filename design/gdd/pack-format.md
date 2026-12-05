@@ -115,6 +115,8 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
 - Chiavi in snake_case. **Una chiave sconosciuta è un errore**, così gli errori
   di battitura emergono subito.
 - Vietate le chiavi `__proto__`, `constructor` e `prototype`.
+- **Chiavi duplicate:** `JSON.parse` le nasconde (tiene l'ultima), quindi il
+  validatore legge i JSON con un lettore proprio che le segnala.
 - **Testo:** una stringa (nella lingua di default del pack) oppure un oggetto
   `{ "it": "…", "en": "…" }` che contiene la lingua di default. Se manca la
   lingua corrente si usa quella di default. Una traduzione può arrivare anche
@@ -133,10 +135,10 @@ inventa: un effetto nuovo lo aggiunge il motore come capacità generica
 | `attribute` | `attribute` + `delta`, oppure `min` / `max`, oppure `set` | GDD 4 |
 | `move` | `by`, oppure `min` / `max` | GDD 8 |
 | `move_to` | `to` | GDD 8 |
-| `move_again` | — (l'oca: rifà lo stesso tiro) | GDD 8 |
+| `move_again` | — (l'oca: avanza ancora dello stesso numero del tiro) | GDD 8 |
 | `skip` | `turns` ≥ 1 | GDD 7 |
 | `trap` | — (fermo finché un altro non arriva e lo libera) | GDD 7 |
-| `reroll` | — | GDD 8 |
+| `reroll` | — (un nuovo tiro di dado, nello stesso turno) | GDD 8 |
 | `event` | `group`: estrae un evento da quel gruppo | GDD 9 |
 
 I valori `min` / `max` si estraggono con il generatore casuale del regista
@@ -164,7 +166,7 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 **7. Eventi (`events.json`)**
 
 - Mappa id del gruppo → lista di eventi. Per convenzione il pack openoca ha i
-  gruppi `events` e `director` (id sempre in inglese, GDD 10).
+  gruppi `events`, `director` e `bankruptcy` (id sempre in inglese, GDD 10).
 - Un evento è `{ id, title, text, target, effects | options }`: `target` è
   `current` (chi sta giocando il loop) o `all` (tutti); un evento ha **o**
   `effects` **o** `options`, cioè esattamente 2 scelte `{ label, effects }`,
@@ -478,6 +480,18 @@ The forced_dark_sky formula is defined as:
 - **Se i problemi sono centinaia**: il validatore li restituisce tutti; quanti
   mostrarne a schermo lo decide il GDD 22.
 
+**Controlli ereditati da altri GDD** (li esegue questo validatore; il
+significato è del GDD indicato)
+
+- *Attributi (GDD 4):* effetto o regola che cita un attributo non dichiarato →
+  errore; `min` = `max` → avviso; soglia fuori da `min`–`max` → avviso; effetto
+  su un attributo il cui `entities` non comprende chi lo riceve → errore se
+  l'entità è nota, avviso se non lo è (soggetto non giocatore).
+- *Regista (GDD 1):* `rules.max_chain` fuori da 1–20 → errore, sotto 3 → avviso.
+- *Regole di innesco (GDD 10):* i controlli elencati in quel GDD
+  (Validazione); `rules.min_lead_loops` fuori da 0–10 → errore;
+  `cooldown_rounds: 1` → avviso.
+
 ## Dependencies
 
 **A monte: nessuna dipendenza forte.** Il formato definisce i contenitori; il
@@ -677,7 +691,13 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   e lo stesso seed produce lo stesso log due volte di fila.
 - **AC-28** *(misura sul dispositivo)* — **GIVEN** il pack openoca completo,
   **WHEN** si valida sul OnePlus Nord 2, **THEN** la validazione dura meno di
-  100 ms (Pilastro 1: l'ingresso da link non rallenta).
+  100 ms (Pilastro 1: l'ingresso da link non rallenta). La misura va dai
+  file già aperti alla lista dei problemi, controlli sui colori e firme degli
+  asset compresi; la decompressione dello zip è esclusa (GDD 3).
+
+- **AC-29** — **GIVEN** `max_chain: 25`, `min_lead_loops: 11`, `skip` con
+  `turns: 0` e un effetto `event` verso un gruppo inesistente, **WHEN** si
+  valida, **THEN** ci sono quattro errori; con `max_chain: 2` c'è un avviso.
 
 **Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
 (regola 9) li coprono i GDD proprietari (4, 8, 10, 11, 32); i limiti di

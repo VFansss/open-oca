@@ -76,6 +76,9 @@ quel log, con un ritmo che decide il GDD 30.
    cammino (GDD 8), effetti della casella d'arrivo, eventi uno dopo l'altro.
    Un evento con opzioni fa **aspettare la scelta**, un evento di solo testo la
    **conferma di lettura**. `reroll` concede un altro tiro nello stesso turno.
+   Un effetto `event` (GDD 2) lancia un loop evento "subito" a fine lista, con
+   chi ha il turno come soggetto: l'evento si gioca dentro il turno, che
+   riprende dopo (*provvisorio* fino al GDD 9).
 8. **Catene:** gli effetti di una lista si applicano **in ordine**, ognuno fino
    in fondo. Un effetto che sposta la pedina fa scattare la casella d'arrivo.
    Ogni turno o evento conta la profondità della catena: oltre `max_chain` la
@@ -121,7 +124,8 @@ quel log, con un ritmo che decide il GDD 30.
     dei quattro momenti della regola 6.
 14. **Controllo della fine:** a ogni `loop_end` e prima di pianificare un round
     il regista chiede al GDD 11 se la partita è finita; se sì, emette
-    `matchOver` con motivo e classifica.
+    `matchOver` con motivo e classifica. I punti `round_end` si valutano
+    **prima** del controllo che precede il round successivo.
 15. **Ora del giorno:** all'inizio vale quella della lobby; se il ciclo è
     dinamico, una regola (GDD 14 / 19) la fa avanzare, e ogni cambio è un
     evento del log (`timeOfDay`).
@@ -160,7 +164,7 @@ salva con il loop sospeso.
 | pianificato | corrente | arriva in testa alla coda |
 | corrente | sospeso | entra un loop "subito" |
 | sospeso | corrente | il loop inserito finisce |
-| sospeso | caduto | al ritorno, il suo attore non esiste più |
+| sospeso | caduto | al ritorno, il suo attore non esiste più (è uscito, cacciato o ha finito la gara) |
 | corrente | finito | il turno o l'evento è risolto |
 | pianificato | caduto | il suo attore è uscito o ha finito la gara prima che il loop arrivasse |
 
@@ -208,6 +212,14 @@ restituisce un numero in [0, 1)
 
 L'algoritmo è una **costante del motore**: cambiarlo cambia tutti i replay, e
 richiede una nuova versione minor del gioco.
+
+**Definizione esatta** (mulberry32 a 32 bit): `a = (a + 0x6D2B79F5) | 0;
+t = imul(a ^ (a >>> 15), 1 | a); t = (t + imul(t ^ (t >>> 7), 61 | t)) ^ t;
+r = ((t ^ (t >>> 14)) >>> 0) / 4294967296`.
+**Vettori di prova** (primi 3 valori, arrotondati a 10 decimali): seed 0 →
+0,2664292087 · 0,0003297457 · 0,2232720274; seed 7 → 0,0117047532 ·
+0,0619582576 · 0,9769076328; seed 4294967295 → 0,8964226141 · 0,1894782567 ·
+0,7156526782.
 
 ### D2. Estrazione di un evento
 
@@ -274,7 +286,9 @@ emette `chainStopped`.
 - **Se arriva un "subito" mentre un altro "subito" è in corso**: si sospende
   anche quello; i loop sospesi riprendono in ordine inverso (l'ultimo sospeso
   per primo). Gli annidamenti sono limitati a `max_chain`: oltre, il nuovo loop
-  diventa "prossimo" e il log lo registra.
+  diventa "prossimo" e il log lo registra. Con `max_chain` = 1 ogni "subito"
+  annidato diventa "prossimo": lecito (avviso del validatore sotto 3; vedi Open
+  Question 5).
 - **Se nello stesso punto di innesco scattano più regole "subito"**: si
   eseguono nell'ordine in cui sono scritte nel pack.
 - **Se si chiede "all'inizio del round R" con R ≤ round corrente**: il lancio
@@ -453,6 +467,9 @@ pack di prova e un seed fisso.
   riconnessione).
 - **AC-20** — **GIVEN** i test del regista, **WHEN** girano in Node senza DOM,
   **THEN** passano tutti; il regista non importa three.js né API del browser.
+- **AC-22** — **GIVEN** i seed 0, 7 e 4294967295, **WHEN** si estraggono 3
+  valori, **THEN** coincidono con i vettori di prova di D1 (a 10 decimali), su
+  Node e nel browser.
 - **AC-21** — **GIVEN** una casella con effetti `[money −50, move_to 12]` e
   una soglia `at_most 0` su `money` (da 20), **WHEN** il giocatore ci arriva,
   **THEN** la casella 12 scatta per intero e la bancarotta ("subito") entra

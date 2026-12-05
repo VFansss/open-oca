@@ -17,6 +17,7 @@ Findings:
 - [RECOMMENDED][Acceptance Criteria] AC-09 needs a duplicate-key-aware parser, say so
 - [RECOMMENDED][Acceptance Criteria] AC-28 scope of the 100 ms measure undefined
 - [RECOMMENDED][Detailed Rules 4] `move_again` vs `reroll` overlap; no AC for skip/trap/event
+Follow-up (same session): the recommended items were applied too. Defaults chosen without a user decision: `event` effect plays as a "now" loop at end of list (director rule 7, provisional until GDD 9); `min_lead_loops` applies to pack rules only (event-triggers rule 9); nesting limit still reuses `max_chain` (documented only, Open Question 5).
 Note: the target GDD is deliberately not stamped. It was revised after this review (blockers fixed in the same session), so the next /design-review must be a full re-review.
 Reviewed-Content-Hash: design/registry/entities.yaml 67b1d85ef8a71740fc06be97a076e4fa62c2082c
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
