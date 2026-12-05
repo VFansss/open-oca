@@ -258,9 +258,9 @@ formulas:
       - planned
     output_range: [1, 99]
     expression: "insert at queue position n after the current loop; if n > planned + 1, carry rest = n - planned into later rounds (enter at slot rest when rest <= k + 1, else rest -= k)"
-    notes: "Positional, not a counter (2026-12-05): afterwards it is an ordinary queue loop that moves up when a loop ahead drops and back when one is inserted ahead; now-loops never enter the queue. n = 1 is 'next'. Ties: launches from the same trigger point keep launch order; a later insert at an occupied slot goes first. With no current loop (match_start, round_start, round_end) the first queued loop acts as current (first of the next round if the queue is empty); at loop_end the ending loop is current. Projected loops do not move and are listed in matchOver.dropped."
+    notes: "Positional, not a counter (2026-12-05): afterwards it is an ordinary queue loop that moves up when a loop ahead drops and back when one is inserted ahead; now-loops never enter the queue. n = 1 is 'next'. Ties: launches from the same trigger point keep launch order; a later insert at an occupied slot goes first. At round_start the first queued loop acts as current; at match_start and round_end the queue is empty and the launch is always projected with rest = n (n = 1 is the first loop of the next round, as if counted from the loop that just ended); at loop_end the ending loop is current. Projected loops do not move and are listed in matchOver.dropped."
     added: 2026-12-05
-    revised: 2026-12-05  # was "starts when started == n" (cross-review B1)
+    revised: 2026-12-05  # was "starts when started == n" (cross-review B1); empty-queue case was "first of the next round acts as current" (cross-review 5, B5-1)
   - name: chain_depth
     status: active
     source: design/gdd/director.md

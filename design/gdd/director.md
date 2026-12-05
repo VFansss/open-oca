@@ -73,9 +73,13 @@ quel log, con un ritmo che decide il GDD 30.
 
    **Da dove si conta** (decisione 2026-12-05): "prossimo" e "tra N loop"
    contano dal loop corrente. A `loop_end` il corrente è il loop che sta
-   finendo. Nei punti senza loop corrente (`match_start`, `round_start`,
-   `round_end`) fa da corrente il **primo loop della coda**; se la coda è
-   vuota, il primo loop del round successivo (D3, proiezione). Un "subito"
+   finendo. A `round_start` (round già pianificato, regola 4) fa da
+   corrente il **primo loop della coda**. A `match_start` e `round_end` la
+   coda è vuota e non c'è un corrente: si conta **come dal loop appena
+   finito**, quindi il posto N è l'N-esimo loop del round successivo, e un
+   "prossimo" senza anticipo è il primo loop di quel round (D3, proiezione;
+   decisione 2026-12-05, cross-review 5). Lanciare a `round_end` dà quindi lo
+   stesso posto che lanciare al `loop_end` dell'ultimo loop. Un "subito"
    in questi punti non sospende niente: va in testa alla coda, prima anche
    degli eventi in testa al round (GDD 10, Edge Cases). Così una
    sorpresa lanciata a `round_start` come "prossimo" con 4 giocatori e
@@ -120,7 +124,21 @@ quel log, con un ritmo che decide il GDD 30.
    `all`, a tutti i bersagli); poi si valutano le soglie e un loop "subito"
    entra a quel confine, sospendendo il loop corrente, che riprende dal passo
    dopo la lista. Se una lista ne fa scattare un'altra, si valuta alla fine di
-   ciascuna, la più interna per prima.
+   ciascuna, la più interna per prima, tranne dentro un evento `all` (sotto).
+
+   **Evento `all`** (decisione 2026-12-05, cross-review 5): i bersagli
+   ricevono la lista uno alla volta, nell'ordine dei posti. Ognuno riceve
+   **tutti** gli effetti e completa i suoi movimenti, con gli effetti delle
+   caselle d'arrivo e le loro catene (D4), prima che tocchi al bersaglio
+   dopo. Le regole `tile_landed` si valutano all'arrivo (nell'ordine degli
+   arrivi, anche per il generatore casuale), e i loro lanci non "subito"
+   entrano lì. Ciò che si giocherebbe "subito" (gli imprevisti degli effetti
+   `event` delle caselle raggiunte e i lanci `now` delle regole `tile_landed`)
+   si **mette da parte**, nell'ordine in cui nasce, e le soglie non si
+   valutano alle fine liste interne. **Dopo l'ultimo bersaglio** c'è un solo
+   confine di fine lista, con l'ordine qui sotto: prima gli imprevisti messi
+   da parte (passo 1), poi i lanci `now` messi da parte e le soglie (passo 2).
+   Così nessuna conseguenza arriva prima che tutti abbiano ricevuto l'evento.
 
    **Ordine al confine di fine lista** (decisione 2026-12-05):
    1. prima si giocano gli imprevisti lanciati dagli effetti `event` della
@@ -304,7 +322,10 @@ lancio (decisione 2026-12-05: posizione, non contatore)
 | N | int | 1 – 99 | data file (chi lancia l'evento) | distanza |
 | pianificati | int | ≥ 0 | calculated | loop già in coda dopo il corrente al momento del lancio |
 
-**Output Range:** un posto nella coda. Se `N ≤ pianificati + 1` il loop entra
+**Output Range:** un posto nella coda. Senza loop corrente e con la coda
+vuota (`match_start`, `round_end`, regola 6) il loop è **sempre proiettato**,
+con `pianificati = 0` e `resto = N`: N = 1 è il primo loop del round dopo.
+Altrimenti, se `N ≤ pianificati + 1` il loop entra
 subito al posto N (con `N = pianificati + 1` va in fondo alla coda). A un
 posto già occupato vale la regola di parità (regola 6): i lanci dello stesso
 punto restano nell'ordine di lancio, un lancio successivo va prima.
@@ -587,9 +608,10 @@ pack di prova e un seed fisso.
   i 4 turni sono già pianificati e la coda è [T1, T2, T3, T4, evento]; un
   `now` alla stessa `round_start` gioca prima di T1 e prima degli eventi in
   testa al round.
-- **AC-26 Riporto** — **GIVEN** un evento con N = 7 lanciato a fine round e
+- **AC-26 Riporto** — **GIVEN** un evento con N = 7 lanciato a `round_end` e
   round da 2 turni, **WHEN** si giocano 3 round, **THEN** l'evento è l'ultimo
-  loop del terzo round; **GIVEN** la partita che finisce prima, **THEN** il suo
+  loop del terzo round (lo stesso risultato del lancio al `loop_end`
+  dell'ultimo loop); **GIVEN** la partita che finisce prima, **THEN** il suo
   `loopId` è tra i `dropped` di `matchOver`.
 - **AC-27 Ordine della fine** — **GIVEN** `max_rounds: 3` e una regola
   `round_end` `now`, **WHEN** finisce l'ultimo turno del round 3, **THEN** il
@@ -603,6 +625,18 @@ pack di prova e un seed fisso.
   arrivato, **WHEN** l'evento arriva in testa, **THEN** il generatore avanza
   di una estrazione (D2) e, se l'evento estratto è `current`, il log ha
   `loopDropped`.
+
+- **AC-31 Coda vuota** (cross-review 5) — **GIVEN** 4 giocatori in gara e
+  un lancio a `round_end` con N = 4, **WHEN** si pianifica il round dopo,
+  **THEN** la coda è [T1, T2, T3, evento, T4]; con N = 1 è [evento, T1, T2,
+  T3, T4]; **GIVEN** lo stesso lancio a `match_start`, **THEN** il round 1 ha
+  la stessa coda; in nessun caso l'evento si gioca prima di `roundStarted`.
+- **AC-32 Evento `all` con movimento** (cross-review 5) — **GIVEN** 3
+  giocatori, P2 a 20 soldi, `at_most 0` con `now`, una regola `tile_landed`
+  `now` sulla casella X e un evento `all` `[money −50, move 3]` che porta P1
+  su X, **WHEN** si gioca l'evento, **THEN** P1, P2 e P3 ricevono −50 e si
+  muovono, in quest'ordine, prima di qualunque altro loop; poi gioca il loop
+  della regola su X e poi la bancarotta di P2.
 
 **Non coperti qui:** il significato degli effetti (GDD 7, 8, 9) e la
 riconnessione in rete (GDD 6).

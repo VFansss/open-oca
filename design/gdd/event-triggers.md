@@ -309,10 +309,11 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
 - **Se `launch: "now"` scatta dove non c'è un loop corrente** (`match_start`,
   `round_start`, `round_end`), o a `loop_end`, dove il loop è già finito:
   equivale alla testa della coda, senza sospendere niente, prima anche degli
-  eventi in testa al round. `next` e `in_loops` in quei punti contano dal
-  primo loop della coda, o dal primo del round dopo se la coda è vuota; a
-  `loop_end` contano dal loop che sta finendo (GDD 1, regola 6, "Da dove si
-  conta"). Il `director_surprise` di openoca entra quindi in fondo al round.
+  eventi in testa al round. `next` e `in_loops` a `round_start` contano dal
+  primo loop della coda; a `match_start` e `round_end`, con la coda vuota,
+  contano come dal loop appena finito (il posto N è l'N-esimo loop del round
+  dopo); a `loop_end` contano dal loop che sta finendo (GDD 1, regola 6, "Da
+  dove si conta"; D3). Il `director_surprise` di openoca entra quindi in fondo al round.
 - **Se l'anticipo minimo o `in_loops` portano l'evento oltre la fine del
   round**: il resto passa di round in round finché trova posto (GDD 1, D3).
 - **Se la partita finisce prima che un evento lanciato arrivi**: non parte
@@ -342,7 +343,9 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
 
 - **Se una catena di movimenti tocca più caselle**: ogni arrivo è un
   `tile_landed` a sé, anche con i movimenti degli eventi `all`; la catena
-  resta limitata da `max_chain`.
+  resta limitata da `max_chain`. Dentro un evento `all` la regola si valuta
+  all'arrivo, ma un suo lancio `now` si gioca dopo l'ultimo bersaglio (GDD 1,
+  regola 8, "Evento `all`").
 - **Se più soglie o regole scattano nello stesso punto**: lanciano
   nell'ordine di `rules.triggers` (regola 10; GDD 4).
 - **Se `round_end` e la fine della partita coincidono** (ultimo round): le

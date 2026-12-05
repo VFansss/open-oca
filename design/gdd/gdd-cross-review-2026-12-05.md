@@ -281,3 +281,13 @@ I-1 `attribute_change` applied range ±19 998 with `set` · I-2 `launch.round` h
 ### Required actions before re-running
 1. B5-1: one rule for relative launches with an empty queue; align rule 6, D3, ET Edge Cases, registry and AC-26.
 2. S5-1: define effect order in an `all` event and when thresholds / `now` rules are evaluated when it moves pawns; align director rule 8, attributes Edge Cases and AC-15, ET Edge Cases.
+
+## Fifth pass — fixes applied in the same session
+
+- ✅ W5-1, W12 (index part), I-6, I-7, I-9 — quick fixes (commit 37690fc). I-8 was a false positive (design-order table: order column + system number).
+- ✅ B5-1 (user decision): at `match_start` and `round_end` the queue is empty and there is no current loop; relative launches count as from the loop that just ended — always projected with `resto = N`, N = 1 is the first loop of the next round. `round_start` keeps "first queued loop acts as current". director rule 6 and D3, ET Edge Cases, registry `scheduled_in_loops`; AC-26 now says `round_end`; new director AC-31.
+- ✅ S5-1 (user decision): in an `all` event each target, in seat order, receives the whole list and completes its moves and tile chains before the next; `tile_landed` rules are evaluated on arrival (non-`now` launches enter there); `event`-effect imprevisti of reached tiles and `now` launches are set aside, and thresholds are not evaluated at inner list ends. After the last target one end-of-list boundary runs (step 1 set-aside imprevisti, step 2 set-aside `now` launches then thresholds). director rule 8 ("Evento `all`"), attributes rule 9 and Edge Cases, ET Edge Cases; new director AC-32; attributes AC-15 unchanged.
+
+Still open, non-blocking: W5-2, W5-3, W5-4, W12 (director / pack-format downstream rows for 33), I-1–I-5, I-10–I-12, H1, H2, H3, H7, N-H1–N-H5.
+
+### Status after fixes: CONCERNS expected — confirm with a sixth run in a clean context.

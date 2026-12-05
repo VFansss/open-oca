@@ -91,8 +91,10 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    GDD 1, regola 8, passi 1–2). Le soglie si guardano sul valore di quel momento, non sui cambi intermedi: +50 e −50
    nella stessa lista non fanno scattare niente. Se una lista ne fa scattare
    un'altra (un movimento che porta su una casella), si valuta alla fine di
-   ciascuna, la più interna per prima. Un evento lanciato "subito" entra a quel
-   confine (GDD 1, regola 8).
+   ciascuna, la più interna per prima, tranne dentro un evento `all`: lì le
+   liste interne (caselle raggiunte con un movimento) non sono punti di
+   valutazione, e le soglie si valutano una volta dopo l'ultimo bersaglio.
+   Un evento lanciato "subito" entra a quel confine (GDD 1, regola 8).
    La **bancarotta** del pack openoca è questa regola: "soldi ≤ 0 → lancia
    subito l'evento *Bancarotta*", con effetti `move_to: 0` e
    `attribute set: 100`.
@@ -249,7 +251,9 @@ effetti, regola 9): `valore` è quello di quel momento.
 - **Se allo stesso punto di valutazione scattano più soglie** (da 20 a 0 con
   `at_most 0` e `at_most 10`): scattano tutte, nell'ordine in cui sono scritte
   in `rules.triggers`; ogni regola lancia il suo evento. In un evento `all`
-  si valuta una volta, dopo l'ultimo bersaglio, nell'ordine dei posti.
+  si valuta una volta, dopo l'ultimo bersaglio, nell'ordine dei posti, anche
+  quando l'evento sposta le pedine su caselle con effetti (GDD 1, regola 8,
+  "Evento `all`").
 - **Se in una stessa lista un attributo passa oltre la soglia e torna indietro**
   (−50 poi +50): a fine lista il valore è dal lato sicuro e non scatta niente;
   i due cambi restano nel log.
