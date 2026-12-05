@@ -191,6 +191,7 @@ formulas:
     source: design/gdd/attributes.md
     referenced_by:
       - design/gdd/attributes.md
+      - design/gdd/director.md
     variables:
       - old
       - delta
@@ -206,6 +207,7 @@ formulas:
     source: design/gdd/attributes.md
     referenced_by:
       - design/gdd/attributes.md
+      - design/gdd/director.md
     variables:
       - min_d
       - max_d
@@ -254,10 +256,10 @@ formulas:
       - n
       - started
     output_range: [0, 1]
-    expression: "starts when started == n"
-    notes: "Counts loops started since launch, across rounds. n in 1-99."
+    expression: "the launched loop is the n-th loop to start after launch (starts when started == n - 1)"
+    notes: "Counts loops started since launch, across rounds; n = 1 is 'next'. Inserted now-loops count, dropped loops do not. n in 1-99."
     added: 2026-12-05
-    revised: ""
+    revised: 2026-12-05  # was "starts when started == n" (cross-review B1)
   - name: chain_depth
     status: active
     source: design/gdd/director.md
@@ -324,7 +326,7 @@ formulas:
       - min_lead_loops
     output_range: [1, 99]
     expression: "max(N, min_lead_loops)"
-    notes: "next counts as N = 1; not applied to now or round launches."
+    notes: "next counts as N = 1; not applied to now or round launches; pack trigger rules only, never master launches (GDD 29)."
     added: 2026-12-05
     revised: ""
   - name: expected_fires
@@ -480,6 +482,7 @@ constants:
     source: design/gdd/attributes.md
     referenced_by:
       - design/gdd/attributes.md
+      - design/gdd/pack-format.md
     value: 9999
     unit: absolute attribute value, engine bound when the pack gives no min or max
     added: 2026-12-05
@@ -500,6 +503,7 @@ constants:
     referenced_by:
       - design/gdd/director.md
       - design/gdd/event-triggers.md
+      - design/gdd/pack-format.md
     value: 6
     unit: chain depth (pack range 1-20, warning below 3)
     added: 2026-12-05
@@ -509,6 +513,7 @@ constants:
     source: design/gdd/event-triggers.md
     referenced_by:
       - design/gdd/event-triggers.md
+      - design/gdd/pack-format.md
     value: 3
     unit: loops (pack range 0-10)
     added: 2026-12-05

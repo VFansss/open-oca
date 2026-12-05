@@ -264,14 +264,15 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 | 7 Tabellone | `tile_types`, `board` | significato di `skip`, `trap` e dei rilievi |
 | 8 Dado e movimento | `dice`, effetti di movimento | il loro significato |
 | 9 Imprevisti | `events` | significato di eventi e scelte |
-| 10 Regole di innesco | blocco `triggers` | il suo schema |
+| 10 Regole di innesco | blocchi `triggers` e `min_lead_loops` | il loro schema |
 | 11 Vittoria | `win`, `max_rounds` | il loro significato |
 | 22 Schermate | lista dei problemi | schermata d'errore leggibile |
 | 26 Pipeline asset | controlli su percorsi, formati, licenza | elenco dei formati e delle licenze |
 | 31 Lobby | elenco dei temi del pack | scelta del tema |
 | 32 Temi | controlli numerici sui colori | schema di `theme.json` |
 
-*Provvisorio:* nessuno di questi GDD esiste ancora; la colonna "Gli fornisce" è
+*Provvisorio:* tranne 1, 4 e 10 (`director.md`, `attributes.md`,
+`event-triggers.md`), nessuno di questi GDD esiste ancora; la colonna "Gli fornisce" è
 un'ipotesi da confermare quando verranno scritti.
 
 ## Formulas
@@ -521,8 +522,9 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
 | 31 Lobby | debole | elenco dei temi, `preview.png` |
 
-**Bidirezionalità:** nessuno di questi GDD esiste ancora; ognuno, quando verrà
-scritto, deve citare questo documento. Nell'indice dei sistemi il 2 va aggiunto
+**Bidirezionalità:** 1, 4 e 10 (`director.md`, `attributes.md`,
+`event-triggers.md`) citano già questo documento; gli altri, quando verranno
+scritti, devono citarlo. Nell'indice dei sistemi il 2 va aggiunto
 alle dipendenze di 4, 8, 9 e 11 (decisione 2026-12-05).
 
 ## Visual/Audio Requirements
@@ -583,7 +585,8 @@ La schermata la disegna il GDD 22; qui sta cosa deve contenere.
 | `design/art/art-bible.md` Sezione 3 | rilievo delle caselle, `by_destination`, 12 simboli |
 | `design/art/art-bible.md` Sezione 4 | soglie di colore e contrasto (Formulas D1–D6), variante scura |
 | `design/art/art-bible.md` Sezioni 7–8 | 16 px, formati e nomi degli asset, cartelle dei temi |
-| GDD 1, 3, 4, 5, 7, 8, 9, 10, 11, 13, 22, 26, 31, 32 | non ancora scritti: vedi Dependencies |
+| `design/gdd/director.md`, `attributes.md`, `event-triggers.md` | GDD 1, 4, 10: vedi Interactions e Dependencies |
+| GDD 3, 5, 7, 8, 9, 11, 13, 22, 26, 31, 32 | non ancora scritti: vedi Dependencies |
 
 ## Acceptance Criteria
 

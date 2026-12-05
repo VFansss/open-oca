@@ -10,7 +10,7 @@
 
 Le regole di innesco dicono, con dati del pack, quando il regista lancia un
 evento: in quale punto della partita, a quali condizioni (probabilità, round,
-casella, soglia di un attributo, pausa) e in quale momento della timeline.
+casella, soglia di un attributo, ricarica) e in quale momento della timeline.
 Così un oca master fa bancarotta, sorprese rare del regista o eventi a orario
 senza codice, in modo deterministico e visibile in anticipo.
 
@@ -105,7 +105,7 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
      soggetto ha un solo contatore). Nessun tetto al numero di volte: la durata
      della partita non è nota in anticipo.
 6. **Ordine di controllo:** prima le condizioni fisse (punto, round, casella,
-   loop, ora, soglia, pausa), **poi** `chance`. Il generatore casuale si
+   loop, ora, soglia, ricarica), **poi** `chance`. Il generatore casuale si
    consuma solo per le regole arrivate fin lì, sempre nello stesso ordine: la
    partita resta deterministica (GDD 1, regola 17).
 
@@ -158,9 +158,9 @@ Per ogni coppia (regola, soggetto); una regola senza soggetto ha un solo stato:
 
 | Stato | Passa a | Quando |
 |---|---|---|
-| Pronta | In pausa | la regola scatta e ha `cooldown_rounds` |
+| Pronta | In ricarica | la regola scatta e ha `cooldown_rounds` |
 | Pronta | Pronta | scatta senza `cooldown_rounds`, o non scatta |
-| In pausa | Pronta | inizia il round `scattata + cooldown_rounds` |
+| In ricarica | Pronta | inizia il round `scattata + cooldown_rounds` |
 
 L'armatura delle soglie è uno stato del GDD 4, non di questo sistema.
 
@@ -189,7 +189,7 @@ The rule_fires formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | fisse | bool | — | calculated | tutte le condizioni della regola 5 tranne `chance` sono vere |
-| pronta | bool | — | calculated (T3) | la regola non è in pausa per questo soggetto |
+| pronta | bool | — | calculated (T3) | la regola non è in ricarica per questo soggetto |
 | chance | float | 0–1 | data file | probabilità; default 1 |
 | r | float | [0, 1) | generatore (mulberry32, GDD 1 D1) | estratto **solo** se fisse ∧ pronta ∧ 0 < chance < 1 |
 
@@ -216,7 +216,7 @@ The round_match formula is defined as:
 **Output Range:** vero o falso. `every ≥ 1`: nessuna divisione per zero.
 **Example:** `{ from: 2, every: 3 }` vale nei round 2, 5, 8, …
 
-### T3. Pausa
+### T3. Ricarica
 
 The cooldown_ready formula is defined as:
 
@@ -247,7 +247,8 @@ The effective_lead formula is defined as:
 **Output Range:** 1–99. Con `min_lead_loops = 0` le distanze restano quelle
 scritte. Il conteggio è quello di `scheduled_in_loops` (GDD 1 D3: loop
 avviati, anche attraverso i round). Non vale per `now` e per i lanci a round.
-**Example:** `next` con minimo 3 → entra dopo 3 loop; `in_loops: 5` → resta 5.
+**Example:** `next` con minimo 3 → è il 3° loop dopo il corrente (ne passano
+2); `in_loops: 5` → resta il 5°.
 
 ### T5. Frequenza attesa (strumento di taratura, non regola del motore)
 
@@ -261,7 +262,7 @@ The expected_fires formula is defined as:
 | R | int | ~20 | stima: 63 caselle, tiro medio 3,5, arrivo esatto e arretramenti; da misurare in playtest | round in una partita |
 | from | int | 1–R | data file | primo round valido |
 | p | float | 0–1 | data file (`chance`) | probabilità |
-| c | int | 1–99 | data file (`cooldown_rounds`; 1 se assente) | pausa |
+| c | int | 1–99 | data file (`cooldown_rounds`; 1 se assente) | ricarica |
 
 **Output Range:** 0 – (R − from + 1); con p = 1 scatta regolarmente ogni c
 round.
@@ -270,7 +271,7 @@ c = 1 → E ≈ 19 × 0.25 ≈ **4,75 eventi a partita**, ognuno su tutti i
 giocatori. Il prototipo (25% per giocatore e per round, bersaglio singolo)
 ne faceva ~20 con 4 giocatori, ~5 a testa: ogni giocatore ne vive circa
 quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
-(2026-12-05): "deve essere una cosa rara", senza pausa.
+(2026-12-05): "deve essere una cosa rara", senza ricarica.
 
 ### Valori estremi e cicli
 
@@ -283,7 +284,8 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   `max_chain` non lo ferma (gli eventi non sono annidati) → **avviso** del
   validatore.
 - Soglia → evento → cambio dello stesso attributo: già limitato dall'armatura
-  (GDD 4, F4) e da `max_chain` (GDD 1, D4).
+  (GDD 4, F4) e dal limite agli annidamenti dei "subito" (GDD 1, Edge Cases,
+  che riusa `max_chain`).
 
 ## Edge Cases
 
@@ -314,7 +316,7 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   `loop_end` su un comando) punta a un gruppo con eventi `current`.
 - **Se nessuno è in gara** con `for_each: each` o `random`: nessuna
   valutazione, nessun numero casuale consumato.
-- **Se `for_each: random`**: la pausa ha un solo contatore per la regola,
+- **Se `for_each: random`**: la ricarica ha un solo contatore per la regola,
   perché il soggetto cambia ogni volta.
 - **Se la soglia scatta su un'entità che non è un giocatore**: il soggetto è
   quell'entità; cosa significa `current` per lei lo decide il GDD 9
@@ -347,7 +349,7 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   ammette; valore fuori intervallo; `time_of_day` sconosciuto.
 - **Avvisi**: i casi di *Valori estremi e cicli* (Formulas) e quello "senza
   soggetto" qui sopra.
-- **Se un giocatore viene cacciato**: il suo stato di pausa si scarta.
+- **Se un giocatore viene cacciato**: il suo stato di ricarica si scarta.
 
 ## Dependencies
 
@@ -439,7 +441,7 @@ dei GDD 20 e 21.
   **THEN** scatta la prima volta e non la seconda.
 - **AC-09 Ordine di controllo** — **GIVEN** una regola con `chance 0.5` e
   `round` falso, **WHEN** si valuta, **THEN** il generatore non avanza.
-- **AC-10 T3 pausa** — **GIVEN** `cooldown_rounds 2` e uno scatto al round 4,
+- **AC-10 T3 ricarica** — **GIVEN** `cooldown_rounds 2` e uno scatto al round 4,
   **THEN** non scatta al round 5, può dal 6; con `for_each: each` i contatori
   sono per giocatore, con `random` uno solo.
 - **AC-11 T4 anticipo** — **GIVEN** `min_lead_loops 3`, **THEN** `next` parte
@@ -461,7 +463,7 @@ dei GDD 20 e 21.
   **WHEN** la partita finisce prima, **THEN** non parte e nel log non c'è
   nulla dopo `matchOver`.
 - **AC-17 Avvisi di ciclo** — **GIVEN** una regola `loop_end` con
-  `loop: event`, `chance 1` e senza pausa, **THEN** avviso del validatore;
+  `loop: event`, `chance 1` e senza ricarica, **THEN** avviso del validatore;
   idem per `chance 0`.
 - **AC-18 Pausa** — **GIVEN** la partita in pausa, **WHEN** arriva un
   comando, **THEN** si valutano solo le regole con `loop: command`.

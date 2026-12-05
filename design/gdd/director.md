@@ -67,7 +67,7 @@ quel log, con un ritmo che decide il GDD 30.
    | **Subito** | **prima** del loop corrente, che si sospende con tutto il suo stato (anche una scelta aperta) e riprende dopo da dov'era. Se al ritorno il suo attore non esiste più, il loop **cade** (`loopDropped`) |
    | **Prossimo** | subito dopo il loop corrente |
    | **All'inizio del round R** | in testa al round R |
-   | **Tra N loop** | quando sono **iniziati** N loop dal lancio (D3; N ≥ 1; N = 1 equivale a "prossimo"). Contano anche i loop inseriti da "subito"; un loop che cade senza iniziare non conta |
+   | **Tra N loop** | è l'**N-esimo** loop a iniziare dal lancio (D3; N ≥ 1; N = 1 equivale a "prossimo"). Contano anche i loop inseriti da "subito"; un loop che cade senza iniziare non conta |
 
 **Turno di un giocatore**
 
@@ -124,7 +124,8 @@ quel log, con un ritmo che decide il GDD 30.
     dei quattro momenti della regola 6.
 14. **Controllo della fine:** a ogni `loop_end` e prima di pianificare un round
     il regista chiede al GDD 11 se la partita è finita; se sì, emette
-    `matchOver` con motivo e classifica. I punti `round_end` si valutano
+    `matchOver` con motivo, classifica e i loop caduti (`dropped`); dopo
+    `matchOver` il log non cresce più. I punti `round_end` si valutano
     **prima** del controllo che precede il round successivo.
 15. **Ora del giorno:** all'inizio vale quella della lobby; se il ciclo è
     dinamico, una regola (GDD 14 / 19) la fa avanzare, e ogni cambio è un
@@ -240,18 +241,20 @@ The event_draw formula is defined as:
 
 The scheduled_in_loops formula is defined as:
 
-`il loop parte quando iniziati = N`
+`il loop parte quando, dal lancio, ne sono iniziati N − 1`: è l'N-esimo a iniziare
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | N | int | 1 – 99 | data file (chi lancia l'evento) | distanza |
-| iniziati | int | ≥ 0 | calculated | loop iniziati dal momento del lancio |
+| iniziati | int | ≥ 0 | calculated | loop iniziati dal momento del lancio (escluso il loop lanciato) |
 
-**Output Range:** il loop parte dopo esattamente N loop iniziati, anche
+**Output Range:** il loop è esattamente l'N-esimo a iniziare dal lancio, anche
 attraverso un cambio di round. Un loop "subito" inserito nel frattempo è un
 loop iniziato; un loop che cade (`loopDropped`) prima di iniziare no.
-**Example:** N = 3 → l'evento parte dopo il terzo loop da adesso. Se N supera
+**Example:** coda [A (corrente), B, C, D], N = 3 → [A, B, C, evento, D]:
+l'evento è il terzo loop a iniziare dopo A. Con N = 1 → [A, evento, B, C, D]
+("prossimo"). Se N supera
 la coda pianificata, la timeline lo mostra in posizione "proiettata".
 
 ### D4. Profondità della catena
@@ -296,7 +299,8 @@ emette `chainStopped`.
   pack l'evento entra all'inizio del round successivo (GDD 10), e il
   validatore non può saperlo in anticipo: dipende dalla partita.
 - **Se un evento è pianificato oltre la fine della partita**: a `matchOver`
-  tutti i loop pianificati e sospesi cadono, registrati nel log come caduti.
+  tutti i loop pianificati e sospesi cadono: la voce `matchOver` li elenca
+  (`dropped: [loopId…]`) ed è sempre l'**ultima** voce del log.
 - **Se arriva un "subito" durante la pausa**: entra in coda nel punto giusto, ma
   non parte prima di `resume`.
 
@@ -416,7 +420,7 @@ pack di prova e un seed fisso.
   "all'inizio del round 4", **THEN** è il primo loop del round 4; **WHEN** si
   chiede il round 2 o 1, **THEN** il lancio è rifiutato.
 - **AC-07** — **GIVEN** un evento "tra 3 loop" lanciato a fine round, **WHEN**
-  partono i loop, **THEN** l'evento parte dopo il terzo loop iniziato, anche
+  partono i loop, **THEN** l'evento è il terzo loop a iniziare dal lancio, anche
   attraverso un cambio di round; un "subito" inserito nel frattempo conta come
   loop iniziato, un loop caduto no.
 - **AC-08** — **GIVEN** due "subito" annidati, **WHEN** finiscono, **THEN** i
