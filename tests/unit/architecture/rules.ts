@@ -61,9 +61,3 @@ export const AREA_PACKAGES: Readonly<Record<Exclude<Area, 'root'>, readonly stri
   world: ['three'],
   utils: [],
 };
-
-/**
- * Old folder names read as their ADR-0003 area until the migration moves them.
- * `render/` becomes `world/` in story 006, which deletes this entry.
- */
-export const LEGACY_AREAS: Readonly<Record<string, Area>> = { render: 'world' };

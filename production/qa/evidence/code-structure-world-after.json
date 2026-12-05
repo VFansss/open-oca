@@ -1,0 +1,42 @@
+{
+ "errors": [],
+ "turns": 5,
+ "steps": 2193,
+ "scene": "play",
+ "events": 74,
+ "match": {
+  "matchId": "manual-7",
+  "phase": "awaitRoll",
+  "round": 5,
+  "current": {
+   "id": 13,
+   "kind": "player",
+   "playerId": "p1"
+  },
+  "pendingCard": null,
+  "players": [
+   {
+    "id": "p0",
+    "pos": 15,
+    "skip": 0,
+    "trapped": null,
+    "finishedRank": null,
+    "attrs": {
+     "money": 160
+    }
+   },
+   {
+    "id": "p1",
+    "pos": 22,
+    "skip": 0,
+    "trapped": null,
+    "finishedRank": null,
+    "attrs": {
+     "money": 80
+    }
+   }
+  ],
+  "ranking": null,
+  "lastSeq": 73
+ }
+}

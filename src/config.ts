@@ -5,7 +5,7 @@
 import raw from '../data/config.json';
 import type { AiTuning } from './game/ai';
 import type { Timing } from './play/match-controller';
-import type { SpiralTuning } from './render/layout';
+import type { SpiralTuning } from './world/world';
 
 /** A tuning value as stored in config.json. */
 export interface Tunable { value: number; min: number; max: number; step: number }

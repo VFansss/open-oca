@@ -1,12 +1,12 @@
 # Story 006: `render/` diventa `world/` e verifica della build
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -55,11 +55,17 @@ Cattura lo screenshot "prima" **prima** di toccare `render/`, con la build in un
 
 ## Files
 
-- `src/world/world.ts`, `src/world/components/{board-scene,figures,layout}.ts`, `src/world/systems/*.ts` (nuovi o spostati)
-- `src/main.ts`, `src/config.ts` (import)
+- `src/world/components/{board-scene,figures,layout}.ts` (spostati da `src/render/`)
+- `src/world/systems/renderer.ts` (la creazione del `WebGLRenderer`, estratta dal costruttore di `BoardScene`)
+- `src/world/systems/loop.ts` (`Loop`: `THREE.Timer`, passo fisso, fallback a 50 ms, da `main.ts`)
+- `src/world/systems/resizer.ts` (`Resizer`, da `main.ts`)
+- `src/world/world.ts` (la porta di `world/` per `main.ts` e `config.ts`)
+- `src/main.ts`, `src/config.ts` (import e collegamento); `src/ui/icons.ts` (un commento con il percorso)
 - `tests/unit/world/layout.test.ts` (spostato da `tests/unit/render/`)
+- `tests/unit/architecture/{rules,imports}.ts` (tolto `LEGACY_AREAS`)
+- `tools/qa/same-match-shot.cjs`, `production/qa/evidence/code-structure-world-*` (evidenza)
 
----
+Il loop usava già `THREE.Timer`, non `Clock`: spostato così com'è. `Loop` riceve il clock come interfaccia (`LoopClock`) perché `world/` non può importare `hook.ts`. Il test di `layout` importa `components/layout` direttamente, per non caricare three.js. Screenshot prima/dopo identici pixel per pixel; build, `build:single`, smoke, 104 test unitari e 7 test Playwright verdi. Unico avviso della build: la dimensione del chunk (three.js), non un'opzione deprecata. **Sign-off del lead in attesa.**
 
 ## QA Test Cases
 

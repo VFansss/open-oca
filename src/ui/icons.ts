@@ -3,7 +3,7 @@
 
 const SKIN = '#f3d3b8';
 
-/** A pawn's icon for seat style `index` (see src/render/figures.ts, PAWN_NAMES). */
+/** A pawn's icon for seat style `index` (see src/world/components/figures.ts, PAWN_NAMES). */
 export function pawnSvg(index: number, color: string, dark: string): string {
   const base = `<ellipse cx="16" cy="29" rx="9" ry="2.5" fill="${dark}"/>`;
   let body: string;

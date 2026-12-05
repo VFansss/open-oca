@@ -8,7 +8,7 @@
  * `.json` files are leaves and `.d.ts` files are not nodes. A dynamic
  * `import(variable)` is invisible: a limit ADR-0003 accepts.
  */
-import { AREA_IMPORTS, AREA_PACKAGES, LEGACY_AREAS, type Area } from './rules';
+import { AREA_IMPORTS, AREA_PACKAGES, type Area } from './rules';
 import { stripComments } from './source';
 
 /** One import as written in a file. */
@@ -58,13 +58,12 @@ export function resolve(fromFile: string, spec: string, files: ReadonlySet<strin
   return null;
 }
 
-/** The area of a source file (`src/ui/hud.ts` → `ui`), with legacy folders mapped; `null` outside `src/`. */
+/** The area of a source file (`src/ui/hud.ts` → `ui`); `null` outside `src/`. */
 export function areaOf(file: string): Area | null {
   const parts = file.split('/');
   if (parts[0] !== 'src') return null;
   if (parts.length === 2) return 'root';
   const folder = parts[1];
-  if (folder in LEGACY_AREAS) return LEGACY_AREAS[folder];
   return (['game', 'play', 'ui', 'world', 'utils'] as const).find(a => a === folder) ?? null;
 }
 

@@ -2,7 +2,6 @@
 // table and the HUD, with input, sound and the loop. The rules are in game/, what
 // the checks drive is in hook.ts. Implements design/game-brief.md, Build order step 1.
 
-import * as THREE from 'three';
 import packJson from '../assets/openoca/packs/pack_classic.json';
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
@@ -10,7 +9,7 @@ import { validatePack, type PackDef } from './game/pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController } from './play/match-controller';
-import { BoardScene } from './render/board-scene';
+import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
 import { i18n } from './game/i18n';
@@ -93,7 +92,7 @@ function startMatch(aiCount: number): void {
   board?.renderer.dispose();
   board = makeBoard();
   if (!board) return;
-  fit();
+  resizer.fit();
   controller = new MatchController(director, config.timing, config.ai, makeRng(seed + 1), { show });
   hud.setSeats(seats);
   hud.hideScreen();
@@ -249,11 +248,10 @@ function draw(): void {
 }
 
 // ---- Screen size ---------------------------------------------------------------------------
-function fit(): void {
-  board?.resize(innerWidth, innerHeight);
+const resizer = new Resizer((width, height) => {
+  board?.resize(width, height);
   draw();
-}
-addEventListener('resize', fit);
+});
 
 // ---- Camera drag: turning away shows "back to focus" ---------------------------------------
 let dragX: number | null = null;
@@ -265,18 +263,8 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerup', () => { dragX = null; });
 
-// ---- Loop: three.js's Timer, fixed step, frame time clamped --------------------------------
-const timer = new THREE.Timer(); // r179+: Timer is in core; Clock is deprecated (r183)
-timer.connect(document);
-let last = clock.now(), acc = 0;
-function tick(): void {
-  last = clock.now();
-  timer.update(last * 1000);
-  acc += Math.min(timer.getDelta(), 0.25);
-  while (acc >= STEP) { step(); acc -= STEP; }
-  draw();
-}
-function fallback(): void { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+// ---- Loop: fixed step, frame time clamped (world/systems/loop.ts) --------------------------
+const loop = new Loop(clock, STEP, step, draw);
 
 install({
   get scene() { return scene; },
@@ -303,14 +291,8 @@ if (packErrors.length) {
   if (board) {
     toTitle();
     hud.setTitleAiCount(Number(params.get('ai')) || config.aiCount.value);
-    fit();
+    resizer.fit();
   }
 }
 if (manual) draw();
-else {
-  // Not renderer.setAnimationLoop: each match makes a new renderer, and the loop must outlive it.
-  timer.update(clock.now() * 1000);
-  const frame = (): void => { tick(); requestAnimationFrame(frame); };
-  requestAnimationFrame(frame);
-  setInterval(fallback, 50);
-}
+else loop.start();

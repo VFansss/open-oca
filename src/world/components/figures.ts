@@ -4,7 +4,7 @@
 // Visual Identity Anchor ("Diorama pastello").
 
 import * as THREE from 'three';
-import type { TileDef } from '../game/pack';
+import type { TileDef } from '../../game/pack';
 
 const materials = new Map<string, THREE.MeshLambertMaterial>();
 

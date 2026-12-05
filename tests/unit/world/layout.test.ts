@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../../../src/config';
-import { layoutRadius, spiralLayout } from '../../../src/render/layout';
+import { layoutRadius, spiralLayout } from '../../../src/world/components/layout';
 
 const T = config.layout;
 

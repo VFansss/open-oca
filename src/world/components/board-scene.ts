@@ -4,9 +4,10 @@
 // Look and references, and the camera answer ("fissa... Torna al focus").
 
 import * as THREE from 'three';
-import type { GameConfig } from '../config';
-import type { PackDef } from '../game/pack';
-import { makeRng } from '../game/rng';
+import type { GameConfig } from '../../config';
+import type { PackDef } from '../../game/pack';
+import { makeRng } from '../../game/rng';
+import { createRenderer } from '../systems/renderer';
 import { makeMarker, makePawn, makeRock, makeTree, mat, tileColor } from './figures';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 
@@ -50,11 +51,8 @@ export class BoardScene {
     seats: SeatView[],
     opts: SceneOptions,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.cheap });
-    this.renderer.setPixelRatio(opts.cheap ? 0.5 : Math.min(devicePixelRatio || 1, cfg.graphics.maxPixelRatio));
-    const shadows = cfg.graphics.shadows && !opts.cheap;
-    this.renderer.shadowMap.enabled = shadows;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap; // r182+: PCFSoft is gone; PCF is soft now
+    const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap);
+    this.renderer = renderer;
     this.scene.background = new THREE.Color('#cfe6f2');
 
     this.spots = spiralLayout(pack.board.length + 1, cfg.layout);

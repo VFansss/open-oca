@@ -1,0 +1,24 @@
+// The WebGL renderer of the 3D table, set up from the graphics config.
+
+import * as THREE from 'three';
+import type { GameConfig } from '../../config';
+
+/** A renderer and whether it draws shadows. */
+export interface RendererSetup {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly shadows: boolean;
+}
+
+/**
+ * Creates the renderer on the canvas. `cheap` draws at half resolution with
+ * no antialiasing and no shadows, so a software renderer keeps up. Throws when
+ * the browser cannot create a WebGL context.
+ */
+export function createRenderer(canvas: HTMLCanvasElement, graphics: GameConfig['graphics'], cheap: boolean): RendererSetup {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cheap });
+  renderer.setPixelRatio(cheap ? 0.5 : Math.min(devicePixelRatio || 1, graphics.maxPixelRatio));
+  const shadows = graphics.shadows && !cheap;
+  renderer.shadowMap.enabled = shadows;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // r182+: PCFSoft is gone; PCF is soft now
+  return { renderer, shadows };
+}
