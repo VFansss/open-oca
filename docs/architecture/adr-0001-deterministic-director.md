@@ -1,7 +1,7 @@
 # ADR-0001: Regista headless, azioni come fonte di verità e log sigillato
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-05
