@@ -1,12 +1,12 @@
 # Story 001: Confine headless nel compilatore
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation
 > **Type**: Config/Data
 > **Estimate**: S
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -57,6 +57,8 @@
 - `tsconfig.tests.json` (nuovo)
 - `src/game/platform.d.ts` (nuovo)
 - `package.json` (script `typecheck`, `build`, `build:single`)
+
+Deviazione: `tsconfig.tests.json` include `tests/unit` (non `tests`): la spec Playwright richiederebbe `@types/node`. Vedi `production/qa/smoke-2026-12-05.md`.
 
 ---
 
