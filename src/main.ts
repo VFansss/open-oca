@@ -13,7 +13,7 @@ import { MatchController } from './play/match-controller';
 import { BoardScene } from './render/board-scene';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
-import { i18n } from './ui/i18n';
+import { i18n } from './game/i18n';
 
 /** Simulation step in seconds: everything moves per second, never per frame. */
 const STEP = 1 / 60;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validatePack } from '../../../src/game/pack';
-import { choiceCard, classicPack, makePack, textCard } from './fixtures';
+import { validatePack } from '../../../../src/game/pack';
+import { choiceCard, classicPack, makePack, textCard } from '../fixtures';
 
 describe('validatePack', () => {
   it('accepts the shipped classic pack', () => {

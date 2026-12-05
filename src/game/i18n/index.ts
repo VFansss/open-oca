@@ -2,7 +2,7 @@
 // (data/ui_strings_<lang>.json), never from the code. Pack text (tiles, cards) is
 // the pack's own and is shown as the pack wrote it.
 
-import italian from '../../data/ui_strings_it.json';
+import italian from '../../../data/ui_strings_it.json';
 
 /** A strings table: key → text with {placeholders}. */
 export type Strings = Readonly<Record<string, string>>;

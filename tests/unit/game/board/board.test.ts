@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../../../src/game/board';
-import { makePack } from './fixtures';
+import { Board } from '../../../../src/game/board';
+import { makePack } from '../fixtures';
 
 describe('Board.walk', () => {
   it('walks forward tile by tile', () => {

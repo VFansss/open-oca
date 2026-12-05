@@ -1,7 +1,7 @@
 import { describe as suite, expect, it } from 'vitest';
 import type { GameEvent } from '../../../src/game/director';
 import { describe as describeEvent, signed } from '../../../src/ui/describe';
-import { i18n } from '../../../src/ui/i18n';
+import { i18n } from '../../../src/game/i18n';
 import { makePack } from '../game/fixtures';
 
 const pack = makePack();

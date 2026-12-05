@@ -1,7 +1,7 @@
 // The board: a numbered path from 0 (start) to `length` (finish), with the tiles a
 // pack places on it. Implements design/gdd/game-concept.md, Core Mechanics 2.
 
-import type { PackDef, TileDef } from './pack';
+import type { PackDef, TileDef } from '../pack';
 
 /** A walk along the board: every tile visited, in order, and where it ends. */
 export interface Walk {

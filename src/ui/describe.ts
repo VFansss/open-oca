@@ -3,7 +3,7 @@
 
 import type { GameEvent } from '../game/director';
 import type { PackDef } from '../game/pack';
-import type { Translator } from './i18n';
+import type { Translator } from '../game/i18n';
 
 /** A player's display name by id. */
 export type NameOf = (id: string) => string;

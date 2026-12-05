@@ -8,7 +8,7 @@ import type { GameConfig } from '../config';
 import type { CardDef, PackDef } from '../game/pack';
 import type { TimelineItem } from '../game/director';
 import { attributeLabel } from './describe';
-import type { Translator } from './i18n';
+import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { dieSvg, flagSvg, pawnSvg, starSvg } from './icons';
 

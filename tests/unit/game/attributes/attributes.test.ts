@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Attributes } from '../../../src/game/attributes';
+import { Attributes } from '../../../../src/game/attributes';
 
 describe('Attributes', () => {
   it('reads a missing attribute as zero', () => {

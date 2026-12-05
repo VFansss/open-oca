@@ -1,12 +1,12 @@
 # Story 004: Sposta i sistemi foglia in `game/<sistema>/`
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -54,11 +54,12 @@ Un sistema per volta, un commit per sistema, test verdi a ogni passo. `pack` va 
 
 ## Files
 
-- `src/game/{rng,attributes,board,pack,i18n}/index.ts` (+ file interni)
-- `tests/unit/game/{rng,attributes,board,pack,i18n}/` (test spostati)
-- import aggiornati in `src/config.ts`, `src/main.ts`, `src/ui/*`, `src/play/*`, `src/render/*`
+- `src/game/{rng,attributes,board,pack}/index.ts` (spostati da `src/game/*.ts`)
+- `src/game/i18n/index.ts` (spostato da `src/ui/i18n.ts`)
+- `src/main.ts`, `src/ui/describe.ts`, `src/ui/hud.ts` (import)
+- `tests/unit/game/{rng,attributes,board,pack,i18n}/` (test spostati; i test del `Translator` divisi da `tests/unit/ui/i18n.test.ts`, che tiene il controllo delle stringhe di `ui/describe`)
 
----
+Diff di `src/`: solo righe di import. 104 test verdi come prima, typecheck e smoke `@boot` verdi. Ogni file è diventato direttamente l'`index.ts` del suo sistema (nessun file interno).
 
 ## QA Test Cases
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeRng, pick, randInt } from '../../../src/game/rng';
+import { makeRng, pick, randInt } from '../../../../src/game/rng';
 
 describe('makeRng', () => {
   it('repeats the same numbers for the same seed', () => {
