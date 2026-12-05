@@ -291,3 +291,50 @@ I-1 `attribute_change` applied range ±19 998 with `set` · I-2 `launch.round` h
 Still open, non-blocking: W5-2, W5-3, W5-4, W12 (director / pack-format downstream rows for 33), I-1–I-5, I-10–I-12, H1, H2, H3, H7, N-H1–N-H5.
 
 ### Status after fixes: CONCERNS expected — confirm with a sixth run in a clean context.
+
+---
+
+# Re-run — 2026-12-05 (sixth pass)
+
+GDDs Reviewed: 4 of 4 present · Not read: none · Focus: full · Phase agents: `game-designer` ×2 (read the files themselves, as in passes 4–5); Phase 4 in main session. Registry used as baseline; no value conflicts.
+
+## Verdict: CONCERNS (no blocking)
+
+### Fix verification
+- ✅ B5-1 consistent: director rule 6 "Da dove si conta", D3 Output Range, ET Edge Cases, registry `scheduled_in_loops`. AC-31 (N = 4 → [T1, T2, T3, E, T4]) and AC-26 (7 → 5 → 3 = k + 1) walked.
+- ✅ S5-1 consistent: director rule 8 "Evento `all`" and "Soglie" exception, attributes rule 9 and Edge Cases, ET "Punti e catene". AC-32 and attributes AC-15 walked.
+
+### Consistency warnings
+- ⚠️ W6-1 (new) — director rule 6 "Lanciare a `round_end` dà quindi lo stesso posto che lanciare al `loop_end` dell'ultimo loop" holds only for N_eff ≥ 2. With N_eff = 1 at the last `loop_end`, D3 (`N ≤ pianificati + 1`) inserts the event in round R, before the `round_end` rules; at `round_end` it is projected into round R+1 (dropped if `max_rounds` ends the match). Reachable with a master "prossimo", `min_lead_loops 0`, or G = 1. Fix: restrict the sentence or state the exception.
+- ⚠️ W6-2 / H9 (new, opened by S5-1) — director rule 8 sets aside the imprevisti of `event` effects on tiles reached in an `all` event; rule 7 says "in un evento `all` non c'è soggetto, e un evento `current` estratto così cade". A surprise that moves a pawn onto "?" silently drops a `current` card (Pillar 2), while a `tile_landed` rule on the same tile has the arriving player as subject (ET rule 3). Fix: the set-aside imprevisto keeps the arriving player as `current` (closes Open Question 6 for this case); add a variant to AC-32.
+- ⚠️ W5-4 STILL OPEN, wider — AC-07 and now AC-31 ("con N = 1 è [evento, T1, T2, T3, T4]") don't pin `min_lead_loops`; a `round_end` / `match_start` launch is always a pack rule, so with the default and 4 racers N_eff = 4 → [T1, T2, T3, E, T4]. Fix: `min_lead_loops 0` in both fixtures.
+- ⚠️ W5-3 STILL OPEN — `now` + `next` from the same point: ET rule 10 (launch order) vs "now in testa alla coda" + rule 14.
+- ⚠️ W5-2 STILL OPEN (narrowed) — multi-target threshold order seat-then-rule vs rule-then-seat; no AC.
+- ⚠️ W12 STILL OPEN — no row for system 33 in director.md and pack-format.md "A valle" tables.
+
+### Info
+I-new-1 attributes Cross-References table lacks director.md / event-triggers.md · I-new-2 index rows 12 and 14 don't list 10 (ET lists them downstream) · I-new-3 D4 chain depth per target or per loop in an `all` event · I-1, I-2, I-3, I-4, I-5, I-10, I-11, I-12 unchanged.
+
+## Game design (no blocking)
+- ⚠️ H1, H2, H7 STILL OPEN (unchanged).
+- ⚠️ H3 changed: duration part lowered to Info (game-brief: "la durata … è indicativa"); T5 "63 caselle" vs prototype ~30 still a Warning for GDD 11/30/31.
+- ℹ️ H10 (new) — seat order decides who reaches a tile first in a moving `all` event; constraint for GDD 7 or randomize seats (director OQ 3, GDD 31).
+- ℹ️ H11 (new) — set-aside imprevisti play in a burst after a 4-target `all` event; GDD 20 timeline should tie each card to its tile and pawn.
+- N-H1–N-H5 unchanged. Clean: single progression loop (position), attention budget 4, no anti-pillar violation, fantasy coherent apart from H1/H2/H7/H9.
+
+## Scenarios (6)
+1. `all` surprise moves a pawn onto an imprevisto tile — W6-2 / H9.
+2. N = 1 at the last `loop_end` vs at `round_end` — W6-1.
+3. `director_surprise` with head-of-round events — I-11.
+4. `now` + `next` from the same point — W5-3.
+5. G = 1, surprise at `round_start` — consistent ([T1, E]).
+6. AC-32 / attributes AC-15 walked — consistent.
+
+## GDDs flagged for revision (Warning; systems index not changed — user decision)
+| GDD | Reason | Type | Priority |
+|---|---|---|---|
+| director.md | W6-1, W6-2/H9, W5-2, W5-3, W5-4, W12, I-new-3 | Consistency | Warning |
+| event-triggers.md | I-2, I-3, I-11 | Consistency | Warning |
+| attributes.md | W5-2, I-new-1; H1, H2 | Consistency / Design | Warning |
+| pack-format.md | W12 | Consistency | Warning |
+| systems-index.md | I-4, I-new-2 | Consistency | Warning |
