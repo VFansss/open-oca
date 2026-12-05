@@ -22,8 +22,8 @@ ogni versione* (2, 4, 10). Il prototipo (commit `3488a93`) copre in forma grezza
 quasi tutti i sistemi MVP: il lavoro MVP è soprattutto formalizzare e
 rinforzare, non ripartire da zero.
 
-**Conteggio**: 32 sistemi — Core 8, Gameplay 12, Economy 1, Persistence 1, UI 6,
-Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
+**Conteggio**: 33 sistemi — Core 8, Gameplay 13, Economy 1, Persistence 1, UI 6,
+Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 
 ### I sistemi in breve
 
@@ -113,6 +113,11 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
     tabellone e del **dado** (colori, punti, emissione, variante notturna),
     preset di luce, colori dell'interfaccia in versione chiara e scura, con
     contrasto minimo garantito.
+33. **Ghost: partite registrate e sfide offline** — Una partita giocata (anche
+    in singolo) si esporta come record (pack, configurazione, seed, azioni) con
+    il log sigillato da un hash a catena; altri la caricano e la sfidano offline.
+    Formato già garantito dall'ADR-0001; regole della sfida da progettare
+    dopo la 0.1.0 (decisione 2026-12-05).
 
 ---
 
@@ -152,6 +157,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 | 30 | Ritmo di presentazione | UI | MVP | Not Started | — | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Not Started | — | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Not Started | — | 2, 3, 25, 26 |
+| 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
 
 ---
 
@@ -292,6 +298,7 @@ stessa ora.
 | 30 | 29 Lancio di eventi dell'oca master | Alpha | Feature | game-designer, ux-designer | M |
 | 31 | 16 Modalità spettatore | Alpha | Presentation | ux-designer, network-programmer | S |
 | 32 | 15 Modalità endless | Full Vision | Feature | game-designer | S |
+| 33 | 33 Ghost: partite registrate e sfide offline | Alpha | Feature | game-designer, network-programmer | M |
 
 Effort: S = 1 sessione, M = 2-3 sessioni, L = 4+ sessioni.
 
@@ -397,7 +404,7 @@ indicato deve coprirle.
 
 | Metric | Count |
 |--------|-------|
-| Total systems identified | 32 |
+| Total systems identified | 33 |
 | Design docs started | 4 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |

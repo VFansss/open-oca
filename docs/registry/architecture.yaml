@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-05"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -53,7 +53,27 @@ last_updated: ""
 # interface: how other systems access this state (read-only property, method call,
 #   signal, shared resource, etc.) — this is the contract other ADRs depend on.
 
-state_ownership: []
+state_ownership:
+  - state: match_log
+    status: active
+    owner_system: director
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    interface: "Director.start() / act() return frozen LogEntry[]; Director.state and expecting are read-only"
+    write_access: director-only
+    referenced_by:
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
+  - state: match_record
+    status: active
+    owner_system: director
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    interface: "MatchRecord { format, gameVersion, pack{id,version,hash}, config, seed, actions[] }; replay() and verify()"
+    write_access: director-only
+    referenced_by:
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -81,7 +101,33 @@ state_ownership: []
 #
 # pattern options: signal | direct_call | event_bus | shared_resource | rpc | none
 
-interfaces: []
+interfaces:
+  - contract: director_actions
+    status: active
+    pattern: direct_call
+    producer: input-sources
+    consumers:
+      - director
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    signal_signature: "Director.act(action: Action, author: string) -> accepted + entries | rejected + reason"
+    referenced_by:
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
+  - contract: director_log_read
+    status: active
+    pattern: shared_resource
+    producer: director
+    consumers:
+      - presentation
+      - network
+      - ai
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    signal_signature: "LogEntry { matchId, seq, round, loopId, type, ..., h }, append-only"
+    referenced_by:
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -141,7 +187,27 @@ performance_budgets: []
 # Register an API decision when the choice is non-obvious and other ADRs might
 # make a different choice for the same purpose without knowing this was decided.
 
-api_decisions: []
+api_decisions:
+  - purpose: gameplay_randomness
+    status: active
+    api: "makeRng(seed) mulberry32, seed >>> 0"
+    not: Math.random
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    reason: "Same seed and actions must give the same log on every JS engine"
+    referenced_by:
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
+  - purpose: log_chain_hash
+    status: active
+    api: "FNV-1a 64 over UTF-8 canonical JSON, two 32-bit halves with Math.imul"
+    not: crypto.subtle
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    reason: "Director is synchronous; crypto.subtle is async"
+    referenced_by:
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -167,7 +233,19 @@ api_decisions: []
 # Register a pattern when an ADR explicitly bans it AND other ADRs might
 # unknowingly use it (i.e., it's a tempting but wrong approach for this project).
 
-forbidden_patterns: []
+forbidden_patterns:
+  - pattern: nondeterministic_api_in_game_core
+    status: active
+    description: "src/game must not use Math.random, Date, performance, timers, DOM, three.js or async APIs"
+    why: "Breaks replay, network sync and ghost verification"
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+  - pattern: presentation_writes_director
+    status: active
+    description: "Presentation code reads the log and state only; it never mutates director state"
+    why: "State changes outside act() are not in the record and cannot be replayed"
+    adr: docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
 
 # Example:
 #
