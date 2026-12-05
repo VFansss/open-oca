@@ -123,15 +123,15 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 | 1 | Regista globale e loop a eventi | Core | MVP | Not Started | — | 2, 4 |
 | 2 | Formato dei pack e validazione | Core | MVP | Designed | [pack-format.md](pack-format.md) | — |
 | 3 | Caricamento pack e override | Core | MVP | Not Started | — | 2 |
-| 4 | Attributi ed entità | Economy | MVP | Not Started | — | 2 |
+| 4 | Attributi ed entità | Economy | MVP | Designed | [attributes.md](attributes.md) | 2 |
 | 5 | Localizzazione dei testi (inferred) | Core | MVP | Not Started | — | — |
 | 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | Not Started | — | 1, 13 |
 | 7 | Tabellone e caselle | Gameplay | MVP | Not Started | — | 2, 4 |
 | 8 | Dado e movimento | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 9 | Imprevisti e carte | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
-| 10 | Regole di innesco degli eventi | Gameplay | MVP | Not Started | — | 1, 2, 9 |
+| 10 | Regole di innesco degli eventi | Gameplay | MVP | Not Started | — | 1, 2, 4, 9 |
 | 11 | Vittoria e fine partita | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
-| 12 | IA avversaria | Gameplay | MVP | Not Started | — | 1, 9 |
+| 12 | IA avversaria | Gameplay | MVP | Not Started | — | 1, 4, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Not Started | — | 2, 4 |
 | 14 | Oca master: regole di partita e map rotation | Gameplay | Vertical Slice | Not Started | — | 1, 3, 11 |
 | 15 | Modalità endless | Gameplay | Full Vision | Not Started | — | 7, 11, 14 |
@@ -140,7 +140,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 | 18 | Telecamera | Core | MVP | Not Started | — | 17, 30 |
 | 19 | Illuminazione e ciclo giorno/notte | Core | Vertical Slice | Not Started | — | 14, 17, 25 |
 | 20 | Timeline e card dei loop | UI | MVP | Not Started | — | 1, 5, 30 |
-| 21 | HUD di partita (inferred) | UI | MVP | Not Started | — | 1, 5, 13, 20, 30, 32 |
+| 21 | HUD di partita (inferred) | UI | MVP | Not Started | — | 1, 4, 5, 13, 20, 30, 32 |
 | 22 | Schermate e menu (inferred) | UI | MVP | Not Started | — | 5, 11, 31 |
 | 23 | Audio e musica | Audio | Vertical Slice | Not Started | — | 1, 14 |
 | 24 | Accessibilità (inferred) | Meta | Vertical Slice | Not Started | — | 18, 21, 22, 30, 32 |
@@ -212,9 +212,9 @@ già strutturato come dati.
 
 1. 8 Dado e movimento — depends on: 1, 2, 4, 7
 2. 9 Imprevisti e carte — depends on: 1, 2, 4, 7
-3. 10 Regole di innesco degli eventi — depends on: 1, 2, 9
+3. 10 Regole di innesco degli eventi — depends on: 1, 2, 4, 9
 4. 11 Vittoria e fine partita — depends on: 1, 2, 4, 7
-5. 12 IA avversaria — depends on: 1, 9
+5. 12 IA avversaria — depends on: 1, 4, 9
 6. 30 Ritmo di presentazione — depends on: 1, 5, 25
 7. 31 Lobby e configurazione partita — depends on: 3, 5, 13, 25
 8. 32 Temi e aspetto — depends on: 2, 3, 25, 26
@@ -230,7 +230,7 @@ già strutturato come dati.
 2. 18 Telecamera — depends on: 17, 30
 3. 19 Illuminazione e ciclo giorno/notte — depends on: 14, 17, 25 (vincolo: 27)
 4. 20 Timeline e card dei loop — depends on: 1, 5, 30
-5. 21 HUD di partita — depends on: 1, 5, 13, 20, 30, 32
+5. 21 HUD di partita — depends on: 1, 4, 5, 13, 20, 30, 32
 6. 22 Schermate e menu — depends on: 5, 11, 31
 7. 23 Audio e musica — depends on: 1, 14
 8. 16 Modalità spettatore — depends on: 6, 20, 28
@@ -398,10 +398,10 @@ indicato deve coprirle.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 32 |
-| Design docs started | 1 |
+| Design docs started | 2 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 1/23 |
+| MVP systems designed | 2/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---

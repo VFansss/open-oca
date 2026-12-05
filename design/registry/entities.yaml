@@ -186,6 +186,50 @@ formulas:
     notes: "DeltaE76 over the 66 pairs of the 12 player colours; min is player_color_delta_e_min."
     added: 2026-12-05
     revised: ""
+  - name: attribute_change
+    status: active
+    source: design/gdd/attributes.md
+    referenced_by:
+      - design/gdd/attributes.md
+    variables:
+      - old
+      - delta
+      - lo
+      - hi
+    output_range: [-9999, 9999]
+    expression: "new = clamp(old + delta, lo, hi); applied = new - old"
+    notes: "Feedback shows applied, not requested. set uses clamp(set, lo, hi)."
+    added: 2026-12-05
+    revised: ""
+  - name: random_delta
+    status: active
+    source: design/gdd/attributes.md
+    referenced_by:
+      - design/gdd/attributes.md
+    variables:
+      - min_d
+      - max_d
+      - r
+    output_range: [-9999, 9999]
+    expression: "min_d + floor(r * (max_d - min_d + 1))"
+    notes: "r from the director seeded RNG (GDD 1); bounds inclusive."
+    added: 2026-12-05
+    revised: ""
+  - name: threshold_crossing
+    status: active
+    source: design/gdd/attributes.md
+    referenced_by:
+      - design/gdd/attributes.md
+    variables:
+      - old
+      - new
+      - n
+      - armed
+    output_range: [0, 1]
+    expression: "at_most: armed and old > n and new <= n; at_least: armed and old < n and new >= n"
+    notes: "Re-arms when the value returns to the safe side. Used by trigger rules (GDD 10), e.g. bankruptcy."
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -314,8 +358,18 @@ constants:
     source: design/gdd/pack-format.md
     referenced_by:
       - design/gdd/pack-format.md
+      - design/gdd/attributes.md
     value: position
     unit: attribute id
+    added: 2026-12-05
+    revised: ""
+  - name: attribute_value_bound
+    status: active
+    source: design/gdd/attributes.md
+    referenced_by:
+      - design/gdd/attributes.md
+    value: 9999
+    unit: absolute attribute value, engine bound when the pack gives no min or max
     added: 2026-12-05
     revised: ""
 

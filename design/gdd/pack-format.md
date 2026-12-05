@@ -130,7 +130,7 @@ inventa: un effetto nuovo lo aggiunge il motore come capacità generica
 
 | Effetto | Parametri | Significato definito da |
 |---|---|---|
-| `attribute` | `attribute` + `delta`, oppure `min` / `max` | GDD 4 |
+| `attribute` | `attribute` + `delta`, oppure `min` / `max`, oppure `set` | GDD 4 |
 | `move` | `by`, oppure `min` / `max` | GDD 8 |
 | `move_to` | `to` | GDD 8 |
 | `move_again` | — (l'oca: rifà lo stesso tiro) | GDD 8 |
@@ -174,17 +174,21 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 
 **8. Attributi (`attributes.json`)**
 
-- Un attributo è `{ id, label, initial, min?, max?, icon }`; `icon` è il nome
-  di un'icona del tema.
+- Un attributo è
+  `{ id, label, initial, min?, max?, icon, model?, visible?, entities? }`:
+  `icon` è il nome di un'icona del tema, `model` di un modellino del tema;
+  `visible` (default `true`) e `entities` (default `["player"]`) sono definiti
+  dal GDD 4.
 - L'id `position` è **riservato**: la posizione è un attributo del motore
   (GDD 4). Il pack può darle solo `label` e `icon`.
 
 **9. Regole e tema**
 
 - `rules.json` è una cornice: ogni blocco ha un GDD proprietario: `dice`
-  (GDD 8), `win` e `max_rounds` (GDD 11), `bankruptcy` (GDD 4), `max_chain`
-  (GDD 1), `triggers` (GDD 10, sostituisce il `director_event_chance` del
-  prototipo).
+  (GDD 8), `win` e `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers`
+  (GDD 10, sostituisce il `director_event_chance` del prototipo). La
+  bancarotta non è un blocco a sé: è una regola di `triggers` su una soglia di
+  attributo che lancia un evento (GDD 4, revisione 2026-12-05).
 - Lo schema di `theme.json` è del GDD 32. I **controlli numerici** dell'art
   bible (fascia dei colori dei giocatori, grigio del regista, contrasti) li
   esegue questo validatore (Sezione Formulas).
@@ -226,7 +230,7 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 |---|---|---|
 | 3 Caricamento e override | validatore e schema | file aperti, fusione, limiti di dimensione |
 | 1 Regista | pack valido in sola lettura, vocabolario degli effetti | generatore casuale per `min` / `max`; `max_chain` |
-| 4 Attributi | schema degli attributi, id `position` riservato | significato di `attribute` e della bancarotta |
+| 4 Attributi | schema degli attributi, id `position` riservato | significato di `attribute` (con `set`), `visible`, `entities`, soglie |
 | 5 Localizzazione | tipo Testo, regola della lingua di default | segnaposto ammessi |
 | 7 Tabellone | `tile_types`, `board` | significato di `skip`, `trap` e dei rilievi |
 | 8 Dado e movimento | `dice`, effetti di movimento | il loro significato |
