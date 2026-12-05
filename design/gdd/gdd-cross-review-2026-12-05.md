@@ -51,7 +51,8 @@ None.
 - ⚠️ G1 Bankruptcy cost depends on distance from start: `move_to 0` + `set 100` (= initial money) is nearly free near the start and match-losing for the leader; the F1 clamp makes poverty a discount; no cooldown. Options: (A) move back a fixed number of tiles; (B) reset to 0 money; (C) cooldown or ranking penalty; (D) accept as Pillar 2 scene and document.
 - ⚠️ G2 attributes.md "Valori estremi e cicli" calls bankruptcy "un ciclo che riequilibra … smorzato dal ritorno alla partenza": the return is the cost, not the damper. Rewrite or change the rule (G1).
 - ✅ G1–G2 resolved 2026-12-05 (user decision): bankruptcy's position-dependent cost is an intended catch-up mechanic (Pillar 2), not a defect. attributes.md "Valori estremi e cicli" rewritten to say so; abuse by repeated bankruptcy is handled in data via `cooldown_rounds` if playtests show it.
-- ⚠️ G3 Money's role in winning undefined (tie-break / win condition / pack choice) — decide in GDD 11.
+- ✅ W1, W2, G3 resolved 2026-12-05 (user decisions): at an end-of-list boundary the list's `event` loops play first, then `tile_landed` rules, then thresholds (director rule 8, AC-23); a `tile_landed` `now` starts after the tile's effects, a `now` at `loop_end` goes to the queue head; attributes (money included) play no role in victory or ranking — position only (attributes, systems-index). Scenario 3's ranking question is closed by the same decision.
+- (resolved above) G3 Money's role in winning undefined (tie-break / win condition / pack choice) — decide in GDD 11.
 - ℹ️ G4 vita / fortuna have no consequence in any written GDD (GDD 9).
 - ℹ️ G5 Flat pacing of `director_surprise` (25% from round 2); a pack can add a late-game rule with existing data.
 - ℹ️ G6 "NOT simulazione complessa": light for players; heavy for pack authors (14 optional fields per trigger) — provide templates.

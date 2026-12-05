@@ -295,8 +295,8 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   l'evento entra all'inizio del round successivo; nel log resta il valore
   scritto. Il validatore non può saperlo: dipende dalla partita.
 - **Se `launch: "now"` scatta dove non c'è un loop corrente** (`match_start`,
-  `round_start`, `round_end`): equivale alla testa della coda, senza
-  sospendere niente.
+  `round_start`, `round_end`), o a `loop_end`, dove il loop è già finito:
+  equivale alla testa della coda, senza sospendere niente.
 - **Se l'anticipo minimo o `in_loops` portano l'evento oltre la fine del
   round**: entra nel round successivo (conteggio del GDD 1, D3).
 - **Se la partita finisce prima che un evento lanciato arrivi**: non parte
@@ -333,6 +333,9 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   regole `round_end` si valutano prima del controllo della fine (GDD 1,
   regola 14); un evento `next` o `in_loops` lanciato lì non parte mai, uno
   `now` sì.
+- **Se una regola `tile_landed` ha `launch: now`**: entra a fine lista della
+  casella, **dopo** gli effetti e gli imprevisti che la casella lancia, e prima
+  delle soglie (GDD 1, regola 8).
 - **Se un punto è `attribute_threshold`**: si valuta a fine di ogni lista di
   effetti, non dopo ogni singolo cambio (GDD 4 regola 9, GDD 1 regola 8); un
   evento `now` entra a quel confine.

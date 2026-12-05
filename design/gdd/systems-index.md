@@ -351,6 +351,9 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
 - **Pack openoca**: gli eventi innescati dal regista colpiscono o aiutano
   **tutti**; se un effetto è asimmetrico, si applica comunque a tutti. È una linea
   guida del nostro pack: il motore continua a supportare eventi mirati.
+- **Vittoria e classifica solo per posizione** (2026-12-05): gli attributi,
+  soldi compresi, non contano per vincere né per la classifica; servono dentro
+  imprevisti e regole. Vincolo per il GDD 11.
 
 ### Dall'art bible (2026-12-05, `design/art/art-bible.md`)
 

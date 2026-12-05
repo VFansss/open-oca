@@ -92,6 +92,18 @@ quel log, con un ritmo che decide il GDD 30.
    dopo la lista. Se una lista ne fa scattare un'altra, si valuta alla fine di
    ciascuna, la più interna per prima.
 
+   **Ordine al confine di fine lista** (decisione 2026-12-05):
+   1. prima si giocano gli imprevisti lanciati dagli effetti `event` della
+      lista, nell'ordine della lista; ognuno ha la sua fine lista, dove si
+      valutano già le soglie;
+   2. poi le regole di innesco della lista: `tile_landed` (se la lista è di una
+      casella) e poi `attribute_threshold`, ciascuna nell'ordine scritto nel
+      pack (regola 13).
+
+   Così la casella finisce il suo lavoro prima delle regole: un imprevisto che
+   ridà soldi evita la bancarotta; uno che non li tocca la lascia scattare
+   subito dopo di sé.
+
 **Loop evento**
 
 9. Il regista **estrae** un evento dal gruppo con il generatore casuale e ne
@@ -471,6 +483,11 @@ pack di prova e un seed fisso.
   riconnessione).
 - **AC-20** — **GIVEN** i test del regista, **WHEN** girano in Node senza DOM,
   **THEN** passano tutti; il regista non importa three.js né API del browser.
+- **AC-23** — **GIVEN** 20 soldi, `at_most 0` e una casella
+  `[money −50, event: x]`, **WHEN** il giocatore ci arriva, **THEN** l'evento
+  di `x` si gioca prima della bancarotta; se dà +60 la bancarotta non scatta,
+  se non tocca i soldi scatta subito dopo di lui; una regola `tile_landed`
+  `now` sulla stessa casella parte dopo l'evento di `x`.
 - **AC-22** — **GIVEN** i seed 0, 7 e 4294967295, **WHEN** si estraggono 3
   valori, **THEN** coincidono con i vettori di prova di D1 (a 10 decimali), su
   Node e nel browser.

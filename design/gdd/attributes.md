@@ -83,8 +83,9 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
 
    **Quando si valuta** (decisione 2026-12-05): a **fine di ogni lista di
    effetti**, mai in mezzo. Gli effetti di una casella o di un evento si
-   applicano tutti (per un evento `all`, a tutti i bersagli); poi si valutano
-   le soglie sul valore di quel momento, non sui cambi intermedi: +50 e −50
+   applicano tutti (per un evento `all`, a tutti i bersagli) e si giocano gli
+   imprevisti che la lista lancia (effetti `event`, GDD 1 regola 8); poi si
+   valutano le soglie sul valore di quel momento, non sui cambi intermedi: +50 e −50
    nella stessa lista non fanno scattare niente. Se una lista ne fa scattare
    un'altra (un movimento che porta su una casella), si valuta alla fine di
    ciascuna, la più interna per prima. Un evento lanciato "subito" entra a quel
@@ -117,7 +118,7 @@ valore è tornato dal lato sicuro e l'ha riattraversata.
 | 10 Regole di innesco | attraversamenti di soglia | quale evento lanciare e quando |
 | 8 Dado e movimento | — | i cambi di `position` |
 | 9 Imprevisti | — | gli effetti `attribute` degli eventi |
-| 11 Vittoria | i valori (per esempio a parità d'arrivo) | — |
+| 11 Vittoria | nessuno: gli attributi non contano per vincere né per la classifica (decisione 2026-12-05) | — |
 | 12 IA | i valori visibili | — |
 | 17 Rendering, 21 HUD | cambi applicati, rappresentazione, `visible` | la disposizione a schermo (UI Requirements) |
 
@@ -235,8 +236,8 @@ effetti, regola 9): `valore` è quello di quel momento.
   al limite e il feedback mostra il cambio applicato, "−30" (F1).
 - **Se l'applicato è 0**: nessuna pillola di feedback; il cambio resta nel log.
 - **Se un giocatore ha già finito la gara**: gli eventi `target: all` non lo
-  toccano (valgono per chi è in gara, GDD 2); i suoi attributi restano fermi e
-  contano per la classifica (GDD 11).
+  toccano (valgono per chi è in gara, GDD 2); i suoi attributi restano fermi; non
+  contano per la classifica, che dipende solo dalla posizione (GDD 11).
 - **Se un giocatore viene cacciato o esce**: i suoi attributi restano nel log,
   ma per lui non scatta più nessuna soglia.
 
@@ -290,7 +291,6 @@ quindi è il 1 a dipendere dal 4, non il contrario.
 | 8 Dado e movimento | forte | `position` |
 | 9 Imprevisti | forte | effetti `attribute` degli eventi |
 | 10 Regole di innesco | forte | soglie `at_most` / `at_least` |
-| 11 Vittoria | debole | valori per la classifica |
 | 12 IA | debole | valori visibili |
 | 13 Giocatori | forte | attributi di ogni giocatore |
 | 17 Rendering | debole | `model`, pillole 3D |
@@ -436,5 +436,5 @@ del GDD 21; il modellino 3D di un attributo (`model`) del GDD 17.
 |---|---|---|---|
 | 1 | Attributi anche su altre entità (caselle, voci della timeline)? | GDD 1 | GDD 1 |
 | 2 | Gli attributi nascosti si rivelano nella classifica finale (colpo di scena)? | GDD 11 / 22 | GDD 11 |
-| 3 | Vittoria basata su un attributo ("vince il più ricco")? | GDD 11 | GDD 11 |
+| 3 | ~~Vittoria basata su un attributo?~~ **Risolta 2026-12-05:** no. Gli attributi, soldi compresi, non contano per vittoria e classifica: decide la posizione. Vincolo per il GDD 11 | utente | — |
 | 4 | Un suono diverso per ogni attributo? | GDD 23 | GDD 23 |
