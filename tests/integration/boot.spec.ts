@@ -1,11 +1,9 @@
 // Playwright: the single-file build opened from disk, driven through the
 // game-state hook (src/hook.ts). npm run smoke runs only the @boot test.
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const config = JSON.parse(readFileSync('data/config.json', 'utf8'));
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
 /** Opens the build and collects every page error and console error. */
@@ -14,34 +12,128 @@ async function open(page: Page, query: string): Promise<string[]> {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(build(query));
-  // Until the game installs its hook, window.game is the canvas (an element's id is a window
-  // property), so wait for the hook itself: a library may start after the page has loaded.
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   return errors;
 }
 
+interface MatchState {
+  scene: string;
+  controller: string | null;
+  humanTurn: boolean;
+  match: { phase: string; ranking: string[] | null; players: { id: string; pos: number }[] } | null;
+}
+
+/** Plays a whole match as the human (roll, first option, ok) until the results screen. */
+async function playMatch(page: Page): Promise<{ state: MatchState; events: number; steps: number }> {
+  return page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false); // title → match
+    let steps = 0;
+    while (g.scene === 'play' && steps < 200000) {
+      g.press('Space'); g.press('Digit1'); g.press('Enter');
+      g.step(10, false);
+      steps += 10;
+    }
+    return { state: g.state as never, events: (g.events ?? []).length, steps };
+  });
+}
+
 test('boots to the title screen with no errors @boot', async ({ page }) => {
-  const errors = await open(page, 'manual=1');
+  const errors = await open(page, 'manual=1&cheap=1');
   expect(await page.evaluate(() => window.game!.scene)).toBe('title');
+  await expect(page.locator('.hud .panel h1')).toHaveText('open-oca');
   const size = await page.locator('#game').boundingBox();
   expect(size && size.width > 0 && size.height > 0).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test('a scripted run moves the square, and the same seed repeats it exactly', async ({ page }) => {
-  // ?manual=1 stops the loop, so only step() moves the game: one mechanism, no fake clock.
-  async function run(): Promise<{ scene: string; moved: number; state: unknown }> {
-    await open(page, 'manual=1&seed=7');
-    return page.evaluate(() => {
-      const g = window.game!;
-      g.press('Enter'); g.step();
-      const x0 = (g.state as { x: number }).x;
-      g.hold('ArrowRight', true); g.step(60); g.hold('ArrowRight', false);
-      return { scene: g.scene, moved: (g.state as { x: number }).x - x0, state: g.state };
-    });
-  }
-  const first = await run();
-  expect(first.scene).toBe('play');
-  expect(first.moved).toBeCloseTo(config.speed.value, 6);
-  expect(await run()).toEqual(first);
+test('without WebGL it shows a readable error screen instead of crashing', async ({ page }) => {
+  // Arrange: a browser that refuses every WebGL context, as Firefox does in a VM without a GPU.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      if (kind.startsWith('webgl')) return null;
+      return (original as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof original;
+  });
+  const uncaught: string[] = [];
+  page.on('pageerror', e => uncaught.push(e.message));
+
+  // Act
+  await page.goto(build('manual=1&cheap=1'));
+  await expect.poll(() => page.evaluate(() => window.game?.scene ?? null)).toBe('error');
+
+  // Assert
+  await expect(page.locator('.fatal')).toBeVisible();
+  await expect(page.locator('.fatal')).toContainText('3D');
+  expect(uncaught).toEqual([]);
+});
+
+test('a full match against one AI ends on the results screen with a ranking', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const { state, events } = await playMatch(page);
+  expect(state.scene).toBe('results');
+  expect(state.match!.ranking).toHaveLength(2);
+  expect(events).toBeGreaterThan(20);
+  await expect(page.locator('.results li')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('the same seed plays the same match', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=11&ai=2');
+  const first = await playMatch(page);
+  await open(page, 'manual=1&cheap=1&seed=11&ai=2');
+  const second = await playMatch(page);
+  expect(second.state.match).toEqual(first.state.match);
+  expect(second.events).toBe(first.events);
+});
+
+test('the human can roll only when the screen has caught up', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=3&ai=1');
+  const r = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    const s = () => g.state as { humanTurn: boolean; match: { players: { pos: number }[] } };
+    g.press('Space'); g.step(1, false); // too early: the loop is still being shown
+    const early = s().match.players[0].pos;
+    let n = 0;
+    while (!s().humanTurn && n++ < 600) g.step(1, false);
+    const ready = s().humanTurn;
+    g.press('Space'); g.step(1, false);
+    return { early, ready, after: s().match.players[0].pos };
+  });
+  expect(r.early).toBe(0);
+  expect(r.ready).toBe(true);
+  expect(r.after).toBeGreaterThan(0);
+});
+
+test('dragging the view shows "back to focus", and pressing it brings the camera back', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await page.mouse.move(900, 360, { steps: 5 });
+  await page.mouse.up();
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
+  await expect(page.locator('button.focus')).toBeVisible();
+  await page.locator('button.focus').click();
+  await page.evaluate(() => window.game!.step(120, true));
+  expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(false);
+  await expect(page.locator('button.focus')).toBeHidden();
+});
+
+test('the timeline shows the current loop and the roll button appears on the human turn', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    let n = 0;
+    while (!(g.state as { humanTurn: boolean }).humanTurn && n++ < 600) g.step(1, false);
+    g.step(1, true);
+  });
+  await expect(page.locator('.timeline .loop.current')).toHaveCount(1);
+  await expect(page.locator('.timeline .loop')).toHaveCount(await page.locator('.timeline .loop').count());
+  expect(await page.locator('.timeline .loop').count()).toBeGreaterThanOrEqual(4);
+  await expect(page.locator('button.roll')).toBeVisible();
 });

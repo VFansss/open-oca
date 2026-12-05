@@ -1,0 +1,48 @@
+// Small inline SVG icons for the HUD, drawn to match the 3D figures. No emoji,
+// no font symbols: each pawn's icon has the same silhouette as its 3D pawn.
+
+const SKIN = '#f3d3b8';
+
+/** A pawn's icon for seat style `index` (see src/render/figures.ts, PAWN_NAMES). */
+export function pawnSvg(index: number, color: string, dark: string): string {
+  const base = `<ellipse cx="16" cy="29" rx="9" ry="2.5" fill="${dark}"/>`;
+  let body: string;
+  switch (index % 6) {
+    case 0: body = `<path d="M10 28 L12 14 H20 L22 28Z" fill="${color}"/><circle cx="16" cy="10" r="5" fill="#c9cdd6"/>
+      <rect x="15" y="2" width="2" height="5" fill="${dark}"/><rect x="21" y="15" width="4" height="8" rx="1" fill="${dark}"/>`; break;
+    case 1: body = `<path d="M9 28 L16 12 L23 28Z" fill="${color}"/><circle cx="16" cy="11" r="4" fill="${SKIN}"/>
+      <rect x="10" y="8" width="12" height="2" fill="${dark}"/><path d="M12 8 L16 0 L20 8Z" fill="${dark}"/>`; break;
+    case 2: body = `<ellipse cx="16" cy="21" rx="7" ry="7" fill="${color}"/><circle cx="16" cy="11" r="4" fill="${SKIN}"/>
+      <ellipse cx="16" cy="8" rx="9" ry="2" fill="#e9d48f"/><rect x="13" y="4" width="6" height="4" rx="1" fill="#e9d48f"/>`; break;
+    case 3: body = `<path d="M9 28 L12 14 H20 L23 28Z" fill="${color}"/><circle cx="16" cy="11" r="4.5" fill="${SKIN}"/>
+      <path d="M11 7 L11 3 L13.5 5 L16 2 L18.5 5 L21 3 L21 7Z" fill="#e8c14d"/>`; break;
+    case 4: body = `<rect x="10" y="14" width="12" height="14" rx="2" fill="${color}"/><rect x="21" y="15" width="4" height="10" rx="1" fill="${dark}"/>
+      <circle cx="16" cy="10" r="4.5" fill="${SKIN}"/><path d="M11 7 Q16 2 21 7 L24 8 H11Z" fill="${dark}"/>`; break;
+    default: body = `<path d="M7 28 L16 12 L25 28Z" fill="${color}"/><path d="M10 12 Q16 1 22 12Z" fill="${dark}"/>
+      <circle cx="16" cy="11" r="3.5" fill="${SKIN}"/>`;
+  }
+  return `<svg viewBox="0 0 32 32" class="pawn" aria-hidden="true">${base}${body}</svg>`;
+}
+
+/** The director's icon: a clapper-like star. */
+export function starSvg(color: string): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L19.5 12 L29 12.5 L21.5 18.5 L24 28 L16 22.5 L8 28 L10.5 18.5 L3 12.5 L12.5 12Z"
+    fill="${color}" stroke="#4a4458" stroke-width="1.2"/></svg>`;
+}
+
+/** The end-of-match icon: a flag. */
+export function flagSvg(color: string): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="4" width="2.5" height="25" rx="1" fill="#6b5844"/>
+    <path d="M10.5 5 H25 L21 10.5 L25 16 H10.5Z" fill="${color}"/></svg>`;
+}
+
+/** A die face with `face` pips (1-6). */
+export function dieSvg(face: number, pip: string): string {
+  const spots: Record<number, [number, number][]> = {
+    1: [[16, 16]], 2: [[10, 10], [22, 22]], 3: [[10, 10], [16, 16], [22, 22]],
+    4: [[10, 10], [22, 10], [10, 22], [22, 22]], 5: [[10, 10], [22, 10], [16, 16], [10, 22], [22, 22]],
+    6: [[10, 9], [22, 9], [10, 16], [22, 16], [10, 23], [22, 23]],
+  };
+  const dots = (spots[face] ?? spots[1]).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${pip}"/>`).join('');
+  return `<svg viewBox="0 0 32 32" class="dice" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fffaf0" stroke="#d7c9ad" stroke-width="1.5"/>${dots}</svg>`;
+}

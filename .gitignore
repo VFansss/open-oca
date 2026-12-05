@@ -178,3 +178,9 @@ $RECYCLE.BIN/
 dist-single/
 .vitest/
 /playwright-report/
+
+# === Assets: only assets/openoca/ is redistributable ===
+# Everything else under assets/ stays local. Files already tracked (such as
+# assets/provenance.yaml) are unaffected by these patterns.
+assets/*
+!assets/openoca/

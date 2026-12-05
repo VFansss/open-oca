@@ -1,0 +1,305 @@
+// The HTML layer over the 3D view: players, the timeline, the die, cards, the
+// title and results screens. Display only: it never changes the match, it calls
+// back with what the player asked for (src/main.ts turns that into actions).
+// Implements design/game-brief.md: timeline at the bottom (on the left on a phone),
+// one colour and icon per loop, a card when a loop is highlighted.
+
+import type { GameConfig } from '../config';
+import type { CardDef, PackDef } from '../game/pack';
+import type { TimelineItem } from '../game/director';
+import { attributeLabel } from './describe';
+import type { Translator } from './i18n';
+import { HUD_CSS } from './hud-style';
+import { dieSvg, flagSvg, pawnSvg, starSvg } from './icons';
+
+/** A seat as the HUD shows it. */
+export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
+
+/** A player's row in the panel. */
+export interface PlayerRow { id: string; pos: number; skip: number; trapped: number | null; finishedRank: number | null; attrs: Record<string, number> }
+
+/** What the player asked for. */
+export interface HudCallbacks {
+  onRoll(): void;
+  onChoose(option: number): void;
+  onAck(): void;
+  onReturnFocus(): void;
+  onStart(aiCount: number): void;
+  onRestart(): void;
+}
+
+/** How a card is shown: for the human to answer, or only to read. */
+export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string };
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  parent?.appendChild(e);
+  return e;
+}
+
+/** The HUD. */
+export class Hud {
+  private readonly root: HTMLElement;
+  private readonly players: HTMLElement;
+  private readonly timeline: HTMLElement;
+  private readonly detail: HTMLElement;
+  private readonly die: HTMLElement;
+  private readonly roll: HTMLButtonElement;
+  private readonly card: HTMLElement;
+  private readonly toastEl: HTMLElement;
+  private readonly focusBtn: HTMLButtonElement;
+  private readonly screen: HTMLElement;
+  private seats: SeatInfo[] = [];
+  private items: TimelineItem[] = [];
+  private rows: PlayerRow[] = [];
+  private openKey: string | null = null;
+  private toastTimer = 0;
+
+  constructor(
+    host: HTMLElement,
+    private readonly cfg: GameConfig,
+    private readonly pack: PackDef,
+    private readonly tr: Translator,
+    private readonly cb: HudCallbacks,
+  ) {
+    const style = el('style', '', document.head);
+    style.textContent = HUD_CSS;
+    this.root = el('div', 'hud', host);
+    this.players = el('div', 'players', this.root);
+    this.timeline = el('div', 'timeline', this.root);
+    this.detail = el('div', 'detail hidden', this.root);
+    this.die = el('div', 'die hidden', this.root);
+    this.roll = el('button', 'roll hidden', this.root);
+    this.roll.innerHTML = `${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`;
+    this.roll.addEventListener('click', () => this.cb.onRoll());
+    this.card = el('div', 'card hidden', this.root);
+    this.toastEl = el('div', 'toast hidden', this.root);
+    this.focusBtn = el('button', 'focus hidden', this.root);
+    this.focusBtn.textContent = tr.t('back_to_focus');
+    this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
+    this.screen = el('div', 'screen hidden', this.root);
+    this.detail.addEventListener('click', () => this.closeDetail());
+  }
+
+  /** Sets the seats of a new match and clears the table UI. */
+  setSeats(seats: SeatInfo[]): void {
+    this.seats = seats;
+    this.items = [];
+    this.openKey = null;
+    this.hideCard();
+    this.closeDetail();
+    this.die.classList.add('hidden');
+  }
+
+  /** Shows or hides the in-match parts (players, timeline). */
+  showTable(on: boolean): void {
+    for (const e of [this.players, this.timeline]) e.classList.toggle('hidden', !on);
+    if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); }
+  }
+
+  // ── Screens ──────────────────────────────────────────────────────────────────────
+
+  /** The title screen with the opponent count. */
+  showTitle(aiCount: number): void {
+    const t = this.tr.t.bind(this.tr);
+    const { min, max } = this.cfg.aiCount;
+    this.screen.innerHTML = `
+      <div class="panel title">
+        <div class="logo">${this.titleArt()}</div>
+        <h1>open-oca</h1>
+        <p class="sub">${t('title_subtitle')}</p>
+        <div class="stepper"><span>${t('title_opponents')}</span>
+          <button data-d="-1" aria-label="-">&minus;</button><b class="n">${aiCount}</b><button data-d="1" aria-label="+">+</button>
+        </div>
+        <button class="primary start">${t('title_play')}</button>
+        <p class="help">${t('title_controls')}</p>
+      </div>`;
+    let n = aiCount;
+    this.screen.querySelectorAll<HTMLButtonElement>('.stepper button').forEach(b => b.addEventListener('click', () => {
+      n = Math.max(min, Math.min(max, n + Number(b.dataset.d)));
+      this.screen.querySelector('.n')!.textContent = String(n);
+      this.screen.dataset.ai = String(n);
+    }));
+    this.screen.dataset.ai = String(n);
+    this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart(n));
+    this.screen.classList.remove('hidden');
+  }
+
+  /** The opponent count chosen on the title screen. */
+  get titleAiCount(): number { return Number(this.screen.dataset.ai ?? this.cfg.aiCount.value); }
+
+  /** Changes the opponent count shown on the title screen. */
+  setTitleAiCount(n: number): void {
+    const { min, max } = this.cfg.aiCount;
+    const v = Math.max(min, Math.min(max, n));
+    this.screen.dataset.ai = String(v);
+    const b = this.screen.querySelector('.n');
+    if (b) b.textContent = String(v);
+  }
+
+  /** The final ranking. */
+  showResults(ranking: string[], rows: PlayerRow[]): void {
+    const t = this.tr.t.bind(this.tr);
+    const attr = this.pack.attributes[0];
+    const list = ranking.map((id, k) => {
+      const s = this.seat(id), r = rows.find(x => x.id === id)!;
+      return `<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}</span>
+        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${attr.label.toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
+    }).join('');
+    this.screen.innerHTML = `<div class="panel results"><h2>${t('results_title')}</h2><ol>${list}</ol>
+      <button class="primary restart">${t('results_restart')}</button><p class="help">${t('results_hint')}</p></div>`;
+    this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
+    this.screen.classList.remove('hidden');
+  }
+
+  /** Hides the title or results screen. */
+  hideScreen(): void { this.screen.classList.add('hidden'); this.screen.innerHTML = ''; }
+
+  // ── Table ────────────────────────────────────────────────────────────────────────
+
+  /** Redraws the players panel; `turnId` is the player whose loop is on screen. */
+  updatePlayers(rows: PlayerRow[], turnId: string | null): void {
+    this.rows = rows;
+    const t = this.tr.t.bind(this.tr);
+    this.players.innerHTML = rows.map(r => {
+      const s = this.seat(r.id);
+      const attrs = this.pack.attributes.map(a => `<span class="attr">${attributeLabel(this.pack, a.id)} <b>${r.attrs[a.id] ?? 0}</b></span>`).join('');
+      const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
+        : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
+      return `<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
+        ${pawnSvg(s.styleIndex, s.color, s.dark)}
+        <div class="who"><b>${s.name}</b>${s.human ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
+        <div class="attrs">${attrs}</div></div>`;
+    }).join('');
+  }
+
+  /** Redraws the timeline. */
+  updateTimeline(items: TimelineItem[]): void {
+    this.items = items;
+    this.timeline.innerHTML = '';
+    for (const it of items) {
+      const b = el('button', `loop ${it.kind} ${it.status}`, this.timeline);
+      const { color, icon, label } = this.look(it);
+      b.style.setProperty('--c', color);
+      b.innerHTML = `<span class="ic">${icon}</span><span class="lb">${label}</span>`;
+      b.title = label;
+      b.dataset.key = it.key;
+      b.addEventListener('click', ev => { ev.stopPropagation(); this.toggleDetail(it.key); });
+    }
+    if (this.openKey) {
+      if (items.some(i => i.key === this.openKey)) this.showDetail(this.openKey); else this.closeDetail();
+    }
+  }
+
+  /** Shows the roll button when the human may roll. */
+  setRollEnabled(on: boolean): void { this.roll.classList.toggle('hidden', !on); }
+
+  /** Shows a die face; `rolling` shakes it. Null hides it. */
+  showDie(face: number | null, rolling = false): void {
+    if (face === null) { this.die.classList.add('hidden'); return; }
+    this.die.innerHTML = dieSvg(face, '#4a3f52');
+    this.die.classList.remove('hidden');
+    this.die.classList.toggle('rolling', rolling);
+  }
+
+  /** Shows a card: to answer (buttons) or to read. */
+  showCard(card: CardDef, mode: CardMode, color: string): void {
+    const t = this.tr.t.bind(this.tr);
+    this.card.style.setProperty('--c', color);
+    const buttons = mode.kind !== 'answer' ? `<p class="who">${mode.who}</p>`
+      : card.options
+        ? card.options.map((o, k) => `<button class="opt" data-k="${k}"><kbd>${k + 1}</kbd>${o.label}</button>`).join('')
+        : `<button class="opt ok"><kbd>${t('ok_hint')}</kbd>${t('ok')}</button>`;
+    this.card.innerHTML = `<h3>${card.title}</h3><p>${card.text}</p><div class="opts">${buttons}</div>`;
+    this.card.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('ok')) this.cb.onAck(); else this.cb.onChoose(Number(b.dataset.k));
+    }));
+    this.card.classList.remove('hidden');
+  }
+
+  /** Marks the option an AI picked, on a card shown to read. */
+  markChoice(option: number, label: string): void {
+    const who = this.card.querySelector('.who');
+    if (who) who.textContent = label;
+    void option;
+  }
+
+  /** Hides the card. */
+  hideCard(): void { this.card.classList.add('hidden'); }
+
+  /** True when a card is on screen. */
+  get cardShown(): boolean { return !this.card.classList.contains('hidden'); }
+
+  /** A short line at the top, gone after a few seconds. */
+  toast(text: string, seconds = 2.5): void {
+    this.toastEl.textContent = text;
+    this.toastEl.classList.remove('hidden');
+    this.toastTimer = seconds;
+  }
+
+  /** Shows the "back to focus" button. */
+  setFocusButton(on: boolean): void { this.focusBtn.classList.toggle('hidden', !on); }
+
+  /** Advances the HUD's own timers. */
+  update(dt: number): void {
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) this.toastEl.classList.add('hidden');
+    }
+  }
+
+  // ── Timeline detail ──────────────────────────────────────────────────────────────
+
+  private toggleDetail(key: string): void {
+    if (this.openKey === key) this.closeDetail(); else this.showDetail(key);
+  }
+
+  private showDetail(key: string): void {
+    const it = this.items.find(i => i.key === key);
+    if (!it) return this.closeDetail();
+    const t = this.tr.t.bind(this.tr);
+    const { color, icon, label } = this.look(it);
+    let body: string;
+    if (it.kind === 'end') {
+      body = `<h3>${t('end_title')}</h3><p>${t('end_text', { round: it.round, left: it.attrs.roundsLeft ?? 0 })}</p>`;
+    } else if (it.kind === 'director') {
+      body = it.card ? `<h3>${it.card.title}</h3><p>${it.card.text}</p>`
+        : `<h3>${t('surprise')}</h3><p>${t('surprise_text', { name: this.seat(it.playerId!).name })}</p>`;
+    } else {
+      const r = this.rows.find(x => x.id === it.playerId);
+      const state = it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
+      const attrs = r ? this.pack.attributes.map(a => `${attributeLabel(this.pack, a.id)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
+      body = `<h3>${t('turn_of', { name: label })}</h3>`
+        + `<p>${t('event_round', { round: it.round })} · ${state}</p>`
+        + (r ? `<p>${t('tile_label', { pos: r.pos })}${attrs ? ` · ${attrs}` : ''}</p>` : '');
+    }
+    this.detail.style.setProperty('--c', color);
+    this.detail.innerHTML = `<span class="ic">${icon}</span>${body}`;
+    this.detail.classList.remove('hidden');
+    this.openKey = key;
+    this.timeline.querySelectorAll('.loop').forEach(b => b.classList.toggle('open', (b as HTMLElement).dataset.key === key));
+  }
+
+  private closeDetail(): void {
+    this.openKey = null;
+    this.detail.classList.add('hidden');
+    this.timeline.querySelectorAll('.loop.open').forEach(b => b.classList.remove('open'));
+  }
+
+  private look(it: TimelineItem): { color: string; icon: string; label: string } {
+    const t = this.tr.t.bind(this.tr);
+    if (it.kind === 'end') return { color: this.cfg.endColor, icon: flagSvg(this.cfg.endColor), label: t('end') };
+    if (it.kind === 'director') return { color: this.cfg.directorColor, icon: starSvg(this.cfg.directorColor), label: t('director') };
+    const s = this.seat(it.playerId!);
+    return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
+  }
+
+  private seat(id: string): SeatInfo {
+    return this.seats.find(s => s.id === id)!;
+  }
+
+  private titleArt(): string {
+    return this.cfg.seats.slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark)).join('');
+  }
+}

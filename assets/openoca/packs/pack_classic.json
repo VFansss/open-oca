@@ -1,0 +1,139 @@
+{
+  "id": "openoca-classic",
+  "name": "Il gioco dell'oca classico",
+  "version": 1,
+  "rules": {
+    "dice": { "count": 1, "faces": 6 },
+    "win": { "type": "first" },
+    "max_rounds": null,
+    "exact_finish": true,
+    "director_event_chance": 0.25,
+    "bankruptcy": { "attribute": "money", "below": 0, "reset_to": 100, "send_to": 0 },
+    "max_chain": 6
+  },
+  "attributes": [
+    { "id": "money", "label": "Soldi", "initial": 100 }
+  ],
+  "board": {
+    "length": 63,
+    "tiles": {
+      "3":  { "type": "reroll", "name": "Dado fortunato", "text": "Tira ancora il dado." },
+      "5":  { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "6":  { "type": "jump", "to": 12, "look": "bridge", "name": "Il ponte", "text": "Attraversi il ponte fino alla casella 12." },
+      "7":  { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "8":  { "type": "attribute", "attribute": "money", "delta": 50, "name": "Fiera", "text": "Vendi le uova alla fiera: +50 monete." },
+      "9":  { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "11": { "type": "move", "by": 3, "name": "Discesa", "text": "La strada scende: avanti di 3." },
+      "13": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "14": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "16": { "type": "move", "by": -3, "name": "Fango", "text": "Scivoli nel fango: indietro di 3." },
+      "18": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "19": { "type": "skip", "turns": 1, "look": "inn", "name": "La locanda", "text": "Ti fermi a mangiare: salti un turno." },
+      "21": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "22": { "type": "attribute", "attribute": "money", "delta": -30, "name": "Pedaggio", "text": "Paghi il pedaggio: -30 monete." },
+      "23": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "25": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "26": { "type": "reroll", "name": "Dado fortunato", "text": "Tira ancora il dado." },
+      "27": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "29": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "31": { "type": "trap", "look": "well", "name": "Il pozzo", "text": "Cadi nel pozzo: resti qui finché un altro giocatore non ci cade e ti libera." },
+      "32": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "34": { "type": "attribute", "attribute": "money", "delta": 20, "name": "Mancia", "text": "Un viandante ti lascia 20 monete." },
+      "35": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "36": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "38": { "type": "move", "min": -4, "max": -1, "name": "Frana", "text": "Una frana ti spinge indietro di 1-4 caselle." },
+      "40": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "41": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "42": { "type": "jump", "to": 39, "look": "maze", "name": "Il labirinto", "text": "Ti perdi nel labirinto e torni alla casella 39." },
+      "44": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "45": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "47": { "type": "move", "min": 1, "max": 3, "name": "Vento", "text": "Il vento ti spinge avanti di 1-3 caselle." },
+      "48": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "49": { "type": "attribute", "attribute": "money", "delta": -40, "name": "Borseggio", "text": "Un borseggiatore ti ruba 40 monete." },
+      "50": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "52": { "type": "skip", "turns": 1, "look": "prison", "name": "La prigione", "text": "Finisci in prigione: salti un turno." },
+      "53": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "54": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "57": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" },
+      "58": { "type": "jump", "to": 0, "look": "skull", "name": "Lo scheletro", "text": "Lo scheletro ti rimanda alla partenza." },
+      "59": { "type": "goose", "name": "Oca", "text": "Avanzi di nuovo dello stesso numero." },
+      "61": { "type": "card", "deck": "imprevisti", "name": "Imprevisto" }
+    }
+  },
+  "director_deck": "director",
+  "cards": {
+    "imprevisti": [
+      { "id": "wishing-well", "title": "Il pozzo dei desideri", "text": "Un vecchio pozzo luccica di monete. Ne lanci una?", "target": "current",
+        "options": [
+          { "label": "Lancia una moneta (-10, avanti di 2)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -10 }, { "type": "move", "by": 2 }] },
+          { "label": "Tira dritto", "effects": [] }
+        ] },
+      { "id": "peddler", "title": "Il mercante ambulante", "text": "Un mercante ti offre una mappa delle scorciatoie per 40 monete.", "target": "current",
+        "options": [
+          { "label": "Compra la mappa (-40, avanti di 4)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -40 }, { "type": "move", "by": 4 }] },
+          { "label": "No, grazie", "effects": [] }
+        ] },
+      { "id": "sudden-rain", "title": "Pioggia improvvisa", "text": "Ti ripari sotto un portico ad aspettare che smetta: salti un turno.", "target": "current",
+        "effects": [{ "type": "skip", "turns": 1 }] },
+      { "id": "lost-purse", "title": "Borsellino smarrito", "text": "Trovi un borsellino per terra. Dentro ci sono 30 monete!", "target": "current",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 30 }] },
+      { "id": "innkeeper-bet", "title": "La scommessa dell'oste", "text": "L'oste scommette 20 monete che non tiri un altro dado subito.", "target": "current",
+        "options": [
+          { "label": "Accetta (-20, tiri ancora)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -20 }, { "type": "reroll" }] },
+          { "label": "Rifiuta", "effects": [] }
+        ] },
+      { "id": "broken-bridge", "title": "Il ponticello crollato", "text": "Il ponticello davanti a te è crollato: torni indietro di 3 caselle.", "target": "current",
+        "effects": [{ "type": "move", "by": -3 }] },
+      { "id": "village-feast", "title": "Festa di paese", "text": "Tutto il paese festeggia: ogni giocatore riceve 20 monete.", "target": "all",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 20 }] },
+      { "id": "goose-tax", "title": "La tassa sulle oche", "text": "Il conte impone una tassa sulle oche: ogni giocatore paga 15 monete.", "target": "all",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": -15 }] },
+      { "id": "forest-shortcut", "title": "La scorciatoia nel bosco", "text": "Un sentiero nel bosco promette di farti guadagnare strada, ma i briganti chiedono un pedaggio.", "target": "current",
+        "options": [
+          { "label": "Prendi il bosco (-25, avanti di 5)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -25 }, { "type": "move", "by": 5 }] },
+          { "label": "Resta sulla strada", "effects": [] }
+        ] },
+      { "id": "tailwind", "title": "Vento in poppa", "text": "Una folata ti porta via il cappello e tu lo rincorri: tira ancora il dado.", "target": "current",
+        "effects": [{ "type": "reroll" }] },
+      { "id": "guard-dog", "title": "Il cane da guardia", "text": "Un cane ringhia davanti al cancello del contadino.", "target": "current",
+        "options": [
+          { "label": "Scappa (indietro di 2)", "effects": [{ "type": "move", "by": -2 }] },
+          { "label": "Paga il contadino (-20)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -20 }] }
+        ] },
+      { "id": "fortune-teller", "title": "L'indovina", "text": "Un'indovina ti offre di leggerti la mano per 10 monete.", "target": "current",
+        "options": [
+          { "label": "Ascoltala (-10, tiri ancora)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -10 }, { "type": "reroll" }] },
+          { "label": "Ignorala", "effects": [] }
+        ] },
+      { "id": "buried-treasure", "title": "Il tesoro sepolto", "text": "Inciampi in un forziere mezzo sepolto: 50 monete!", "target": "current",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 50 }] },
+      { "id": "worn-shoes", "title": "Scarpe rotte", "text": "Le tue scarpe si sono rotte: ti fermi dal calzolaio e salti un turno.", "target": "current",
+        "effects": [{ "type": "skip", "turns": 1 }] },
+      { "id": "passing-cart", "title": "Il carretto", "text": "Un contadino col carretto ti offre un passaggio per 10 monete.", "target": "current",
+        "options": [
+          { "label": "Sali (-10, avanti di 3)", "effects": [{ "type": "attribute", "attribute": "money", "delta": -10 }, { "type": "move", "by": 3 }] },
+          { "label": "Vai a piedi", "effects": [] }
+        ] },
+      { "id": "toll-keeper", "title": "Il gabelliere", "text": "Il gabelliere ti ferma: 25 monete di dazio.", "target": "current",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": -25 }] }
+    ],
+    "director": [
+      { "id": "lucky-find", "title": "Sei molto fortunato", "text": "Hai trovato 40 monete nascoste in un vaso.", "target": "current",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 40 }] },
+      { "id": "headwind", "title": "Vento contrario", "text": "Una raffica ti fa arretrare di 2 caselle.", "target": "current",
+        "effects": [{ "type": "move", "by": -2 }] },
+      { "id": "market-day", "title": "Giorno di mercato", "text": "Il mercato in piazza porta 10 monete a tutti.", "target": "all",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 10 }] },
+      { "id": "stroke-of-luck", "title": "Colpo di fortuna", "text": "Vinci la lotteria del paese: 25 monete.", "target": "current",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 25 }] },
+      { "id": "chicken-thief", "title": "Il ladro di galline", "text": "Un ladro ti alleggerisce di 30 monete.", "target": "current",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": -30 }] },
+      { "id": "carriage-ride", "title": "Passaggio in carrozza", "text": "Una carrozza ti porta avanti di 3 caselle.", "target": "current",
+        "effects": [{ "type": "move", "by": 3 }] },
+      { "id": "director-toast", "title": "Il brindisi del regista", "text": "Il regista brinda alla partita: 5 monete a tutti.", "target": "all",
+        "effects": [{ "type": "attribute", "attribute": "money", "delta": 5 }] },
+      { "id": "pothole", "title": "La buca", "text": "Inciampi in una buca e torni indietro di 1 casella.", "target": "current",
+        "effects": [{ "type": "move", "by": -1 }] }
+    ]
+  }
+}
