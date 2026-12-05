@@ -27,7 +27,7 @@ framework:
 # precedence order.
 
 modes:
-  rigor: minimal
+  rigor: standard
 
 updates:
   check: false
