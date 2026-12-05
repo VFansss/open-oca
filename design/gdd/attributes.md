@@ -373,7 +373,7 @@ Regole decise dall'utente (2026-12-05):
 
 ## Acceptance Criteria
 
-Test automatici (Vitest, `tests/unit/attributes/`) tranne AC-14 (screenshot).
+Test automatici (Vitest, `tests/unit/game/attributes/`) tranne AC-14 (screenshot).
 
 **Regole**
 

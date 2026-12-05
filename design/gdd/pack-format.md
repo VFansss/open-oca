@@ -595,7 +595,7 @@ La schermata la disegna il GDD 22; qui sta cosa deve contenere.
 
 ## Acceptance Criteria
 
-Tutti i criteri sono **test automatici** (Vitest, `tests/unit/pack/`) tranne
+Tutti i criteri sono **test automatici** (Vitest, `tests/unit/game/pack/`) tranne
 AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
 **fixture**: un pack minimo valido, a cui ogni test cambia una cosa sola.
 

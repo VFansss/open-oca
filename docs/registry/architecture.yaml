@@ -229,6 +229,27 @@ api_decisions:
       - docs/architecture/adr-0002-pack-validator.md
     added: 2026-12-05
     revised: ""
+  - purpose: headless_boundary_enforcement
+    status: active
+    api: "tsconfig.headless.json (lib ES2023, types []) plus tests/unit/architecture import and forbidden-API scan"
+    not: "written rules only; typescript-eslint (does not run on TypeScript 7)"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
+    reason: "tsc 7.0.2 does not block Date or Math.random, so the compiler alone is not enough"
+    referenced_by:
+      - docs/architecture/adr-0003-code-structure-headless-boundary.md
+      - docs/architecture/adr-0001-deterministic-director.md
+    added: 2026-12-05
+    revised: ""
+  - purpose: import_paths
+    status: active
+    api: "relative imports"
+    not: "path aliases (@/ via tsconfig paths)"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
+    reason: "An alias must be declared twice (tsconfig and Vite) and TypeScript 7 removed baseUrl"
+    referenced_by:
+      - docs/architecture/adr-0003-code-structure-headless-boundary.md
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -278,6 +299,36 @@ forbidden_patterns:
     description: "Pack ids are looked up in Map or with Object.hasOwn, never as plain object keys"
     why: "An id like constructor would resolve to a prototype function"
     adr: docs/architecture/adr-0002-pack-validator.md
+    added: 2026-12-05
+  - pattern: deep_cross_system_import_in_game
+    status: active
+    description: "A game/<system> imports another system only through its index.ts, never a file inside it"
+    why: "Internal files become public API and systems stop being replaceable or testable alone"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
+    added: 2026-12-05
+  - pattern: import_cycle_between_game_systems
+    status: active
+    description: "Two game/<system> folders must not import each other, directly or through a chain; shared types live in the lower system"
+    why: "Cycles couple systems (for example attributes depending on director) and break headless reuse"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
+    added: 2026-12-05
+  - pattern: three_outside_world
+    status: active
+    description: "three and three/addons are imported only inside src/world and its tests"
+    why: "Keeps game/, play/ and ui/ runnable without WebGL and the logic headless"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
+    added: 2026-12-05
+  - pattern: view_to_view_import
+    status: active
+    description: "src/ui and src/world never import each other; they talk through src/play (state and log, read only)"
+    why: "Views stay independent and the log remains the only bus"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
+    added: 2026-12-05
+  - pattern: console_in_game_core
+    status: active
+    description: "src/game must not use console; the only output of the logic is the match log"
+    why: "console does not exist under lib ES2023 and types [], and ad-hoc output bypasses the sealed log"
+    adr: docs/architecture/adr-0003-code-structure-headless-boundary.md
     added: 2026-12-05
 
 # Example:

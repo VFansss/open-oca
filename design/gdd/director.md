@@ -497,7 +497,7 @@ sospesi, chi deve agire e quale azione aspetta; le schermate sono dei GDD 20 e
 
 ## Acceptance Criteria
 
-Test automatici (Vitest, `tests/unit/game/director.test.ts` esteso), con un
+Test automatici (Vitest, `tests/unit/game/director/` esteso), con un
 pack di prova e un seed fisso.
 
 **Loop e round**
