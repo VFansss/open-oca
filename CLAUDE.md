@@ -53,7 +53,11 @@ Every task follows: **Question -> Options -> Decision -> Draft -> Approval**
   its orchestrating skill named; see `.claude/rules/agent-memory.md`)
 - Agents MUST show drafts or summaries before requesting approval
 - Multi-file changes require explicit approval for the full changeset
-- No commits without user instruction
+- **Commit after every significant piece of work**, without waiting to be asked:
+  a finished feature, fix, design doc or config change, once its tests pass.
+  Conventional Commits (see Coding Standards); stage only that work's files
+  (`git add -- <paths>`, never `-A`); never on `master`/`main` (branch first);
+  never push, tag, amend or rewrite history without the user's instruction
 - A skipped or dismissed question is not an answer: act on nothing, re-ask in
   plain text and wait
 - Started outside this file's folder? Warn first: hooks, deny rules and the
