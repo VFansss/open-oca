@@ -515,7 +515,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 7 Tabellone | forte | `tile_types.json`, `board.json`, rilievi |
 | 8 Dado e movimento | forte | `rules.dice`, effetti di movimento |
 | 9 Imprevisti | forte | `events.json`, effetto `event` |
-| 10 Regole di innesco | forte | `rules.triggers` |
+| 10 Regole di innesco | forte | `rules.triggers`, `rules.min_lead_loops` |
 | 11 Vittoria | forte | `rules.win`, `rules.max_rounds` |
 | 13 Giocatori | forte | i 12 colori del tema con il loro simbolo |
 | 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
@@ -524,8 +524,8 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 
 **Bidirezionalità:** 1, 4 e 10 (`director.md`, `attributes.md`,
 `event-triggers.md`) citano già questo documento; gli altri, quando verranno
-scritti, devono citarlo. Nell'indice dei sistemi il 2 va aggiunto
-alle dipendenze di 4, 8, 9 e 11 (decisione 2026-12-05).
+scritti, devono citarlo. Nell'indice dei sistemi il 2 è
+tra le dipendenze di 4, 8, 9 e 11 (decisione 2026-12-05, già registrata).
 
 ## Visual/Audio Requirements
 

@@ -73,7 +73,8 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    del GDD 8; qui il cambio applicato è la differenza tra posizione finale e
    iniziale.
 8. **Attributi nascosti** (`visible: false`): nessun feedback a schermo, niente
-   HUD, niente classifica. Restano nel log e le regole possono usarli.
+   HUD, niente schermata dei risultati. Restano nel log e le regole possono
+   usarli.
 9. **Soglie:** una regola di innesco del pack (GDD 10) può osservare un
    attributo con `at_most: N` o `at_least: N`. Questo sistema segnala
    l'**attraversamento**: per `at_most`, quando il valore arriva a ≤ N dopo
@@ -291,13 +292,14 @@ quindi è il 1 a dipendere dal 4, non il contrario.
 | 8 Dado e movimento | forte | `position` |
 | 9 Imprevisti | forte | effetti `attribute` degli eventi |
 | 10 Regole di innesco | forte | soglie `at_most` / `at_least` |
+| 11 Vittoria | forte | solo `position`: gli altri attributi non contano per vittoria e classifica |
 | 12 IA | debole | valori visibili |
 | 13 Giocatori | forte | attributi di ogni giocatore |
 | 17 Rendering | debole | `model`, pillole 3D |
 | 21 HUD | debole | `label`, `icon`, `visible`, regole di disposizione |
 
-Nell'indice dei sistemi il 4 va aggiunto alle dipendenze di 10, 12 e 21
-(decisione 2026-12-05).
+Nell'indice dei sistemi il 4 è tra le dipendenze di 10, 12 e 21 (decisione
+2026-12-05, già registrata).
 
 ## Tuning Knobs
 
@@ -435,6 +437,6 @@ del GDD 21; il modellino 3D di un attributo (`model`) del GDD 17.
 | # | Domanda | Chi | Entro |
 |---|---|---|---|
 | 1 | Attributi anche su altre entità (caselle, voci della timeline)? | GDD 1 | GDD 1 |
-| 2 | Gli attributi nascosti si rivelano nella classifica finale (colpo di scena)? | GDD 11 / 22 | GDD 11 |
+| 2 | Gli attributi nascosti si rivelano nella schermata dei risultati (colpo di scena)? Non contano per la classifica | GDD 11 / 22 | GDD 11 |
 | 3 | ~~Vittoria basata su un attributo?~~ **Risolta 2026-12-05:** no. Gli attributi, soldi compresi, non contano per vittoria e classifica: decide la posizione. Vincolo per il GDD 11 | utente | — |
 | 4 | Un suono diverso per ogni attributo? | GDD 23 | GDD 23 |

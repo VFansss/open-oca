@@ -58,7 +58,7 @@ timeline di eventi visibile a tutti.
 | **Expression** | 1 | Pack personalizzati, regole dell'oca master, scelta del personaggio |
 | **Fellowship** | 2 | Partite con amici da un link, imprevisti che coinvolgono tutti, spettatori |
 | **Narrative** | 3 | Imprevisti con scelte e conseguenze; storie emergenti tra giocatori |
-| **Submission** | 4 | Partite leggere, turni semplici, nessuna punizione dura |
+| **Submission** | 4 | Partite leggere, turni semplici, nessuna punizione che duri oltre la partita (la bancarotta può riportarti alla partenza: è una scena voluta) |
 | **Sensation** | 5 | Diorama 3D pastello, luci, giorno/notte, musica scelta dall'oca master |
 | **Discovery** | 6 | Caselle ed eventi sconosciuti, pack nuovi |
 | **Fantasy** | 7 | Personaggio 3D scelto che si muove sul tabellone |
@@ -88,14 +88,14 @@ timeline di eventi visibile a tutti.
 | Need | How This Game Satisfies It | Strength |
 | ---- | ---- | ---- |
 | **Autonomy** | Scelte negli imprevisti; l'oca master decide regole e contenuti | Core |
-| **Competence** | Gestire attributi e rischi; creare pack che funzionano | Supporting |
+| **Competence** | Gestire i rischi negli imprevisti; creare pack che funzionano | Supporting |
 | **Relatedness** | Gioco con amici, riferimenti condivisi, spettatori | Core |
 
 ### Player Type Appeal (Bartle Taxonomy)
 
 - [x] **Socializers** — How: partite tra amici da link, imprevisti condivisi (primario)
 - [x] **Explorers** — How: scoprire caselle, eventi e pack nuovi
-- [x] **Achievers** — How: arrivare primo, accumulare soldi/attributi (secondario)
+- [x] **Achievers** — How: arrivare primo (secondario; gli attributi non contano per la classifica)
 - [ ] **Killers/Competitors** — How: versus esiste, ma senza ranked o competizione dura
 
 Appeal aggiuntivo: **Creators** (Quantic Foundry) — chi costruisce pack e fa l'oca master.

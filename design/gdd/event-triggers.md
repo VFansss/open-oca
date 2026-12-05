@@ -247,8 +247,8 @@ The effective_lead formula is defined as:
 **Output Range:** 1–99. Con `min_lead_loops = 0` le distanze restano quelle
 scritte. Il conteggio è quello di `scheduled_in_loops` (GDD 1 D3: loop
 avviati, anche attraverso i round). Non vale per `now` e per i lanci a round.
-**Example:** `next` con minimo 3 → è il 3° loop dopo il corrente (ne passano
-2); `in_loops: 5` → resta il 5°.
+**Example:** `next` con minimo 3 → è il 3° loop della coda dopo il corrente
+(ne passano 2; i "subito" non contano); `in_loops: 5` → resta il 5°.
 
 ### T5. Frequenza attesa (strumento di taratura, non regola del motore)
 
@@ -335,7 +335,8 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   `now` sì.
 - **Se una regola `tile_landed` ha `launch: now`**: entra a fine lista della
   casella, **dopo** gli effetti e gli imprevisti che la casella lancia, e prima
-  delle soglie (GDD 1, regola 8).
+  delle soglie ancora da valutare; una soglia può però essere già scattata
+  alla fine di uno di quegli imprevisti (GDD 1, regola 8).
 - **Se un punto è `attribute_threshold`**: si valuta a fine di ogni lista di
   effetti, non dopo ogni singolo cambio (GDD 4 regola 9, GDD 1 regola 8); un
   evento `now` entra a quel confine.
@@ -402,7 +403,7 @@ dei GDD 20 e 21.
 
 | Documento | Cosa si usa |
 |---|---|
-| `design/gdd/director.md` | regole 13–14 (punti di innesco, fine), momenti di inserimento, D3, D4 |
+| `design/gdd/director.md` | regole 6 (momenti di inserimento), 8 (ordine a fine lista), 9 (bersagli), 13–14 (punti di innesco, fine), 17 (determinismo); D1, D3; limite agli annidamenti (Edge Cases) |
 | `design/gdd/attributes.md` | F4, soglie e bancarotta come evento |
 | `design/gdd/pack-format.md` | blocco `rules.triggers`, gruppi `events` / `director` |
 | `design/gdd/game-concept.md` | Pilastri 2, 3, 5 |
@@ -481,7 +482,7 @@ dei GDD 20 e 21.
 *UI — screenshot in `production/qa/evidence/`*
 
 - **AC-20 Timeline** *(differito finché non esiste il GDD 20)* — **GIVEN** un evento lanciato con `in_loops 3`,
-  **THEN** la timeline lo mostra al 3° posto con il colore e l'icona del
+  **THEN** la timeline lo mostra al 3° posto dopo il corrente, con il colore e l'icona del
   gruppo (GDD 20, *provvisorio*).
 
 *Lacune note:* `time_of_day` si verifica solo con i valori della lobby finché

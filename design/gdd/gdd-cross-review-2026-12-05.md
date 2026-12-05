@@ -99,3 +99,35 @@ None beyond B1/B2.
 ### Required actions before re-running
 1. director.md + event-triggers.md: pick one meaning of "tra N loop" (B1) and align rule 6, D3, AC-07, T4, ET AC-11, AC-20; add a worked example to D3.
 2. director.md + event-triggers.md: decide how dropped loops at `matchOver` are logged (B2) and align director Edge Cases/AC-15 with ET AC-16.
+
+---
+
+# Re-run — 2026-12-05 (second pass)
+
+GDDs Reviewed: 4 of 4 present · Not read: none · Focus: full · Phase agents: `game-designer` ×2 (read files themselves); Phase 4 in main session.
+
+## Verdict at review time: FAIL (1 blocking) → blocking item fixed in the same session
+
+### Blocking
+🔴 **B1-R — "tra N loop" undefined when "subito" loops start inside the current loop.** The first fix counted now-loops, so the count could be reached while the current loop was still suspended. **Resolved (user decision):** only loops that start from the queue count (turns, planned events); now-loops and dropped loops do not; N = 1 is always "prossimo" and the timeline position at launch stays true. Updated director rule 6, D3, AC-07; event-triggers T4, AC-20; registry `scheduled_in_loops`.
+
+### Warnings — resolved in the same session
+- ✅ N1 Thresholds at an imprevisto's end-of-list evaluate all thresholds, so a bankruptcy caused by the tile's own effects can fire before `tile_landed` rules (user decision: intended). Director rule 8 steps 1–2, AC-23 and the event-triggers edge case now say so.
+- ✅ N2 "Classifica" vs display: attributes uses "schermata dei risultati" for hidden-attribute display.
+- ✅ N3 attributes Dependencies: row 11 Vittoria (`position` only).
+- ✅ N4 Stale references: event-triggers Cross-References lists director rules 6, 8, 9, 13–14, 17; "va aggiunto" index notes updated; pack-format row 10 includes `min_lead_loops`.
+- ✅ N5 Registry `referenced_by`: threshold_crossing + director, chain_depth + event-triggers, attribute_value_bound − pack-format.
+- ✅ game-concept.md aligned with settled decisions (Submission, Competence, Achievers).
+
+### Prior items
+B2, W1, W2, G3, W7, W11 CLOSED. Still open: W3 (round head ordering), W4 (end check at every loop_end vs round_end rules; also `now` at final round_end), W5 (demoted "subito" vs min_lead_loops), W6 (`current` in pack-format rule 7), W8 (formula prefix clash), W9 (±9 999 and min > max not in pack-format inherited checks), W10 (pack-format AC-29 vs scope note), W12 (index 20→10, system 33).
+
+### Game design (no blocking)
+- ⚠️ D1 Event choices are decided by position at the board's ends (trailing player always spends, leader always saves). Resolve in GDD 9 content (position-vs-position or vita-vs-position trade-offs); data-only `cooldown_rounds` if deliberate bankruptcy appears.
+- ⚠️ D2 Match length scales with players: ~20 rounds × 12 players ≈ 240 turns in 45 min (~11 s/turn). Resolve in GDD 11 (countdown), 31 (player cap) or 30 (pace).
+- ℹ️ vita/fortuna still without consequence (GDD 9); flat surprise pacing; author-side complexity of triggers.
+
+### Scenarios
+1 bankruptcy mid-chain — consistent · 2 director surprise with two bankruptcies — consistent · 3 arrival + bankruptcy — resolved (ranking by position) · 4 `reroll` inside a list — open (GDD 8). B1-R came from combining 1 and 2.
+
+### Status after fixes: CONCERNS (warnings W3–W6, W8–W10, W12, D1, D2 open; no blocking item open). A third run should confirm.

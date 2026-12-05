@@ -67,7 +67,7 @@ quel log, con un ritmo che decide il GDD 30.
    | **Subito** | **prima** del loop corrente, che si sospende con tutto il suo stato (anche una scelta aperta) e riprende dopo da dov'era. Se al ritorno il suo attore non esiste più, il loop **cade** (`loopDropped`) |
    | **Prossimo** | subito dopo il loop corrente |
    | **All'inizio del round R** | in testa al round R |
-   | **Tra N loop** | è l'**N-esimo** loop a iniziare dal lancio (D3; N ≥ 1; N = 1 equivale a "prossimo"). Contano anche i loop inseriti da "subito"; un loop che cade senza iniziare non conta |
+   | **Tra N loop** | è l'**N-esimo** loop **della coda** a partire dal lancio (D3; N ≥ 1; N = 1 equivale a "prossimo"). Contano solo i loop che partono dalla coda (turni ed eventi pianificati): i "subito" no, e nemmeno un loop che cade senza iniziare |
 
 **Turno di un giocatore**
 
@@ -95,10 +95,14 @@ quel log, con un ritmo che decide il GDD 30.
    **Ordine al confine di fine lista** (decisione 2026-12-05):
    1. prima si giocano gli imprevisti lanciati dagli effetti `event` della
       lista, nell'ordine della lista; ognuno ha la sua fine lista, dove si
-      valutano già le soglie;
+      valutano già **tutte** le soglie, anche quelle passate per gli effetti
+      della casella: una bancarotta può quindi scattare lì, prima delle regole
+      del passo 2 (decisione 2026-12-05);
    2. poi le regole di innesco della lista: `tile_landed` (se la lista è di una
-      casella) e poi `attribute_threshold`, ciascuna nell'ordine scritto nel
-      pack (regola 13).
+      casella) e poi `attribute_threshold` per le soglie non ancora scattate,
+      ciascuna nell'ordine scritto nel pack (regola 13). Una regola
+      `tile_landed` `now` viene lanciata qui e si gioca prima della valutazione
+      delle soglie di questo passo.
 
    Così la casella finisce il suo lavoro prima delle regole: un imprevisto che
    ridà soldi evita la bancarotta; uno che non li tocca la lascia scattare
@@ -253,19 +257,22 @@ The event_draw formula is defined as:
 
 The scheduled_in_loops formula is defined as:
 
-`il loop parte quando, dal lancio, ne sono iniziati N − 1`: è l'N-esimo a iniziare
+`il loop parte quando, dal lancio, sono partiti dalla coda N − 1 loop`: è l'N-esimo della coda
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | N | int | 1 – 99 | data file (chi lancia l'evento) | distanza |
-| iniziati | int | ≥ 0 | calculated | loop iniziati dal momento del lancio (escluso il loop lanciato) |
+| partiti | int | ≥ 0 | calculated | loop partiti dalla coda dal momento del lancio (esclusi i "subito", i loop caduti e il loop lanciato) |
 
-**Output Range:** il loop è esattamente l'N-esimo a iniziare dal lancio, anche
-attraverso un cambio di round. Un loop "subito" inserito nel frattempo è un
-loop iniziato; un loop che cade (`loopDropped`) prima di iniziare no.
+**Output Range:** il loop è esattamente l'N-esimo della coda a partire dal
+lancio, anche attraverso un cambio di round. I loop "subito" non contano (non
+partono dalla coda) e nemmeno quelli che cadono (`loopDropped`) prima di
+iniziare: così la posizione mostrata in timeline al lancio resta quella vera
+(decisione 2026-12-05).
 **Example:** coda [A (corrente), B, C, D], N = 3 → [A, B, C, evento, D]:
-l'evento è il terzo loop a iniziare dopo A. Con N = 1 → [A, evento, B, C, D]
+l'evento è il terzo loop della coda dopo A, anche se durante A partono
+imprevisti o bancarotte "subito". Con N = 1 → [A, evento, B, C, D]
 ("prossimo"). Se N supera
 la coda pianificata, la timeline lo mostra in posizione "proiettata".
 
@@ -432,9 +439,9 @@ pack di prova e un seed fisso.
   "all'inizio del round 4", **THEN** è il primo loop del round 4; **WHEN** si
   chiede il round 2 o 1, **THEN** il lancio è rifiutato.
 - **AC-07** — **GIVEN** un evento "tra 3 loop" lanciato a fine round, **WHEN**
-  partono i loop, **THEN** l'evento è il terzo loop a iniziare dal lancio, anche
-  attraverso un cambio di round; un "subito" inserito nel frattempo conta come
-  loop iniziato, un loop caduto no.
+  partono i loop, **THEN** l'evento è il terzo loop della coda a partire dal lancio,
+  anche attraverso un cambio di round; due "subito" giocati nel frattempo e un
+  loop caduto non spostano la sua posizione.
 - **AC-08** — **GIVEN** due "subito" annidati, **WHEN** finiscono, **THEN** i
   sospesi riprendono in ordine inverso; **GIVEN** `max_chain` + 1 annidamenti,
   **THEN** l'ultimo diventa "prossimo".
@@ -486,8 +493,8 @@ pack di prova e un seed fisso.
 - **AC-23** — **GIVEN** 20 soldi, `at_most 0` e una casella
   `[money −50, event: x]`, **WHEN** il giocatore ci arriva, **THEN** l'evento
   di `x` si gioca prima della bancarotta; se dà +60 la bancarotta non scatta,
-  se non tocca i soldi scatta subito dopo di lui; una regola `tile_landed`
-  `now` sulla stessa casella parte dopo l'evento di `x`.
+  se non tocca i soldi scatta subito dopo di lui, **prima** di una regola
+  `tile_landed` `now` sulla stessa casella, che parte dopo la bancarotta.
 - **AC-22** — **GIVEN** i seed 0, 7 e 4294967295, **WHEN** si estraggono 3
   valori, **THEN** coincidono con i vettori di prova di D1 (a 10 decimali), su
   Node e nel browser.
