@@ -1,7 +1,7 @@
 # ADR-0002: Validatore dei pack — parser rigoroso, schemi Zod mini, controlli a stadi
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-05

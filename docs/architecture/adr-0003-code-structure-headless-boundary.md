@@ -1,7 +1,7 @@
 # ADR-0003: Struttura del codice, confine headless e toolchain
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-05

@@ -6,7 +6,7 @@
 - Last Updated: 2026-12-05
 - Engine: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 (r186), Vitest 5.0.5, Playwright 1.64.1
 - GDDs Covered: `director.md` (1), `pack-format.md` (2), `attributes.md` (4), `event-triggers.md` (10); gli altri 29 sistemi di `systems-index.md` solo come confini e interfacce previste
-- ADRs Referenced: ADR-0001 (Proposed), ADR-0002 (Proposed), ADR-0003 (Proposed)
+- ADRs Referenced: ADR-0001 (Accepted), ADR-0002 (Accepted), ADR-0003 (Accepted)
 - Cross-review GDD di riferimento: `design/gdd/gdd-cross-review-2026-12-05.md`, sesta passata, CONCERNS senza bloccanti
 - TD-ARCHITECTURE: 2026-12-05 — skipped — lean mode
 - LP-FEASIBILITY: 2026-12-05 — skipped — lean mode
@@ -263,7 +263,7 @@ assegna gli ID permanenti).
 **Prima di iniziare il codice (Foundation e Core):**
 
 1. ✅ **ADR-0003 — Struttura del codice, confine headless e toolchain**
-   (scritto, Proposed). Cartelle di questo documento, `tsconfig.headless.json`,
+   (scritto, Accepted). Cartelle di questo documento, `tsconfig.headless.json`,
    test d'architettura, Vitest 5 a progetto singolo, build in un file con
    Vite 8 e TypeScript 7 (⚠️ ALTO). I percorsi di ADR-0001 e ADR-0002 sono
    stati aggiornati.
