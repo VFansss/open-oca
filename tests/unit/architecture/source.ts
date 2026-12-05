@@ -23,12 +23,22 @@ export function loadSources(): Map<string, string> {
  * comment or a string never counts as code.
  */
 export function stripCommentsAndStrings(src: string): string {
+  return strip(src, false);
+}
+
+/** Replaces only comments with spaces, keeping strings: import specifiers are read from this. */
+export function stripComments(src: string): string {
+  return strip(src, true);
+}
+
+function strip(src: string, keepStrings: boolean): string {
   let out = '';
   let i = 0;
   // Each entry is the brace depth at which a template's `${` was opened.
   const templates: number[] = [];
   let depth = 0;
-  const blank = (s: string): string => s.replace(/[^\n]/g, ' ');
+  const blankComment = (s: string): string => s.replace(/[^\n]/g, ' ');
+  const blank = (s: string): string => (keepStrings ? s : blankComment(s));
 
   while (i < src.length) {
     const c = src[i];
@@ -36,12 +46,12 @@ export function stripCommentsAndStrings(src: string): string {
     if (c === '/' && next === '/') {
       const end = src.indexOf('\n', i);
       const stop = end === -1 ? src.length : end;
-      out += blank(src.slice(i, stop));
+      out += blankComment(src.slice(i, stop));
       i = stop;
     } else if (c === '/' && next === '*') {
       const end = src.indexOf('*/', i + 2);
       const stop = end === -1 ? src.length : end + 2;
-      out += blank(src.slice(i, stop));
+      out += blankComment(src.slice(i, stop));
       i = stop;
     } else if (c === '"' || c === "'") {
       let j = i + 1;

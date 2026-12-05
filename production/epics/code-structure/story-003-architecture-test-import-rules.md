@@ -1,12 +1,12 @@
 # Story 003: Test d'architettura, regole di import e cicli
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -53,10 +53,12 @@ Il grafo è tra cartelle di sistema, non tra file. I tipi condivisi tra due sist
 
 ## Files
 
-- `tests/unit/architecture/import-rules.test.ts` (nuovo)
-- `tests/unit/architecture/rules.ts` (la tabella delle regole di import)
+- `tests/unit/architecture/import-rules.test.ts` (14 test)
+- `tests/unit/architecture/imports.ts` (estrazione degli import, risoluzione, regole, cicli)
+- `tests/unit/architecture/rules.ts` (tabella `AREA_IMPORTS`, `AREA_PACKAGES`, `LEGACY_AREAS`)
+- `tests/unit/architecture/source.ts` (`stripComments`, che conserva le stringhe)
 
----
+Scelte non coperte dall'ADR: `src/config.ts` si importa da ogni area tranne `game/` (oggi lo usano `ui/hud.ts` e la scena 3D); `render/` vale come `world/` (`LEGACY_AREAS`) fino alla story 006. Il codice reale passa; visto fallire con `src/ui/__probe.ts` che importa `three`, poi rimosso.
 
 ## QA Test Cases
 
