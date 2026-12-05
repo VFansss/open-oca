@@ -186,7 +186,8 @@ function validatePack(files: PackFiles, opts: { gameVersion: string; language: s
 - Ogni migrazione **must** essere una funzione pura legata alla versione del
   gioco che ha cambiato il formato, applicata in catena.
 - `TextDecoder` (UTF-8 con `fatal: true`) e `TextEncoder` sono le uniche API
-  di piattaforma ammesse in `src/game/`, dichiarate in un solo file di tipi.
+  di piattaforma ammesse in `src/game/`, dichiarate in un solo file di tipi,
+  `src/game/platform.d.ts` (ADR-0003).
 
 ## Alternatives Considered
 
@@ -275,7 +276,7 @@ function validatePack(files: PackFiles, opts: { gameVersion: string; language: s
 Sostituire `src/game/pack.ts` (formato vecchio) con `src/game/pack/`:
 parser, schemi, stadi, codici dei problemi; riscrivere `pack_classic.json` nel
 formato nuovo come cartella `assets/openoca/packs/openoca/` con
-`game_version: "0.1.0"`. I test di `tests/unit/game/pack.test.ts` diventano
+`game_version: "0.1.0"`. I test di `tests/unit/game/pack.test.ts` (da spostare in `tests/unit/game/pack/`, ADR-0003) diventano
 una serie di pack sbagliati con i problemi attesi.
 
 ## Validation Criteria

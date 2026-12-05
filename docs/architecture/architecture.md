@@ -2,11 +2,11 @@
 
 ## Document Status
 
-- Version: 1
+- Version: 2 (ADR-0003 integrato: confine headless, Vitest a progetto singolo, QQ-03 risolta)
 - Last Updated: 2026-12-05
 - Engine: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 (r186), Vitest 5.0.5, Playwright 1.64.1
 - GDDs Covered: `director.md` (1), `pack-format.md` (2), `attributes.md` (4), `event-triggers.md` (10); gli altri 29 sistemi di `systems-index.md` solo come confini e interfacce previste
-- ADRs Referenced: ADR-0001 (Proposed), ADR-0002 (Proposed)
+- ADRs Referenced: ADR-0001 (Proposed), ADR-0002 (Proposed), ADR-0003 (Proposed)
 - Cross-review GDD di riferimento: `design/gdd/gdd-cross-review-2026-12-05.md`, sesta passata, CONCERNS senza bloccanti
 - TD-ARCHITECTURE: 2026-12-05 — skipped — lean mode
 - LP-FEASIBILITY: 2026-12-05 — skipped — lean mode
@@ -20,7 +20,7 @@ Ogni scelta in questi domini va verificata su `docs/engine-reference/web/`.
 |---|---|---|
 | Build (Vite 8) | ALTO | Rolldown e Oxc: `build.rolldownOptions` (non `rollupOptions`), niente `manualChunks`; la build in un file (`vite-plugin-singlefile` 2.3.3) include solo gli asset importati |
 | Linguaggio (TypeScript 7) | ALTO | Compilatore nativo senza API JavaScript; default `strict`, `types: []`; `moduleResolution: bundler`; `baseUrl` è un errore. Strumenti che usano l'API (typescript-eslint) richiedono TS 6 accanto |
-| Test (Vitest 5) | ALTO | `projects` in `vitest.config.ts`; `clearMocks` attivo; `vi.mock` solo al livello più esterno; output in `.vitest/` |
+| Test (Vitest 5) | ALTO | Progetto singolo nel blocco `test` di `vite.config.ts` (ADR-0003; `projects` solo se servirà un ambiente DOM); `clearMocks` attivo; `vi.mock` solo al livello più esterno; output in `.vitest/` |
 | Rendering (three.js r177–r186) | MEDIO | `THREE.Timer` al posto di `Clock`; `PCFShadowMap` al posto di `PCFSoftShadowMap`; `Object3D.dispose()`; `TextureSource` |
 | Zod 4.6.7 (ADR-0002) | MEDIO | Successivo al limite di conoscenza; verificato sui sorgenti nell'ADR; non ancora in `package.json` |
 | Playwright, API del browser (Web Audio, Pointer Events, WebRTC) | BASSO | Nessun cambio rilevante |
@@ -109,13 +109,18 @@ tests/
 `game/board/` (regole del tabellone) e `world/components/` (il suo modello 3D)
 sono due cose diverse.
 
-**Come si fa rispettare il confine headless** (⚠️ TypeScript 7 e Vitest 5,
-rischio alto: verificare la configurazione su `breaking-changes.md`):
+**Come si fa rispettare il confine headless** (ADR-0003; ⚠️ TypeScript 7 e
+Vitest 5, rischio alto):
 
-1. `tsconfig.headless.json` con `include: ["src/game"]` e `lib` senza `DOM`:
-   `document` o `window` in `game/` sono errori di compilazione.
-2. `tests/unit/architecture/`: un test Vitest legge gli import di `src/game/`
-   e fallisce se importano `three` o una cartella fuori da `game/`.
+1. `tsconfig.headless.json` con `include: ["src/game"]`, `lib: ["ES2023"]` e
+   `types: []`: DOM, `setTimeout`, `performance`, `console` e `TextEncoder` non
+   esistono per i tipi. `Date` e `Math.random` invece compilano (verificato con
+   `tsc` 7.0.2).
+2. `tests/unit/architecture/`: un test Vitest legge i sorgenti, cerca le API
+   vietate e fa rispettare le regole di import (solo `game/` dentro `game/`,
+   `index.ts` come unica porta, nessun ciclo, `three` solo in `world/`).
+3. Lo script `typecheck` esegue tre `tsc`: principale, headless e test
+   (`tsconfig.tests.json`).
 
 ## Module Ownership
 
@@ -212,8 +217,9 @@ interface Pacing { push(entries: readonly LogEntry[]): void; tick(dtSeconds: num
 
 | ADR | Engine Compat | Version | GDD Linkage | Conflicts | Valid |
 |---|---|---|---|---|---|
-| ADR-0001 Regista headless, record e log sigillato | ✅ | ✅ | ✅ | ⚠️ cita `src/game/` come cartella unica: resta valido, ora `game/` ha sottocartelle per sistema | ✅ (aggiornare i percorsi) |
-| ADR-0002 Validatore dei pack | ✅ (MEDIO, Zod verificato) | ✅ | ✅ | ⚠️ come sopra; Zod non ancora in `package.json` | ✅ (aggiornare i percorsi) |
+| ADR-0001 Regista headless, record e log sigillato | ✅ | ✅ | ✅ | Percorsi aggiornati; corretta l'affermazione su `Date` (ADR-0003) | ✅ |
+| ADR-0002 Validatore dei pack | ✅ (MEDIO, Zod verificato) | ✅ | ✅ | Percorsi aggiornati; Zod non ancora in `package.json` | ✅ |
+| ADR-0003 Struttura del codice, confine headless, toolchain | ✅ (ALTO, verificato con `tsc` 7.0.2) | ✅ | ✅ | Nessuno | ✅ |
 
 ### Copertura dei requisiti
 
@@ -256,10 +262,11 @@ assegna gli ID permanenti).
 
 **Prima di iniziare il codice (Foundation e Core):**
 
-1. **ADR-0003 — Struttura del codice, confine headless e toolchain.** Cartelle
-   di questo documento, `tsconfig.headless.json`, test d'architettura,
-   `projects` di Vitest 5, build in un file con Vite 8 e TypeScript 7 (⚠️ ALTO).
-   Aggiorna i percorsi di ADR-0001 e ADR-0002.
+1. ✅ **ADR-0003 — Struttura del codice, confine headless e toolchain**
+   (scritto, Proposed). Cartelle di questo documento, `tsconfig.headless.json`,
+   test d'architettura, Vitest 5 a progetto singolo, build in un file con
+   Vite 8 e TypeScript 7 (⚠️ ALTO). I percorsi di ADR-0001 e ADR-0002 sono
+   stati aggiornati.
 2. **ADR-0004 — Log come bus e ritmo di presentazione.** Regista → ritmo →
    viste; chi tiene l'orologio e manda `timeout`; ritardo delle azioni dell'IA.
    Sblocca i GDD 20, 21, 30.
@@ -295,7 +302,10 @@ impostazioni, audio, accessibilità.
 |---|---|---|---|
 | QQ-01 | Libreria zip per i pack da link (peso, sicurezza, versione fissata) | Alta | ADR-0005 |
 | QQ-02 | Zod 4.6.7 va aggiunto a `package.json` e alle versioni fissate di `VERSION.md` | Alta | ADR-0002 (accettazione) |
-| QQ-03 | typescript-eslint richiede TS 6 accanto al 7: serve un linter? | Media | ADR-0003 |
+| QQ-03 | ~~Serve un linter?~~ Risolta: nessun ESLint per ora (non gira su TS 7); i controlli sono `tsc` e il test d'architettura | — | ADR-0003 |
+| QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |
+| QQ-08 | Lettura dei sorgenti con `import.meta.glob` `?raw` nel test d'architettura: da provare con Vite 8 e Vitest 5 (alternativa `node:fs`) | Alta | primo passo della migrazione (ADR-0003) |
+| QQ-09 | I livelli interni di `game/` (Foundation, Core, Feature) restano una convenzione: imporli, con regista e sistemi Feature iniettati? | Media | quando c'è il codice del regista (ADR-0003) |
 | QQ-04 | Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni? | Media | ADR-0004, GDD 30 |
 | QQ-05 | Soggetto degli imprevisti rinviati in un evento `all` (W6-2 / H9 della cross-review) | Media | GDD 1 / GDD 9 |
 | QQ-06 | Budget di draw call e triangoli per i 60 fps su mobile | Media | ADR-0006, GDD 27 |

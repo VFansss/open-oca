@@ -156,8 +156,9 @@ interi a 32 bit):
 ### Implementation Guidelines
 
 - Il codice in `src/game/` **must never** importare DOM, three.js o moduli di
-  `src/render`, `src/ui`, `src/play`, né usare `Math.random`, `Date`,
-  `performance`, `setTimeout`, `crypto.subtle` o qualunque API asincrona.
+  `src/world`, `src/ui`, `src/play`, `src/utils`, né usare `Math.random`,
+  `Date`, `performance`, `setTimeout`, `console`, `crypto.subtle` o qualunque
+  API asincrona (ADR-0003 fa rispettare l'elenco).
 - Ogni numero casuale **must** venire dall'`Rng` iniettato e creato da
   `MatchRecord.seed`; l'ordine di consumo è parte del contratto (GDD 10, T1).
 - Il regista **must** iterare solo su liste nell'ordine dichiarato (posti,
@@ -177,11 +178,14 @@ interi a 32 bit):
   confronto `r < chance`; mai in un calcolo che finisce nel log.
 - Ogni ordinamento **must** avere un comparatore totale con spareggio per
   posto (o per indice dichiarato).
-- `src/game/` **must** compilare con un `tsconfig` proprio con
-  `lib: ["ES2023"]` e `types: []`, così `Date`, `performance`, `setTimeout` e
-  il DOM non esistono per i tipi; **in più** un test Vitest cerca le API
-  vietate nei sorgenti di `src/game/` (typescript-eslint non gira su
-  TypeScript 7, `breaking-changes.md`).
+- `src/game/` **must** compilare con `tsconfig.headless.json` (ADR-0003), con
+  `lib: ["ES2023"]` e `types: []`, così il DOM, `performance`, `setTimeout`,
+  `console` e `TextEncoder` non esistono per i tipi (`TextEncoder` e
+  `TextDecoder` si dichiarano in `src/game/platform.d.ts`). **`Date` e
+  `Math.random` invece compilano** (verificato con `tsc` 7.0.2, 2026-12-05):
+  per questo un test Vitest d'architettura cerca le API vietate nei sorgenti
+  di `src/game/` (typescript-eslint non gira su TypeScript 7,
+  `breaking-changes.md`).
 
 ## Alternatives Considered
 
@@ -230,9 +234,9 @@ interi a 32 bit):
 - **Differenze tra motori JS** (float, ordinamenti): mitigazione — solo interi
   nel log, `Math.imul` nel generatore, test dello stesso record in Node e nei
   tre browser.
-- **Un modulo che usa `Math.random` per sbaglio**: mitigazione — `tsconfig`
-  di `src/game/` senza DOM e test Vitest sulle API vietate (vedi Implementation
-  Guidelines).
+- **Un modulo che usa `Math.random` per sbaglio**: mitigazione — il compilatore
+  da solo non lo blocca; serve il test d'architettura sulle API vietate
+  (ADR-0003, vedi Implementation Guidelines).
 - **Ordine delle chiavi di un oggetto** (le chiavi numeriche vanno in ordine
   numerico, le altre in ordine di inserimento; oggi `board.ts` usa
   `Object.entries`): mitigazione — il regista lavora su liste, e il pack è
@@ -283,4 +287,5 @@ Ogni passo con i test di `tests/unit/game/` verdi.
 ## Related
 - `design/gdd/director.md`, `design/gdd/event-triggers.md`,
   `design/gdd/attributes.md`, `design/gdd/pack-format.md`
+- ADR-0003 (struttura di `src/`, confine headless e toolchain: fa rispettare le regole di questo ADR)
 - Sistema futuro "Ghost: partite registrate e sfide offline" (dopo l'MVP)
