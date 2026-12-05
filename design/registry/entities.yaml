@@ -230,6 +230,45 @@ formulas:
     notes: "Re-arms when the value returns to the safe side. Used by trigger rules (GDD 10), e.g. bankruptcy."
     added: 2026-12-05
     revised: ""
+  - name: event_draw
+    status: active
+    source: design/gdd/director.md
+    referenced_by:
+      - design/gdd/director.md
+    variables:
+      - r
+      - n
+    output_range: [0, n-1]
+    expression: "floor(r * n)"
+    notes: "Uniform draw from an event group; weights may come with GDD 9."
+    added: 2026-12-05
+    revised: ""
+  - name: scheduled_in_loops
+    status: active
+    source: design/gdd/director.md
+    referenced_by:
+      - design/gdd/director.md
+    variables:
+      - n
+      - started
+    output_range: [0, 1]
+    expression: "starts when started == n"
+    notes: "Counts loops started since launch, across rounds. n in 1-99."
+    added: 2026-12-05
+    revised: ""
+  - name: chain_depth
+    status: active
+    source: design/gdd/director.md
+    referenced_by:
+      - design/gdd/director.md
+    variables:
+      - depth
+      - max_chain
+    output_range: [0, 1]
+    expression: "stop when depth > max_chain"
+    notes: "Depth resets on a new roll (reroll)."
+    added: 2026-12-05
+    revised: ""
 
 # Example:
 #
@@ -370,6 +409,24 @@ constants:
       - design/gdd/attributes.md
     value: 9999
     unit: absolute attribute value, engine bound when the pack gives no min or max
+    added: 2026-12-05
+    revised: ""
+  - name: rng_algorithm
+    status: active
+    source: design/gdd/director.md
+    referenced_by:
+      - design/gdd/director.md
+    value: mulberry32
+    unit: algorithm (engine constant; changing it needs a new minor game version)
+    added: 2026-12-05
+    revised: ""
+  - name: max_chain_default
+    status: active
+    source: design/gdd/director.md
+    referenced_by:
+      - design/gdd/director.md
+    value: 6
+    unit: chain depth (pack range 1-20, warning below 3)
     added: 2026-12-05
     revised: ""
 

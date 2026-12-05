@@ -120,7 +120,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Regista globale e loop a eventi | Core | MVP | Not Started | — | 2, 4 |
+| 1 | Regista globale e loop a eventi | Core | MVP | Designed | [director.md](director.md) | 2, 4 |
 | 2 | Formato dei pack e validazione | Core | MVP | Designed | [pack-format.md](pack-format.md) | — |
 | 3 | Caricamento pack e override | Core | MVP | Not Started | — | 2 |
 | 4 | Attributi ed entità | Economy | MVP | Designed | [attributes.md](attributes.md) | 2 |
@@ -398,10 +398,10 @@ indicato deve coprirle.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 32 |
-| Design docs started | 2 |
+| Design docs started | 3 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 2/23 |
+| MVP systems designed | 3/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---
