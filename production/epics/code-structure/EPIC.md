@@ -4,7 +4,7 @@
 > **GDD**: nessuno (epic di infrastruttura prevista da ADR-0003)
 > **Architecture Module**: `src/` (`game/`, `play/`, `ui/`, `world/`, `utils/`), `tsconfig.headless.json`, `tests/unit/architecture/`
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories code-structure`
+> **Stories**: 7 stories — see the Stories table below
 
 ## Overview
 
@@ -28,6 +28,18 @@ cicli). È il primo lavoro da fare: ogni altra storia crea o sposta file sotto
 
 Nessun requisito TR: l'epic non deriva da un GDD. I vincoli sono le regole di
 ADR-0003 e le sezioni Foundation del control manifest (`docs/architecture/control-manifest.md`).
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Confine headless nel compilatore](story-001-headless-compiler-boundary.md) | Config/Data | Ready | ADR-0003 |
+| 002 | [Test d'architettura, API vietate in `game/`](story-002-architecture-test-forbidden-apis.md) | Logic | Ready | ADR-0003 |
+| 003 | [Test d'architettura, regole di import e cicli](story-003-architecture-test-import-rules.md) | Logic | Ready | ADR-0003 |
+| 004 | [Sposta i sistemi foglia in `game/<sistema>/`](story-004-migrate-leaf-systems.md) | Logic | Ready | ADR-0003 |
+| 005 | [Sposta regista e IA in `game/<sistema>/`](story-005-migrate-director-and-ai.md) | Logic | Ready | ADR-0003 |
+| 006 | [`render/` diventa `world/` e verifica della build](story-006-world-migration-and-build-check.md) | Visual/Feel | Ready | ADR-0003 |
+| 007 | [Allinea ADR e `architecture.md` ai percorsi nuovi](story-007-align-docs-with-new-paths.md) | Config/Data | Ready | ADR-0003 |
 
 ## Definition of Done
 
