@@ -129,7 +129,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 | 7 | Tabellone e caselle | Gameplay | MVP | Not Started | — | 2, 4 |
 | 8 | Dado e movimento | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 9 | Imprevisti e carte | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
-| 10 | Regole di innesco degli eventi | Gameplay | MVP | Not Started | — | 1, 2, 4, 9 |
+| 10 | Regole di innesco degli eventi | Gameplay | MVP | Designed | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
 | 11 | Vittoria e fine partita | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 12 | IA avversaria | Gameplay | MVP | Not Started | — | 1, 4, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Not Started | — | 2, 4 |
@@ -139,7 +139,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 3, Full Vision 1.
 | 17 | Rendering 3D e scenografia | Core | MVP | Not Started | — | 4, 7, 13, 26, 30, 32 |
 | 18 | Telecamera | Core | MVP | Not Started | — | 17, 30 |
 | 19 | Illuminazione e ciclo giorno/notte | Core | Vertical Slice | Not Started | — | 14, 17, 25 |
-| 20 | Timeline e card dei loop | UI | MVP | Not Started | — | 1, 5, 30 |
+| 20 | Timeline e card dei loop | UI | MVP | Not Started | — | 1, 5, 10, 30 |
 | 21 | HUD di partita (inferred) | UI | MVP | Not Started | — | 1, 4, 5, 13, 20, 30, 32 |
 | 22 | Schermate e menu (inferred) | UI | MVP | Not Started | — | 5, 11, 31 |
 | 23 | Audio e musica | Audio | Vertical Slice | Not Started | — | 1, 14 |
@@ -398,10 +398,10 @@ indicato deve coprirle.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 32 |
-| Design docs started | 3 |
+| Design docs started | 4 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 3/23 |
+| MVP systems designed | 4/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---

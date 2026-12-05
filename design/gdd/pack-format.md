@@ -61,7 +61,7 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
    attributes.json            attributi
    tile_types.json            tipi di casella
    board.json                 tabellone
-   events.json                gruppi di eventi (imprevisti, regista, …)
+   events.json                gruppi di eventi (events, director, …)
    themes/<tema>/theme.json   un tema, con i suoi asset nelle sottocartelle
                               (pawns, markers, props, dice, ui) — art bible, Sezione 8
    ```
@@ -164,7 +164,7 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 **7. Eventi (`events.json`)**
 
 - Mappa id del gruppo → lista di eventi. Per convenzione il pack openoca ha i
-  gruppi `imprevisti` e `regista`.
+  gruppi `events` e `director` (id sempre in inglese, GDD 10).
 - Un evento è `{ id, title, text, target, effects | options }`: `target` è
   `current` (chi sta giocando il loop) o `all` (tutti); un evento ha **o**
   `effects` **o** `options`, cioè esattamente 2 scelte `{ label, effects }`,

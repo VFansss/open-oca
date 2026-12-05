@@ -220,6 +220,7 @@ formulas:
     source: design/gdd/attributes.md
     referenced_by:
       - design/gdd/attributes.md
+      - design/gdd/event-triggers.md
     variables:
       - old
       - new
@@ -235,6 +236,7 @@ formulas:
     source: design/gdd/director.md
     referenced_by:
       - design/gdd/director.md
+      - design/gdd/event-triggers.md
     variables:
       - r
       - n
@@ -248,6 +250,7 @@ formulas:
     source: design/gdd/director.md
     referenced_by:
       - design/gdd/director.md
+      - design/gdd/event-triggers.md
     variables:
       - n
       - started
@@ -267,6 +270,77 @@ formulas:
     output_range: [0, 1]
     expression: "stop when depth > max_chain"
     notes: "Depth resets on a new roll (reroll)."
+    added: 2026-12-05
+    revised: ""
+  - name: rule_fires
+    status: active
+    source: design/gdd/event-triggers.md
+    referenced_by:
+      - design/gdd/event-triggers.md
+    variables:
+      - fixed
+      - ready
+      - chance
+      - r
+    output_range: [0, 1]
+    expression: "fixed and ready and (chance == 1 or (chance > 0 and r < chance))"
+    notes: "r drawn only when 0 < chance < 1, after fixed conditions."
+    added: 2026-12-05
+    revised: ""
+  - name: round_match
+    status: active
+    source: design/gdd/event-triggers.md
+    referenced_by:
+      - design/gdd/event-triggers.md
+    variables:
+      - round
+      - from
+      - to
+      - every
+    output_range: [0, 1]
+    expression: "from <= round <= to and (round - from) mod every == 0"
+    notes: "every >= 1."
+    added: 2026-12-05
+    revised: ""
+  - name: cooldown_ready
+    status: active
+    source: design/gdd/event-triggers.md
+    referenced_by:
+      - design/gdd/event-triggers.md
+    variables:
+      - last
+      - cooldown_rounds
+    output_range: [0, 1]
+    expression: "last is none or round >= last + cooldown_rounds"
+    notes: "Per (rule, subject); for_each random has one counter."
+    added: 2026-12-05
+    revised: ""
+  - name: effective_lead
+    status: active
+    source: design/gdd/event-triggers.md
+    referenced_by:
+      - design/gdd/event-triggers.md
+    variables:
+      - N
+      - min_lead_loops
+    output_range: [1, 99]
+    expression: "max(N, min_lead_loops)"
+    notes: "next counts as N = 1; not applied to now or round launches."
+    added: 2026-12-05
+    revised: ""
+  - name: expected_fires
+    status: active
+    source: design/gdd/event-triggers.md
+    referenced_by:
+      - design/gdd/event-triggers.md
+    variables:
+      - R
+      - from
+      - p
+      - c
+    output_range: [0, R - from + 1]
+    expression: "(R - from + 1) * p / (1 + p * (c - 1))"
+    notes: "Tuning tool. openoca director_surprise: R 20, from 2, p 0.25, c 1 -> 4.75."
     added: 2026-12-05
     revised: ""
 
@@ -416,6 +490,7 @@ constants:
     source: design/gdd/director.md
     referenced_by:
       - design/gdd/director.md
+      - design/gdd/event-triggers.md
     value: mulberry32
     unit: algorithm (engine constant; changing it needs a new minor game version)
     added: 2026-12-05
@@ -425,8 +500,18 @@ constants:
     source: design/gdd/director.md
     referenced_by:
       - design/gdd/director.md
+      - design/gdd/event-triggers.md
     value: 6
     unit: chain depth (pack range 1-20, warning below 3)
+    added: 2026-12-05
+    revised: ""
+  - name: min_lead_loops_default
+    status: active
+    source: design/gdd/event-triggers.md
+    referenced_by:
+      - design/gdd/event-triggers.md
+    value: 3
+    unit: loops (pack range 0-10)
     added: 2026-12-05
     revised: ""
 
