@@ -10,17 +10,17 @@
 
 ## Engine & Language
 
-- **Engine**: [TO BE CONFIGURED — run /setup-engine]
-- **Language**: [TO BE CONFIGURED]
-- **Rendering**: [TO BE CONFIGURED]
-- **Physics**: [TO BE CONFIGURED]
+- **Engine**: Web (Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1)
+- **Language**: TypeScript
+- **Rendering**: three.js (WebGL)
+- **Physics**: none
 
 ## Input & Platform
 
 <!-- Written by /setup-engine. Read by /ux-design, /ux-review, /test-setup, /team-ui, and /dev-story -->
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
-- **Target Platforms**: [TO BE CONFIGURED — e.g., PC, Console, Mobile, Web]
+- **Target Platforms**: Web (browser)
 - **Input Methods**: [TO BE CONFIGURED — e.g., Keyboard/Mouse, Gamepad, Touch, Mixed]
 - **Primary Input**: [TO BE CONFIGURED — the dominant input for this game]
 - **Gamepad Support**: [TO BE CONFIGURED — Full / Partial / None]
@@ -29,12 +29,12 @@
 
 ## Naming Conventions
 
-- **Classes**: [TO BE CONFIGURED]
-- **Variables**: [TO BE CONFIGURED]
-- **Signals/Events**: [TO BE CONFIGURED]
-- **Files**: [TO BE CONFIGURED]
+- **Classes**: PascalCase (`GameHook`)
+- **Variables**: camelCase (`newState()`)
+- **Signals/Events**: `on<Event>` handlers
+- **Files**: kebab-case (`rules.ts`)
 - **Scenes/Prefabs**: [TO BE CONFIGURED]
-- **Constants**: [TO BE CONFIGURED]
+- **Constants**: SCREAMING_SNAKE (`STEP`)
 
 ## Performance Budgets
 
