@@ -28,7 +28,7 @@ framework:
 
 modes:
   rigor: standard
-  automation: guided
+  automation: autonomous
 
 updates:
   check: false
