@@ -74,9 +74,19 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    HUD, niente classifica. Restano nel log e le regole possono usarli.
 9. **Soglie:** una regola di innesco del pack (GDD 10) può osservare un
    attributo con `at_most: N` o `at_least: N`. Questo sistema segnala
-   l'**attraversamento**: per `at_most`, quando il valore passa da sopra N a
-   ≤ N; per `at_least`, da sotto N a ≥ N. La regola decide quale evento
-   lanciare e **quando** (subito, come prossimo loop, in prospettiva).
+   l'**attraversamento**: per `at_most`, quando il valore arriva a ≤ N dopo
+   essere stato sopra N; per `at_least`, quando arriva a ≥ N dopo essere stato
+   sotto N. La regola decide quale evento lanciare e **quando** (subito, come
+   prossimo loop, in prospettiva).
+
+   **Quando si valuta** (decisione 2026-12-05): a **fine di ogni lista di
+   effetti**, mai in mezzo. Gli effetti di una casella o di un evento si
+   applicano tutti (per un evento `all`, a tutti i bersagli); poi si valutano
+   le soglie sul valore di quel momento, non sui cambi intermedi: +50 e −50
+   nella stessa lista non fanno scattare niente. Se una lista ne fa scattare
+   un'altra (un movimento che porta su una casella), si valuta alla fine di
+   ciascuna, la più interna per prima. Un evento lanciato "subito" entra a quel
+   confine (GDD 1, regola 8).
    La **bancarotta** del pack openoca è questa regola: "soldi ≤ 0 → lancia
    subito l'evento *Bancarotta*", con effetti `move_to: 0` e
    `attribute set: 100`.
@@ -87,13 +97,13 @@ Per ogni coppia (entità, soglia):
 
 | Stato | Passa a | Quando |
 |---|---|---|
-| Armata | Scattata | il valore attraversa la soglia (regola 9) |
-| Scattata | Armata | il valore torna dal lato sicuro (> N per `at_most`, < N per `at_least`) |
-| Scattata | Scattata | altri cambi dal lato sbagliato non fanno scattare di nuovo |
+| Armata | Scattata | a un punto di valutazione (regola 9) il valore è dal lato sbagliato (≤ N per `at_most`, ≥ N per `at_least`) |
+| Scattata | Armata | a un punto di valutazione il valore è dal lato sicuro (> N per `at_most`, < N per `at_least`) |
+| Scattata | Scattata | altri punti di valutazione dal lato sbagliato non fanno scattare di nuovo |
 
-A inizio partita ogni soglia è armata, anche se il valore iniziale è già oltre:
-in quel caso scatta solo dopo che il valore è tornato dal lato sicuro e l'ha
-riattraversata.
+A inizio partita la soglia è **Armata** se il valore iniziale è dal lato
+sicuro, **Scattata** se è già oltre: in quel caso scatta solo dopo che il
+valore è tornato dal lato sicuro e l'ha riattraversata.
 
 ### Interactions with Other Systems
 
@@ -166,18 +176,22 @@ The attribute_set formula is defined as:
 
 The threshold_crossing formula is defined as:
 
-`at_most N`: scatta ⇔ armata ∧ `vecchio > N` ∧ `nuovo ≤ N`;
-`at_least N`: scatta ⇔ armata ∧ `vecchio < N` ∧ `nuovo ≥ N`
+`at_most N`: scatta ⇔ armata ∧ `valore ≤ N`;
+`at_least N`: scatta ⇔ armata ∧ `valore ≥ N`
+
+La formula si applica a un **punto di valutazione** (fine di una lista di
+effetti, regola 9): `valore` è quello di quel momento.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | N | int | lo–hi | data file (regola di innesco, GDD 10) | soglia |
+| valore | int | lo–hi | calculated | valore dell'attributo al punto di valutazione |
 | armata | bool | — | calculated (States and Transitions) | la soglia può scattare |
 
 **Output Range:** vero o falso.
 **Example:** soldi da 20 a 0 con `at_most 0` → scatta; poi da 0 a −10 (con
-`min −100`) → non scatta di nuovo.
+`min −100`) → non scatta di nuovo; poi a 5 (si riarma) e a 0 → scatta.
 
 ### Valori estremi e cicli
 
@@ -221,17 +235,22 @@ The threshold_crossing formula is defined as:
 
 **Soglie**
 
-- **Se nello stesso cambio scattano più soglie** (da 20 a 0 con `at_most 0` e
-  `at_most 10`): scattano tutte, nell'ordine in cui sono scritte in
-  `rules.triggers`; ogni regola lancia il suo evento.
+- **Se allo stesso punto di valutazione scattano più soglie** (da 20 a 0 con
+  `at_most 0` e `at_most 10`): scattano tutte, nell'ordine in cui sono scritte
+  in `rules.triggers`; ogni regola lancia il suo evento. In un evento `all`
+  si valuta una volta, dopo l'ultimo bersaglio, nell'ordine dei posti.
+- **Se in una stessa lista un attributo passa oltre la soglia e torna indietro**
+  (−50 poi +50): a fine lista il valore è dal lato sicuro e non scatta niente;
+  i due cambi restano nel log.
 - **Se l'evento lanciato da una soglia cambia di nuovo lo stesso attributo**
-  (la bancarotta fa `set 100`): il valore torna dal lato sicuro e la soglia si
-  riarma. Il giro "≤ 0 → set 100" non si ripete da solo, perché scatta solo
-  attraversando; le catene di eventi "subito" restano limitate da `max_chain`
-  (GDD 1).
+  (la bancarotta fa `set 100`): al punto di valutazione successivo il valore è
+  dal lato sicuro e la soglia si riarma. Il giro "≤ 0 → set 100" non si ripete
+  da solo, perché una soglia Scattata non scatta di nuovo; le catene di eventi
+  "subito" restano limitate da `max_chain` (GDD 1).
 - **Se la soglia scatta durante il turno del giocatore, con lancio "subito"**:
-  l'evento entra **prima** del loop corrente, che viene sospeso e poi ripreso
-  (indice dei sistemi; lo definisce il GDD 1).
+  l'evento entra **prima** del loop corrente, al confine di fine lista; il
+  loop corrente viene sospeso e riprende dal passo dopo la lista (indice dei
+  sistemi; lo definisce il GDD 1).
 - **Se la soglia è su un attributo nascosto**: scatta normalmente; l'evento si
   vede, il valore no.
 
@@ -374,6 +393,11 @@ Test automatici (Vitest, `tests/unit/attributes/`) tranne AC-14 (screenshot).
 - **AC-12** — **GIVEN** `at_most 10` e `at_most 0`, in quest'ordine, e `money`
   a 20, **WHEN** `money` va a 0, **THEN** scattano entrambe, nell'ordine
   scritto.
+- **AC-15** — **GIVEN** `at_most 0` su `money` a 20, **WHEN** una lista di
+  effetti fa −50 e poi +50, **THEN** a fine lista nessuna soglia scatta e il
+  log contiene entrambi i cambi; **GIVEN** un evento `all` con −50 e P2 a 20
+  soldi, **WHEN** si applica ai 3 giocatori, **THEN** la bancarotta di P2 entra
+  solo dopo che P3 ha ricevuto il suo −50.
 
 **Tra sistemi**
 

@@ -323,6 +323,9 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   resta limitata da `max_chain`.
 - **Se più soglie o regole scattano nello stesso punto**: lanciano
   nell'ordine di `rules.triggers` (regola 10; GDD 4).
+- **Se un punto è `attribute_threshold`**: si valuta a fine di ogni lista di
+  effetti, non dopo ogni singolo cambio (GDD 4 regola 9, GDD 1 regola 8); un
+  evento `now` entra a quel confine.
 - **Se la partita è in pausa**: nessun punto si valuta, tranne `loop_start` e
   `loop_end` dei comandi con `loop: command`.
 - **Se `round` è usato con `match_start`**: **errore** del validatore; la
@@ -419,9 +422,11 @@ dei GDD 20 e 21.
   regola `bankruptcy` (`at_most 0`, `now`), **WHEN** una casella dà −50,
   **THEN** il loop `bankruptcy` entra prima del turno di P1 (sospeso), P1 va
   alla casella 0 con 100 soldi, il turno riprende e la soglia è riarmata.
-- **AC-08 T1 e caso** — **GIVEN** due pack identici tranne una regola in più
-  con `chance 1` e una con `chance 0`, **WHEN** si gioca con stesso seed e
-  stesse azioni, **THEN** tutte le altre estrazioni casuali sono identiche.
+- **AC-08 T1 e caso** — **GIVEN** un generatore spia che conta le chiamate,
+  **WHEN** si valutano una regola con `chance 1` e una con `chance 0`,
+  **THEN** la valutazione non chiama il generatore (zero chiamate); con
+  `chance 0.25` ne chiama una. (L'evento lanciato da una regola `chance 1`
+  estrae poi dal suo gruppo con D2: quella è un'altra estrazione.)
   **GIVEN** `chance 0.25` e un generatore che dà r = 0.18 poi r = 0.31,
   **THEN** scatta la prima volta e non la seconda.
 - **AC-09 Ordine di controllo** — **GIVEN** una regola con `chance 0.5` e

@@ -67,7 +67,7 @@ quel log, con un ritmo che decide il GDD 30.
    | **Subito** | **prima** del loop corrente, che si sospende con tutto il suo stato (anche una scelta aperta) e riprende dopo da dov'era. Se al ritorno il suo attore non esiste più, il loop **cade** (`loopDropped`) |
    | **Prossimo** | subito dopo il loop corrente |
    | **All'inizio del round R** | in testa al round R |
-   | **Tra N loop** | dopo N loop della coda dal corrente (N ≥ 1; N = 1 equivale a "prossimo") |
+   | **Tra N loop** | quando sono **iniziati** N loop dal lancio (D3; N ≥ 1; N = 1 equivale a "prossimo"). Contano anche i loop inseriti da "subito"; un loop che cade senza iniziare non conta |
 
 **Turno di un giocatore**
 
@@ -80,6 +80,14 @@ quel log, con un ritmo che decide il GDD 30.
    in fondo. Un effetto che sposta la pedina fa scattare la casella d'arrivo.
    Ogni turno o evento conta la profondità della catena: oltre `max_chain` la
    catena si ferma con `chainStopped`.
+
+   **Soglie** (decisione 2026-12-05): gli attraversamenti di soglia (GDD 4,
+   regola 9) si valutano a **fine di ogni lista di effetti**, mai in mezzo.
+   Gli effetti di una casella o di un evento si applicano tutti (per un evento
+   `all`, a tutti i bersagli); poi si valutano le soglie e un loop "subito"
+   entra a quel confine, sospendendo il loop corrente, che riprende dal passo
+   dopo la lista. Se una lista ne fa scattare un'altra, si valuta alla fine di
+   ciascuna, la più interna per prima.
 
 **Loop evento**
 
@@ -229,7 +237,8 @@ The scheduled_in_loops formula is defined as:
 | iniziati | int | ≥ 0 | calculated | loop iniziati dal momento del lancio |
 
 **Output Range:** il loop parte dopo esattamente N loop iniziati, anche
-attraverso un cambio di round.
+attraverso un cambio di round. Un loop "subito" inserito nel frattempo è un
+loop iniziato; un loop che cade (`loopDropped`) prima di iniziare no.
 **Example:** N = 3 → l'evento parte dopo il terzo loop da adesso. Se N supera
 la coda pianificata, la timeline lo mostra in posizione "proiettata".
 
@@ -270,7 +279,8 @@ emette `chainStopped`.
   eseguono nell'ordine in cui sono scritte nel pack.
 - **Se si chiede "all'inizio del round R" con R ≤ round corrente**: il lancio
   dell'oca master è rifiutato (l'interfaccia non lo propone); per una regola del
-  pack l'evento non viene lanciato, e il validatore avvisa se R è fisso.
+  pack l'evento entra all'inizio del round successivo (GDD 10), e il
+  validatore non può saperlo in anticipo: dipende dalla partita.
 - **Se un evento è pianificato oltre la fine della partita**: a `matchOver`
   tutti i loop pianificati e sospesi cadono, registrati nel log come caduti.
 - **Se arriva un "subito" durante la pausa**: entra in coda nel punto giusto, ma
@@ -393,7 +403,8 @@ pack di prova e un seed fisso.
   chiede il round 2 o 1, **THEN** il lancio è rifiutato.
 - **AC-07** — **GIVEN** un evento "tra 3 loop" lanciato a fine round, **WHEN**
   partono i loop, **THEN** l'evento parte dopo il terzo loop iniziato, anche
-  attraverso un cambio di round.
+  attraverso un cambio di round; un "subito" inserito nel frattempo conta come
+  loop iniziato, un loop caduto no.
 - **AC-08** — **GIVEN** due "subito" annidati, **WHEN** finiscono, **THEN** i
   sospesi riprendono in ordine inverso; **GIVEN** `max_chain` + 1 annidamenti,
   **THEN** l'ultimo diventa "prossimo".
@@ -442,6 +453,10 @@ pack di prova e un seed fisso.
   riconnessione).
 - **AC-20** — **GIVEN** i test del regista, **WHEN** girano in Node senza DOM,
   **THEN** passano tutti; il regista non importa three.js né API del browser.
+- **AC-21** — **GIVEN** una casella con effetti `[money −50, move_to 12]` e
+  una soglia `at_most 0` su `money` (da 20), **WHEN** il giocatore ci arriva,
+  **THEN** la casella 12 scatta per intero e la bancarotta ("subito") entra
+  solo a fine lista, sospendendo il turno, che riprende dal passo successivo.
 
 **Non coperti qui:** il significato degli effetti (GDD 7, 8, 9) e la
 riconnessione in rete (GDD 6).

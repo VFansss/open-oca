@@ -222,15 +222,14 @@ formulas:
       - design/gdd/attributes.md
       - design/gdd/event-triggers.md
     variables:
-      - old
-      - new
+      - value
       - n
       - armed
     output_range: [0, 1]
-    expression: "at_most: armed and old > n and new <= n; at_least: armed and old < n and new >= n"
-    notes: "Re-arms when the value returns to the safe side. Used by trigger rules (GDD 10), e.g. bankruptcy."
+    expression: "at_most: armed and value <= n; at_least: armed and value >= n (value at an evaluation point = end of an effect list)"
+    notes: "Re-arms when the value is on the safe side at an evaluation point. Used by trigger rules (GDD 10), e.g. bankruptcy."
     added: 2026-12-05
-    revised: ""
+    revised: 2026-12-05  # was: armed and old > n and new <= n (per-change); now evaluated at end of effect list (design-review)
   - name: event_draw
     status: active
     source: design/gdd/director.md

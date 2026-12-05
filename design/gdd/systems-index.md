@@ -125,16 +125,16 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Regista globale e loop a eventi | Core | MVP | Designed | [director.md](director.md) | 2, 4 |
-| 2 | Formato dei pack e validazione | Core | MVP | Designed | [pack-format.md](pack-format.md) | — |
+| 1 | Regista globale e loop a eventi | Core | MVP | Needs Revision | [director.md](director.md) | 2, 4 |
+| 2 | Formato dei pack e validazione | Core | MVP | Needs Revision | [pack-format.md](pack-format.md) | — |
 | 3 | Caricamento pack e override | Core | MVP | Not Started | — | 2 |
-| 4 | Attributi ed entità | Economy | MVP | Designed | [attributes.md](attributes.md) | 2 |
+| 4 | Attributi ed entità | Economy | MVP | Needs Revision | [attributes.md](attributes.md) | 2 |
 | 5 | Localizzazione dei testi (inferred) | Core | MVP | Not Started | — | — |
 | 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | Not Started | — | 1, 13 |
 | 7 | Tabellone e caselle | Gameplay | MVP | Not Started | — | 2, 4 |
 | 8 | Dado e movimento | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 9 | Imprevisti e carte | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
-| 10 | Regole di innesco degli eventi | Gameplay | MVP | Designed | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
+| 10 | Regole di innesco degli eventi | Gameplay | MVP | Needs Revision | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
 | 11 | Vittoria e fine partita | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 12 | IA avversaria | Gameplay | MVP | Not Started | — | 1, 4, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Not Started | — | 2, 4 |

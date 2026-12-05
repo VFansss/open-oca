@@ -169,6 +169,9 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
   `current` (chi sta giocando il loop) o `all` (tutti); un evento ha **o**
   `effects` **o** `options`, cioè esattamente 2 scelte `{ label, effects }`,
   ammesse solo con `target: current`.
+- `default` (facoltativo, solo con `options`): `0` o `1`, la scelta che il
+  regista applica allo scadere del tempo (`timeout`, GDD 1 regola 11). Senza
+  `default` vale la scelta `0`.
 - "Card" è solo il nome del riquadro a schermo che mostra un evento (art bible,
   GDD 20): nel gioco non ci sono carte né mazzi.
 
@@ -185,13 +188,35 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 **9. Regole e tema**
 
 - `rules.json` è una cornice: ogni blocco ha un GDD proprietario: `dice`
-  (GDD 8), `win` e `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers`
-  (GDD 10, sostituisce il `director_event_chance` del prototipo). La
+  (GDD 8), `win` e `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers` e
+  `min_lead_loops` (GDD 10; `triggers` sostituisce il `director_event_chance`
+  del prototipo). La
   bancarotta non è un blocco a sé: è una regola di `triggers` su una soglia di
   attributo che lancia un evento (GDD 4, revisione 2026-12-05).
 - Lo schema di `theme.json` è del GDD 32. I **controlli numerici** dell'art
   bible (fascia dei colori dei giocatori, grigio del regista, contrasti) li
   esegue questo validatore (Sezione Formulas).
+- **Chiavi colore che il validatore legge** (decisione 2026-12-05, revisione
+  del design). Stanno nell'oggetto `colors` di `theme.json`; il GDD 32
+  **eredita** queste chiavi e può aggiungerne, non rinominarle. Ogni colore è
+  `#rrggbb`. In un tema completo la mancanza di una chiave è un errore.
+
+  | Chiave | Valore | Usata da | openoca (art bible, Sezione 4) |
+  |---|---|---|---|
+  | `players` | lista di esattamente 12 `{ color, symbol }` | D2, D3, D4, D5, regola dei 12 | Sezione 4, tabella dei 12 |
+  | `variant_ink` | colore | D4 (inchiostro della variante scura) | `#2b2433` |
+  | `table_frame` | colore | D2 (cornice-tavolo contro tabellone, sfondo e colori dei giocatori) | `#2d1c12` |
+  | `tile_plain` | colore | D2 (superficie del tabellone e casella semplice); D3 (casella) | `#f3e7cf` |
+  | `panel_light` | colore | D2 (pannello chiaro contro la variante scura) | da art bible |
+  | `background` | colore | D2 (sfondo contro cornice-tavolo) | `#cfe6f2` |
+  | `director` | colore | D3 (grigio del regista, C\* ≤ 8) | `#5c6070` |
+  | `forced_dark_sky` | colore | D6 (cielo di giorno con lo scuro forzato) | da art bible 4d |
+  | `dark` | `true` / `false` (default `false`) | D3 (soglia della casella: L\* ≥ 75, o ≤ 30 se `true`) | `false` |
+
+  Il testo `ink` dell'interfaccia (`#3d3548`) **non** è `variant_ink`: sono due
+  colori diversi dell'art bible. Le coppie di **testo e grafica
+  dell'interfaccia** (soglie 4,5 e 3) restano del GDD 32 e il validatore non le
+  controlla finché quel GDD non le definisce.
 
 **10. Risultato della validazione**
 
@@ -414,6 +439,10 @@ The forced_dark_sky formula is defined as:
   che il motore conosce.
 - **Se `move` ha `by: 0`**: errore. **Se `min` > `max`**: errore. **Se
   `min` = `max`**: avviso ("usa `by`").
+- **Se `move_to.to` non è un intero tra 0 e `length`** (negativo, decimale o
+  oltre l'arrivo): errore. Lo stesso vale per `move.by`, `min` e `max`
+  non interi e per `skip.turns` non intero o < 1. `move_to: length` è lecito
+  (porta all'arrivo).
 - **Se un effetto `attribute` punta a `position`**: errore; la posizione si
   cambia con gli effetti di movimento.
 - **Se una casella è definita all'indice 0 o a `length`**: errore; partenza e
@@ -427,6 +456,7 @@ The forced_dark_sky formula is defined as:
 
 - **Se un evento con `options` ha `target: all`**: errore.
 - **Se un evento ha sia `effects` sia `options`, o nessuno dei due**: errore.
+- **Se `default` è presente senza `options`, o vale altro che 0 o 1**: errore.
 - **Se due eventi dello stesso gruppo, o due attributi, hanno lo stesso `id`**:
   errore.
 - **Se un gruppo di eventi citato è vuoto**: errore. **Se un gruppo non lo cita
@@ -601,8 +631,9 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   `bonus` sulla 6 e `malus` sulla 20; **GIVEN** `by_destination` senza
   `move_to`, **THEN** c'è un errore.
 - **AC-16** — **GIVEN** un evento con `options` e `target: all`, uno senza
-  `effects` né `options` e due con lo stesso `id`, **WHEN** si valida,
-  **THEN** ci sono tre errori.
+  `effects` né `options`, due con lo stesso `id` e uno con `options` e
+  `default: 2`, **WHEN** si valida, **THEN** ci sono quattro errori; con
+  `default: 1` e `timeout` il regista applica la scelta 1.
 - **AC-17** — **GIVEN** un effetto `attribute` su `position`, un
   `initial: 150` con `max: 100` e un `delta: 2.5`, **WHEN** si valida,
   **THEN** ci sono tre errori.
@@ -633,7 +664,8 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   colore a ΔE 10 dal viola, **THEN** c'è un errore che nomina la coppia.
 - **AC-25** — **GIVEN** un tema con un giocatore a L\* 40, il regista a C\* 12
   e il cielo scuro forzato a Y 0,40, **WHEN** si valida, **THEN** ci sono tre
-  errori, ognuno con valore misurato e soglia.
+  errori, ognuno con valore misurato e soglia; **GIVEN** un tema senza
+  `colors.table_frame`, **THEN** c'è un errore che nomina la chiave.
 - **AC-26** — **GIVEN** un tema con 11 colori, o due colori con lo stesso
   simbolo, o un colore `#abc`, **WHEN** si valida, **THEN** c'è un errore per
   ognuno.
