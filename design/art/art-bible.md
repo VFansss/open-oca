@@ -1,9 +1,9 @@
 # Art Bible: open-oca
 
-> **Status**: Draft
+> **Status**: Approved
 > **Owned By**: art-director
 > **Last Updated**: 2026-12-05
-> **Art Director Sign-Off (AD-ART-BIBLE)**: [Not yet reviewed]
+> **Art Director Sign-Off (AD-ART-BIBLE)**: REVISED 2026-12-05 — 13 punti della revisione corretti e approvati dall'utente; budget rinviati al GDD 27
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
@@ -123,6 +123,11 @@ regole universali:
 - **Soglia minima di lettura.** Durante una partita la luce sul tabellone non
   scende mai sotto il **55%** di quella di mezzogiorno. Ogni oscuramento si
   misura dalla luce dell'ora corrente.
+  *Come si misura:* la luminanza resa di una casella crema `#f3e7cf` al centro
+  del tabellone, con tutte le luci della scena accese (principale, ambiente,
+  riempimento, luci locali), confrontata con la stessa casella a mezzogiorno.
+  Le intensità della tabella 4d sono della **sola luce principale**: ambiente e
+  riempimento coprono la differenza fino alla soglia.
 - **Una sola luce protagonista per stato.** In ogni momento c'è una sola luce
   locale "che racconta": la pozza sotto la pedina attiva, la carta, la casella
   colpita.
@@ -182,8 +187,9 @@ regole universali:
   d'accento oro sul bordo del tavolo.
 - **Descrittori:** solenne, corale, da sipario, inatteso (per l'oca master).
 - **Energia:** media-alta.
-- **Elemento che porta il mood:** uno **stendardo** che esce dalla timeline:
-  grigio per il regista, grigio con la corona oro per l'oca master.
+- **Elemento che porta il mood:** per il regista una **carta grigia con l'icona
+  del ciak** che esce dalla timeline; per l'oca master uno **stendardo grigio
+  con la corona oro** (le forme sono quelle della Sezione 3).
 
 **Trappola / penalità (pozzo, prigione, locanda, perdi turno)**
 - **Obiettivo emotivo:** un "oops" ironico, mai una punizione.
@@ -238,9 +244,9 @@ regole universali:
 - **Default: "segue l'ora".** L'interfaccia passa allo scuro dalla sera
   all'alba, quando la scena è già scura. Il giocatore può sempre forzare chiaro
   o scuro nelle impostazioni.
-- **Scuro forzato di giorno:** l'esposizione della scena va a ×0,8 e la
-  luminosità del cielo ha un tetto (vedi Sezione 4d), così un pannello scuro non
-  si apre mai su un cielo che abbaglia.
+- **Scuro forzato di giorno:** la luce si abbassa e la luminosità del cielo ha
+  un tetto, così un pannello scuro non si apre mai su un cielo che abbaglia. I
+  valori stanno **solo** nella Sezione 4d.
 - Il passaggio chiaro↔scuro dura almeno 400 ms, con dissolvenza di scena e
   interfaccia insieme.
 
@@ -307,6 +313,17 @@ corpo tozzo e tondo, da pedina di legno (regola del tema openoca).
   | Neutra | piatta | normale |
   | Malus | incassata, con un bordino | −30% |
   | Bloccante (pozzo, trappola) | incassata e scura dentro | — |
+
+  **Rilievo casella per casella** (tema openoca; un pack che aggiunge un tipo di
+  casella dichiara il suo rilievo):
+
+  | Rilievo | Caselle |
+  |---|---|
+  | Bonus | oca, ponte, avanti, ritira il dado, soldi +, arrivo |
+  | Neutra | partenza, semplice, imprevisto (l'esito non si conosce prima) |
+  | Malus | labirinto, teschio, indietro, soldi −, locanda / sosta, prigione |
+  | Bloccante | pozzo, trappola |
+  | Dipende dalla destinazione scritta nel pack | salto: bonus se porta avanti, malus se porta indietro |
 
 - **Il segnaposto dice di che tipo è la casella.** È un piccolo oggetto
   low-poly sul bordo lontano dalla camera; copre al massimo il 40% della casella
@@ -400,11 +417,14 @@ La luminosità separa i livelli di lettura:
   (il tavolo è l'eccezione scura, vedi a).
 - **Colori dei giocatori:** tinte medie, L tra 45% e 70%, più sature delle
   caselle.
-- **Inchiostro e varianti scure:** L ≤ 30%.
+- **Inchiostro:** L ≤ 30%.
+- **Varianti scure dei giocatori:** contrasto **≥ 3:1** con la casella crema e
+  con il pannello chiaro (formula in c).
 
-Così la pedina si stacca dalla casella anche in scala di grigi. Il basamento
-scuro della pedina garantisce lo stacco anche con i colori chiari (giallo,
-menta).
+Così la pedina si stacca dalla casella anche in scala di grigi: il basamento
+nella variante scura garantisce lo stacco su ogni casella. Sul tavolo scuro la
+pedina si legge invece dal corpo e dal cimiero nel colore pieno, che col tavolo
+superano tutti 3:1.
 
 ### a) Palette principale openoca
 
@@ -412,14 +432,17 @@ menta).
 |---|---|---|
 | Superficie del tabellone, casella semplice | Crema carta | `#f3e7cf` |
 | Terreno del diorama sotto il percorso | Prato salvia | `#b5d1a0` |
-| Cornice-tavolo, opaca e scura per contrasto | Noce del tavolo | `#8a5a3c` |
+| Cornice-tavolo, opaca e scura per contrasto | Noce scuro, quasi ebano | `#2d1c12` |
 | Sfondo a mezzogiorno | Cielo | `#cfe6f2` |
 | Testo, contorni, numeri delle caselle | Inchiostro | `#3d3548` |
-| Imprevisto ed eventi | Lavanda | `#cfbfec` |
+| Solo imprevisti | Lavanda | `#cfbfec` |
 | Arrivo e vittoria | Oro festa | `#d9b44a` |
 
-Il tavolo noce sta tra il cielo chiaro e il tabellone chiaro: è la cornice
-opaca e ad alto contrasto chiesta dalla Sezione 1.
+Il tavolo ebano sta tra il cielo chiaro e il tabellone chiaro: è la cornice
+opaca e ad alto contrasto chiesta dalla Sezione 1. Contrasto col cielo 12,6:1,
+col tabellone 13,3:1, col prato 9,8:1; ogni colore pieno dei giocatori lo supera
+di almeno 3:1 (il minimo è il bordeaux, 3,2:1). Il pulsante principale
+dell'interfaccia resta nocciola `#8a5a3c` (vedi e).
 
 ### b) Colori semantici
 
@@ -450,13 +473,13 @@ identificano.
 | Avanti | avanti | `#c4e6c5` | |
 | | ritira il dado | `#dfe8a6` (pistacchio) | il `#f6dc95` del prototipo si confondeva con soldi+ e arrivo |
 | Indietro | indietro | `#f2bdb4` | |
-| | teschio | `#e3a7a0` | più intenso di "indietro" |
+| | teschio | `#faa89e` | più intenso di "indietro", distinto da soldi − |
 | Teletrasporto | ponte, salto, labirinto | `#b9d7ec` | nuovo colore di famiglia |
 | Soldi | soldi + | `#f5dc86` | |
 | | soldi − | `#eab0a6` | |
 | Imprevisto | imprevisto | `#cfbfec` | |
 | Perdi turni | locanda, sosta | `#ecc49c` | |
-| | prigione | `#b9b2c3` | |
+| | prigione | `#c4b9cc` | |
 | Bloccanti | pozzo, trappola | `#a9c1d3` | |
 
 ### c) Tavolozza dei 12 giocatori (openoca)
@@ -473,24 +496,30 @@ raggiungere un contrasto di 3:1 per le parti grafiche.
 | # | Colore | Hex | Scuro | Simbolo |
 |---|---|---|---|---|
 | 1 | Rosso corallo | `#e06070` | `#a14b5b` | cuore |
-| 2 | Blu | `#5a8ad8` | `#4a679e` | rombo |
-| 3 | Giallo | `#f0c040` | `#ab8a3c` | stella |
-| 4 | Verde | `#5cb874` | `#4b855d` | triangolo |
-| 5 | Viola | `#9470d4` | `#6f569c` | luna |
-| 6 | Arancio | `#f09050` | `#ab6b46` | cerchio |
-| 7 | Azzurro | `#5cc4dc` | `#4b8ca1` | goccia |
-| 8 | Rosa | `#f095c0` | `#ab6e8f` | fiore |
-| 9 | Lime | `#b0d050` | `#819446` | fungo |
+| 2 | Blu | `#5a8ad8` | `#4a669e` | rombo |
+| 3 | Giallo senape | `#b0a010` | `#81751c` | stella |
+| 4 | Verde | `#5cb874` | `#4b845d` | triangolo |
+| 5 | Viola | `#9470d4` | `#6f559c` | luna |
+| 6 | Arancio | `#f09050` | `#ab6a46` | cerchio |
+| 7 | Azzurro ciano | `#009cc4` | `#0f7291` | goccia |
+| 8 | Rosa | `#e080b0` | `#a16084` | fiore |
+| 9 | Lime | `#7fa83a` | `#627a38` | fungo |
 | 10 | Marrone | `#b07a50` | `#815c46` | quadrato |
-| 11 | Bordeaux | `#9a3c5c` | `#73344e` | campana |
-| 12 | Menta | `#6cd4b4` | `#559787` | nuvola |
+| 11 | Bordeaux | `#b04c70` | `#813e5b` | campana |
+| 12 | Menta | `#3fa88a` | `#387a6c` | nuvola |
+
+Verifica (2026-12-05): tutti i 12 colori stanno nella fascia L* 45–70 e
+C* ≥ 35; ogni variante scura supera 3:1 sulla casella crema e sul pannello
+chiaro; la coppia più vicina ha ΔE 20,9.
 
 - **Coppia fissa:** colore e simbolo si scelgono insieme (Sezione 3).
 - **Ordine:** i primi 6 sono i più distinti tra loro e sono l'ordine di
   assegnazione automatica (IA, peer online). Gli umani scelgono liberamente tra i
   colori ancora liberi.
 - I primi sei restano vicini come tinta al prototipo, ma più saturi e più scuri,
-  così le pedine non si perdono sulle caselle pastello.
+  così le pedine non si perdono sulle caselle pastello. Giallo e azzurro sono
+  diventati senape e ciano per rientrare nella fascia: meno pastello, ma
+  leggibili e lontani dall'oro della vittoria.
 - **Esclusi** dalla tavolozza: grigi, bianco, nero e qualunque colore con C < 30
   (riservati al regista e alla cornice), e i gialli troppo vicini all'oro della
   vittoria.
@@ -508,9 +537,12 @@ raggiungere un contrasto di 3:1 per le parti grafiche.
 - **Luci locali** (lanterne, finestre): `#ffc070`, accese da sera ad alba.
 - Le pedine hanno una luce di riempimento dall'alto che tiene la luce totale su
   di loro sopra la soglia minima (Sezione 2).
-- **Scuro forzato di giorno:** intensità della luce principale ×0,75 e cielo
-  limitato a una luminanza relativa ≤ 0,35 (per esempio il cielo di
-  mezzogiorno diventa `#9fb6c4`).
+- Le intensità della tabella sono della **sola luce principale**; la soglia del
+  55% (Sezione 2) si misura sulla luce totale.
+- **Scuro forzato di giorno** (unico punto in cui stanno questi valori):
+  intensità della luce principale ×0,75 e cielo limitato a una luminanza
+  relativa ≤ 0,35 (per esempio il cielo di mezzogiorno diventa `#90a0a9`,
+  luminanza 0,339).
 
 ### e) Palette dell'interfaccia
 
@@ -530,6 +562,10 @@ raggiungere un contrasto di 3:1 per le parti grafiche.
 AA, **4,5:1** per il testo e **3:1** per icone e parti grafiche
 dell'interfaccia (bordi, anelli, gettoni) rispetto al loro sfondo. Ogni pack di
 tema va verificato contro questa tabella prima di essere accettato.
+
+- Il **bordo e lo spessore del cartone** sono decorativi: non separano
+  componenti né portano informazione, quindi sono esenti dal 3:1. Un pulsante
+  raggiunge il 3:1 col suo **riempimento**, non col bordo.
 
 ### f) Evidenziazione nella timeline
 
@@ -564,6 +600,10 @@ stesso schema vale per le card e per il testo fluttuante.
 - **Giocatori:** il simbolo fisso del colore su pedina, timeline, card e
   risultati, più l'iniziale del nome sul gettone nella lista giocatori. Le
   coppie a rischio hanno simboli di geometria opposta (tabella in c).
+- **L'iniziale sul gettone** sta sempre su un **dischetto neutro**, uguale per
+  tutti i 12 colori: dischetto `#fffaf2` con iniziale in inchiostro
+  nell'interfaccia chiara, dischetto `#2a2433` con iniziale crema in quella
+  scura. Così il contrasto non dipende dal colore del giocatore.
 - **Caselle:** segnaposto più rilievo (in rilievo, piatta, incassata); il colore
   della famiglia è solo una conferma.
 - **Bene/male, soldi:** segno + o −, icona dell'attributo e direzione
@@ -763,7 +803,7 @@ servizi esterni, Pilastro 1), pesi 400, 700 e 800.
 |---|---|---|
 | Titolo della card | 22–26 px | 800 |
 | Testo della card | 18 px (16 su telefono) | 400 |
-| Interfaccia (pulsanti, lista giocatori) | 15 px | 700 |
+| Interfaccia (pulsanti, lista giocatori) | 16 px | 700 |
 | Etichette non essenziali ("ORA", "FUTURO", suggerimenti tasti) | 12 px, maiuscoletto | 700 |
 
 **Icone.** Forme piene e arrotondate con contorno d'inchiostro di 2 px, come
@@ -795,20 +835,20 @@ della Sezione 4f.
   | Giocatore | Variante scura | Fondo del pulsante | Contrasto |
   |---|---|---|---|
   | Corallo | `#a14b5b` | `#a14b5b` | 5,5:1 |
-  | Blu | `#4a679e` | `#4a679e` | 5,4:1 |
-  | Giallo | `#ab8a3c` | `#856b39` | 4,9:1 |
-  | Verde | `#4b855d` | `#487b59` | 4,8:1 |
-  | Viola | `#6f569c` | `#6f569c` | 5,8:1 |
-  | Arancio | `#ab6b46` | `#9e6444` | 4,6:1 |
-  | Azzurro | `#4b8ca1` | `#45778b` | 4,7:1 |
-  | Rosa | `#ab6e8f` | `#986381` | 4,6:1 |
-  | Lime | `#819446` | `#6c7841` | 4,6:1 |
+  | Blu | `#4a669e` | `#4a669e` | 5,5:1 |
+  | Giallo senape | `#81751c` | `#7d711d` | 4,8:1 |
+  | Verde | `#4b845d` | `#497f5b` | 4,5:1 |
+  | Viola | `#6f559c` | `#6f559c` | 5,8:1 |
+  | Arancio | `#ab6a46` | `#9e6344` | 4,7:1 |
+  | Azzurro ciano | `#0f7291` | `#0f7291` | 5,3:1 |
+  | Rosa | `#a16084` | `#9b5d80` | 4,7:1 |
+  | Lime | `#627a38` | `#627a38` | 4,6:1 |
   | Marrone | `#815c46` | `#815c46` | 5,7:1 |
-  | Bordeaux | `#73344e` | `#73344e` | 8,7:1 |
-  | Menta | `#559787` | `#4b7a72` | 4,7:1 |
+  | Bordeaux | `#813e5b` | `#813e5b` | 7,3:1 |
+  | Menta | `#387a6c` | `#387a6c` | 4,8:1 |
 
   Per gli eventi del regista e dell'oca master il fondo è il grigio del regista
-  `#5c6070`.
+  `#5c6070` (6,0:1 con il testo crema).
 
 **Card evento.** Verticale 5:7 su desktop e su telefono in verticale; **su
 telefono in orizzontale si gira in 7:5**, con il testo a sinistra e le due
@@ -821,7 +861,10 @@ per far avanzare la partita, oltre al "Salta" del popup.
 
 **Animazioni da cartone.** Le card entrano girandosi (250 ms, leggero
 rimbalzo); i pulsanti premuti scendono di 2 px e l'ombra si accorcia; i toast
-salgono dal basso. Nessuna animazione in loop continuo.
+salgono dal basso. **Nell'interfaccia** nessuna animazione in loop continuo.
+Nel mondo 3D sono ammesse animazioni lente e cicliche (l'oscillazione della
+pedina attiva, il fumo della locanda, il luccichio delle monete), che con il
+movimento ridotto attivo si fermano.
 
 **Disposizione.**
 
@@ -889,6 +932,20 @@ salgono dal basso. Nessuna animazione in loop continuo.
 **Texture.** **Una texture-palette 256×256 per tema**, condivisa da tutti i suoi
 modelli. Niente texture per singolo oggetto; i punti del dado sono geometria, non
 texture.
+
+**Dado.** `die_<tema>.glb`, un cubo dagli spigoli arrotondati di lato **0,35
+unità**, con i punti in **geometria** (incavi), mai in texture. Usa la
+texture-palette del tema. La variante notturna non è un secondo modello: si
+ottiene con i parametri del materiale nel pack del tema (tinta e luminosità per
+ora del giorno). Il bagliore al neon dei temi che lo chiedono passa dalla
+capacità generica di emissione del motore (Principio 3). Il dado si ferma
+sempre sulla faccia decisa dal regista (Conflitto A).
+
+**Icone dell'interfaccia.** SVG su griglia **24×24**, contorno d'inchiostro di
+**2 px**, forme piene e arrotondate (Sezione 7), area utile 20×20 con 2 px di
+margine. Devono restare leggibili a 12 px, con la regola dell'1/8 della Sezione
+3: nessuna parte più sottile di 1/8 della larghezza dell'icona. Nome
+`icon_<nome>.svg`.
 
 **Livelli di dettaglio (LOD).**
 
