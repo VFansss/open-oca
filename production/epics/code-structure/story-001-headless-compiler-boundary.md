@@ -1,7 +1,7 @@
 # Story 001: Confine headless nel compilatore
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Progress
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Config/Data
 > **Estimate**: S

@@ -1,12 +1,12 @@
 # Story 002: Test d'architettura, API vietate in `game/`
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -53,11 +53,11 @@ Il test non vede gli accessi dinamici (`globalThis['Date']`, `import(variabile)`
 
 ## Files
 
-- `tests/unit/architecture/forbidden-apis.test.ts` (nuovo)
-- `tests/unit/architecture/rules.ts` (nuovo: elenco API vietate, allowlist pacchetti)
-- `package.json` / `tsconfig.tests.json` (solo se serve `@types/node`)
+- `tests/unit/architecture/forbidden-apis.test.ts` (8 test)
+- `tests/unit/architecture/rules.ts` (API vietate, allowlist dei pacchetti)
+- `tests/unit/architecture/source.ts` (lettura con `import.meta.glob` `?raw`, rimozione di commenti e stringhe, scansione)
 
----
+QQ-08 risolta: `import.meta.glob` `?raw` funziona con Vite 8.3.4 e Vitest 5.0.5; nessun `@types/node`. Visto fallire su `src/game/__probe.ts` con `Date.now()` (riga 1), poi rimosso.
 
 ## QA Test Cases
 
