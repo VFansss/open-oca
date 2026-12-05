@@ -235,7 +235,7 @@ già strutturato come dati.
 1. 17 Rendering 3D e scenografia — depends on: 4, 7, 13, 26, 30, 32 (vincolo: 27)
 2. 18 Telecamera — depends on: 17, 30
 3. 19 Illuminazione e ciclo giorno/notte — depends on: 14, 17, 25 (vincolo: 27)
-4. 20 Timeline e card dei loop — depends on: 1, 5, 30
+4. 20 Timeline e card dei loop — depends on: 1, 5, 10, 30
 5. 21 HUD di partita — depends on: 1, 4, 5, 13, 20, 30, 32
 6. 22 Schermate e menu — depends on: 5, 11, 31
 7. 23 Audio e musica — depends on: 1, 14

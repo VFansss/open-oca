@@ -94,8 +94,8 @@ quel log, con un ritmo che decide il GDD 30.
 
    **Ordine al confine di fine lista** (decisione 2026-12-05):
    1. prima si giocano gli imprevisti lanciati dagli effetti `event` della
-      lista, nell'ordine della lista; ognuno ha la sua fine lista, dove si
-      valutano già **tutte** le soglie, anche quelle passate per gli effetti
+      lista, nell'ordine della lista; ognuno ha la sua fine lista, anche se è
+      di solo testo o non ha effetti, e lì si valutano già **tutte** le soglie, anche quelle passate per gli effetti
       della casella: una bancarotta può quindi scattare lì, prima delle regole
       del passo 2 (decisione 2026-12-05);
    2. poi le regole di innesco della lista: `tile_landed` (se la lista è di una

@@ -213,7 +213,7 @@ The round_match formula is defined as:
 |----------|------|-------|--------|-------------|
 | round | int | 1–∞ | calculated (GDD 1) | round corrente |
 | from | int | 1–9 999 | data file | default 1 |
-| to | int | from–9 999 | data file | default nessun limite |
+| to | int | 1–9 999 | data file | default nessun limite; `to < from` è un avviso, non un errore |
 | every | int | 1–99 | data file | default 1 |
 
 **Output Range:** vero o falso. `every ≥ 1`: nessuna divisione per zero.
@@ -355,7 +355,8 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
 - **Errori**: `id` duplicato; `at` sconosciuto; `group` assente da
   `events.json`; `attribute` sconosciuto; `at_most` e `at_least` entrambi, o
   nessuno con `attribute_threshold`; condizione usata con un punto che non la
-  ammette; valore fuori intervallo; `time_of_day` sconosciuto.
+  ammette; valore fuori dall'intervallo del suo campo (`to < from` è solo un
+  avviso, vedi Formulas); `time_of_day` sconosciuto.
 - **Avvisi**: i casi di *Valori estremi e cicli* (Formulas) e quello "senza
   soggetto" qui sopra.
 - **Se un giocatore viene cacciato**: il suo stato di ricarica si scarta.

@@ -131,3 +131,26 @@ B2, W1, W2, G3, W7, W11 CLOSED. Still open: W3 (round head ordering), W4 (end ch
 1 bankruptcy mid-chain — consistent · 2 director surprise with two bankruptcies — consistent · 3 arrival + bankruptcy — resolved (ranking by position) · 4 `reroll` inside a list — open (GDD 8). B1-R came from combining 1 and 2.
 
 ### Status after fixes: CONCERNS (warnings W3–W6, W8–W10, W12, D1, D2 open; no blocking item open). A third run should confirm.
+
+---
+
+# Re-run — 2026-12-05 (third pass)
+
+GDDs Reviewed: 4 of 4 present · Not read: none · Focus: full · Phase agents: `game-designer` ×2; Phase 4 in main session.
+
+## Verdict at review time: FAIL (1 blocking) → fixed in the same session
+
+🔴 **B1-R2 — "tra N loop" counter vs queue position.** Not counting dropped loops made the event play later than the timeline showed; later inserts and same-slot ties were undefined. **Resolved (user decision):** positional — the loop is inserted at queue position N after the current loop (projected into the next round if the queue is shorter); afterwards it is an ordinary queue loop (moves up when a loop ahead drops, back when one is inserted ahead; now-loops never enter the queue; a later insert at an occupied slot goes first). Director rule 6, D3, AC-07; event-triggers T4; registry `scheduled_in_loops`.
+
+Also decided in session (user): `min_lead_loops` is **per player** — `N_eff = min(99, max(N, min_lead_loops × G))`, G = players in the match at launch; default 1 (≈ one round), range 0–5. Event-triggers rule 9, T4, AC-11, openoca pack; pack-format inherited checks and AC-29; registry `effective_lead`, `min_lead_loops_default`. Side effect: a surprise launched in the last round never starts, so T5's 4.75/match is a slight overestimate (AC-19 measures it).
+
+## Warnings — fixed in the same session
+- ✅ W-N1a attributes rule 9 now states the full order (imprevisti → `tile_landed` → thresholds) and cites director rule 8 steps 1–2.
+- ✅ W-N1b every launched imprevisto has an end-of-list evaluation point, even text-only (director rule 8 step 1).
+- ✅ W-T2 event-triggers `to` range is 1–9 999; `to < from` is a warning, exempt from the generic range error (AC-05 holds).
+- ✅ W-STALE ET T4 "loop avviati" removed; pack-format "Non coperti qui" names GDD 1 and the AC-29 exception; systems-index Dependency Map row 20 lists 10.
+
+## Status
+N1–N5, game-concept MDA: CLOSED. Still open (warnings): W3 round-head ordering, W4 end check vs `round_end` (incl. `now` at final round_end), W5 demoted "subito" vs min_lead, W6 `current` in pack-format rule 7, W8 formula prefix clash, W9 ±9 999 / min > max in pack-format inherited checks, W10 (narrowed), W12 system 33. Design: D1 (GDD 9), D2 (GDD 11/30/31), vita/fortuna (GDD 9), Competence line depends on GDD 9.
+
+### Status after fixes: CONCERNS expected — confirm with a fourth run in a clean context.
