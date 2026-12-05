@@ -96,7 +96,10 @@ quel log, con un ritmo che decide il GDD 30.
    (`trapReleased`, motivo `unreachable`) e il turno prosegue normalmente
    (decisione 2026-12-05, vincolo per il GDD 7). Copre il single-player, chi
    è rimasto ultimo e il caso in cui sono tutti in trappola: la partita non si
-   blocca mai. Se ha **turni da saltare** → ne scala
+   blocca mai. In single-player la trappola non fa perdere turni, ma lascia
+   la sua traccia nel log (`trapReleased`): è voluto, perché il conteggio
+   degli eventi servirà a classifiche future e al confronto con i ghost
+   (GDD 33). Se ha **turni da saltare** → ne scala
    uno, `skipped`, fine. Altrimenti il regista **aspetta il tiro**; poi dado e
    cammino (GDD 8), effetti della casella d'arrivo, eventi uno dopo l'altro.
    Un evento con opzioni fa **aspettare la scelta**, un evento di solo testo la
