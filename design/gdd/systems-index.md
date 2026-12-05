@@ -42,7 +42,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 4. **Attributi ed entità** — Valori con nome su ogni entità (soldi, vita,
    fortuna…). Anche la **posizione sul tabellone è un attributo**. Ogni attributo
    ha una rappresentazione definita nel pack (icona, modellino, colore) usata
-   dai feedback (es. "−3 [icona casella]"). Include la regola di bancarotta.
+   dai feedback (es. "−3 [icona casella]"). Fornisce la soglia della bancarotta (la regola sta nelle regole di innesco, 10).
 5. **Localizzazione dei testi** *(inferito)* — Tutte le stringhe da tabelle
    per lingua; i pack portano i propri testi.
 6. **Rete e regia** — P2P WebRTC (STUN/TURN), regista a interim su un peer o
@@ -166,7 +166,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | Category | Description | Systems here |
 |----------|-------------|--------------|
 | **Core** | Fondamenta da cui dipende tutto: motore, dati, rete, scena | 1, 2, 3, 5, 6, 17, 18, 19 |
-| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29 |
+| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33 |
 | **Economy** | Risorse create e consumate | 4 |
 | **Persistence** | Stato salvato e continuità | 25 |
 | **UI** | Informazioni mostrate al giocatore e ritmo con cui arrivano | 20, 21, 22, 30, 31, 32 |
@@ -229,6 +229,7 @@ già strutturato come dati.
 11. 15 Modalità endless — depends on: 7, 11, 14
 12. 28 Ruoli e amministrazione della stanza — depends on: 6, 13
 13. 29 Lancio di eventi dell'oca master — depends on: 1, 10, 28
+14. 33 Ghost: partite registrate e sfide offline — depends on: 1, 2, 11
 
 ### Presentation Layer (depends on features)
 
@@ -248,10 +249,10 @@ già strutturato come dati.
 ### Colli di bottiglia e foglie
 
 - **Colli di bottiglia** (molti dipendenti, alto rischio): 1 Regista (8, 9, 10,
-  11, 12, 14, 6, 20, 21, 23, 29, 30), 2 Formato pack, 4 Attributi, 13
+  11, 12, 14, 6, 20, 21, 23, 29, 30, 33), 2 Formato pack, 4 Attributi, 13
   Giocatori, 17 Rendering, 30 Ritmo, 32 Temi.
 - **Foglie** (si progettano tardi a basso rischio): 15 Endless, 16 Spettatore,
-  24 Accessibilità, 29 Lancio eventi.
+  24 Accessibilità, 29 Lancio eventi, 33 Ghost.
 
 ### Regola trasversale: l'ora del giorno è stato di partita
 
@@ -332,7 +333,7 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
 | 27 / 19 / 32 Prestazioni | Technical | 60 fps su telefono con luci dinamiche, temi e giorno/notte non è dimostrato | Budget scritto nel GDD 27 e misura su un telefono vero presto (`/perf-profile`) |
 | 30 Ritmo | Design | Tempi leggibili contro una partita di ~45 minuti | Formula con tempo per carattere tarabile; turbo; misura della durata nei playtest |
 | 26 Licenze Meshy | Scope (legale) | La licenza dei modelli generati potrebbe non permettere la ridistribuzione libera | Verificare prima di pubblicare qualunque asset in `assets/openoca/` |
-| Tutti | Scope | 32 sistemi per un primo gioco, motore e gioco insieme | MVP già in gran parte prototipato; Vertical Slice e oltre solo dopo l'MVP |
+| Tutti | Scope | 33 sistemi per un primo gioco, motore e gioco insieme | MVP già in gran parte prototipato; Vertical Slice e oltre solo dopo l'MVP |
 
 ---
 

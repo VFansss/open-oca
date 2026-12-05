@@ -323,6 +323,7 @@ formulas:
     source: design/gdd/event-triggers.md
     referenced_by:
       - design/gdd/event-triggers.md
+      - design/gdd/director.md
     variables:
       - N
       - min_lead_loops

@@ -85,8 +85,9 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    **Quando si valuta** (decisione 2026-12-05): a **fine di ogni lista di
    effetti**, mai in mezzo. Gli effetti di una casella o di un evento si
    applicano tutti (per un evento `all`, a tutti i bersagli) e si giocano gli
-   imprevisti che la lista lancia (effetti `event`); poi scattano le regole
-   `tile_landed` della casella e infine si valutano le soglie (ordine completo:
+   imprevisti che la lista lancia (effetti `event`), e alla fine di ciascuno si
+   valutano già tutte le soglie; poi scattano le regole `tile_landed` della
+   casella e infine si valutano le soglie non ancora scattate (ordine completo:
    GDD 1, regola 8, passi 1–2). Le soglie si guardano sul valore di quel momento, non sui cambi intermedi: +50 e −50
    nella stessa lista non fanno scattare niente. Se una lista ne fa scattare
    un'altra (un movimento che porta su una casella), si valuta alla fine di

@@ -714,7 +714,7 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   avviso, su `tile_landed` nessuno.
 
 **Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
-(regola 9) li coprono i GDD proprietari (1, 4, 8, 10, 11, 32), tranne i range di
+(regola 9) li coprono i GDD proprietari (1, 8, 10, 11, 32), tranne i range di
 `max_chain` e `min_lead_loops`, che questo validatore controlla (AC-29); i limiti di
 dimensione si testano quando il GDD 3 li fissa.
 
