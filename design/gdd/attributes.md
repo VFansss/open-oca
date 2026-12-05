@@ -202,11 +202,13 @@ effetti, regola 9): `valore` è quello di quel momento.
   feedback**, ma il cambio resta nel log.
 - Una soglia fuori da `lo`–`hi` (per esempio `at_most −5` con `min 0`) non può
   scattare: avviso del validatore.
-- La bancarotta del pack openoca è un **ciclo che riequilibra** (chi resta senza
-  soldi riparte con 100), smorzato dal ritorno alla partenza. Il motore non crea
-  cicli che premiano chi è avanti; se ce ne sono, vengono dagli eventi del pack.
-  Il bilanciamento di entrate e uscite è contenuto: lo verificano il GDD 9 e i
-  playtest.
+- La bancarotta del pack openoca è un **meccanismo di recupero** voluto
+  (decisione 2026-12-05): chi resta senza soldi riparte dalla partenza con 100.
+  Costa poco a chi è indietro e molto a chi è avanti, e tiene la partita aperta
+  (Pilastro 2). Se un giocatore la sfrutta apposta, il pack può aggiungere
+  `cooldown_rounds` alla regola (GDD 10). Il motore non crea cicli che premiano
+  chi è avanti; se ce ne sono, vengono dagli eventi del pack. Il bilanciamento
+  di entrate e uscite lo verificano il GDD 9 e i playtest.
 
 ## Edge Cases
 
