@@ -1,12 +1,12 @@
 # Story 007: Allinea ADR-0001, ADR-0002 e `architecture.md` ai percorsi nuovi
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation
 > **Type**: Config/Data
 > **Estimate**: S
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-05
 
 ## Context
 
@@ -52,11 +52,12 @@ Solo correzioni di testo: non cambiare decisioni. Le modifiche agli ADR sono all
 
 ## Files
 
-- `docs/architecture/adr-0001-deterministic-director.md`
-- `docs/architecture/adr-0002-pack-validator.md`
-- `docs/architecture/architecture.md`
+- `docs/architecture/adr-0001-deterministic-director.md` (percorsi `game/director/`, `game/rng/`, `game/board/`; tolto "`BigInt` o")
+- `docs/architecture/adr-0002-pack-validator.md` (*Depends On* sui byte; Migration Plan con i percorsi già spostati)
+- `docs/architecture/architecture.md` (versione 3: `THREE.Timer` nel loop di `world/systems/` che chiama `pacing.tick(dt)`, non in `play/`; test in `tests/unit/game/<sistema>/`; nota su `tsconfig.tests.json` solo `tests/unit`; QQ-08 risolta)
+- `production/qa/smoke-2026-12-05.md` (voce della story)
 
----
+La frase di ADR-0001 su `Date`/`Math.random` era già corretta. Restano da fare, con le skill: rigenerare il control manifest (`/create-control-manifest`) e rilanciare `/architecture-review`.
 
 ## QA Test Cases
 

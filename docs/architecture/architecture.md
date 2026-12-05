@@ -2,7 +2,7 @@
 
 ## Document Status
 
-- Version: 2 (ADR-0003 integrato: confine headless, Vitest a progetto singolo, QQ-03 risolta)
+- Version: 3 (migrazione di ADR-0003 fatta: percorsi reali, `THREE.Timer` in `world/systems/`, QQ-08 risolta)
 - Last Updated: 2026-12-05
 - Engine: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 (r186), Vitest 5.0.5, Playwright 1.64.1
 - GDDs Covered: `director.md` (1), `pack-format.md` (2), `attributes.md` (4), `event-triggers.md` (10); gli altri 29 sistemi di `systems-index.md` solo come confini e interfacce previste
@@ -79,7 +79,7 @@ src/
   world/                  3D, convenzione Discover three.js
     world.ts              punto d'ingresso della scena
     components/           tabellone, caselle, pedine, oggetti di scena
-    systems/              renderer, loop (THREE.Timer), resizer, camera, luci, audio
+    systems/              renderer, loop (THREE.Timer → pacing.tick(dt)), resizer, camera, luci, audio
   ui/                     DOM: hud/, timeline/, screens/, lobby/, themes/
   play/                   controller di partita, orologio e timeout, pacing/; poi rete
   utils/                  sizes, resources (asset loader), settings (storage)
@@ -87,7 +87,8 @@ src/
     pack/ i18n/ rng/ director/ attributes/ board/ movement/ players/
     events/ triggers/ victory/ ai/
 tests/
-  unit/<sistema>/         stessa divisione per sistema
+  unit/game/<sistema>/    stessa divisione per sistema di game/
+  unit/world/ unit/play/ unit/ui/
   unit/architecture/      test del confine headless
   integration/            Playwright
 ```
@@ -120,7 +121,9 @@ Vitest 5, rischio alto):
    vietate e fa rispettare le regole di import (solo `game/` dentro `game/`,
    `index.ts` come unica porta, nessun ciclo, `three` solo in `world/`).
 3. Lo script `typecheck` esegue tre `tsc`: principale, headless e test
-   (`tsconfig.tests.json`).
+   (`tsconfig.tests.json`, che copre solo `tests/unit`: gli spec Playwright di
+   `tests/integration` usano `node:path` e `window.game`, e li controlla
+   Playwright stesso).
 
 ## Module Ownership
 
@@ -133,10 +136,10 @@ Vitest 5, rischio alto):
 | `game/attributes` | F1–F4, armatura delle soglie | funzioni pure | schema degli attributi | — |
 | `game/board`, `movement`, `players` | caselle, cammino e rimbalzo, posti | funzioni pure | pack | — |
 | `game/events`, `triggers`, `victory`, `ai` | estrazione, regole, fine partita, scelta dell'IA | funzioni pure; l'IA restituisce un'`Action` | stato del regista, `Rng` | — |
-| `play/` | orologio, timer, turno umano o IA, coda di presentazione | `MatchController`, `pacing` | `Director`, input | `THREE.Timer` (MEDIO, r179+) |
+| `play/` | orologio, timeout, turno umano o IA, coda di presentazione | `MatchController`, `pacing` | `Director`, input, `dt` dal loop di `world/systems/` | — |
 | `utils/` | dimensioni, caricamento asset, impostazioni | `sizes`, `resources`, `settings` | — | `ResizeObserver`, `localStorage` (BASSO) |
 | `ui/` | solo la propria vista DOM | — | `pacing`, stato in sola lettura | DOM (BASSO) |
-| `world/` | scena three.js, renderer, camera, luci, audio | `World` | `pacing`, stato in sola lettura | `WebGLRenderer`, `setAnimationLoop`, `Timer`, `PCFShadowMap`, `Object3D.dispose()` (MEDIO, verificati su `threejs.md`) |
+| `world/` | scena three.js, renderer, loop (`THREE.Timer`, chiama `pacing.tick(dt)`), camera, luci, audio | `World` | `pacing`, stato in sola lettura | `WebGLRenderer`, `setAnimationLoop`, `Timer`, `PCFShadowMap`, `Object3D.dispose()` (MEDIO, verificati su `threejs.md`) |
 
 ```
 main ──► utils ──► game/pack ──► game/director ◄── play ◄── input / orologio / IA
@@ -150,7 +153,7 @@ play/pacing ──► ui · world        (le viste leggono, non scrivono)
 ## Data Flow
 
 ```
-input (pointer/tastiera)          orologio (Timer)            IA
+input (pointer/tastiera)   loop di world/systems (dt)          IA
         │                               │ timeout               │ action
         └──────────────► play/MatchController ◄─────────────────┘
                                 │ act(action, author)     (chiamata sincrona)
@@ -166,9 +169,9 @@ input (pointer/tastiera)          orologio (Timer)            IA
 ```
 
 1. **Frame.** Il regista non conosce i frame: risolve subito e restituisce le
-   voci. Ogni frame `pacing.tick(dt)` fa avanzare la presentazione (delta
-   limitato a 0,1 s, `THREE.Timer` collegato a `document` per le schede
-   nascoste).
+   voci. Ogni frame il loop di `world/systems/` (`THREE.Timer`
+   collegato a `document` per le schede nascoste) chiama `pacing.tick(dt)`,
+   con delta limitato a 0,1 s; `play/` non importa `three`.
 2. **Eventi.** Il log è l'unico bus: niente emitter globali. Le viste reagiscono
    alle voci del log mostrate dal ritmo, mai a chiamate dirette del regista.
 3. **Salvataggio.** La partita è il record (`gameVersion`, pack `id` /
@@ -304,7 +307,7 @@ impostazioni, audio, accessibilità.
 | QQ-02 | Zod 4.6.7 va aggiunto a `package.json` e alle versioni fissate di `VERSION.md` | Alta | ADR-0002 (accettazione) |
 | QQ-03 | ~~Serve un linter?~~ Risolta: nessun ESLint per ora (non gira su TS 7); i controlli sono `tsc` e il test d'architettura | — | ADR-0003 |
 | QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |
-| QQ-08 | Lettura dei sorgenti con `import.meta.glob` `?raw` nel test d'architettura: da provare con Vite 8 e Vitest 5 (alternativa `node:fs`) | Alta | primo passo della migrazione (ADR-0003) |
+| QQ-08 | ~~Lettura dei sorgenti con `import.meta.glob` `?raw`?~~ Risolta: funziona con Vite 8 e Vitest 5 (`tests/unit/architecture/source.ts`, 2026-12-05) | — | ADR-0003 |
 | QQ-09 | I livelli interni di `game/` (Foundation, Core, Feature) restano una convenzione: imporli, con regista e sistemi Feature iniettati? | Media | quando c'è il codice del regista (ADR-0003) |
 | QQ-04 | Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni? | Media | ADR-0004, GDD 30 |
 | QQ-05 | Soggetto degli imprevisti rinviati in un evento `all` (W6-2 / H9 della cross-review) | Media | GDD 1 / GDD 9 |

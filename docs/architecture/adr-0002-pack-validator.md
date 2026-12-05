@@ -36,7 +36,7 @@ congelato e con il suo hash.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (codice sincrono senza API vietate in `src/game/`; `pack.hash` FNV-1a 64 su forma canonica) |
+| **Depends On** | ADR-0001 (codice sincrono senza API vietate in `src/game/`; `pack.hash` FNV-1a 64 sui byte dei file in ordine di percorso, testi NFC e LF) |
 | **Enables** | ADR del caricamento pack (GDD 3: zip, rete, fusione dei derivati) |
 | **Blocks** | Epic "formato dei pack e validatore" della 0.1.0 |
 | **Ordering Note** | Accettare ADR-0001 prima o insieme |
@@ -273,10 +273,10 @@ function validatePack(files: PackFiles, opts: { gameVersion: string; language: s
 - **Network**: nessuno.
 
 ## Migration Plan
-Sostituire `src/game/pack.ts` (formato vecchio) con `src/game/pack/`:
+Sostituire il formato vecchio di `src/game/pack/` (spostato da `src/game/pack.ts`, ADR-0003) con il nuovo:
 parser, schemi, stadi, codici dei problemi; riscrivere `pack_classic.json` nel
 formato nuovo come cartella `assets/openoca/packs/openoca/` con
-`game_version: "0.1.0"`. I test di `tests/unit/game/pack.test.ts` (da spostare in `tests/unit/game/pack/`, ADR-0003) diventano
+`game_version: "0.1.0"`. I test di `tests/unit/game/pack/pack.test.ts` diventano
 una serie di pack sbagliati con i problemi attesi.
 
 ## Validation Criteria

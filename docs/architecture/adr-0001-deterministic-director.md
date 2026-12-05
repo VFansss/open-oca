@@ -48,7 +48,7 @@ diano lo stesso log, voce per voce, e che lo stato si ricostruisca rigiocando le
 azioni. Su questo poggiano replay, riconnessione (GDD 6), timeline e una
 modalità futura: il **ghost**, una partita in singolo caricata altrove per
 sfidare altri giocatori offline. Il prototipo è già quasi deterministico
-(`src/game/director.ts`, `src/game/rng.ts`), ma non ha un record esportabile né
+(`src/game/director/`, `src/game/rng/`), ma non ha un record esportabile né
 un modo per verificare che un log non sia stato alterato.
 
 ### Constraints
@@ -134,7 +134,7 @@ function verify(pack: Pack, record: MatchRecord, log: readonly LogEntry[]):
   { ok: true } | { ok: false; firstBadSeq: number };
 ```
 
-**Hash a catena** (FNV-1a a 64 bit, sincrono, in TypeScript con `BigInt` o due
+**Hash a catena** (FNV-1a a 64 bit, sincrono, in TypeScript con due
 interi a 32 bit):
 
 - `h(−1) = fnv64(canonical({ seed, pack.hash, config }))`
@@ -238,7 +238,7 @@ interi a 32 bit):
   da solo non lo blocca; serve il test d'architettura sulle API vietate
   (ADR-0003, vedi Implementation Guidelines).
 - **Ordine delle chiavi di un oggetto** (le chiavi numeriche vanno in ordine
-  numerico, le altre in ordine di inserimento; oggi `board.ts` usa
+  numerico, le altre in ordine di inserimento; oggi `game/board/` usa
   `Object.entries`): mitigazione — il regista lavora su liste, e il pack è
   canonicalizzato prima dell'hash.
 - **Costo del congelamento**: `Object.freeze` per voce è economico; niente
