@@ -345,6 +345,33 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
   **tutti**; se un effetto è asimmetrico, si applica comunque a tutti. È una linea
   guida del nostro pack: il motore continua a supportare eventi mirati.
 
+### Dall'art bible (2026-12-05, `design/art/art-bible.md`)
+
+- **Fino a 12 giocatori** per partita (sistemi 13, 31). Ogni giocatore
+  **sceglie il proprio colore**, legato a un **simbolo fisso** (coppia unica,
+  mai condivisa tra due giocatori); i primi 6 colori sono l'ordine di
+  assegnazione automatica per IA e peer. Il **regista** ha un grigio riservato
+  `#5c6070` che nessun giocatore può scegliere. Art bible, Sezioni 1 e 4c.
+- **Archetipi delle pedine** del tema openoca: Cavaliere, Maga, Contadina,
+  Mercante (sostituisce il Re: la corona è riservata a oca master e arrivo),
+  Esploratrice, Monaco (sistema 13). Art bible, Sezione 5.
+- **Modalità performance** attivabile su desktop, tablet e telefono: spegne le
+  ombre più onerose (sistemi 25, 27). Di default anche le luci locali possono
+  proiettare ombre, purché il default tenga i 60 fps sui dispositivi di
+  riferimento (Pilastro 4). Art bible, Sezione 8.
+- **Dispositivi di riferimento per il benchmark**: OnePlus Nord 2 (telefono) e
+  Retroid Pocket 6 (console portatile Android con gamepad) (sistemi 27, 24: il
+  gamepad è un input di riferimento, non un extra).
+- **Il dado rotola con un'animazione procedurale**, non con la fisica, e si
+  ferma sempre sulla faccia decisa dal regista (sistemi 8, 32). Art bible,
+  Sezione 8.
+- **Tema scuro dell'interfaccia**: di default segue l'ora del giorno (scuro da
+  sera ad alba); il giocatore può forzarlo (sistemi 25, 32). Art bible, Sezione 2.
+- **Pulsante "Salta"** degli eventi che avanzano da soli: nel popup in basso a
+  sinistra e come primo della pila nella zona azioni; un tocco breve sulla card
+  salta, una pressione lunga ferma la barra; impostazione "aspetta sempre me"
+  (sistemi 21, 30). Art bible, Sezione 7.
+
 ---
 
 ## Evoluzioni dopo il prototipo
