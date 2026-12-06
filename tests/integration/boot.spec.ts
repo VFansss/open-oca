@@ -274,3 +274,32 @@ test('the lobby will not start without a second player', async ({ page }) => {
   expect(await page.evaluate(() => window.game!.scene)).toBe('title');
   await expect(page.locator('.lobby .help')).toContainText('almeno 2 giocatori');
 });
+
+// Request of 2026-12-06: a card holds the game for its countdown. While it is open
+// nothing else happens on screen; it closes before its effects play, with or without turbo.
+// Seed 3 has an AI card with effects early on: the case that showed the bug.
+for (const [seed, turbo] of [[3, false], [3, true], [7, true]] as const) {
+  test(`nothing moves under an open card (seed ${seed}${turbo ? ', turbo' : ''})`, async ({ page }) => {
+    await open(page, `manual=1&cheap=1&seed=${seed}&ai=3`);
+    if (turbo) await page.locator('.lobby .turbo').click();
+    const bad = await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      const wrong: string[] = [];
+      let cards = 0, wasOpen = false;
+      for (let f = 0; f < 60 * 150; f++) {
+        const s = g.state as { humanTurn: boolean; cardShown: boolean; hold: { type: string } | null };
+        if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+        g.step(1, false);
+        const t = (g.state as { hold: { type: string } | null }).hold?.type;
+        const open = (g.state as { cardShown: boolean }).cardShown;
+        if (open && !wasOpen) cards++;
+        wasOpen = open;
+        if (open && t && ['rolled', 'moved', 'landed', 'attribute', 'skipNext', 'loopStarted'].includes(t)) wrong.push(`${f}:${t}`);
+      }
+      return { wrong, cards };
+    });
+    expect(bad.cards).toBeGreaterThan(0);
+    expect(bad.wrong).toEqual([]);
+  });
+}

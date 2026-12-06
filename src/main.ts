@@ -209,10 +209,16 @@ function toTitle(): void {
   showLobby();
 }
 
+/** Log entries that belong to a card on screen; any other one closes it. */
+const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'triggerFired', 'launched', 'launchDemoted']);
+
 /** Puts one event on screen, when the controller says its turn has come. */
 function show(e: GameEvent): void {
   const d = director!, b = board!;
   const line = describe(e, nameOf, pack, i18n, read);
+  // A card stays up for its countdown only: when anything else comes on screen (its
+  // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
+  if (!CARD_EVENTS.has(e.type)) hud.hideCard();
   switch (e.type) {
     case 'loopStarted':
       hud.hideCard();
@@ -226,7 +232,8 @@ function show(e: GameEvent): void {
       tone(220, 0.08, 'square', 0.15);
       break;
     case 'moved':
-      b.movePawn(e.playerId, e.path, config.timing.hopSeconds, e.cause);
+      // In turbo the pawn hops as fast as the screen goes on, so it lands before the next event.
+      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (setup.turbo ? config.timing.turboSpeed : 1), e.cause);
       b.movePill(e.from, e.to);
       break;
     case 'landed':
@@ -357,6 +364,7 @@ install({
     return {
       scene, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
+      hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },
   press(code) { hit.add(code); },

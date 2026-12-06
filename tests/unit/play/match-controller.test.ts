@@ -198,4 +198,54 @@ describe('MatchController', () => {
       expect(c.duration(d.log.find(e => e.type === 'chose')!)).toBe(TIMING.eventSeconds);
     });
   });
+
+  // Requests of 2026-12-06: in turbo the game still waits for the die to stop; a card a
+  // human answers takes the answer at once; a one-arc jump holds as long as its arc.
+  describe('waiting for what is on screen', () => {
+    it('in turbo the roll still holds for the full roll time', () => {
+      const d = new Director({ pack: makePack({ length: 30 }), players: seats(2).map(s => ({ ...s, controller: 'ai' as const })), seed: 1, rng: scriptedRng([die(3), die(3)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.turbo = true;
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'rolled'; i++) c.step(DT);
+      expect(c.hold!.event.type).toBe('rolled');
+      const before = c.hold!.elapsed;
+      c.step(0.1);
+      expect(c.hold!.elapsed).toBeCloseTo(before + 0.1);
+    });
+
+    it('in turbo other holds still run faster', () => {
+      const d = new Director({ pack: makePack({ length: 30 }), players: seats(2).map(s => ({ ...s, controller: 'ai' as const })), seed: 1, rng: scriptedRng([die(3), die(3)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.turbo = true;
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'moved'; i++) c.step(DT);
+      const before = c.hold!.elapsed;
+      c.step(0.05);
+      expect(c.hold!.elapsed).toBeCloseTo(before + 0.05 * TIMING.turboSpeed);
+    });
+
+    it('a card the human must answer holds 0 s, so the answer is taken at once', () => {
+      const fork = { id: 'fork', title: 'F', text: 'parole parole parole parole parole', target: 'current' as const, options: [{ label: 'a', effects: [] }, { label: 'b', effects: [] }] };
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [fork] } }),
+        players: seats(2), seed: 1, rng: scriptedRng([die(2), 0]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      d.act({ type: 'roll', by: 'a' });
+      const shown = d.log.find(e => e.type === 'eventShown')!;
+      expect(c.humanAnswer(shown)).toBe(true);
+      expect(c.duration(shown)).toBe(0);
+      for (let i = 0; i < 600 && !c.humanTurn; i++) c.step(DT);
+      expect(c.humanAct({ type: 'choose', by: 'a', option: 1 })).toBe(true);
+    });
+
+    it('a jump straight to a far tile holds three hops; a walk one per tile', () => {
+      const d = new Director({ pack: makePack(), players: seats(1), seed: 1, matchId: 'm' });
+      const { c } = setup(d);
+      const moved = (from: number, to: number, path: number[]): GameEvent => ({ seq: 0, round: 1, loopId: 0, type: 'moved', playerId: 'a', from, to, path, bounced: false, cause: 'tile:6' }) as unknown as GameEvent;
+      expect(c.duration(moved(6, 12, [12]))).toBeCloseTo(3 * TIMING.hopSeconds);
+      expect(c.duration(moved(6, 7, [7]))).toBeCloseTo(TIMING.hopSeconds);
+      expect(c.duration(moved(6, 9, [7, 8, 9]))).toBeCloseTo(3 * TIMING.hopSeconds);
+    });
+  });
 });

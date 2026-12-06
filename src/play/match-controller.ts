@@ -102,7 +102,8 @@ export class MatchController {
   step(realDt: number): void {
     const dt = this.turbo ? realDt * this.timing.turboSpeed : realDt;
     if (this.busy > 0) {
-      this.busy = Math.max(0, this.busy - dt);
+      // The die tumbles at its own pace even in turbo: the game waits for it to stop (2026-12-06).
+      this.busy = Math.max(0, this.busy - (this.holding?.type === 'rolled' ? realDt : dt));
       if (this.busy > 0) return;
     }
     while (this.busy === 0 && this.cursor < this.director.log.length) {
@@ -141,17 +142,26 @@ export class MatchController {
     return !!ev?.options && ev.target !== 'all' && this.director.player(e.targets[0]).controller === 'ai';
   }
 
+  /** True when `e` shows a card its human subject must answer (a choice or an OK). */
+  humanAnswer(e: GameEvent): boolean {
+    if (e.type !== 'eventShown' || e.targets.length !== 1) return false;
+    const ev = this.director.eventOf(e.loopId);
+    return !!ev && ev.target !== 'all' && this.director.player(e.targets[0]).controller === 'human';
+  }
+
   /** How long an event holds the screen, in seconds. */
   duration(e: GameEvent): number {
     const t = this.timing;
     switch (e.type) {
-      case 'moved': return e.path.length * t.hopSeconds;
+      case 'moved': return hopCount(e) * t.hopSeconds;
       case 'rolled': return t.rollSeconds;
       case 'eventShown': {
         const ev = this.director.eventOf(e.loopId);
         if (!ev) return t.cardSeconds;
         // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
         if (this.aiChoice(e)) return t.aiChoiceSeconds;
+        // A card a human must answer waits for the answer, not for a countdown: the buttons work at once.
+        if (this.humanAnswer(e)) return 0;
         // An `all` event waits for nobody: it holds the screen like the prototype's director card.
         const base = ev.target === 'all' ? t.directorCardSeconds : t.cardSeconds;
         return Math.max(base, readingSeconds(ev, t, this.read));
@@ -178,6 +188,14 @@ export class MatchController {
       default: return 0;
     }
   }
+}
+
+/**
+ * How many hop times a move takes on screen: one per tile walked; a single jump
+ * to a tile further than the next one is one tall arc of three (world: movePawn).
+ */
+export function hopCount(e: Extract<GameEvent, { type: 'moved' }>): number {
+  return e.path.length === 1 && Math.abs(e.to - e.from) > 1 ? 3 : e.path.length;
 }
 
 /** The time to read an event's card (title, text and option labels) at the reading speed, plus the extra time. */
