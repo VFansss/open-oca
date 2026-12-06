@@ -9,7 +9,7 @@ export interface LoopClock {
   now(): number;
 }
 
-/** Runs `step` at a fixed rate and `draw` once per frame. */
+/** Runs `step` at a fixed rate and `draw` once per frame, with the frame's length in seconds. */
 export class Loop {
   private readonly timer = new Timer(); // r179+: Timer is in core; Clock is deprecated (r183)
   private last: number;
@@ -25,7 +25,7 @@ export class Loop {
     private readonly clock: LoopClock,
     private readonly stepSeconds: number,
     private readonly step: () => void,
-    private readonly draw: () => void,
+    private readonly draw: (dt: number) => void,
   ) {
     this.timer.connect(document);
     this.last = clock.now();
@@ -35,9 +35,10 @@ export class Loop {
   tick(): void {
     this.last = this.clock.now();
     this.timer.update(this.last * 1000);
-    this.acc += Math.min(this.timer.getDelta(), 0.25);
+    const dt = this.timer.getDelta();
+    this.acc += Math.min(dt, 0.25);
     while (this.acc >= this.stepSeconds) { this.step(); this.acc -= this.stepSeconds; }
-    this.draw();
+    this.draw(dt);
   }
 
   /** Starts ticking on every animation frame, with a 50 ms fallback while frames stall on a visible page. */

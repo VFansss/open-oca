@@ -14,11 +14,16 @@ export interface RendererSetup {
  * no antialiasing and no shadows, so a software renderer keeps up. Throws when
  * the browser cannot create a WebGL context.
  */
-export function createRenderer(canvas: HTMLCanvasElement, graphics: GameConfig['graphics'], cheap: boolean): RendererSetup {
+export function createRenderer(canvas: HTMLCanvasElement, graphics: GameConfig['graphics'], cheap: boolean, perf?: GameConfig['performance']): RendererSetup {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cheap });
-  renderer.setPixelRatio(cheap ? 0.5 : Math.min(devicePixelRatio || 1, graphics.maxPixelRatio));
+  renderer.setPixelRatio(cheap ? 0.5 : pixelRatio(graphics, perf));
   const shadows = graphics.shadows && !cheap;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap; // r182+: PCFSoft is gone; PCF is soft now
   return { renderer, shadows };
+}
+
+/** The pixel ratio to draw at: the screen's, under the graphics ceiling, and under the performance mode's when it is on (GDD 27, rule 5). */
+export function pixelRatio(graphics: GameConfig['graphics'], perf?: GameConfig['performance']): number {
+  return Math.min(devicePixelRatio || 1, graphics.maxPixelRatio, perf ? perf.modePixelRatio : Infinity);
 }

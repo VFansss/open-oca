@@ -52,6 +52,13 @@
     "cream_color": "#fffaf2",
     "ink_color": "#4a4458"
   },
+  "performance": {
+    "hint_window_seconds": { "value": 10, "min": 3, "max": 60, "step": 1 },
+    "hint_p95_ms": { "value": 20, "min": 16, "max": 50, "step": 1 },
+    "idle_fps": { "value": 30, "min": 10, "max": 60, "step": 5 },
+    "mode_pixel_ratio": { "value": 1, "min": 0.5, "max": 2, "step": 0.25 },
+    "mode_shadow_map_size": 512
+  },
   "graphics": {
     "shadows": true,
     "shadow_map_size": 1024,

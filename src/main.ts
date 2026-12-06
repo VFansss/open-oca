@@ -11,6 +11,7 @@ import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
 import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
+import { drawDue, FrameWatch } from './play/frame-watch';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
@@ -106,6 +107,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onPause: () => setPaused(true),
   onResume: () => setPaused(false),
   onQuit: () => { setPaused(false); toMenu(); },
+  onPerformance: () => performanceOn(),
   onNewLocal: () => toLobby(),
   onCredits: () => toCredits(),
   onBack: () => toMenu(),
@@ -223,6 +225,8 @@ function startMatch(): void {
   hud.hideScreen();
   hud.showTable(true);
   shownRows = rows();
+  frameWatch.restart();
+  sinceDraw = Infinity;
   director.start();
   hud.updatePlayers(shownRows, null);
   updateTimeline();
@@ -255,7 +259,7 @@ function showFatal(title: string, lines: string[]): void {
 function makeBoard(): BoardScene | null {
   try {
     return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
-      cheap, look: { tilePlain: themeColors().tile_plain, background: themeColors().background },
+      cheap, performance: settings.value.performance, look: { tilePlain: themeColors().tile_plain, background: themeColors().background },
     });
   } catch (err) {
     console.warn(err);
@@ -434,8 +438,29 @@ function step(): void {
   hit.clear();
 }
 
-function draw(): void {
-  if (board) board.render();
+/** The performance-mode hint (GDD 27, rule 10): once a visit, when a match's first seconds stutter. */
+const frameWatch = new FrameWatch({ windowSeconds: config.performance.hintWindowSeconds, p95Ms: config.performance.hintP95Ms });
+let sinceDraw = Infinity;
+
+/** Turns the performance mode on, saved, and on the table now. */
+function performanceOn(): void {
+  settings.set({ performance: true });
+  board?.setPerformance();
+  resizer.fit();
+}
+
+/**
+ * Draws the table: every frame while something moves, at most `idle_fps` a second while
+ * nothing does (GDD 27, rule 8). In a match, the frame times feed the hint.
+ */
+function draw(dt = 0): void {
+  if (!board) return;
+  if (scene === 'play' && !paused && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
+  sinceDraw += dt;
+  const idle = !board.busy && dieTimer <= 0 && dragX === null;
+  if (!drawDue(idle, sinceDraw, config.performance.idleFps)) return;
+  sinceDraw = 0;
+  board.render();
 }
 
 // ---- Screen size ---------------------------------------------------------------------------
@@ -463,7 +488,8 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
-      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles } : null,
+      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame } : null,
+      performance: settings.value.performance,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },

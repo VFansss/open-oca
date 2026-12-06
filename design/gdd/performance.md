@@ -48,10 +48,9 @@ per l'MVP; oltre è un difetto bloccante.
 | Margine | il resto |
 
 **3. Draw call.** Al massimo **200** per frame nella vista di partita, passaggio
-delle ombre compreso. **Oggi sono 465** (misura del 2026-12-06, seed 7, 4
-giocatori, vista di partita): le caselle e gli oggetti ripetuti sono ancora
-oggetti separati e ognuno si disegna due volte (scena e ombra). È il primo
-lavoro di prestazioni da fare. Caselle,
+delle ombre compreso. Erano 465 il 2026-12-06 (seed 7, 4 giocatori); con il
+batch statico (`src/world/systems/static-batch.ts`: tavolo fermo in una mesh, numeri
+delle caselle in un atlante) sono 49 con le ombre. Caselle,
 alberi e oggetti ripetuti si disegnano in istanza (un modello, molte copie, una
 chiamata: art bible §8). Lo scenario fermo di un tema usa un solo materiale (la
 texture-palette) per poter essere unito.

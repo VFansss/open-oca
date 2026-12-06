@@ -124,6 +124,10 @@ export const HUD_CSS = `
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
   border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(100vw - 260px)); text-align: center; }
 
+.perfhint { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
+  background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
+.perfhint .on { min-height: 40px; border: 0; border-radius: 10px; background: var(--ink2); color: var(--panel); font-weight: 700; padding: 0 14px; }
+.perfhint .no { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
 .focus { position: absolute; right: 18px; top: 14px; border: 0; border-radius: 12px; background: #4a4458; color: #fff; padding: 10px 14px;
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 

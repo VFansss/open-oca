@@ -33,6 +33,8 @@ export interface SceneOptions {
   cheap: boolean;
   /** The theme's plain tile and sky (GDD 32, rule 2); the art bible's when absent. */
   look?: { tilePlain: string; background: string };
+  /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
+  performance?: boolean;
 }
 
 /** The 3D view of a match. */
@@ -53,6 +55,9 @@ export class BoardScene {
   private returning = false;
   private pulse: { tile: number; t: number } | null = null;
   private readonly radius: number;
+  /** True while the camera still glides toward its target. */
+  private gliding = true;
+  private sun!: THREE.DirectionalLight;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -61,7 +66,7 @@ export class BoardScene {
     seats: SeatView[],
     opts: SceneOptions,
   ) {
-    const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap);
+    const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.tilePlain = opts.look?.tilePlain ?? '#f3e7cf';
     const sky = opts.look?.background ?? '#cfe6f2';
@@ -73,7 +78,7 @@ export class BoardScene {
     this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
     this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8);
 
-    this.addLights(radius, shadows);
+    this.addLights(radius, shadows, opts.performance ?? false);
     // Everything that never moves, baked into one mesh and the tile numbers into another.
     const still = new THREE.Group();
     this.addGround(still, radius);
@@ -149,6 +154,21 @@ export class BoardScene {
     this.floaters.push({ sprite, t: 0, life: f.pillSeconds, dir: look.good ? 1 : -1 });
   }
 
+  /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
+  get busy(): boolean {
+    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0
+      || [...this.pawns.values()].some(p => p.hops.length > 0);
+  }
+
+  /** Turns the performance mode on for this table: a lower pixel ratio and a smaller shadow map. */
+  setPerformance(): void {
+    this.renderer.setPixelRatio(Math.min(this.renderer.getPixelRatio(), this.cfg.performance.modePixelRatio));
+    const s = Math.min(this.cfg.graphics.shadowMapSize, this.cfg.performance.modeShadowMapSize);
+    this.sun.shadow.mapSize.set(s, s);
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
+  }
+
   /** True when the player has turned the camera away from the focus. */
   get offFocus(): boolean { return Math.abs(this.userYaw) > this.cfg.camera.offFocus && !this.returning; }
 
@@ -195,13 +215,15 @@ export class BoardScene {
 
   // ── Building ─────────────────────────────────────────────────────────────────────
 
-  private addLights(radius: number, shadows: boolean): void {
+  private addLights(radius: number, shadows: boolean, performance: boolean): void {
+    const opts = { performance };
     this.scene.add(new THREE.HemisphereLight('#fff4e0', '#a7c48f', 1.5));
     const sun = new THREE.DirectionalLight('#ffe2b8', 2.2);
+    this.sun = sun;
     sun.position.set(radius * 0.8, radius * 1.6, radius * 0.5);
     sun.castShadow = shadows;
     if (shadows) {
-      const s = this.cfg.graphics.shadowMapSize;
+      const s = Math.min(this.cfg.graphics.shadowMapSize, opts.performance ? this.cfg.performance.modeShadowMapSize : Infinity);
       sun.shadow.mapSize.set(s, s);
       const cam = sun.shadow.camera;
       cam.left = cam.bottom = -radius - 2;
@@ -339,11 +361,13 @@ export class BoardScene {
     const c = this.cfg.camera;
     const target = this.focusId ? this.pawns.get(this.focusId)!.group.position : this.focus;
     const k = 1 - Math.exp(-c.follow * dt);
+    this.gliding = Math.hypot(target.x - this.focus.x, target.z - this.focus.z) > 0.005;
     this.focus.lerp(new THREE.Vector3(target.x, 0, target.z), k);
     let want = this.outwardYaw(this.focus);
     let diff = want - this.baseYaw;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     this.baseYaw += diff * k * 0.6;
+    if (Math.abs(diff) > 0.002) this.gliding = true;
     want = this.baseYaw + this.userYaw;
     // A tall, narrow screen (a phone held upright) sees less across: step back and look more from above.
     const portrait = Math.max(1, 1 / this.camera.aspect);

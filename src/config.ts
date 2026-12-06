@@ -31,6 +31,13 @@ export interface ScreenTiming {
   toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; timelineSlideSeconds: number;
 }
 
+/** Frame budget on screen (design/gdd/performance.md, rules 5, 8 and 10). */
+export interface PerformanceTuning {
+  hintWindowSeconds: number; hintP95Ms: number; idleFps: number;
+  /** The performance mode's pixel-ratio ceiling and shadow map. */
+  modePixelRatio: number; modeShadowMapSize: number;
+}
+
 /** Graphics settings. */
 export interface GraphicsTuning { shadows: boolean; shadowMapSize: number; maxPixelRatio: number }
 
@@ -63,6 +70,7 @@ export interface GameConfig {
   /** How many attributes a player's row shows before the rest folds into "+N". */
   hud: { attributesShown: number };
   graphics: GraphicsTuning;
+  performance: PerformanceTuning;
 }
 
 type Raw = typeof raw;
@@ -115,6 +123,11 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,
       maxPixelRatio: r.graphics.max_pixel_ratio.value,
+    },
+    performance: {
+      hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,
+      idleFps: r.performance.idle_fps.value, modePixelRatio: r.performance.mode_pixel_ratio.value,
+      modeShadowMapSize: r.performance.mode_shadow_map_size,
     },
   };
 }

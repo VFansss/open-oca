@@ -51,6 +51,8 @@ export interface HudCallbacks {
   onResume(): void;
   /** Pause menu: leaves the match for the main menu. */
   onQuit(): void;
+  /** The performance-mode hint's button (GDD 27, rule 10). */
+  onPerformance(): void;
   /** Main menu: "Nuova partita locale", to the lobby. */
   onNewLocal(): void;
   /** Main menu: "Crediti & Readme". */
@@ -105,6 +107,7 @@ export class Hud {
   private readonly actions: HTMLElement;
   private readonly card: HTMLElement;
   private readonly toastEl: HTMLElement;
+  private readonly perfHint: HTMLElement;
   private readonly focusBtn: HTMLButtonElement;
   private readonly screen: HTMLElement;
   private seats: SeatInfo[] = [];
@@ -151,6 +154,11 @@ export class Hud {
     this.roll.addEventListener('click', () => this.cb.onRoll());
     this.card = el('div', 'card hidden', this.root);
     this.toastEl = el('div', 'toast hidden', this.root);
+    this.perfHint = el('div', 'perfhint hidden', this.root);
+    this.perfHint.setAttribute('role', 'status');
+    this.perfHint.innerHTML = `<span>${tr.t('perf_hint')}</span><button class="on">${tr.t('perf_hint_on')}</button><button class="no" aria-label="${tr.t('perf_hint_close')}">✕</button>`;
+    this.perfHint.querySelector('.on')!.addEventListener('click', () => { this.perfHint.classList.add('hidden'); this.cb.onPerformance(); });
+    this.perfHint.querySelector('.no')!.addEventListener('click', () => this.perfHint.classList.add('hidden'));
     this.focusBtn = el('button', 'focus hidden', this.root);
     this.focusBtn.textContent = tr.t('back_to_focus');
     this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
@@ -514,6 +522,9 @@ export class Hud {
   }
 
   /** Shows the "back to focus" button. */
+  /** Shows the hint that suggests the performance mode; it stays until answered. */
+  showPerfHint(): void { this.perfHint.classList.remove('hidden'); }
+
   setFocusButton(on: boolean): void { this.focusBtn.classList.toggle('hidden', !on); }
 
   /** Advances the HUD's own timers. */
