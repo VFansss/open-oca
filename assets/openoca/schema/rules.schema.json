@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "dice": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "faces": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "count",
+        "faces"
+      ],
+      "additionalProperties": false
+    },
+    "win": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "first"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "percent"
+            },
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "max_rounds": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "exact_finish": {
+      "type": "boolean"
+    },
+    "max_chain": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "min_lead_loops": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "triggers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          },
+          "at": {
+            "type": "string",
+            "enum": [
+              "match_start",
+              "round_start",
+              "loop_start",
+              "tile_landed",
+              "attribute_threshold",
+              "loop_end",
+              "round_end"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          },
+          "launch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "now",
+                  "next"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "in_loops": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
+                  }
+                },
+                "required": [
+                  "in_loops"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "in_rounds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
+                  }
+                },
+                "required": [
+                  "in_rounds"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999
+                  }
+                },
+                "required": [
+                  "round"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "for_each": {
+            "type": "string",
+            "enum": [
+              "none",
+              "each",
+              "random"
+            ]
+          },
+          "chance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "round": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "every": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99
+              }
+            },
+            "additionalProperties": false
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9999
+            }
+          },
+          "tile_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            }
+          },
+          "loop": {
+            "type": "string",
+            "enum": [
+              "turn",
+              "event",
+              "command"
+            ]
+          },
+          "time_of_day": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            }
+          },
+          "attribute": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          },
+          "at_most": {
+            "type": "integer",
+            "minimum": -9999,
+            "maximum": 9999
+          },
+          "at_least": {
+            "type": "integer",
+            "minimum": -9999,
+            "maximum": 9999
+          },
+          "cooldown_rounds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "group"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "director": {
+      "type": "object",
+      "properties": {
+        "presence": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false
+        },
+        "every_loops": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        }
+      },
+      "required": [
+        "presence",
+        "every_loops",
+        "group"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "dice",
+    "win",
+    "max_rounds",
+    "exact_finish",
+    "max_chain",
+    "triggers"
+  ],
+  "additionalProperties": false,
+  "title": "rules.json"
+}

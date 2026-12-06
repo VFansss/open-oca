@@ -48,7 +48,7 @@ Il validatore esiste già in `src/game/pack/` e i test coprono AC-01…AC-10, AC
 | 002 | [Tetto dei problemi, troncamento ed errore interno](story-002-problem-cap-truncation-internal-error.md) | Logic | Complete | ADR-0002 |
 | 003 | [Catena di migrazioni provabile](story-003-migration-chain-injectable.md) | Logic | Complete | ADR-0002 |
 | 004 | [Vocabolario chiuso degli effetti, nove](story-004-closed-effect-vocabulary.md) | Logic | Complete | ADR-0002 |
-| 005 | [Esporta gli schemi dei pack per gli editor](story-005-editor-schema-export.md) | Config/Data | Ready | ADR-0002 |
+| 005 | [Esporta gli schemi dei pack per gli editor](story-005-editor-schema-export.md) | Config/Data | Complete | ADR-0002 |
 | 006 | [Misura del tempo di validazione](story-006-validation-time-measure.md) | Integration | Ready | ADR-0002 |
 | 007 | [I testi dei pack si vedono come testo](story-007-pack-texts-shown-literally.md) | UI | Ready | ADR-0002 |
 

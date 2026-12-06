@@ -195,3 +195,18 @@ export const Theme = z.strictObject({
   }))),
 });
 export type Theme = z.infer<typeof Theme>;
+
+/**
+ * The shape of each pack file by its name, for the editor schemas `npm run schema`
+ * writes (ADR-0002, Decision 7). Here `attributes.json` lists each item's real shape;
+ * the validator checks those items one by one instead.
+ */
+export const FILE_SCHEMAS = {
+  pack: Manifest,
+  rules: Rules,
+  attributes: z.array(z.union([PositionAttribute, Attribute])),
+  tile_types: TileTypes,
+  board: Board,
+  events: Events,
+  theme: Theme,
+} as const;

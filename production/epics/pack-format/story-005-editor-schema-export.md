@@ -1,7 +1,7 @@
 # Story 005: Esporta gli schemi dei pack per gli editor
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Config/Data
 > **Estimate**: M
@@ -73,7 +73,7 @@ Gli schemi di forma stanno in `src/game/pack/schema.ts`; esportane solo ciò che
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass in `production/qa/smoke-[date].md`, con l'esito di `npm run schema` e la misura prima/dopo del bundle
 
-**Status**: [ ] Not yet created
+**Status**: [x] `production/qa/smoke-2026-12-06-pack-schema.md`
 
 ---
 

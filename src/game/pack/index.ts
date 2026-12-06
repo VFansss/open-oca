@@ -8,7 +8,7 @@ export type { PackFiles } from './container';
 export type {
   Attribute, Board as BoardDef, Effect, EventDef, Launch, Manifest, PositionAttribute, Rules, Text, Theme, TileType, TriggerRule,
 } from './schema';
-export { EFFECT_TYPES, TRIGGER_POINTS } from './schema';
+export { EFFECT_TYPES, FILE_SCHEMAS, TRIGGER_POINTS } from './schema';
 export { textIn } from './text';
 export { PLAYER_SYMBOLS, packHash, reliefAt, validatePack } from './validate';
 export type { Migration, Pack, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
