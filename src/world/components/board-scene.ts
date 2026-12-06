@@ -102,6 +102,17 @@ export class BoardScene {
   /** The camera follows this player's pawn. */
   setFocus(id: string): void { this.focusId = id; }
 
+  /**
+   * Where the followed pawn is on the screen, 0–1 from the left and from the top, with
+   * its id; null before any focus. For the checks (GDD 18, AC-01, AC-04, AC-05).
+   */
+  focusOnScreen(): { id: string; x: number; y: number } | null {
+    const p = this.focusId === null ? undefined : this.pawns.get(this.focusId);
+    if (!p) return null;
+    const v = p.group.position.clone().project(this.camera);
+    return { id: this.focusId!, x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
+  }
+
   /** Hops a pawn along a path of tiles, one tile per `hopSeconds`. */
   movePawn(id: string, path: number[], hopSeconds: number, cause: string): void {
     const p = this.pawns.get(id)!;

@@ -717,3 +717,30 @@ test('pack texts set to <b>ciao</b> read as text in the lobby, the credits, the 
   await page.screenshot({ path: 'production/qa/evidence/pack-text-literal-match-2026-12-06.png' });
   expect(errors).toEqual([]);
 });
+
+for (const [name, size] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`the camera brings the pawn whose turn it is near the middle within 1.5 s (${name}; GDD 18, AC-01, AC-04)`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+    // Start, then play until the AI's (p1's) turn begins, then let 1.5 s of frames pass.
+    const at = await page.evaluate(() => {
+      const g = window.game!;
+      type S = { focus: { id: string; x: number; y: number } | null };
+      g.press('Enter'); g.step(1, true);
+      for (let n = 0; n < 4000; n++) {
+        const s = g.state as S;
+        if (s.focus?.id === 'p1') break; // the screen has started p1's loop
+        if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+        g.step(1, true);
+      }
+      g.step(90, true); // 1.5 s at 60 steps a second
+      return (g.state as S).focus;
+    });
+    expect(at!.id).toBe('p1');
+    expect(Math.abs(at!.x - 0.5)).toBeLessThan(0.15);
+    if (name === 'phone') {
+      expect(at!.y).toBeGreaterThan(0.5); // the lower half, with the tiles ahead above it
+      await page.screenshot({ path: 'production/qa/evidence/camera-phone-focus-2026-12-06.png' });
+    }
+  });
+}
