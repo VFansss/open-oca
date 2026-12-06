@@ -72,7 +72,7 @@ export function mapConfig(r: Raw): GameConfig {
       loopSeconds: t.loop_seconds.value, attributeSeconds: t.attribute_seconds.value,
       thinkSeconds: t.think_seconds.value, endSeconds: t.end_seconds.value,
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
-      turboSpeed: t.turbo_speed.value,
+      turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
     },
     layout: { spacing: r.layout.spacing.value, ringGap: r.layout.ring_gap.value, innerRadius: r.layout.inner_radius.value },
     camera: {

@@ -8,7 +8,7 @@ import { darkVariant, textIn, validatePack, type Pack, type Problem, type Text }
 import { bundledPackFiles } from './play/bundled-pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
-import { MatchController } from './play/match-controller';
+import { MatchController, type Hold } from './play/match-controller';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
@@ -206,7 +206,8 @@ function show(e: GameEvent): void {
       const all = ev.target === 'all';
       const subject = all ? null : e.targets[0] ?? null;
       const color = subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor;
-      hud.showCard(ev, forHuman ? { kind: 'answer' } : { kind: 'read', who: subject ? nameOf(subject) : i18n.t('director') }, color);
+      const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
+      hud.showCard(ev, forHuman ? { kind: 'answer' } : { kind: 'read', who }, color);
       tone(392, 0.15);
       break;
     }
@@ -245,6 +246,11 @@ function currentViewPlayer(): string | null {
   return started && started.type === 'loopStarted' && started.kind === 'turn' ? started.subject : null;
 }
 
+/** True while a card to read holds the screen: its showing, or an AI's pick on it. */
+function readingHold(hold: Hold | null): boolean {
+  return hold?.event.type === 'eventShown' || hold?.event.type === 'chose';
+}
+
 // ---- One step of the game -----------------------------------------------------------------
 function step(): void {
   if (pressed('KeyM')) { muted = !muted; if (audio) audio.out.gain.value = muted ? 0 : config.volume; }
@@ -257,7 +263,7 @@ function step(): void {
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     if (pressed('KeyT')) toggleTurbo();
-    if ((pressed('Space') || pressed('Enter')) && hud.readingCard && c.hold?.event.type === 'eventShown') c.skip();
+    if ((pressed('Space') || pressed('Enter')) && hud.readingCard && readingHold(c.hold)) c.skip();
     if (pressed('Space') || pressed('Enter')) {
       if (d.phase === 'await_roll') humanAct('roll');
       else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
@@ -267,7 +273,8 @@ function step(): void {
     }
     c.step(STEP);
     const hold = c.hold;
-    if (hud.readingCard) hud.setProgress(hold?.event.type === 'eventShown' ? hold.elapsed / hold.total : 1);
+    // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
+    if (hud.readingCard) hud.setProgress(!readingHold(hold) ? 1 : c.aiChoice(hold!.event) ? 0 : hold!.elapsed / hold!.total);
     board!.update(STEP);
     if (dieTimer > 0) {
       dieTimer -= STEP;

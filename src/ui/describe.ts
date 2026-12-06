@@ -22,6 +22,22 @@ export function signed(n: number): string {
   return n > 0 ? `+${n}` : String(n);
 }
 
+/** What caused a move, as the player reads it: the tile's name or the event's title; null for a roll. */
+export function causeLabel(cause: string, pack: Pack, read: ReadText): string | null {
+  const [kind, id] = [cause.slice(0, cause.indexOf(':')), cause.slice(cause.indexOf(':') + 1)];
+  if (kind === 'tile') {
+    const tile = pack.board.tiles.get(Number(id));
+    return tile ? read(tile.name) : null;
+  }
+  if (kind === 'event') {
+    for (const list of pack.events.values()) {
+      const ev = list.find(x => x.id === id);
+      if (ev) return read(ev.title);
+    }
+  }
+  return null;
+}
+
 /**
  * The line shown for an event, or null when the event shows nothing by itself
  * (bookkeeping events, or ones another part of the screen already shows).
@@ -30,12 +46,20 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
   const t = tr.t.bind(tr);
   switch (e.type) {
     case 'rolled': return t('event_rolled', { name: name(e.playerId), total: e.total });
-    case 'moved':
+    case 'moved': {
       if (e.bounced) return t('event_bounced', { name: name(e.playerId), to: e.to });
-      return null;
+      // A move a tile or an event caused says why (feedback request, 2026-12-06).
+      const why = causeLabel(e.cause, pack, read);
+      if (!why || e.to === e.from) return null;
+      const n = Math.abs(e.to - e.from);
+      return t(e.to > e.from ? 'event_moved_forward' : 'event_moved_back', { why, name: name(e.playerId), n, to: e.to });
+    }
     case 'landed': {
       const tile = pack.board.tiles.get(e.index);
-      return tile?.text ? t('event_tile', { title: read(tile.name), text: read(tile.text) }) : null;
+      if (!tile) return null;
+      return tile.text
+        ? t('event_tile', { name: name(e.playerId), title: read(tile.name), text: read(tile.text) })
+        : t('event_tile_plain', { name: name(e.playerId), title: read(tile.name), index: e.index });
     }
     case 'skipNext':
       return e.turns === 1 ? t('event_skip_next_one', { name: name(e.playerId) })

@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, fnv64 } from '../hash';
-import type { Effect, EventDef, Launch, Pack, TriggerRule } from '../pack';
+import type { Effect, EventDef, Launch, Pack, PackTile, TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -323,6 +323,9 @@ export class Director {
 
   /** The finish tile. */
   get boardLength(): number { return this.pack.board.length; }
+
+  /** The pack's tile at `index`, or undefined for a plain one. */
+  tile(index: number): PackTile | undefined { return this.pack.board.tiles.get(index); }
 
   /** The loop being played, or null. */
   get current(): LoopInfo | null { return this.top ? info(this.top) : null; }

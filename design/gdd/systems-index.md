@@ -402,6 +402,15 @@ indicato deve coprirle.
 | 8 | Il dado è un asset tematizzabile (neon nel cyberpunk, scuro di notte) | 32 | Da fare |
 | 9 | Tema scuro opzionale per tutta la grafica, legabile all'ora; se forzato, la luce di giorno si attenua; contrasto sempre buono | 32, 19, 25 | Da fare |
 
+Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
+
+| # | Richiesta | Sistema | Stato |
+|---|-----------|---------|-------|
+| 10 | Il turbo non sta nei popup: è un interruttore sotto la lista giocatori (o un'opzione della lobby). In multigiocatore accelera solo la propria schermata, mai quella degli altri (come lo "salta" del 30) | 30, 21, 31 | Fatta: interruttore (6a8d5d0); lobby con la 7 |
+| 11 | Ogni casella speciale e ogni spostamento che causa dicono **perché**: chi, quale casella e cosa fa ("Gemma — Oca: avanzi di nuovo…"), poi "Oca: Gemma avanza di 5, fino alla casella 10"; la casella resta a schermo il tempo di leggerla | 21, 30 | Fatta |
+| 12 | Coerenza dei pulsanti (modifica la 1): ogni azione del popup compare **anche** in basso a destra, con lo stesso tasto; si può premere in uno dei due posti. Vale per risposte, "OK" e "Avanti" | 21 | Fatta |
+| 13 | La scelta dell'IA arriva **2 secondi** dopo che il popup compare (`ai_choice_seconds`), poi parte il countdown di lettura con la scelta evidenziata; "Avanti" fa scegliere subito l'IA e poi salta. Le opzioni dell'IA si vedono nel popup | 30, 12 | Fatta |
+
 ---
 
 ## Progress Tracker

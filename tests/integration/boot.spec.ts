@@ -140,7 +140,7 @@ test('the timeline shows the current loop and the roll button appears on the hum
   await expect(page.locator('button.roll')).toBeVisible();
 });
 
-test('the answers to a card sit in the action zone, the main one at the bottom', async ({ page }) => {
+test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   // Arrange: play the human's turns until a card waits for the human's answer.
   const found = await page.evaluate(() => {
@@ -157,8 +157,11 @@ test('the answers to a card sit in the action zone, the main one at the bottom',
   expect(found).toBe(true);
   await page.evaluate(() => window.game!.step(1, true));
 
-  // Assert: no answer inside the card; the main answer is the lowest button of the zone.
-  await expect(page.locator('.card .opt')).toHaveCount(0);
+  // Assert (2026-12-06): every answer is both in the card and in the zone, in the same order;
+  // the main answer is the lowest button of the zone.
+  const inCard = await page.locator('.card .opts button').allInnerTexts();
+  expect(inCard.length).toBeGreaterThan(0);
+  expect(await page.locator('.actions .act').allInnerTexts()).toEqual(inCard);
   const main = await page.locator('.actions .act.main').boundingBox();
   for (const b of await page.locator('.actions .act').all()) {
     expect((await b.boundingBox())!.y).toBeLessThanOrEqual(main!.y);
@@ -210,4 +213,27 @@ test('turbo is a switch under the player list, and no card carries it', async ({
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await page.evaluate(() => { window.game!.press('KeyT'); window.game!.step(1, true); });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
+});
+
+// Request of 2026-12-06: a card to read offers "Avanti" in the card and in the action
+// zone; an AI's options are listed in the card and its pick is marked.
+test('a card to read has "Avanti" in both places, and an AI pick is marked in the card', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000 && !(g.state as { cardShown: boolean }).cardShown; n++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    g.step(1, true);
+  });
+  await expect(page.locator('.card .opts .skip')).toBeVisible();
+  await expect(page.locator('.actions .act.skip')).toBeVisible();
+  // Pressing "Avanti" in the zone goes on: the card on screen changes or closes.
+  const title = await page.locator('.card h3').innerText();
+  await page.locator('.actions .act.skip').click();
+  await page.evaluate(() => window.game!.step(30, true));
+  const after = await page.locator('.card:not(.hidden) h3').allInnerTexts();
+  expect(after.length === 0 || after[0] !== title || (await page.locator('.card .choices li.picked').count()) === 1).toBe(true);
 });

@@ -257,39 +257,45 @@ export class Hud {
     this.die.classList.toggle('rolling', rolling);
   }
 
-  /** Shows a card: to answer (buttons) or to read. */
+  /**
+   * Shows a card: to answer (buttons) or to read. Every action the card offers is
+   * also in the action zone, bottom right, with the same key: one place to look,
+   * either place to press (consistency request, 2026-12-06).
+   */
   showCard(card: EventDef, mode: CardMode, color: string): void {
     const read = (x: Text): string => esc(this.read(x));
     const t = this.tr.t.bind(this.tr);
     this.card.style.setProperty('--c', color);
-    // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
-    const buttons = mode.kind !== 'answer'
-      ? `<p class="who">${mode.who}</p><div class="pace"><button class="skip"><kbd>${t('skip_hint')}</kbd>${t('skip')}</button></div>`
-        + `<div class="bar"><span></span></div>`
-      : '';
-    this.card.innerHTML = `<h3>${read(card.title)}</h3><p>${read(card.text)}</p><div class="opts">${buttons}</div>`;
-    this.clearAnswers();
-    if (mode.kind === 'answer') {
-      // The answers go to the action zone, where "Tira il dado" was: the first at the bottom (systems-index, request 1).
-      const answers = card.options
+    const actions: { html: string; cls: string; act: () => void }[] = mode.kind === 'answer'
+      ? card.options
         ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${read(o.label)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
-        : [{ html: `<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }];
-      answers.forEach((a, k) => {
-        const b = el('button', `act ${a.cls}${k === 0 ? ' main' : ''}`, this.actions);
+        : [{ html: `<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
+      // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
+      : [{ html: `<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
+    // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
+    const choices = mode.kind === 'read' && card.options
+      ? `<ol class="choices">${card.options.map((o, k) => `<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}</li>`).join('')}</ol>` : '';
+    const who = mode.kind === 'read' ? `<p class="who">${mode.who}</p>` : '';
+    const bar = mode.kind === 'read' ? '<div class="bar"><span></span></div>' : '';
+    this.card.innerHTML = `<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`;
+    this.clearAnswers();
+    const inCard = this.card.querySelector<HTMLElement>('.opts')!;
+    actions.forEach((a, k) => {
+      for (const host of [inCard, this.actions]) {
+        const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
         b.style.setProperty('--c', color);
         b.innerHTML = a.html;
         b.addEventListener('click', a.act);
-      });
-    }
-    this.card.querySelector('.skip')?.addEventListener('click', () => this.cb.onSkip());
+      }
+    });
     this.card.classList.remove('hidden');
   }
 
-  /** Marks the option an AI picked, on a card shown to read. */
+  /** Marks the option an AI picked on a card shown to read, and says who picked what. */
   markChoice(option: number, label: string): void {
     const who = this.card.querySelector('.who');
     if (who) who.textContent = label;
-    void option;
+    this.card.querySelectorAll<HTMLElement>('.choices li').forEach(li => li.classList.toggle('picked', Number(li.dataset.k) === option));
   }
 
   /** Fills the card's progress bar to `fraction` (0–1); null leaves it empty. */

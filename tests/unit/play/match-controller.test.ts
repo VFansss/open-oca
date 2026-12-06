@@ -9,7 +9,7 @@ import { classicPack, die, makePack, scriptedRng, seats } from '../game/fixtures
 const TIMING: Timing = {
   hopSeconds: 0.2, rollSeconds: 0.6, cardSeconds: 1, directorCardSeconds: 1.5, eventSeconds: 0.4,
   loopSeconds: 0.3, attributeSeconds: 0.3, thinkSeconds: 0.5, endSeconds: 1,
-  readingWordsPerSecond: 3, readingExtraSeconds: 1.5, turboSpeed: 4,
+  readingWordsPerSecond: 3, readingExtraSeconds: 1.5, turboSpeed: 4, aiChoiceSeconds: 2,
 };
 const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
 const DT = 1 / 60;
@@ -65,6 +65,15 @@ describe('MatchController', () => {
     const { c } = setup(d);
     const moved = { seq: 0, round: 1, loopId: 0, type: 'moved', playerId: 'a', from: 0, to: 3, path: [1, 2, 3], bounced: false, cause: 'roll' } as GameEvent;
     expect(c.duration(moved)).toBeCloseTo(3 * TIMING.hopSeconds);
+  });
+
+  it('a special tile holds the screen for its name and text at the reading speed; a plain tile does not', () => {
+    const pack = makePack({ tileTypes: { goose: { name: 'Oca', text: 'Avanzi di nuovo dello stesso numero.', effects: [{ type: 'move_again' }], look: 'goose', relief: 'bonus' } }, tiles: { 5: 'goose' } });
+    const d = new Director({ pack, players: seats(1), seed: 1, matchId: 'm' });
+    const { c } = setup(d);
+    const landed = (index: number): GameEvent => ({ seq: 0, round: 1, loopId: 0, type: 'landed', playerId: 'a', index, tileType: null }) as unknown as GameEvent;
+    expect(c.duration(landed(5))).toBeCloseTo(7 / TIMING.readingWordsPerSecond);
+    expect(c.duration(landed(4))).toBe(TIMING.eventSeconds);
   });
 
   it('reports the loop the screen shows, behind the director', () => {
@@ -130,6 +139,63 @@ describe('MatchController', () => {
       const before = c.hold!.elapsed;
       c.step(1);
       expect(c.hold!.elapsed).toBeCloseTo(before + TIMING.turboSpeed);
+    });
+  });
+
+  // Request of 2026-12-06: an AI picks 2 seconds after its card appears, then the
+  // reading countdown starts, so a player who has understood can press "Avanti".
+  describe('an AI choice', () => {
+    const fork = {
+      id: 'fork', title: 'Il bivio', text: 'Destra o sinistra, decidi in fretta', target: 'current' as const,
+      options: [{ label: 'Destra', effects: [] }, { label: 'Sinistra', effects: [] }],
+    };
+    function atFork(): { c: MatchController; d: Director } {
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [fork] } }),
+        players: seats(2).map(s => ({ ...s, controller: 'ai' })), seed: 1, rng: scriptedRng([die(2), 0, die(1), die(1)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'eventShown'; i++) c.step(DT);
+      return { c, d };
+    }
+    const chose = (d: Director): number => d.log.filter(e => e.type === 'chose').length;
+
+    it('holds the card for aiChoiceSeconds before the pick, not for its reading time', () => {
+      const { c, d } = atFork();
+      expect(c.aiChoice(c.hold!.event)).toBe(true);
+      expect(c.hold!.total).toBe(TIMING.aiChoiceSeconds);
+      expect(chose(d)).toBe(0);
+    });
+
+    it('the AI picks as soon as that time is over, with no extra think time', () => {
+      const { c, d } = atFork();
+      for (let t = 0; t < TIMING.aiChoiceSeconds + 2 * DT; t += DT) c.step(DT);
+      expect(chose(d)).toBe(1);
+    });
+
+    it('after the pick the card holds for its reading time: the countdown starts then', () => {
+      const { c } = atFork();
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'chose'; i++) c.step(DT);
+      expect(c.hold!.event.type).toBe('chose');
+      expect(c.hold!.total).toBeCloseTo(Math.max(TIMING.cardSeconds, 10 / 3 + 1.5)); // title 2, text 6, options 2 words
+    });
+
+    it('skip during the first seconds makes the AI pick at once', () => {
+      const { c, d } = atFork();
+      c.skip();
+      c.step(DT);
+      expect(chose(d)).toBe(1);
+    });
+
+    it('a human choice is not an AI choice, and its pick holds only the event time', () => {
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [fork] } }),
+        players: seats(2), seed: 1, rng: scriptedRng([die(2), 0]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      d.act({ type: 'roll', by: 'a' });
+      const shown = d.log.find(e => e.type === 'eventShown')!;
+      expect(c.aiChoice(shown)).toBe(false);
+      d.act({ type: 'choose', by: 'a', option: 1 });
+      expect(c.duration(d.log.find(e => e.type === 'chose')!)).toBe(TIMING.eventSeconds);
     });
   });
 });

@@ -77,15 +77,16 @@ export const HUD_CSS = `
   background: #fffaf2; border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
-.card .opts { display: flex; flex-direction: column; gap: 8px; }
+.card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.card .opts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
+.card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
+.card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed #d7c9ad; border-radius: 12px; padding: 8px 12px; color: #6b6170; }
+.card .choices li.picked { border: 3px solid var(--c); color: #3f3647; font-weight: 700; background: #fff; }
 .card .opt { text-align: left; border: 2px solid var(--c); background: #fff; border-radius: 12px; padding: 10px 12px; color: #3f3647; }
 .card .opt:hover { background: #fdf3e2; }
 .card .who { font-style: italic; color: #7a6f7f; margin: 0; }
-.card .pace { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
-.card .pace button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 999px; padding: 0 16px;
-  font: 700 16px system-ui, sans-serif; cursor: pointer; }
-.card .pace .skip { border: 0; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
-.card .pace kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
 

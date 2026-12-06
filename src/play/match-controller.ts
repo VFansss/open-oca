@@ -33,6 +33,8 @@ export interface Timing {
   readingExtraSeconds: number;
   /** How many times faster everything runs in turbo mode. */
   turboSpeed: number;
+  /** An AI's choice comes this long after its card appears; the reading countdown starts after it. */
+  aiChoiceSeconds: number;
 }
 
 /** The event holding the screen, how long it holds it and how much has passed: what the progress bar draws. */
@@ -114,6 +116,8 @@ export class MatchController {
     if (this.state !== 'caughtUp') return;
     const action = aiAction(this.director, this.aiRng, this.ai);
     if (!action) { this.think = 0; return; }
+    // A choice already had its time on screen (aiChoiceSeconds): it comes at once.
+    if (action.type === 'choose') { this.think = 0; this.director.act(action); return; }
     this.think += dt;
     if (this.think >= this.timing.thinkSeconds) {
       this.think = 0;
@@ -130,6 +134,13 @@ export class MatchController {
     return this.director.act(action);
   }
 
+  /** True when `e` shows a card whose options an AI player will pick from. */
+  aiChoice(e: GameEvent): boolean {
+    if (e.type !== 'eventShown' || e.targets.length !== 1) return false;
+    const ev = this.director.eventOf(e.loopId);
+    return !!ev?.options && ev.target !== 'all' && this.director.player(e.targets[0]).controller === 'ai';
+  }
+
   /** How long an event holds the screen, in seconds. */
   duration(e: GameEvent): number {
     const t = this.timing;
@@ -139,15 +150,30 @@ export class MatchController {
       case 'eventShown': {
         const ev = this.director.eventOf(e.loopId);
         if (!ev) return t.cardSeconds;
+        // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
+        if (this.aiChoice(e)) return t.aiChoiceSeconds;
         // An `all` event waits for nobody: it holds the screen like the prototype's director card.
         const base = ev.target === 'all' ? t.directorCardSeconds : t.cardSeconds;
         return Math.max(base, readingSeconds(ev, t, this.read));
       }
+      case 'chose': {
+        // After an AI's pick, the card and the pick stay for their reading time, with the bar.
+        const ev = this.director.eventOf(e.loopId);
+        if (!ev || this.director.player(e.playerId).controller !== 'ai') return t.eventSeconds;
+        return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read));
+      }
       case 'loopStarted': return t.loopSeconds;
       case 'attribute': return t.attributeSeconds;
       case 'matchOver': return t.endSeconds;
-      case 'landed': case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased':
-      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'chose': case 'kicked':
+      case 'landed': {
+        // A special tile holds the screen long enough to read what it does (feedback request, 2026-12-06).
+        const tile = this.director.tile(e.index);
+        if (!tile) return t.eventSeconds;
+        const words = [tile.name, tile.text ?? ''].map(this.read).join(' ').split(/\s+/).filter(Boolean).length;
+        return Math.max(t.eventSeconds, words / t.readingWordsPerSecond);
+      }
+      case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased':
+      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked':
         return t.eventSeconds;
       default: return 0;
     }
