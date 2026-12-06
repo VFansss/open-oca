@@ -11,7 +11,7 @@ import { createRenderer } from '../systems/renderer';
 import { makeMarker, makePawn, makeRock, makeTree, mat, sharedMaterials, tileColor } from './figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
-import { drawPill, pillLook, type PillIcon } from './pill';
+import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
 /** A seat on the table: its pawn's shape and colours (the pack theme's, GDD 2 rule 9). */
@@ -125,20 +125,19 @@ export class BoardScene {
    * The pill for an attribute change over a pawn: "+50 [coin]", "−30 [coin]".
    * An applied change of 0 shows nothing (design/gdd/attributes.md, AC-09).
    */
-  attributePill(id: string, applied: number, iconName: string): void {
+  attributePill(id: string, applied: number, iconName: string, label?: string, long = false): void {
     const p = this.pawns.get(id);
-    if (p) this.pill(p.group.position, applied, { kind: 'attribute', name: iconName });
+    if (p) this.pill(p.group.position, pillLook(applied, label, long), { kind: 'attribute', name: iconName });
   }
 
   /** The pill for a move, over the tile it arrives on: "−3 [tile]" (design/gdd/attributes.md, rule 7). */
   movePill(from: number, to: number): void {
     const len = this.pack.board.length;
     const tile = this.pack.board.tiles.get(to);
-    this.pill(this.tileCenter(to), to - from, { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain), label: String(to) });
+    this.pill(this.tileCenter(to), pillLook(to - from), { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain), label: String(to) });
   }
 
-  private pill(at: THREE.Vector3, applied: number, icon: PillIcon): void {
-    const look = pillLook(applied);
+  private pill(at: THREE.Vector3, look: PillLook | null, icon: PillIcon): void {
     if (!look) return;
     const f = this.cfg.feedback;
     const c = document.createElement('canvas');
@@ -147,7 +146,7 @@ export class BoardScene {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    sprite.scale.set(1.5, 0.5625, 1);
+    sprite.scale.set(1.5 * c.width / 256, 0.5625, 1);
     sprite.position.copy(at).add(new THREE.Vector3(0, look.good ? 1.2 : 1.6, 0));
     sprite.renderOrder = 10;
     this.scene.add(sprite);

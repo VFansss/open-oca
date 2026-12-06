@@ -15,3 +15,17 @@ describe('pillLook', () => {
     expect(pillLook(0)).toBeNull();
   });
 });
+
+describe('pillLook: long and short form (GDD 4, UI rules 1–4, AC-14)', () => {
+  it('the long form carries the label before the value', () => {
+    expect(pillLook(50, 'Soldi', true)).toEqual({ text: '+50', good: true, label: 'Soldi' });
+  });
+
+  it('the short form has value and icon only, even with a label at hand', () => {
+    expect(pillLook(50, 'Soldi', false)).toEqual({ text: '+50', good: true });
+  });
+
+  it('a change of zero shows no pill in either form', () => {
+    expect(pillLook(0, 'Soldi', true)).toBeNull();
+  });
+});

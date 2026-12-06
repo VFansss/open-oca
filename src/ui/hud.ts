@@ -82,6 +82,11 @@ export interface LobbyView {
 /** How a card is shown: for the human to answer, or only to read. */
 export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string };
 
+/** True on a phone-sized screen, where attributes take the short form (GDD 4, UI rule 2; hud-style.ts's breakpoint). */
+export function compactScreen(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
+}
+
 /**
  * Pack texts are plain text, never HTML (GDD 2, rule 3; AC-11): every pack string
  * that goes into markup passes through here first.
@@ -371,7 +376,7 @@ export class Hud {
     this.rows = rows;
     this.turnId = turnId;
     const t = this.tr.t.bind(this.tr);
-    const compact = typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
+    const compact = compactScreen();
     const humans = this.seats.filter(x => x.human).length;
     this.players.innerHTML = rows.map(r => {
       const s = this.seat(r.id);

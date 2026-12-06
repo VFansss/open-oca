@@ -6,13 +6,23 @@
 export interface PillLook {
   text: string;
   good: boolean;
+  /** The attribute's name, in the long form only (design/gdd/attributes.md, UI rule 1). */
+  label?: string;
 }
 
-/** The look of a change, or null when nothing changed (no pill for an applied 0). */
-export function pillLook(applied: number): PillLook | null {
+/**
+ * The look of a change, or null when nothing changed (no pill for an applied 0). The
+ * long form carries the label: for the own player on a large screen (UI rules 2–4, AC-14).
+ */
+export function pillLook(applied: number, label?: string, long = false): PillLook | null {
   if (applied === 0) return null;
-  return { text: (applied > 0 ? '+' : '−') + Math.abs(applied), good: applied > 0 };
+  const look: PillLook = { text: (applied > 0 ? '+' : '−') + Math.abs(applied), good: applied > 0 };
+  if (long && label) look.label = label;
+  return look;
 }
+
+/** The widest a pill canvas grows for a long label; past it the label is cut with "…". */
+export const PILL_MAX_WIDTH = 512;
 
 /** The icon after the number: a named attribute icon, or the tile a move arrived on. */
 export type PillIcon =
@@ -27,15 +37,25 @@ export interface PillColors {
   ink: string;
 }
 
-/** Draws the pill on a 256×96 canvas: cream body, coloured value, icon on the right. */
+/**
+ * Draws the pill on a canvas 96 high: cream body, the label in ink (long form), the
+ * coloured value, the icon on the right. The canvas widens from 256 to fit a label,
+ * up to PILL_MAX_WIDTH; the caller scales the sprite by the canvas width.
+ */
 export function drawPill(c: HTMLCanvasElement, look: PillLook, icon: PillIcon, colors: PillColors): void {
   const g = c.getContext('2d')!;
-  const w = c.width, h = c.height;
-  g.clearRect(0, 0, w, h);
+  const iconSize = 52, pad = 18, gap = 10;
   g.font = 'bold 52px system-ui, sans-serif';
   const textW = g.measureText(look.text).width;
-  const iconSize = 52, pad = 18, gap = 10;
-  const pillW = Math.min(w - 4, pad + textW + gap + iconSize + pad);
+  let label = look.label ?? '';
+  g.font = '600 40px system-ui, sans-serif';
+  const room = PILL_MAX_WIDTH - 4 - (pad + textW + gap + iconSize + pad) - gap;
+  while (label && g.measureText(label).width > room) label = label.slice(0, -2) + '…';
+  const labelW = label ? g.measureText(label).width + gap : 0;
+  c.width = Math.max(256, Math.min(PILL_MAX_WIDTH, Math.ceil(pad + labelW + textW + gap + iconSize + pad + 4)));
+  const w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+  const pillW = Math.min(w - 4, pad + labelW + textW + gap + iconSize + pad);
   const x0 = (w - pillW) / 2, y0 = 8, pillH = h - 16;
 
   g.fillStyle = colors.cream;
@@ -46,12 +66,18 @@ export function drawPill(c: HTMLCanvasElement, look: PillLook, icon: PillIcon, c
   g.fill();
   g.stroke();
 
-  g.fillStyle = look.good ? colors.good : colors.bad;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(look.text, x0 + pad, h / 2 + 2);
+  if (label) {
+    g.font = '600 40px system-ui, sans-serif';
+    g.fillStyle = colors.ink;
+    g.fillText(label, x0 + pad, h / 2 + 2);
+  }
+  g.font = 'bold 52px system-ui, sans-serif';
+  g.fillStyle = look.good ? colors.good : colors.bad;
+  g.fillText(look.text, x0 + pad + labelW, h / 2 + 2);
 
-  drawIcon(g, icon, x0 + pad + textW + gap, (h - iconSize) / 2, iconSize, colors.ink);
+  drawIcon(g, icon, x0 + pad + labelW + textW + gap, (h - iconSize) / 2, iconSize, colors.ink);
 }
 
 function drawIcon(g: CanvasRenderingContext2D, icon: PillIcon, x: number, y: number, s: number, ink: string): void {

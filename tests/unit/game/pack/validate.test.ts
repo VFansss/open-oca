@@ -151,6 +151,13 @@ describe('effects, tiles, board, events, attributes', () => {
     expect(codes(errors(bad))).toContain('by_destination_no_move_to');
   });
 
+  it('GDD 4 AC-02: an event that changes fame, never declared, is an error naming it; so is a trigger that reads it', () => {
+    const docs = edit<Json>(fixture(), 'events.json', e => { e.events[0].effects = [{ type: 'attribute', attribute: 'fame', delta: 5 }]; });
+    edit<Json>(docs, 'rules.json', r => { r.triggers.push({ id: 'famous', at: 'attribute_threshold', attribute: 'fame', at_least: 10, group: 'director' }); });
+    const bad = errors(check(docs)).filter(p => p.code === 'unknown_attribute');
+    expect(bad.map(p => [p.file, p.params.id])).toEqual([['events.json', 'fame'], ['rules.json', 'fame']]);
+  });
+
   it('AC-16: options with target all, no effects nor options, a duplicate id and default 2 give four errors', () => {
     const r = check(edit<Json>(fixture(), 'events.json', e => {
       const opts = [{ label: 'Sì', effects: [] }, { label: 'No', effects: [] }];

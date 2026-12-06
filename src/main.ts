@@ -16,7 +16,7 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
+import { compactScreen, Hud, type PlayerRow, type SeatInfo } from './ui/hud';
 import { applyShown } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 
@@ -412,7 +412,9 @@ function show(e: GameEvent): void {
     }
     case 'attribute': {
       const def = pack.attributes.get(e.attribute);
-      if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin');
+      // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
+      const own = d.players.find(p => p.id === e.entity)?.controller === 'human';
+      if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
       break;
     }
     case 'finished':
