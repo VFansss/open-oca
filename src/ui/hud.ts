@@ -54,7 +54,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HT
 /** The HUD. */
 export class Hud {
   private readonly root: HTMLElement;
+  private readonly side: HTMLElement;
   private readonly players: HTMLElement;
+  private readonly turbo: HTMLButtonElement;
   private readonly timeline: HTMLElement;
   private readonly detail: HTMLElement;
   private readonly die: HTMLElement;
@@ -72,7 +74,6 @@ export class Hud {
   /** Rows whose "+N" was opened: they show every visible attribute. */
   private readonly expanded = new Set<string>();
   private turnId: string | null = null;
-  private turboOn = false;
   private openKey: string | null = null;
   private toastTimer = 0;
   private round = 0;
@@ -89,7 +90,14 @@ export class Hud {
     const style = el('style', '', document.head);
     style.textContent = HUD_CSS;
     this.root = el('div', 'hud', host);
-    this.players = el('div', 'players', this.root);
+    // The left column: the players, and under them the turbo switch (systems-index, request 2).
+    this.side = el('div', 'side', this.root);
+    this.players = el('div', 'players', this.side);
+    this.turbo = el('button', 'turbo', this.side);
+    this.turbo.setAttribute('role', 'switch');
+    this.turbo.innerHTML = `<span class="knob" aria-hidden="true"></span><span>${tr.t('turbo')}</span><kbd>${tr.t('turbo_hint')}</kbd>`;
+    this.turbo.addEventListener('click', () => this.cb.onTurbo());
+    this.setTurbo(false);
     this.timeline = el('div', 'timeline', this.root);
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
@@ -123,7 +131,7 @@ export class Hud {
 
   /** Shows or hides the in-match parts (players, timeline). */
   showTable(on: boolean): void {
-    for (const e of [this.players, this.timeline]) e.classList.toggle('hidden', !on);
+    for (const e of [this.side, this.timeline]) e.classList.toggle('hidden', !on);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
   }
 
@@ -254,10 +262,9 @@ export class Hud {
     const read = (x: Text): string => esc(this.read(x));
     const t = this.tr.t.bind(this.tr);
     this.card.style.setProperty('--c', color);
-    // A card to read advances on its own: a bar fills, "Avanti" skips, "Turbo" speeds up (systems-index, request 2).
+    // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
     const buttons = mode.kind !== 'answer'
-      ? `<p class="who">${mode.who}</p><div class="pace"><button class="skip"><kbd>${t('skip_hint')}</kbd>${t('skip')}</button>`
-        + `<button class="turbo${this.turboOn ? ' on' : ''}" aria-pressed="${this.turboOn}"><kbd>${t('turbo_hint')}</kbd>${t('turbo')}</button></div>`
+      ? `<p class="who">${mode.who}</p><div class="pace"><button class="skip"><kbd>${t('skip_hint')}</kbd>${t('skip')}</button></div>`
         + `<div class="bar"><span></span></div>`
       : '';
     this.card.innerHTML = `<h3>${read(card.title)}</h3><p>${read(card.text)}</p><div class="opts">${buttons}</div>`;
@@ -275,7 +282,6 @@ export class Hud {
       });
     }
     this.card.querySelector('.skip')?.addEventListener('click', () => this.cb.onSkip());
-    this.card.querySelector('.turbo')?.addEventListener('click', () => this.cb.onTurbo());
     this.card.classList.remove('hidden');
   }
 
@@ -292,11 +298,10 @@ export class Hud {
     if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100)}%`;
   }
 
-  /** Shows whether turbo mode is on. */
+  /** Shows whether turbo mode is on, on the switch under the players. */
   setTurbo(on: boolean): void {
-    this.turboOn = on;
-    const b = this.card.querySelector<HTMLElement>('.turbo');
-    if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    this.turbo.classList.toggle('on', on);
+    this.turbo.setAttribute('aria-checked', String(on));
   }
 
   /** True when the card on screen is one to read, which advances on its own. */

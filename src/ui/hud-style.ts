@@ -9,7 +9,16 @@ export const HUD_CSS = `
 .hud kbd { font: 11px/1 system-ui, sans-serif; background: #f1e7d6; border: 1px solid #d7c9ad; border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: #6b5844; }
 .hud svg.pawn, .hud .ic svg { width: 28px; height: 28px; flex: none; }
 
-.players { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 6px; }
+.side { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.players { display: flex; flex-direction: column; gap: 6px; }
+.side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid #d7c9ad;
+  border-radius: 999px; background: rgba(255,251,243,.92); color: #3f3647; font-weight: 700; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
+.side .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; transition: background .15s; }
+.side .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.side .turbo.on { border-color: #4a4458; }
+.side .turbo.on .knob { background: #4a4458; }
+.side .turbo.on .knob::after { left: 16px; }
+.side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: rgba(255,251,243,.92); border-radius: 12px; padding: 5px 10px 5px 6px;
   border-left: 5px solid var(--c); box-shadow: 0 2px 6px rgba(70,55,60,.15); min-width: 190px; transition: transform .2s; }
 .player.turn { transform: translateX(6px); box-shadow: 0 0 0 2px var(--c), 0 3px 10px rgba(70,55,60,.25); }
@@ -76,8 +85,6 @@ export const HUD_CSS = `
 .card .pace button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 999px; padding: 0 16px;
   font: 700 16px system-ui, sans-serif; cursor: pointer; }
 .card .pace .skip { border: 0; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
-.card .pace .turbo { border: 2px solid #d7c9ad; background: #fff; color: #3f3647; }
-.card .pace .turbo.on { border-color: #4a4458; background: #4a4458; color: #fff; }
 .card .pace kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
@@ -107,7 +114,9 @@ export const HUD_CSS = `
 
 @media (max-width: 700px) {
   .hud { font-size: 13px; }
-  .players { top: 6px; left: auto; right: 6px; gap: 3px; }
+  .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
+  .players { gap: 3px; }
+  .side .turbo kbd { display: none; }
   .player { min-width: 0; padding: 3px 8px 3px 4px; }
   .player .who small, .player.turn { transform: none; }
   .hud svg.pawn { width: 22px; height: 22px; }

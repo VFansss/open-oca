@@ -182,3 +182,32 @@ test('an invalid pack shows its problems and the game version, and no match star
   expect(await page.evaluate(() => window.game?.scene)).toBe('error');
   await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
 });
+
+// systems-index, request 2 (revised 2026-12-06): turbo is a switch under the player
+// list, on all through the match; the cards to read no longer carry it.
+test('turbo is a switch under the player list, and no card carries it', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000; n++) {
+      if ((g.state as { cardShown: boolean }).cardShown) return true;
+      const s = g.state as { humanTurn: boolean; match: { phase: string } };
+      if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  await page.evaluate(() => window.game!.step(1, true));
+  const sw = page.locator('.side .turbo[role=switch]');
+  await expect(sw).toBeVisible();
+  await expect(page.locator('.card .turbo')).toHaveCount(0);
+  const list = (await page.locator('.side .players').boundingBox())!;
+  expect((await sw.boundingBox())!.y).toBeGreaterThanOrEqual(list.y + list.height);
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await page.evaluate(() => { window.game!.press('KeyT'); window.game!.step(1, true); });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+});
