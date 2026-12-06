@@ -96,8 +96,8 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    valutazione, e le soglie si valutano una volta dopo l'ultimo bersaglio.
    Un evento lanciato "subito" entra a quel confine (GDD 1, regola 8).
    La **bancarotta** del pack openoca è questa regola: "soldi ≤ 0 → lancia
-   subito l'evento *Bancarotta*", con effetti `move_to: 0` e
-   `attribute set: 100`.
+   subito l'evento *Bancarotta*", con effetti `release` (esce dalla
+   trappola, GDD 7), `move_to: 0` e `attribute set: 100`.
 
 ### States and Transitions
 

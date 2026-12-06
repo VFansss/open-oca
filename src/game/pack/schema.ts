@@ -19,7 +19,7 @@ export const Text = z.union([z.string(), z.record(z.string().check(z.regex(/^[a-
 export type Text = z.infer<typeof Text>;
 
 /** The engine's closed effect vocabulary (rule 4). */
-export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'reroll', 'event'] as const;
+export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event'] as const;
 
 export const Effect = z.discriminatedUnion('type', [
   z.strictObject({
@@ -32,6 +32,8 @@ export const Effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('skip'), turns: int(1, 99) }),
   // `escape: even`: the trapped player rolls on their turn and comes out on an even number (2026-12-06).
   z.strictObject({ type: z.literal('trap'), escape: z.optional(z.enum(['even', 'odd'])) }),
+  // `release`: frees the subject from its trap, so a move after it takes the pawn out (cross-review S-1, 2026-12-06).
+  z.strictObject({ type: z.literal('release') }),
   z.strictObject({ type: z.literal('reroll') }),
   z.strictObject({ type: z.literal('event'), group: id }),
 ]);

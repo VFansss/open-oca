@@ -142,6 +142,7 @@ inventa: un effetto nuovo lo aggiunge il motore come capacità generica
 | `move_again` | — (l'oca: avanza ancora dello stesso numero del tiro) | GDD 8 |
 | `skip` | `turns` ≥ 1 | GDD 7 |
 | `trap` | `escape?`: `even` o `odd` (fermo finché un altro non arriva e lo libera; con `escape` il giocatore tira al suo turno ed esce, muovendosi del tiro, se il numero è pari o dispari; senza `escape` si apre da sola se nessuno può più liberarlo, GDD 1 regola 7). Gli spostamenti degli effetti non muovono una pedina in trappola (decisione 2026-12-06) | GDD 7 |
+| `release` | — (libera il soggetto dalla trappola; gli spostamenti dopo di lui lo muovono; su una pedina libera non fa nulla; cross-review S-1, 2026-12-06) | GDD 7 |
 | `reroll` | — (un nuovo tiro di dado, nello stesso turno) | GDD 8 |
 | `event` | `group`: estrae un evento da quel gruppo | GDD 9 |
 
@@ -654,7 +655,7 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
 **Effetti, caselle, tabellone, eventi, attributi (regole 4–8)**
 
 - **AC-12** — **GIVEN** un effetto `{ "type": "teleport" }`, **WHEN** si
-  valida, **THEN** c'è un errore il cui messaggio elenca gli 8 effetti noti.
+  valida, **THEN** c'è un errore il cui messaggio elenca i 9 effetti noti.
 - **AC-13** — **GIVEN** `move` con `by: 0`, con `min: 3, max: 1` e con
   `min: 2, max: 2`, **WHEN** si valida, **THEN** ci sono due errori e un
   avviso.

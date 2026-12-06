@@ -405,6 +405,9 @@
       "target": "current",
       "effects": [
         {
+          "type": "release"
+        },
+        {
           "type": "move_to",
           "to": 0
         },

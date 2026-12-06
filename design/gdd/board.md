@@ -78,6 +78,12 @@ che saranno saltati (richiesta 17).
 - **Effetti di spostamento:** una pedina in trappola non viene mossa da `move`,
   `move_to`, `move_again` di caselle o eventi; il log ha `stuck` (decisione
   2026-12-06). Gli altri effetti (soldi, `skip`) valgono normalmente.
+- **Uscire per effetto (`release`):** l'effetto `release` libera dalla trappola
+  il soggetto (`trapReleased`, motivo `effect`); gli spostamenti che lo seguono
+  nella stessa lista lo muovono. Su una pedina libera non fa nulla. È il pack a
+  deciderlo: la bancarotta di openoca fa `release`, `move_to 0`, `set 100`, così
+  chi fallisce nel pozzo esce e torna alla partenza (decisione dell'utente
+  2026-12-06, cross-review S-1).
 - Trappola e sosta insieme: la trappola viene prima; i turni da saltare restano
   e si scalano dopo l'uscita.
 
@@ -102,7 +108,7 @@ Lo stato di una pedina rispetto al tabellone:
 |---|---|---|
 | **Libera** | partenza; uscita dalla trappola | arriva su una `trap` → In trappola; ha turni da saltare → In sosta; arriva a `length` → Arrivata |
 | **In sosta** (turni da saltare > 0) | effetto `skip` | ogni suo turno ne scala uno; a 0 → Libera |
-| **In trappola** | effetto `trap` | un altro arriva sulla casella (`released`); tiro con la parità giusta (`trapEscaped`); nessuno può più liberarlo (`trapReleased`) → Libera |
+| **In trappola** | effetto `trap` | un altro arriva sulla casella (`released`); tiro con la parità giusta (`trapEscaped`); nessuno può più liberarlo (`trapReleased`); un effetto `release` (`trapReleased`, `effect`) → Libera |
 | **Arrivata** | raggiunge `length` | — (GDD 11) |
 
 ### Interactions with Other Systems
@@ -239,6 +245,9 @@ GDD 21). Il messaggio d'arrivo e i messaggi di movimento dicono sempre la causa.
   tabellone, **THEN** si vedono tutte e tre, nessuna sovrapposta del tutto.
 - **AC-09** — **GIVEN** la casella 6→12 e la 12→6, **WHEN** una pedina si ferma
   sulla 6, **THEN** la catena si ferma a `max_chain` con `chainStopped`.
+- **AC-10** — **GIVEN** B nel pozzo e un evento `[release, move_to 0]`, **WHEN**
+  l'evento si applica a B, **THEN** il log ha `trapReleased` (`effect`), B è sulla
+  0 e non più in trappola; su una pedina libera `release` non scrive nulla.
 
 ## Open Questions
 

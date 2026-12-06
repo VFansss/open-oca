@@ -266,6 +266,26 @@ describe('hooks', () => {
     expect(of(d, 'stuck').map(e => e.playerId)).toEqual(['b', 'b']);
   });
 
+  it('a release effect frees the trapped pawn, so the move after it takes it out (S-1, bankruptcy in the well)', () => {
+    const pack = makePack({
+      length: 30, tileTypes: well, tiles: { 20: 'well', 3: [{ type: 'event', group: 'ruin' }] },
+      events: { ruin: [textEvent('ruin', [{ type: 'release' }, { type: 'move_to', to: 0 }], 'all')] },
+    });
+    const d = play(pack, 2, scriptedRng([die(3), 0]), x => Object.assign(x.player('b'), { pos: 20, trapped: 20 }));
+    roll(d);
+    expect(d.player('b')).toMatchObject({ pos: 0, trapped: null });
+    expect(of(d, 'trapReleased')).toMatchObject([{ playerId: 'b', reason: 'effect' }]);
+    expect(of(d, 'stuck').filter(e => e.playerId === 'b')).toEqual([]);
+  });
+
+  it('a release effect on a free pawn does nothing and logs nothing', () => {
+    const pack = makePack({ length: 30, tiles: { 3: [{ type: 'release' }] } });
+    const d = play(pack, 2, scriptedRng([die(3)]));
+    roll(d);
+    expect(of(d, 'trapReleased')).toEqual([]);
+    expect(d.player('a').pos).toBe(3);
+  });
+
   it('another player landing on the trap still frees the one inside', () => {
     const d = play(makePack({ length: 30, tileTypes: well, tiles: { 4: 'well' } }), 2, scriptedRng([die(4)]), x => Object.assign(x.player('b'), { pos: 4, trapped: 4 }));
     roll(d);

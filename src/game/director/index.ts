@@ -160,7 +160,7 @@ export type LogBody =
   | { type: 'skipped'; playerId: string; left: number }
   | { type: 'trapped'; playerId: string; index: number }
   | { type: 'released'; playerId: string; by: string }
-  | { type: 'trapReleased'; playerId: string; reason: 'unreachable' }
+  | { type: 'trapReleased'; playerId: string; reason: 'unreachable' | 'effect' }
   | { type: 'stuck'; playerId: string; index: number; total?: number }
   | { type: 'trapEscaped'; playerId: string; index: number; total: number }
   | { type: 'reroll'; playerId: string }
@@ -825,6 +825,11 @@ export class Director {
         }
         p.trapped = p.pos;
         this.emit({ type: 'trapped', playerId: p.id, index: p.pos });
+        return;
+      case 'release':
+        if (p.trapped === null) return;
+        p.trapped = null;
+        this.emit({ type: 'trapReleased', playerId: p.id, reason: 'effect' });
         return;
       case 'reroll': {
         const turn = this.turnOf(p.id);
