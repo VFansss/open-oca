@@ -1,12 +1,12 @@
 # Story 001: Confine headless nel compilatore
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Config/Data
 > **Estimate**: S
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -73,7 +73,7 @@ Deviazione: `tsconfig.tests.json` include `tests/unit` (non `tests`): la spec Pl
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass in `production/qa/smoke-[date].md`, che annota il file di prova usato e l'errore di `tsc` ottenuto
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -81,3 +81,13 @@ Deviazione: `tsconfig.tests.json` include `tests/unit` (non `tests`): la spec Pl
 
 - Depends on: None
 - Unlocks: `production/epics/code-structure/story-002-architecture-test-forbidden-apis.md`
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 3/3 passing (riverificati il 2026-12-06: `npm run typecheck` verde; un file di prova con `document`, `setTimeout`, `performance` dà TS2584/TS2304 con `tsconfig.headless.json`, tolto torna verde)
+**Deviations**: ADVISORY — `tsconfig.tests.json` include `tests/unit`, non `tests` (la spec Playwright vorrebbe `@types/node`); riportato in `architecture.md`
+**Test Evidence**: `production/qa/smoke-2026-12-05.md`
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- `tsconfig.tests.json` controlla solo `tests/unit` (`tsconfig.tests.json`) · kept 2026-12-06

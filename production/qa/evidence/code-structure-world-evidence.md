@@ -29,5 +29,5 @@ erano già identiche tra loro, quindi il confronto esatto è significativo.
 
 ## Sign-off
 
-- [ ] Il lead ha guardato i due screenshot: tabellone, pedine, testi del HUD e
-      timeline coincidono — **in attesa**
+- [x] Approved — il lead ha guardato i due screenshot: tabellone, pedine, testi
+      del HUD e timeline coincidono (utente, 2026-12-06)

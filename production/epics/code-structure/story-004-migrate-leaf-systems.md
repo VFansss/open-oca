@@ -1,12 +1,12 @@
 # Story 004: Sposta i sistemi foglia in `game/<sistema>/`
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -72,7 +72,7 @@ Diff di `src/`: solo righe di import. 104 test verdi come prima, typecheck e smo
 **Story Type**: Logic
 **Required evidence**: i test esistenti di rng, attributes, board, pack e i18n, spostati sotto `tests/unit/game/<sistema>/` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -80,3 +80,13 @@ Diff di `src/`: solo righe di import. 104 test verdi come prima, typecheck e smo
 
 - Depends on: `production/epics/code-structure/story-003-architecture-test-import-rules.md`
 - Unlocks: `production/epics/code-structure/story-005-migrate-director-and-ai.md`
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 4/4 passing ("nessuna riga di logica cambia" verificato sul diff dello spostamento, 2026-12-05; i test di `tests/unit/game/{rng,attributes,board,pack,i18n}/` verdi il 2026-12-06)
+**Deviations**: None
+**Test Evidence**: `tests/unit/game/{rng,attributes,board,pack,i18n}/`
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- none beyond the design

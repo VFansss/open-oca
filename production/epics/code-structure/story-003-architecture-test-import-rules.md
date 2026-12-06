@@ -1,12 +1,12 @@
 # Story 003: Test d'architettura, regole di import e cicli
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -71,7 +71,7 @@ Scelte non coperte dall'ADR: `src/config.ts` si importa da ogni area tranne `gam
 **Story Type**: Logic
 **Required evidence**: `tests/unit/architecture/import-rules.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -79,3 +79,13 @@ Scelte non coperte dall'ADR: `src/config.ts` si importa da ogni area tranne `gam
 
 - Depends on: `production/epics/code-structure/story-002-architecture-test-forbidden-apis.md`
 - Unlocks: `production/epics/code-structure/story-004-migrate-leaf-systems.md`
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 3/3 passing (test d'architettura verde il 2026-12-06; `LEGACY_AREAS` tolto dalla story 006)
+**Deviations**: None
+**Test Evidence**: `tests/unit/architecture/import-rules.test.ts`
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- `src/config.ts` si importa da ogni area tranne `game/` (`tests/unit/architecture/rules.ts`) · kept 2026-12-06

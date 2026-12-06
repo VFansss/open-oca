@@ -1,12 +1,12 @@
 # Story 007: Allinea ADR-0001, ADR-0002 e `architecture.md` ai percorsi nuovi
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Config/Data
 > **Estimate**: S
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -70,7 +70,7 @@ La frase di ADR-0001 su `Date`/`Math.random` era già corretta. Restano da fare,
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass in `production/qa/smoke-[date].md` (ricerca testuale dei percorsi vecchi `src/render` negli ADR e di `Timer` in `play/`: nessun risultato)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -78,3 +78,13 @@ La frase di ADR-0001 su `Date`/`Math.random` era già corretta. Restano da fare,
 
 - Depends on: `production/epics/code-structure/story-006-world-migration-and-build-check.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 3/3 passing (ricerche testuali rifatte il 2026-12-06: nessun `src/render` negli ADR né in `architecture.md`, nessun `Timer` in `play/`)
+**Deviations**: ADVISORY — restano da fare `/create-control-manifest` e `/architecture-review` sui documenti aggiornati
+**Test Evidence**: `production/qa/smoke-2026-12-05.md`
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- none beyond the design

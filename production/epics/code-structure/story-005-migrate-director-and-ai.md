@@ -1,12 +1,12 @@
 # Story 005: Sposta regista e IA in `game/<sistema>/`
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -70,7 +70,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/game/director/` e `tests/unit/game/ai/` (i test esistenti, spostati) — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -78,3 +78,13 @@
 
 - Depends on: `production/epics/code-structure/story-004-migrate-leaf-systems.md`
 - Unlocks: `production/epics/code-structure/story-006-world-migration-and-build-check.md`
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 4/4 passing (spostamento con solo righe di import, 2026-12-05; `tests/unit/game/director/` e `ai/` e il test d'architettura verdi il 2026-12-06, nessun ciclo)
+**Deviations**: None
+**Test Evidence**: `tests/unit/game/director/`, `tests/unit/game/ai/`
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- none beyond the design

@@ -1,12 +1,12 @@
 # Story 002: Test d'architettura, API vietate in `game/`
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -70,7 +70,7 @@ QQ-08 risolta: `import.meta.glob` `?raw` funziona con Vite 8.3.4 e Vitest 5.0.5;
 **Story Type**: Logic
 **Required evidence**: `tests/unit/architecture/forbidden-apis.test.ts` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -78,3 +78,13 @@ QQ-08 risolta: `import.meta.glob` `?raw` funziona con Vite 8.3.4 e Vitest 5.0.5;
 
 - Depends on: `production/epics/code-structure/story-001-headless-compiler-boundary.md`
 - Unlocks: `production/epics/code-structure/story-003-architecture-test-import-rules.md`
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 4/4 passing (test d'architettura verde il 2026-12-06 sul codice attuale)
+**Deviations**: None
+**Test Evidence**: `tests/unit/architecture/forbidden-apis.test.ts`
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- none beyond the design

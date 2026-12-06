@@ -1,12 +1,12 @@
 # Story 006: `render/` diventa `world/` e verifica della build
 
 > **Epic**: Struttura del codice e migrazione del prototipo
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 
 ## Context
 
@@ -83,7 +83,7 @@ Il loop usava già `THREE.Timer`, non `Clock`: spostato così com'è. `Loop` ric
 **Story Type**: Visual/Feel
 **Required evidence**: screenshot prima e dopo in `production/qa/evidence/` + sign-off in `production/qa/evidence/code-structure-world-evidence.md`
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created
 
 ---
 
@@ -91,3 +91,14 @@ Il loop usava già `THREE.Timer`, non `Clock`: spostato così com'è. `Loop` ric
 
 - Depends on: `production/epics/code-structure/story-005-migrate-director-and-ai.md`
 - Unlocks: `production/epics/code-structure/story-007-align-docs-with-new-paths.md`
+
+## Completion Notes
+**Completed**: 2026-12-06
+**Criteria**: 4/4 passing (screenshot prima/dopo identici pixel per pixel; `three` solo in `world/` e build senza avvisi di opzioni deprecate, riverificati il 2026-12-06)
+**Deviations**: None
+**Test Evidence**: `production/qa/evidence/code-structure-world-{before,after}.png`, sign-off in `production/qa/evidence/code-structure-world-evidence.md` (approvato 2026-12-06)
+**Reviewed by**: self, no independent review (`/code-review` previsto prima della chiusura dello sprint)
+
+## Calls beyond the design
+- `Loop` riceve il clock come interfaccia `LoopClock`, perché `world/` non può importare `hook.ts` (`src/world/systems/loop.ts`) · kept 2026-12-06
+- il test di `layout` importa `components/layout` direttamente, per non caricare three.js (`tests/unit/world/layout.test.ts`) · kept 2026-12-06
