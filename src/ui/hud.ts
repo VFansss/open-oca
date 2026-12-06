@@ -12,7 +12,7 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { attributeSvg, dieSvg, flagSvg, noEntrySvg, pawnSvg, starSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, noEntrySvg, pauseSvg, pawnSvg, starSvg } from './icons';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
@@ -41,6 +41,12 @@ export interface HudCallbacks {
   onSkip(): void;
   /** Turns turbo mode on or off. */
   onTurbo(): void;
+  /** Opens the pause menu (the pause button, top left). */
+  onPause(): void;
+  /** Pause menu: back to the match. */
+  onResume(): void;
+  /** Pause menu: leaves the match for the main menu (the lobby). */
+  onQuit(): void;
 }
 
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
@@ -76,6 +82,8 @@ export class Hud {
   private readonly players: HTMLElement;
   private readonly turbo: HTMLButtonElement;
   private readonly timeline: HTMLElement;
+  private readonly pauseBtn: HTMLElement;
+  private readonly menu: HTMLElement;
   /** The timeline's moving strip: it slides so the current loop stays centred. */
   private readonly track: HTMLElement;
   private readonly detail: HTMLElement;
@@ -136,7 +144,36 @@ export class Hud {
     this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
     this.screen = el('div', 'screen hidden', this.root);
     this.detail.addEventListener('click', () => this.closeDetail());
+    // The game menu: a pause button top left, and its panel over the table (request 19).
+    this.pauseBtn = el('button', 'pausebtn hidden', this.root);
+    this.pauseBtn.innerHTML = `${pauseSvg()}<kbd>${tr.t('pause_hint')}</kbd>`;
+    this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
+    this.pauseBtn.title = tr.t('pause');
+    this.pauseBtn.addEventListener('click', () => this.cb.onPause());
+    this.menu = el('div', 'screen menu hidden', this.root);
+    this.menu.setAttribute('role', 'dialog');
+    this.menu.setAttribute('aria-modal', 'true');
+    this.menu.innerHTML = `<div class="panel"><h2>${tr.t('pause_title')}</h2>
+      <p class="sub"></p>
+      <button class="primary resume">${tr.t('resume')}</button>
+      <button class="quit">${tr.t('quit_to_menu')}</button>
+      <p class="help">${tr.t('pause_help')}</p></div>`;
+    this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
+    this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
   }
+
+  /**
+   * Shows or hides the pause menu. `stopped` says whether the match stands still
+   * behind it (every player on this device) or goes on (a match over the network).
+   */
+  showPauseMenu(on: boolean, stopped = true): void {
+    this.menu.classList.toggle('hidden', !on);
+    this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(stopped ? 'pause_stopped' : 'pause_running') : '';
+    if (on) this.menu.querySelector<HTMLButtonElement>('.resume')!.focus();
+  }
+
+  /** True while the pause menu is open. */
+  get pauseMenuShown(): boolean { return !this.menu.classList.contains('hidden'); }
 
   /** The pack theme's colours: the director's grey and the players' colours (GDD 2, rule 9). */
   setPalette(director: string, players: { color: string; dark: string }[]): void {
@@ -155,7 +192,8 @@ export class Hud {
 
   /** Shows or hides the in-match parts (players, timeline). */
   showTable(on: boolean): void {
-    for (const e of [this.side, this.timeline]) e.classList.toggle('hidden', !on);
+    for (const e of [this.side, this.timeline, this.pauseBtn]) e.classList.toggle('hidden', !on);
+    if (!on) this.showPauseMenu(false);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
   }
 

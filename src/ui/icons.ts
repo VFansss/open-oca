@@ -36,6 +36,12 @@ export function flagSvg(color: string): string {
     <path d="M10.5 5 H25 L21 10.5 L25 16 H10.5Z" fill="${color}"/></svg>`;
 }
 
+/** The pause sign: two bars. */
+export function pauseSvg(): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="7" width="5" height="18" rx="1.5" fill="currentColor"/>
+    <rect x="18" y="7" width="5" height="18" rx="1.5" fill="currentColor"/></svg>`;
+}
+
 /** A no-entry sign: a turn its player will not play. */
 export function noEntrySvg(color: string): string {
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="rgba(255,255,255,.55)" stroke="${color}" stroke-width="3.5"/>

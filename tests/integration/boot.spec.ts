@@ -189,6 +189,55 @@ test('a turn that will be skipped carries a no-entry sign on the timeline', asyn
   await expect(page.locator('.timeline .loop:not(.skipped) .no')).toHaveCount(0);
 });
 
+test('the pause button stops the whole match until Riprendi, and Esc does the same', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 600 && !(g.state as { humanTurn: boolean }).humanTurn; n++) g.step(1, false);
+    g.press('Space'); g.step(10, true); // the die is rolling
+  });
+  expect(await page.evaluate(() => (window.game!.state as { hold: { type: string } | null }).hold?.type)).toBe('rolled');
+  const pause = page.locator('.pausebtn');
+  await expect(pause).toBeVisible();
+  const box = (await pause.boundingBox())!;
+  expect(box.x).toBeLessThan(40);
+  expect(box.y).toBeLessThan(40);
+  // Act: open the menu in the middle of the roll, then let a lot of time pass.
+  await pause.click();
+  await expect(page.locator('.menu .resume')).toHaveText('Riprendi');
+  await expect(page.locator('.menu .quit')).toHaveText('Torna al menu principale');
+  const snap = (): Promise<string> => page.evaluate(() => {
+    const s = window.game!.state as { hold: unknown; match: { players: unknown } };
+    return JSON.stringify([window.game!.events.length, s.hold, s.match.players, document.querySelector('.die')?.className]);
+  });
+  const before = await snap();
+  await page.evaluate(() => window.game!.step(600, true));
+  // Assert: nothing moved, not even the hold's clock.
+  expect(await snap()).toBe(before);
+  expect(await page.evaluate(() => (window.game!.state as { paused: boolean }).paused)).toBe(true);
+  await page.locator('.menu .resume').click();
+  await expect(page.locator('.menu')).toBeHidden();
+  await page.evaluate(() => window.game!.step(600, true));
+  expect(await snap()).not.toBe(before);
+  // Esc opens and closes it too.
+  await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
+  await expect(page.locator('.menu')).toBeVisible();
+  await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
+  await expect(page.locator('.menu')).toBeHidden();
+});
+
+test('Torna al menu principale leaves the match for the lobby', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
+  await page.locator('.pausebtn').click();
+  await page.locator('.menu .quit').click();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
+  await expect(page.locator('.lobby')).toBeVisible();
+  await expect(page.locator('.pausebtn')).toBeHidden();
+  await expect(page.locator('.menu')).toBeHidden();
+});
+
 test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   // Arrange: play the human's turns until a card waits for the human's answer.

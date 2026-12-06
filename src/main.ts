@@ -90,6 +90,9 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onRestart: () => toTitle(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
+  onPause: () => setPaused(true),
+  onResume: () => setPaused(false),
+  onQuit: () => { setPaused(false); toTitle(); },
 });
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
@@ -116,6 +119,20 @@ function toggleTurbo(): void {
   changeSetup({ ...setup, turbo: !setup.turbo });
   if (controller) controller.turbo = setup.turbo;
   hud.setTurbo(setup.turbo);
+}
+
+// ---- Pause menu (request 19) ---------------------------------------------------------------
+let paused = false;
+/**
+ * Whether the pause menu stops the match. Every player plays on this device today, so it
+ * does; in a match over the network the menu opens and the match goes on for the others.
+ */
+const pauseStopsMatch = (): boolean => true;
+
+/** Opens or closes the pause menu, in a match only. */
+function setPaused(on: boolean): void {
+  paused = on && scene === 'play';
+  hud.showPauseMenu(paused, pauseStopsMatch());
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
@@ -292,6 +309,19 @@ function readingHold(hold: Hold | null): boolean {
 }
 
 // ---- One step of the game -----------------------------------------------------------------
+/** The keys of a match: turbo, skip a card, roll, OK and the answers. */
+function playInput(c: MatchController, d: Director): void {
+  if (pressed('KeyT')) toggleTurbo();
+  if ((pressed('Space') || pressed('Enter')) && hud.readingCard && readingHold(c.hold)) c.skip();
+  if (pressed('Space') || pressed('Enter')) {
+    if (d.phase === 'await_roll') humanAct('roll');
+    else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
+  }
+  for (const [k, code] of ['Digit1', 'Digit2'].entries()) {
+    if ((pressed(code) || pressed(`Numpad${k + 1}`)) && humanAct('choose', k)) hud.hideCard();
+  }
+}
+
 function step(): void {
   if (pressed('KeyM')) { muted = !muted; if (audio) audio.out.gain.value = muted ? 0 : config.volume; }
   if (scene === 'title') {
@@ -300,15 +330,9 @@ function step(): void {
     if (pressed('Enter')) toTitle();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
-    if (pressed('KeyT')) toggleTurbo();
-    if ((pressed('Space') || pressed('Enter')) && hud.readingCard && readingHold(c.hold)) c.skip();
-    if (pressed('Space') || pressed('Enter')) {
-      if (d.phase === 'await_roll') humanAct('roll');
-      else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
-    }
-    for (const [k, code] of ['Digit1', 'Digit2'].entries()) {
-      if ((pressed(code) || pressed(`Numpad${k + 1}`)) && humanAct('choose', k)) hud.hideCard();
-    }
+    if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
+    if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
+    if (!paused) playInput(c, d);
     c.step(STEP);
     const hold = c.hold;
     // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
@@ -325,6 +349,7 @@ function step(): void {
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {
       scene = 'results';
+      setPaused(false);
       hud.showTable(false);
       hud.hideCard();
       hud.showResults(d.ranking!, rows());
@@ -362,7 +387,7 @@ install({
   get scene() { return scene; },
   get state() {
     return {
-      scene, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
+      scene, paused, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };

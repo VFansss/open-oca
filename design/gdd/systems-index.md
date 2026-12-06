@@ -415,6 +415,7 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | 16 | Bug: un evento "tutti indietro" tirava fuori dal pozzo chi c'era dentro. Ora una pedina in trappola non viene mossa dagli effetti. Nuova regola: dal pozzo si esce anche con un numero pari (`trap.escape: even`), muovendosi del tiro | 1, 2, 7 | Fatta |
 | 17 | In timeline un turno che verrà saltato porta un segnale di divieto (anche i turni del round successivo, in anteprima tratteggiata). La timeline è un rullo: il turno corrente resta sempre al centro dello schermo (in orizzontale; in verticale su telefono) e il resto scorre a sinistra (in su) quando la partita avanza; senza animazione con `prefers-reduced-motion` | 20 | Fatta |
 | 18 | Tutti i tempi stanno nel motore, in un file solo con una nota per ciascuno: `data/config_timing.json` (`match`: ritmo della partita, `screen`: effetti dello schermo). Soste più brevi dopo un atterraggio: `event_seconds` 0,7→0,5, `loop_seconds` 0,35→0,3, `think_seconds` 0,6→0,45; una casella speciale si legge a `tile_words_per_second` 2,5 (era 1,5) e resta al massimo `tile_max_seconds` 5 | 30 | Fatta |
+| 19 | Un menu di gioco: pulsante di pausa in alto a sinistra (tasto Esc). In pausa non va avanti niente: partita, pedine, dado, messaggi. Il menu ha "Riprendi" e "Torna al menu principale" (la lobby). Con la partita in rete il menu si aprirà ma la partita continuerà per gli altri (`pauseStopsMatch` in `main.ts`, oggi sempre vero: tutti giocano sullo stesso dispositivo) | 21 | Fatta |
 
 ---
 

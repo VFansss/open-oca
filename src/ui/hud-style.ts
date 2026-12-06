@@ -9,7 +9,16 @@ export const HUD_CSS = `
 .hud kbd { font: 11px/1 system-ui, sans-serif; background: #f1e7d6; border: 1px solid #d7c9ad; border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: #6b5844; }
 .hud svg.pawn, .hud .ic svg { width: 28px; height: 28px; flex: none; }
 
-.side { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pausebtn { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px;
+  padding: 0 6px 0 4px; border: 2px solid #d7c9ad; border-radius: 12px; background: #fffaf2; color: #4a4458; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
+.pausebtn svg { width: 28px; height: 28px; }
+.pausebtn kbd { margin-right: 0; }
+.menu { z-index: 5; background: rgba(60,52,70,.45); }
+.menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.menu .panel h2 { margin: 0; }
+.menu .panel .sub { margin: 0 0 4px; }
+.menu .quit { border: 2px solid #d7c9ad; border-radius: 16px; background: #fffaf2; color: #4a4458; font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
 .side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid #d7c9ad;
   border-radius: 999px; background: rgba(255,251,243,.92); color: #3f3647; font-weight: 700; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
@@ -144,6 +153,8 @@ export const HUD_CSS = `
 
 @media (max-width: 700px) {
   .hud { font-size: 13px; }
+  .pausebtn { top: 6px; left: 6px; }
+  .pausebtn kbd, .menu .help { display: none; }
   .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }
   .side .turbo kbd { display: none; }
