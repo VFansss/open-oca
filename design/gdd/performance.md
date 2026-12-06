@@ -1,0 +1,228 @@
+# Prestazioni e budget mobile
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-06
+> **Last Verified**: 2026-12-06
+> **Implements Pillar**: 4 "Leggero e bello ovunque", 1 "Un link, una partita"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
+
+## Summary
+
+I numeri che il gioco deve rispettare per restare a 60 fps su un telefono di
+fascia media e aprirsi in fretta da un link: tempo per frame, draw call,
+triangoli per categoria di modello, luci con ombra, peso della pagina, memoria e
+tempo di avvio. Definisce anche come si misura: test automatici per ciò che si
+conta (draw call, triangoli, peso della build) e un protocollo sui due dispositivi
+di riferimento per ciò che si cronometra.
+
+> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `25 Impostazioni (modalità performance), 26 Pipeline asset`
+
+## Overview
+
+Il Pilastro 4 promette "60 fps anche su mobile" e il suo test di design dice: se un
+effetto costa i 60 fps su mobile, si semplifica o si spegne. L'art bible (§8,
+"Vista tecnica") ha rimandato qui tutti i numeri. I budget valgono sui
+**dispositivi di riferimento** dell'utente: OnePlus Nord 2 (telefono Android) e
+Retroid Pocket 6 (console Android con gamepad). Un budget superato è un difetto:
+si toglie o si semplifica qualcosa (meno triangoli, meno luci), non si cambia il
+numero senza decisione dell'utente. I budget sono **provvisori** finché il primo
+benchmark sui dispositivi non li conferma (Open Questions).
+
+## Detailed Design
+
+### Core Rules
+
+**1. Frame.** Sui dispositivi di riferimento, durante una partita normale, il
+95° percentile del tempo per frame resta sotto i **16,7 ms** (60 fps), con la
+modalità performance spenta. Sotto i 20 ms (50 fps) il gioco è ancora accettabile
+per l'MVP; oltre è un difetto bloccante.
+
+**2. Ripartizione del frame** (indicativa, per sapere dove guardare):
+
+| Parte | Budget |
+|---|---|
+| Logica (regista, controller, HUD) | ≤ 2 ms |
+| Scena (animazioni, telecamera, matrici) | ≤ 3 ms |
+| Disegno (GPU) | ≤ 10 ms |
+| Margine | il resto |
+
+**3. Draw call.** Al massimo **200** per frame nella vista di partita, passaggio
+delle ombre compreso. **Oggi sono 465** (misura del 2026-12-06, seed 7, 4
+giocatori, vista di partita): le caselle e gli oggetti ripetuti sono ancora
+oggetti separati e ognuno si disegna due volte (scena e ombra). È il primo
+lavoro di prestazioni da fare. Caselle,
+alberi e oggetti ripetuti si disegnano in istanza (un modello, molte copie, una
+chiamata: art bible §8). Lo scenario fermo di un tema usa un solo materiale (la
+texture-palette) per poter essere unito.
+
+**4. Triangoli** (per oggetto, LOD vicino / lontano):
+
+| Categoria | Vicino | Lontano |
+|---|---|---|
+| Pedina | 3.000 | 600 (corpo semplice + simbolo piatto) |
+| Segnaposto di casella | 1.500 | icona stampata sulla casella |
+| Oggetto di scenario | 2.000 | — (un solo livello) |
+| Dado | 1.000 | — |
+| Casella | 200 | — |
+
+Totale della scena visibile: al massimo **150.000** triangoli (oggi circa 12.800,
+passaggio delle ombre compreso).
+
+**5. Luci e ombre.**
+- Di default: il sole con ombra (mappa `graphics.shadow_map_size`, oggi 1024) e
+  al massimo **2** luci locali con ombra; al massimo **8** luci locali in tutto.
+- Modalità performance (impostazione del GDD 25): solo l'ombra del sole, più
+  un'ombra di contatto finta (disco morbido) sotto ogni pedina; nessuna luce
+  locale con ombra.
+- La densità dei pixel è limitata da `graphics.max_pixel_ratio` (oggi 2).
+
+**6. Peso e avvio.**
+- La pagina (build in un file, asset del pack base inclusi) pesa al massimo
+  **3 MB compressa con gzip**. Oggi pesa 0,19 MB.
+- Dall'apertura del link alla lobby utilizzabile: al massimo **3 s** sul telefono
+  di riferimento con una connessione da 10 Mbit/s.
+- La validazione del pack base: meno di **100 ms** sul telefono di riferimento
+  (GDD 2, AC-28; registro `pack_validation_budget_ms`).
+
+**7. Memoria.** Heap JavaScript sotto i **150 MB** e texture sotto i **64 MB** dopo
+una partita intera; nessuna crescita tra una partita e la successiva (la scena
+vecchia si libera: `renderer.dispose()` e geometrie e materiali della scena).
+
+**8. Riposo.** Quando non si muove niente (il gioco aspetta un giocatore umano e
+nessuna animazione è in corso) la scena si ridisegna al massimo **30** volte al
+secondo; tornano 60 al primo movimento o input. Con la scheda nascosta il gioco
+non disegna (il browser ferma `requestAnimationFrame`).
+
+**9. Logica headless.** Una partita intera di 4 IA sul pack base, simulata dal
+regista senza schermo (come in `replay`), dura meno di **200 ms** su un computer
+da sviluppo: serve a verifiche, ghost (GDD 33) e server headless (GDD 6).
+
+**10. Suggerimento della modalità performance.** Se nei primi 10 s di partita il
+95° percentile del frame supera i 20 ms, il gioco mostra una volta per visita il
+messaggio "Il gioco va a scatti? Prova la modalità performance" con un pulsante
+che la accende. Non la accende da solo.
+
+**11. Come si misura.**
+- **Automatico (a ogni `npm test`)**: draw call e triangoli della vista di
+  partita letti da `renderer.info` tramite il gancio di test (`window.game`);
+  peso di `dist-single/index.html` compresso; durata della partita headless
+  (regola 9).
+- **Sul dispositivo (a ogni milestone)**: il protocollo del Formulas, con il
+  risultato in `production/qa/perf-<data>.md`.
+
+### States and Transitions
+
+| Stato | Entra | Esce |
+|---|---|---|
+| **Normale** | avvio, modalità performance spenta | il giocatore la accende → Performance |
+| **Performance** | il giocatore la accende (impostazioni o suggerimento) | il giocatore la spegne → Normale |
+| **Riposo** (sottostato di entrambi) | niente si muove e si aspetta un umano | un'animazione o un input |
+
+### Interactions with Other Systems
+
+| Sistema | Riceve | Fornisce |
+|---|---|---|
+| 17 Rendering, 19 Illuminazione | i budget delle regole 3–5 e 8 | `renderer.info`, il numero di luci |
+| 25 Impostazioni | la richiesta della regola 10 | `performance` |
+| 26 Pipeline asset | i budget di triangoli della regola 4 | i modelli |
+| 2 / 3 Pack | il budget di validazione e di peso | — |
+| 1 Regista | il budget della regola 9 | — |
+
+## Formulas
+
+**Percentile del frame.** Su una finestra di `N` frame consecutivi con durate
+`d₁ … d_N` (ms), ordinate in modo crescente:
+
+`p95 = d_⌈0,95 · N⌉`
+
+| Variabile | Significato | Valori |
+|---|---|---|
+| `N` | frame nella finestra | 600 (10 s a 60 fps) |
+| `dᵢ` | tempo tra due frame consecutivi | ms, > 0 |
+
+Esempio: 600 frame, il 570° più breve dura 17,1 ms → p95 = 17,1 ms: oltre i 16,7 ms
+(regola 1), sotto i 20 ms (accettabile per l'MVP).
+
+**Protocollo sul dispositivo.** Partita con 4 IA, seed 7, turbo spento, pack
+base, modalità performance spenta; si misura il p95 su 5 minuti e si ripete con
+la modalità accesa. Il risultato passa se p95 ≤ 16,7 ms (o ≤ 20 ms in via
+provvisoria).
+
+**Peso.** `peso = dimensione(gzip(dist-single/index.html))` ≤ 3 MB.
+
+## Edge Cases
+
+- **Se un tema supera il budget di triangoli** (modelli Meshy troppo densi): il
+  test dei triangoli fallisce; si riducono i modelli (GDD 26, regola 7), non si
+  alza il budget.
+- **Se il telefono riduce la frequenza per il calore** dopo 10 minuti: il
+  protocollo lo registra; se il p95 supera i 20 ms solo per il calore, si apre
+  una domanda all'utente (non si cambia il default da soli: art bible §8,
+  Conflitto B).
+- **Se il browser non dà WebGL**: schermata d'errore leggibile (già in gioco); il
+  budget non si applica.
+- **Se lo schermo ha densità 3** (molti telefoni): si disegna a 2
+  (`max_pixel_ratio`); la differenza è poco visibile e risparmia più del 40% dei
+  pixel.
+- **Se il gioco gira in un renderer software** (le verifiche automatiche, una VM):
+  il parametro `cheap=1` disegna a metà risoluzione senza ombre; i numeri di
+  questo GDD non valgono lì, tranne draw call e triangoli, che non dipendono dal
+  renderer.
+- **Se il suggerimento della regola 10 compare e il giocatore lo ignora**: non
+  ricompare fino alla prossima visita.
+- **Se un pack scaricato è enorme**: il limite è del GDD 3; questo GDD fissa solo
+  il peso del pack base.
+
+## Dependencies
+
+**A monte:** 25 Impostazioni (la modalità performance), 26 Pipeline asset (come si
+riducono i modelli).
+
+**A valle:** 17 Rendering e scenografia, 18 Telecamera (nessun costo per frame
+oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
+
+## Cross-References
+
+| Questo documento | Riferimento | Cosa si usa |
+|---|---|---|
+| Regola 1 | game concept, Pilastro 4 | 60 fps su mobile, design test |
+| Regole 3–5 | art bible §8 "Vista tecnica" e "Conflitto B" | istanze, materiale unico, ombre, modalità performance |
+| Regola 6 | [pack-format.md](pack-format.md), AC-28 | 100 ms di validazione |
+| Regola 9 | ADR-0001, [director.md](director.md) | `replay` headless |
+| Regola 10 | [settings.md](settings.md) | campo `performance` |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** la build in un file, **WHEN** si comprime con gzip,
+  **THEN** pesa al massimo 3 MB (test automatico).
+- **AC-02** — **GIVEN** una partita a 4 IA sulla vista di partita con `cheap=1`,
+  **WHEN** il test legge `renderer.info.render.calls` dopo 10 s, **THEN** sono al
+  massimo 200 (oggi fallirebbe: 465, regola 3).
+- **AC-03** — **GIVEN** la stessa partita, **WHEN** il test legge
+  `renderer.info.render.triangles`, **THEN** sono al massimo 150.000.
+- **AC-04** — **GIVEN** il pack base e 4 IA con seed 7, **WHEN** si simula la
+  partita intera con il regista senza schermo, **THEN** finisce in meno di 200 ms
+  (media di 5 esecuzioni sul computer da sviluppo; oggi circa 40 ms).
+- **AC-05** *(sul dispositivo)* — **GIVEN** il protocollo del Formulas sul OnePlus
+  Nord 2, **WHEN** si gioca 5 minuti, **THEN** il p95 del frame è al massimo
+  16,7 ms (al massimo 20 ms in via provvisoria).
+- **AC-06** *(sul dispositivo)* — **GIVEN** il Retroid Pocket 6 con la modalità
+  performance accesa, **WHEN** si gioca 5 minuti, **THEN** il p95 è al massimo
+  16,7 ms.
+- **AC-07** — **GIVEN** il gioco in attesa del tiro dell'umano, senza animazioni,
+  **WHEN** si contano i frame disegnati in 2 s, **THEN** sono al massimo 62.
+- **AC-08** — **GIVEN** tre partite di fila nella stessa visita, **WHEN** si misura
+  l'heap dopo ognuna (strumenti del browser), **THEN** non cresce più del 10% tra
+  la seconda e la terza.
+- **AC-09** — **GIVEN** un frame forzato a 30 ms per 10 s in partita (test con
+  ritardo iniettato), **WHEN** passano i 10 s, **THEN** compare una volta il
+  suggerimento della modalità performance; nella stessa visita non ricompare.
+
+## Open Questions
+
+| Domanda | Chi | Entro |
+|---|---|---|
+| Primo benchmark sui due dispositivi: confermare o rivedere i numeri delle regole 1–7 | utente + performance-analyst | prima della Vertical Slice |
+| Il disegno in istanza non è nel riferimento del motore (`docs/engine-reference/web/`): verificare l'API di `InstancedMesh` in r186 | engine-programmer | prima dei modelli Meshy |
+| La regola 8 (riposo a 30 fps) vale anche per la lobby? | ux-designer | con il GDD 22 |

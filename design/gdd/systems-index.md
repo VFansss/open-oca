@@ -151,7 +151,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 24 | Accessibilità (inferred) | Meta | Vertical Slice | Not Started | — | 18, 21, 22, 30, 32 |
 | 25 | Impostazioni e profilo locale (inferred) | Persistence | MVP | Designed | [settings.md](settings.md) | — |
 | 26 | Pipeline degli asset e licenze | Meta | MVP | Designed | [asset-pipeline.md](asset-pipeline.md) | 2 |
-| 27 | Prestazioni e budget mobile (inferred) | Meta | MVP | Not Started | — | — |
+| 27 | Prestazioni e budget mobile (inferred) | Meta | MVP | Designed | [performance.md](performance.md) | 25, 26 |
 | 28 | Ruoli e amministrazione della stanza | Gameplay | Alpha | Not Started | — | 6, 13 |
 | 29 | Lancio di eventi dell'oca master | Gameplay | Alpha | Not Started | — | 1, 10, 28 |
 | 30 | Ritmo di presentazione | UI | MVP | Not Started | — | 1, 5, 25 |
@@ -424,10 +424,10 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 7 |
+| Design docs started | 8 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 7/23 |
+| MVP systems designed | 8/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---

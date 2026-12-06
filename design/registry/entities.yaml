@@ -532,6 +532,35 @@ constants:
     unit: language code (the complete strings table; every other table falls back to it)
     added: 2026-12-06
     revised: ""
+  - name: frame_budget_p95_ms
+    status: active
+    source: design/gdd/performance.md
+    referenced_by:
+      - design/gdd/performance.md
+      - design/gdd/settings.md
+    value: 16.7
+    unit: ms, 95th percentile on the reference devices (20 ms accepted provisionally)
+    added: 2026-12-06
+    revised: ""
+  - name: draw_calls_max
+    status: active
+    source: design/gdd/performance.md
+    referenced_by:
+      - design/gdd/performance.md
+    value: 200
+    unit: draw calls per frame in the match view, shadow pass included
+    added: 2026-12-06
+    revised: ""
+  - name: page_weight_max_gzip_mb
+    status: active
+    source: design/gdd/performance.md
+    referenced_by:
+      - design/gdd/performance.md
+      - design/gdd/asset-pipeline.md
+    value: 3
+    unit: MB, single-file build compressed with gzip
+    added: 2026-12-06
+    revised: ""
 
 # Example:
 #
