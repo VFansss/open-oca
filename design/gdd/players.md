@@ -1,0 +1,202 @@
+# Giocatori, posti e personaggi
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-06
+> **Last Verified**: 2026-12-06
+> **Implements Pillar**: 1 "Un link, una partita"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
+
+## Summary
+
+Chi gioca e come lo si riconosce: i **posti** della partita, ciascuno occupato
+da un umano, da un'IA o vuoto; l'id, il nome e l'ordine di gioco di ogni
+giocatore; l'**identità** (colore e simbolo, unica nella partita) distinta dal
+**personaggio** (l'archetipo della pedina); e che cosa succede quando un
+giocatore lascia. Più umani possono giocare sullo stesso dispositivo, a turno.
+
+> **Quick reference** — Layer: `Core` · Priority: `MVP` · Key deps: `2 Formato dei pack, 4 Attributi, 32 Temi`
+
+## Overview
+
+Una partita di open-oca ha da 2 a 6 giocatori, tra persone e IA. Ognuno occupa un
+**posto**: il posto decide l'ordine dei turni, il colore e il simbolo (dal tema)
+e, finché la lobby non permette di sceglierlo, l'archetipo della pedina. Il
+regista conosce solo `id`, nome e chi controlla il posto (umano o IA); colori,
+simboli e modelli appartengono alla presentazione. L'art bible (§5) separa
+**identità** e **personaggio**: due giocatori possono avere lo stesso archetipo,
+mai lo stesso colore e simbolo.
+
+## Detailed Design
+
+### Core Rules
+
+**1. Posti.** Una partita ha `N` posti, dove `N` è il numero di nomi in
+`config.json` `seats` (oggi 6). Ogni posto è `human`, `ai` o `empty` (lobby, GDD
+31). Il primo posto non è mai vuoto.
+
+**2. Quanti giocatori.** Per iniziare servono almeno `min_players` (in
+`config.json`, oggi 2) posti occupati e almeno un umano. Il massimo è `N`. Il
+regista accetta anche 1 giocatore (test, ghost), ma la lobby no.
+
+**3. Id e ordine.** L'id di un giocatore è `p` + indice del posto (`p0`, `p1`,
+`p3` se il posto 2 è vuoto): resta lo stesso qualunque posto sia vuoto. I turni
+seguono l'ordine dei posti occupati (GDD 1, regola 4). Il regista riceve i
+giocatori già in quest'ordine (`playersOf` in `src/play/match-setup.ts`).
+
+**4. Nome.** 1–16 caratteri dopo il trim; un nome vuoto torna al nome di default
+del posto. I nomi non devono essere unici: l'identità è colore + simbolo. Il nome
+si mostra sempre come testo semplice (GDD 5, regola 7).
+
+**5. Controllo.** `human` o `ai`. Un'IA ha un livello (`easy`, `normal`, `hard`,
+GDD 12). Con più umani sullo stesso dispositivo ("hot seat") l'input vale per
+l'umano di turno: il gioco firma l'azione con l'id di chi deve agire (GDD 1,
+regola 10). L'etichetta "(tu)" accanto a un nome compare solo quando nella
+partita c'è **un solo** umano.
+
+**6. Identità: colore e simbolo.** Il giocatore del posto `i` prende il colore
+`i` della lista dei 12 colori del tema (GDD 32, art bible §4c) e il simbolo `i`
+dei 12 simboli (`PLAYER_SYMBOLS`: cuore, rombo, stella…). Con al massimo 6 posti
+e 12 colori, due giocatori non hanno mai lo stesso colore né lo stesso simbolo.
+Il colore scuro (`dark`) di ogni colore si calcola con la formula del GDD 2 (D4).
+
+**7. Personaggio.** L'archetipo della pedina (cavaliere, maga, contadina,
+mercante, esploratrice, monaco nel tema openoca: art bible §5). Nell'MVP è quello
+di indice `i mod numero_archetipi` per il posto `i`; la scelta in lobby arriva
+con la Vertical Slice. Il personaggio non ha effetti sulle regole.
+
+**8. Attributi.** Ogni giocatore parte con gli attributi del pack che hanno
+`player` tra le entità (GDD 4), con il loro `initial`, e con posizione 0.
+
+**9. Lasciare la partita.** Un giocatore lascia per un comando `kick` (oca
+master o, in rete, il kick automatico del GDD 6). Da quel momento non è più "in
+gara": i suoi turni futuri cadono, un suo loop sospeso cade al ritorno (GDD 1),
+non conta per la liberazione dalle trappole né per la classifica di chi
+arriva. Nella lista giocatori resta, in grigio, con "ha lasciato". Se non resta
+nessuno in gara la partita finisce (GDD 11, motivo `empty` o `allFinished`).
+
+**10. Nessuno stato fuori dal regista.** Tutto ciò che conta per le regole
+(posizione, attributi, turni da saltare, trappola, arrivo, uscita) sta nello
+stato del regista; la presentazione legge da lì (o dal log, per non andare in
+anticipo sullo schermo: GDD 21).
+
+### States and Transitions
+
+| Stato del giocatore | Entra | Esce |
+|---|---|---|
+| **In gara** | inizio partita | arriva → Arrivato; lascia → Uscito |
+| **Arrivato** | raggiunge l'arrivo (GDD 11) | — |
+| **Uscito** | comando `kick` | — |
+
+Gli stati del tabellone (libero, in sosta, in trappola) sono del GDD 7.
+
+### Interactions with Other Systems
+
+| Sistema | Riceve | Fornisce |
+|---|---|---|
+| 1 Regista | id, nome, controllo, ordine | turni, `left`, log `kicked` |
+| 4 Attributi | — | attributi iniziali per `player` |
+| 12 IA | i posti `ai` e il loro livello | le azioni |
+| 31 Lobby | le regole 1–5 | i posti scelti |
+| 32 Temi | indice del posto | colore, simbolo, archetipo |
+| 17 Rendering | indice, colore, archetipo | pedine |
+| 21 HUD | nome, colore, "(tu)", stato | — |
+| 6 Rete (VS) | id e nome | chi è connesso, il kick automatico |
+
+## Formulas
+
+**Id di un giocatore:** `id(i) = "p" + i`, con `i` indice del posto (0…N−1).
+
+**Colore, simbolo e archetipo** del posto `i`:
+
+`colore(i) = colori_tema[i]`, `simbolo(i) = PLAYER_SYMBOLS[i]`,
+`archetipo(i) = archetipi_tema[i mod A]`
+
+| Variabile | Significato | Valori |
+|---|---|---|
+| `i` | indice del posto | 0…N−1, N ≤ 12 |
+| `colori_tema` | i 12 colori dei giocatori del tema (GDD 32) | 12 |
+| `A` | archetipi del tema | ≥ 6 (art bible §5) |
+
+Esempio: posti 0, 1, 3 occupati → `p0` colore 0, `p1` colore 1, `p3` colore 3 (il
+colore 2 non compare in partita).
+
+**Può iniziare:** `occupati ≥ min_players` e `umani ≥ 1`.
+
+## Edge Cases
+
+- **Se tutti i posti tranne il primo sono vuoti**: la lobby non avvia ("Servono
+  almeno 2 giocatori, di cui almeno un umano").
+- **Se due giocatori si chiamano "Bruna"**: si gioca; colore e simbolo li
+  distinguono. I messaggi dicono il nome con il pallino del colore (GDD 21).
+- **Se ci sono solo IA tranne un umano che poi viene cacciato**: la partita
+  continua tra le IA fino alla fine (in rete l'oca master decide; nell'MVP il
+  `kick` non è esposto all'umano locale).
+- **Se un giocatore lascia mentre è il suo turno**: il turno cade (`actor_gone`)
+  e tocca al successivo.
+- **Se un giocatore lascia mentre è in trappola**: nessuno viene liberato (GDD 7).
+- **Se il tema ha meno di 12 colori**: impossibile, il validatore lo rifiuta (GDD
+  2, regola dei 12).
+- **Se `config.json` ha più di 12 posti**: il test della configurazione fallisce
+  (i colori e i simboli sono 12).
+
+## Dependencies
+
+**A monte:** 2 Formato dei pack (temi e simboli), 4 Attributi (valori iniziali),
+32 Temi (colori, archetipi).
+
+**A valle:** 1 Regista, 6 Rete, 12 IA, 17 Rendering, 21 HUD, 28 Ruoli, 31 Lobby.
+
+## Visual/Audio Requirements
+
+- Pedine come da art bible §5: basamento scuro, corpo dell'archetipo, cimiero
+  con il simbolo nel colore del giocatore.
+- La pedina di chi ha il turno oscilla lentamente; le altre restano ferme.
+- Chi ha lasciato: pedina tolta dal tabellone con una dissolvenza breve.
+
+## Game Feel
+
+Riconoscere la propria pedina deve essere immediato (Pilastro 1): il colore del
+proprio posto è lo stesso nella lista giocatori, nella timeline e sul cimiero.
+
+## UI Requirements
+
+La riga di un giocatore (GDD 21) mostra pedina, nome, "(tu)" se serve, casella e
+stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
+
+## Cross-References
+
+| Questo documento | Riferimento | Cosa si usa |
+|---|---|---|
+| Regola 3 | [director.md](director.md), regola 4 | ordine dei turni |
+| Regola 5 | [director.md](director.md), regola 10; systems-index richiesta 7 | azioni firmate, hot seat |
+| Regole 6–7 | art bible §4c, §5; [pack-format.md](pack-format.md) | 12 colori e simboli, archetipi |
+| Regola 8 | [attributes.md](attributes.md) | `entities`, `initial` |
+| Regola 9 | [director.md](director.md), `kick` | turni che cadono |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** la lobby con i posti 0 (umano), 1 (IA), 2 (vuoto), 3 (IA),
+  **WHEN** si avvia, **THEN** il regista riceve `p0`, `p1`, `p3` in quest'ordine e
+  i turni seguono quell'ordine.
+- **AC-02** — **GIVEN** la stessa partita, **WHEN** si guardano le pedine, **THEN**
+  `p3` ha il colore e il simbolo di indice 3, diversi da quelli di `p0` e `p1`.
+- **AC-03** — **GIVEN** due umani e due IA sullo stesso dispositivo, **WHEN** tocca
+  al secondo umano e si preme Spazio, **THEN** il log ha l'azione firmata con il
+  suo id; nessun nome ha "(tu)".
+- **AC-04** — **GIVEN** un solo umano, **WHEN** si guarda la lista giocatori,
+  **THEN** il suo nome ha "(tu)".
+- **AC-05** — **GIVEN** un nome di 30 caratteri o di soli spazi, **WHEN** si
+  conferma in lobby, **THEN** diventa di 16 caratteri o torna al default.
+- **AC-06** — **GIVEN** 3 giocatori e un `kick` di `p1` durante il turno di `p0`,
+  **WHEN** si gioca il round, **THEN** il turno di `p1` cade e tocca a `p3`; `p1`
+  non compare nella classifica di chi arriva.
+- **AC-07** — **GIVEN** un pack con `money` iniziale 100, **WHEN** la partita
+  inizia, **THEN** ogni giocatore ha 100 soldi e posizione 0.
+
+## Open Questions
+
+| Domanda | Chi | Entro |
+|---|---|---|
+| Scelta dell'archetipo in lobby (e del colore?) | utente + ux-designer | Vertical Slice |
+| Oltre 6 giocatori (fino a 12, quanti i colori del tema)? Serve una lista giocatori più compatta | utente | dopo l'MVP |

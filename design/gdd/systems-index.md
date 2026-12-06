@@ -137,7 +137,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 10 | Regole di innesco degli eventi | Gameplay | MVP | Needs Revision | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
 | 11 | Vittoria e fine partita | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 12 | IA avversaria | Gameplay | MVP | Not Started | — | 1, 4, 9 |
-| 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Not Started | — | 2, 4 |
+| 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Designed | [players.md](players.md) | 2, 4, 32 |
 | 14 | Oca master: regole di partita e map rotation | Gameplay | Vertical Slice | Not Started | — | 1, 3, 11 |
 | 15 | Modalità endless | Gameplay | Full Vision | Not Started | — | 7, 11, 14 |
 | 16 | Modalità spettatore | Gameplay | Alpha | Not Started | — | 6, 20, 28 |
@@ -424,10 +424,10 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 10 |
+| Design docs started | 11 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 10/23 |
+| MVP systems designed | 11/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---
