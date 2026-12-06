@@ -6,6 +6,7 @@
 //                       core loop marked (loop()), events too
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
+//   window.GAME_PACK_PATCH  a change a check makes to a bundled pack's files before validation
 //   ?manual=1           the loop does not run; only step() moves the game
 //   ?scene=lobby        start in the lobby instead of the main menu
 //   ?seed=<n>           the match seed; without it a manual check uses data/config.json's, a real match a random one
@@ -45,8 +46,15 @@ declare global {
     game?: GameHook;
     GAME_CLOCK?: Clock;
     GAME_AUDIO?: AudioContext;
+    GAME_PACK_PATCH?: PackPatch;
   }
 }
+
+/**
+ * A change to a bundled pack's files (path → bytes), made by a check before the pack is
+ * validated (pack-format story 007): the changed files go through the real validator.
+ */
+export type PackPatch = (files: Map<string, Uint8Array>, id: string) => Map<string, Uint8Array>;
 
 /** The address options. */
 export const params = new URLSearchParams(location.search);
@@ -65,6 +73,11 @@ export function seedFrom(fallback: number): number {
 /** An AudioContext a check injected, else a new one. */
 export function audioContext(): AudioContext {
   return window.GAME_AUDIO ?? new AudioContext();
+}
+
+/** A bundled pack's files, changed by the patch a check injected, else as they are. */
+export function patchPack(files: Map<string, Uint8Array>, id: string): Map<string, Uint8Array> {
+  return window.GAME_PACK_PATCH ? window.GAME_PACK_PATCH(files, id) : files;
 }
 
 /** Puts the hook on window.game. */

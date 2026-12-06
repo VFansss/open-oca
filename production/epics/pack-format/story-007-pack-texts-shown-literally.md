@@ -1,7 +1,7 @@
 # Story 007: I testi dei pack si vedono come testo, mai come HTML
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: UI
 > **Estimate**: M
@@ -78,7 +78,13 @@ Decisione dell'utente (2026-12-06): niente pack di prova su disco; il test caric
 **Story Type**: UI
 **Required evidence**: un screenshot per ogni schermata toccata in `production/qa/evidence/`, più il test Playwright
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/boot.spec.ts` (AC-11), screenshot `production/qa/evidence/pack-text-literal-{lobby,credits,match}-2026-12-06.png`, aperti a mano
+
+## Completion Notes
+
+- Nessuna superficie mostrava `<b>` come elemento: lobby, crediti, card e lista giocatori fanno già l'escape. Il test fallisce se si toglie `esc()` dalla card (visto fallire, poi ripristinato).
+- Il menu principale non mostra il nome del pack: la superficie "menu" è la riga Pack della lobby.
+- Per `/architecture-review`: l'HUD scrive con `innerHTML` più `esc()`, non con `textContent` come chiede ADR-0002. Il risultato per il giocatore è lo stesso; lo scarto va deciso (aggiornare l'ADR o il codice).
 
 ---
 

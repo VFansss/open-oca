@@ -649,3 +649,65 @@ test('a player named <b>Ugo</b> reads as text in the message, the player row and
   expect(html).not.toContain('<b>Ugo</b>');
   expect(html).toContain('&lt;b&gt;Ugo&lt;/b&gt;');
 });
+
+test('pack texts set to <b>ciao</b> read as text in the lobby, the credits, the event card and the player list (GDD 2, AC-11)', async ({ page }) => {
+  // The bundled openoca, its texts changed in memory before validation (hook.ts, GAME_PACK_PATCH).
+  await page.addInitScript(() => {
+    const B = '<b>ciao</b>';
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files);
+      const edit = (path: string, f: (j: never) => void): void => {
+        const j = JSON.parse(new TextDecoder().decode(out.get(path)!));
+        f(j as never);
+        out.set(path, new TextEncoder().encode(JSON.stringify(j)));
+      };
+      edit('pack.json', (j: { name: unknown }) => { j.name = B; });
+      edit('attributes.json', (j: { id: string; label: unknown }[]) => { for (const a of j) if (a.id === 'money') a.label = B; });
+      edit('events.json', (j: Record<string, { title: unknown; options?: { label: unknown }[] }[]>) => {
+        for (const list of Object.values(j)) for (const e of list) { e.title = B; if (e.options) e.options[0].label = B; }
+      });
+      return out;
+    };
+  });
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const noB = async (sel: string): Promise<void> => {
+    expect(await page.locator(`${sel} b`).evaluateAll(bs => bs.filter(b => b.textContent === 'ciao').length)).toBe(0);
+    expect(await page.locator(sel).first().innerHTML()).toContain('&lt;b&gt;ciao&lt;/b&gt;');
+  };
+
+  // Lobby: the pack row.
+  await expect(page.locator('.lobby .packrow')).toContainText('<b>ciao</b>');
+  await noB('.lobby .packrow');
+  await page.screenshot({ path: 'production/qa/evidence/pack-text-literal-lobby-2026-12-06.png' });
+
+  // Credits: the pack line.
+  await page.goto(build('manual=1&cheap=1&seed=7&ai=1&scene=menu'));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await page.locator('.mainmenu .tocredits').click();
+  await expect(page.locator('.creditspanel')).toContainText('<b>ciao</b>');
+  await noB('.creditspanel');
+  await page.screenshot({ path: 'production/qa/evidence/pack-text-literal-credits-2026-12-06.png' });
+
+  // A match: the human's own row shows the attribute's name; play until a card with options opens.
+  await page.goto(build('manual=1&cheap=1&seed=7&ai=1&scene=lobby'));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 40000 && g.scene === 'play'; n++) {
+      const card = document.querySelector('.card:not(.hidden)');
+      if (card && card.querySelector('.opts .opt:not(.ok)')) { g.step(1, true); return true; }
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  await expect(page.locator('.card h3')).toHaveText('<b>ciao</b>');
+  await noB('.card');
+  await expect(page.locator('.side .players .attr .lb').first()).toHaveText('<b>ciao</b>');
+  await noB('.side .players');
+  await page.screenshot({ path: 'production/qa/evidence/pack-text-literal-match-2026-12-06.png' });
+  expect(errors).toEqual([]);
+});

@@ -8,7 +8,7 @@ import { darkVariant, loadPack, problemMessage, textIn, type Pack, type PackFile
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
-import { audioContext, clock, install, manual, params, seedFrom } from './hook';
+import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
 import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
@@ -31,16 +31,18 @@ const STEP = 1 / 60;
 const packId = params.get('pack') ?? config.pack;
 /** Packs the player loaded from a file this visit, by id (GDD 3, rule 13: never saved). */
 const loadedFiles = new Map<string, PackFiles>();
+/** A bundled pack's files, with the change a check may inject (hook.ts). */
+const bundled = (id: string): PackFiles => patchPack(bundledPackFiles(id), id);
 /** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
 const baseFiles = (id: string): PackFiles | undefined =>
-  loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundledPackFiles(id) : undefined);
+  loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundled(id) : undefined);
 const loadOptions = { gameVersion: config.gameVersion, language: 'it', bases: baseFiles } as const;
-const checked = loadPack(bundledPackFiles(packId), loadOptions);
+const checked = loadPack(bundled(packId), loadOptions);
 /** The valid packs the lobby offers, by id: the bundled ones, then those loaded from a file. */
 const packs = new Map<string, Pack>(checked.ok ? [[checked.pack.manifest.id, checked.pack]] : []);
 for (const id of bundledPackIds()) {
   if (packs.has(id)) continue;
-  const r = loadPack(bundledPackFiles(id), loadOptions);
+  const r = loadPack(bundled(id), loadOptions);
   if (r.ok) packs.set(r.pack.manifest.id, r.pack);
 }
 let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
