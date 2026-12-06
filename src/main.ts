@@ -97,6 +97,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onTheme: id => changeSetup({ ...setup, theme: id }),
+  onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
   onRestart: () => toLobby(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
@@ -130,9 +131,19 @@ function changeSetup(next: MatchSetup): void {
 function showLobby(): void {
   hud.showLobby(setup, {
     themes: [...pack.themes.entries()].map(([id, th]) => ({ id, name: read(th.name) })),
-    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
+    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers, uiTheme: settings.value.ui_theme,
   });
 }
+
+/** The system's dark preference, for ui_theme auto (no day-night cycle in the MVP: GDD 32, rule 8). */
+const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+/** Draws the interface light or dark as the settings say. */
+function applyUiTheme(): void {
+  const ui = settings.value.ui_theme;
+  hud.setDark(ui === 'dark' || (ui === 'auto' && prefersDark.matches));
+}
+prefersDark.addEventListener('change', applyUiTheme);
+applyUiTheme();
 
 /** Turbo mode: everything on this screen runs faster, for this match and the next; never the others' screens. */
 function toggleTurbo(): void {

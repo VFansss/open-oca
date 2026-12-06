@@ -4,6 +4,7 @@
 // Implements design/game-brief.md: timeline at the bottom (on the left on a phone),
 // one colour and icon per loop, a card when a loop is highlighted.
 
+import type { UiTheme } from '../play/settings';
 import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme } from '../game/pack';
 import type { AiLevel, TimelineItem } from '../game/director';
@@ -37,6 +38,8 @@ export interface HudCallbacks {
   onSeatLevel(seat: number, level: AiLevel): void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
+  /** Lobby: the interface's light, automatic, light or dark (GDD 25, GDD 32 rule 8). */
+  onUiTheme(ui: UiTheme): void;
   onRestart(): void;
   /** Ends the wait of a card shown to read. */
   onSkip(): void;
@@ -62,6 +65,8 @@ export interface LobbyView {
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
   readonly canStart: boolean;
   readonly minPlayers: number;
+  /** The saved interface light. */
+  readonly uiTheme: UiTheme;
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -258,6 +263,7 @@ export class Hud {
   showLobby(setup: MatchSetup, view: LobbyView): void {
     const t = this.tr.t.bind(this.tr);
     const levels: AiLevel[] = ['easy', 'normal', 'hard'];
+    const uiThemes: UiTheme[] = ['auto', 'light', 'dark'];
     const rows = setup.seats.map((x, i) => {
       const c = view.colors[i % view.colors.length];
       const level = x.kind === 'ai'
@@ -284,6 +290,7 @@ export class Hud {
             <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
               <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
             ${themes}
+            <label class="row"><span>${t('lobby_ui')}</span><select class="ui">${uiThemes.map(u => `<option value="${u}"${u === view.uiTheme ? ' selected' : ''}>${t(`ui_${u}`)}</option>`).join('')}</select></label>
           </section>
         </div>
         <div class="startrow">
@@ -298,10 +305,16 @@ export class Hud {
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLSelectElement>('.lobby .ui')!.addEventListener('change', e => this.cb.onUiTheme((e.target as HTMLSelectElement).value as UiTheme));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
+  }
+
+  /** Draws the interface light or dark (GDD 32, rule 8). */
+  setDark(dark: boolean): void {
+    this.root.dataset.ui = dark ? 'dark' : 'light';
   }
 
   /** The final ranking. */

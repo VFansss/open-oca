@@ -539,3 +539,51 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Umano');
 });
+
+/** Every visible text on screen whose contrast with the background behind it is under 4.5:1 (WCAG AA). */
+async function lowContrast(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const rgb = (c: string): number[] | null => {
+      const m = c.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const [r, g, b, a = '1'] = m[1].split(/[ ,/]+/).filter(Boolean);
+      return Number(a) === 0 ? null : [Number(r), Number(g), Number(b)];
+    };
+    const lum = ([r, g, b]: number[]): number => {
+      const f = (v: number): number => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const bgOf = (el: Element | null): number[] => {
+      for (; el; el = el.parentElement) { const c = rgb(getComputedStyle(el).backgroundColor); if (c) return c; }
+      return [255, 255, 255];
+    };
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('.hud *')) {
+      const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim() !== '');
+      if (!own || el.closest('.hidden') || el.offsetParent === null) continue;
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || Number(st.opacity) < 1 || el.closest('.k-empty, [disabled]')) continue;
+      const fg = rgb(st.color)!, bg = bgOf(el);
+      const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      if (ratio < 4.5) out.push(`${el.className || el.tagName} "${el.textContent!.trim().slice(0, 20)}" ${ratio.toFixed(2)}`);
+    }
+    return out;
+  });
+}
+
+for (const ui of ['light', 'dark'] as const) {
+  test(`with ui_theme ${ui} the menu, the lobby and a match keep every text at 4.5:1 or more (GDD 32, AC-05)`, async ({ page }) => {
+    await page.addInitScript(v => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: v })), ui);
+    await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+    await expect(page.locator('.hud')).toHaveAttribute('data-ui', ui);
+    expect(await lowContrast(page)).toEqual([]);
+    await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
+    await expect(page.locator('.lobby')).toBeVisible();
+    await expect(page.locator('.lobby .ui')).toHaveValue(ui);
+    expect(await lowContrast(page)).toEqual([]);
+    await page.evaluate(() => { const g = window.game!; g.press('Enter'); for (let i = 0; i < 400; i++) g.step(1, false); g.step(1, true); });
+    expect(await lowContrast(page)).toEqual([]);
+    await page.screenshot({ path: `production/qa/evidence/ui-theme-${ui}-2026-12-06.png` });
+  });
+}
