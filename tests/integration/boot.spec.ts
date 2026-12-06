@@ -252,18 +252,20 @@ test('an event loop shows its group, not the event, until it is drawn (GDD 20 ru
     const g = window.game!;
     g.press('Enter'); g.step(1, false);
     for (let n = 0; n < 60000 && g.scene === 'play'; n++) {
-      if (document.querySelector('.timeline .loop.event[data-group="events"]:not(.past)')) return true;
+      if (document.querySelector('.timeline .loop.event[data-group="events"]:is(.future, .projected)')) return true;
       g.press('Space'); g.press('Digit1'); g.press('Enter'); g.step(1, false);
     }
     return false;
   });
   expect(found).toBe(true);
-  const loop = page.locator('.timeline .loop.event[data-group="events"]:not(.past)').first();
+  const loop = page.locator('.timeline .loop.event[data-group="events"]:is(.future, .projected)').first();
   await expect(loop).toHaveAttribute('title', 'Imprevisto');
   // The engine default of the "events" group: the chance icon in its violet, not the director star.
   await expect(loop.locator('.ic svg circle').first()).toHaveAttribute('fill', '#7a55c8');
   await loop.click();
-  await expect(page.locator('.detail h3')).toBeVisible();
+  await expect(page.locator('.detail h3')).toHaveText('Imprevisto');
+  // GDD 20, AC-03: the group's name and the surprise line, never the event's title.
+  await expect(page.locator('.detail p')).toContainText('che cosa sarà si scopre quando arriva');
   await page.screenshot({ path: 'production/qa/evidence/timeline-event-group-2026-12-06.png' });
 });
 
@@ -319,6 +321,7 @@ test('the pause button stops the whole match until Riprendi, and Esc does the sa
   // Esc opens and closes it too.
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
   await expect(page.locator('.menu')).toBeVisible();
+  await expect(page.locator('.menu .resume')).toBeFocused(); // GDD 22, AC-04
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
   await expect(page.locator('.menu')).toBeHidden();
 });
@@ -332,6 +335,9 @@ test('Torna al menu principale leaves the match for the main menu', async ({ pag
   await expect(page.locator('.mainmenu')).toBeVisible();
   await expect(page.locator('.pausebtn')).toBeHidden();
   await expect(page.locator('.menu')).toBeHidden();
+  // GDD 22, AC-05: "Nuova partita locale" opens the lobby as it was.
+  await page.locator('.mainmenu .newlocal').click();
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
 });
 
 test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
@@ -744,3 +750,46 @@ for (const [name, size] of [['desktop', { width: 1280, height: 720 }], ['phone',
     }
   });
 }
+
+test('Enter on the main menu opens the lobby, and Enter again starts the match (GDD 22, AC-03)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  const scenes = await page.evaluate(() => {
+    const g = window.game!;
+    const seen = [g.scene];
+    g.press('Enter'); g.step(1, false); seen.push(g.scene);
+    g.press('Enter'); g.step(1, false); seen.push(g.scene);
+    return seen;
+  });
+  expect(scenes).toEqual(['menu', 'lobby', 'play']);
+});
+
+test('with max_rounds 10 the timeline ends on the "Fine" flag of round 10 (GDD 20, AC-05)', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.GAME_PACK_PATCH = files => {
+      const out = new Map(files);
+      const rules = JSON.parse(new TextDecoder().decode(out.get('rules.json')!)) as { max_rounds: number | null };
+      rules.max_rounds = 10;
+      out.set('rules.json', new TextEncoder().encode(JSON.stringify(rules)));
+      return out;
+    };
+  });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2, true); });
+  const last = page.locator('.timeline .loop').last();
+  await expect(last).toHaveClass(/(^| )end( |$)/);
+  await expect(last).toHaveAttribute('title', 'Fine');
+  await last.click();
+  await expect(page.locator('.detail')).toContainText('10');
+});
+
+test('with reduced motion the timeline does not slide (GDD 20, AC-06)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2, true); });
+  const duration = await page.evaluate(() => {
+    const track = document.querySelector<HTMLElement>('.timeline .track')!;
+    track.classList.add('slide');
+    return getComputedStyle(track).transitionDuration;
+  });
+  expect(duration.split(',').every(d => parseFloat(d) === 0)).toBe(true);
+});
