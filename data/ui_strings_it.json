@@ -11,6 +11,8 @@
   "event_trapped": "{name} è bloccato alla casella {index}",
   "event_released": "{by} libera {name}!",
   "event_stuck": "{name} è ancora bloccato",
+  "event_stuck_roll": "{name} fa {total}: dispari, resta bloccato",
+  "event_trap_escaped": "{name} fa {total}: pari, esce dalla trappola!",
   "event_reroll": "{name} tira di nuovo!",
   "event_attribute": "{name}: {delta} {label}",
   "event_finished": "{name} arriva al traguardo! ({rank}°)",

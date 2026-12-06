@@ -30,7 +30,8 @@ export const Effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move_to'), to: int(0, 9999) }),
   z.strictObject({ type: z.literal('move_again') }),
   z.strictObject({ type: z.literal('skip'), turns: int(1, 99) }),
-  z.strictObject({ type: z.literal('trap') }),
+  // `escape: even`: the trapped player rolls on their turn and comes out on an even number (2026-12-06).
+  z.strictObject({ type: z.literal('trap'), escape: z.optional(z.enum(['even', 'odd'])) }),
   z.strictObject({ type: z.literal('reroll') }),
   z.strictObject({ type: z.literal('event'), group: id }),
 ]);

@@ -102,10 +102,11 @@
   },
   "well": {
     "name": "Il pozzo",
-    "text": "Cadi nel pozzo: resti qui finché un altro giocatore non ci cade e ti libera.",
+    "text": "Cadi nel pozzo: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera.",
     "effects": [
       {
-        "type": "trap"
+        "type": "trap",
+        "escape": "even"
       }
     ],
     "look": "well",

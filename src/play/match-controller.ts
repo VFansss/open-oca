@@ -182,7 +182,7 @@ export class MatchController {
         const words = [tile.name, tile.text ?? ''].map(this.read).join(' ').split(/\s+/).filter(Boolean).length;
         return Math.max(t.eventSeconds, words / t.readingWordsPerSecond);
       }
-      case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased':
+      case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
       case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked':
         return t.eventSeconds;
       default: return 0;

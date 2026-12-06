@@ -213,6 +213,55 @@ describe('hooks', () => {
     expect(of(alone, 'trapReleased')).toHaveLength(1);
     expect(alone.phase).toBe('await_roll');
   });
+
+  // Requests of 2026-12-06: a trap with `escape: even` lets its player out on an even
+  // roll; an effect's move never pulls a trapped pawn out (a director event did).
+  const well = { well: { name: 'Pozzo', effects: [{ type: 'trap' as const, escape: 'even' as const }], look: 'well', relief: 'blocking' as const } };
+
+  it('trap escape: an odd roll keeps the player in, without moving; an even roll lets them out and moves them', () => {
+    const d = play(makePack({ length: 30, tileTypes: well, tiles: { 20: 'well' } }), 2, scriptedRng([die(3), die(1), die(4)]), x => {
+      Object.assign(x.player('a'), { pos: 20, trapped: 20 });
+      x.player('b').pos = 5; // someone free behind: no automatic release
+    });
+    expect(d.phase).toBe('await_roll'); // the trapped player rolls
+    roll(d);
+    expect(of(d, 'stuck')).toMatchObject([{ playerId: 'a', index: 20, total: 3 }]);
+    expect(d.player('a')).toMatchObject({ pos: 20, trapped: 20 });
+    roll(d); // b
+    roll(d); // a rolls 4
+    expect(of(d, 'trapEscaped')).toMatchObject([{ playerId: 'a', index: 20, total: 4 }]);
+    expect(d.player('a')).toMatchObject({ pos: 24, trapped: null });
+  });
+
+  it('trap escape: nobody behind does not open it; the roll still decides', () => {
+    const d = play(makePack({ length: 30, tileTypes: well, tiles: { 20: 'well' } }), 2, scriptedRng([die(5)]), x => {
+      Object.assign(x.player('a'), { pos: 20, trapped: 20 });
+      x.player('b').pos = 25;
+    });
+    expect(of(d, 'trapReleased')).toEqual([]);
+    roll(d);
+    expect(d.player('a')).toMatchObject({ pos: 20, trapped: 20 });
+  });
+
+  it('a trapped pawn stays put when an event moves everyone; the others move', () => {
+    const pack = makePack({
+      length: 30, tileTypes: well, tiles: { 20: 'well', 3: [{ type: 'event', group: 'wind' }] },
+      events: { wind: [textEvent('wind', [{ type: 'move', by: -2 }, { type: 'move_to', to: 1 }], 'all')] },
+    });
+    const d = play(pack, 2, scriptedRng([die(3), 0]), x => Object.assign(x.player('b'), { pos: 20, trapped: 20 }));
+    roll(d);
+    expect(d.player('b')).toMatchObject({ pos: 20, trapped: 20 });
+    expect(d.player('a').pos).toBe(1);
+    expect(of(d, 'moved').filter(e => e.playerId === 'b')).toEqual([]);
+    expect(of(d, 'stuck').map(e => e.playerId)).toEqual(['b', 'b']);
+  });
+
+  it('another player landing on the trap still frees the one inside', () => {
+    const d = play(makePack({ length: 30, tileTypes: well, tiles: { 4: 'well' } }), 2, scriptedRng([die(4)]), x => Object.assign(x.player('b'), { pos: 4, trapped: 4 }));
+    roll(d);
+    expect(of(d, 'released')).toMatchObject([{ playerId: 'b', by: 'a' }]);
+    expect(d.player('a').trapped).toBe(4);
+  });
 });
 
 describe('formulas and determinism', () => {

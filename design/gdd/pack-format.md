@@ -137,7 +137,7 @@ inventa: un effetto nuovo lo aggiunge il motore come capacità generica
 | `move_to` | `to` | GDD 8 |
 | `move_again` | — (l'oca: avanza ancora dello stesso numero del tiro) | GDD 8 |
 | `skip` | `turns` ≥ 1 | GDD 7 |
-| `trap` | — (fermo finché un altro non arriva e lo libera; si apre da sola se nessuno può più liberarlo, GDD 1 regola 7) | GDD 7 |
+| `trap` | `escape?`: `even` o `odd` (fermo finché un altro non arriva e lo libera; con `escape` il giocatore tira al suo turno ed esce, muovendosi del tiro, se il numero è pari o dispari; senza `escape` si apre da sola se nessuno può più liberarlo, GDD 1 regola 7). Gli spostamenti degli effetti non muovono una pedina in trappola (decisione 2026-12-06) | GDD 7 |
 | `reroll` | — (un nuovo tiro di dado, nello stesso turno) | GDD 8 |
 | `event` | `group`: estrae un evento da quel gruppo | GDD 9 |
 

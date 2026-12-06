@@ -161,7 +161,8 @@ export type LogBody =
   | { type: 'trapped'; playerId: string; index: number }
   | { type: 'released'; playerId: string; by: string }
   | { type: 'trapReleased'; playerId: string; reason: 'unreachable' }
-  | { type: 'stuck'; playerId: string; index: number }
+  | { type: 'stuck'; playerId: string; index: number; total?: number }
+  | { type: 'trapEscaped'; playerId: string; index: number; total: number }
   | { type: 'reroll'; playerId: string }
   | { type: 'chainStopped'; playerId: string }
   | { type: 'finished'; playerId: string; rank: number }
@@ -697,7 +698,9 @@ export class Director {
       return;
     }
     const p = this.player(run.subject!);
-    if (p.trapped !== null) {
+    if (p.trapped !== null && this.trapEscape(p.trapped)) {
+      // A trap with an escape roll: the turn rolls, and the roll decides (roll()).
+    } else if (p.trapped !== null) {
       const behind = this.racing().some(q => q !== p && q.trapped === null && q.pos < p.pos);
       if (behind) { this.emit({ type: 'stuck', playerId: p.id, index: p.trapped }); return; }
       p.trapped = null;
@@ -718,8 +721,20 @@ export class Director {
     const total = dice.reduce((a, b) => a + b, 0);
     run.lastRoll = total;
     this.emit({ type: 'rolled', playerId: p.id, dice, total });
+    if (p.trapped !== null) {
+      const index = p.trapped;
+      if ((this.trapEscape(index) === 'even') !== (total % 2 === 0)) { this.emit({ type: 'stuck', playerId: p.id, index, total }); return; }
+      p.trapped = null;
+      this.emit({ type: 'trapEscaped', playerId: p.id, index, total });
+    }
     this.moveBy(p, total, 'roll');
     run.tasks.push({ k: 'land', pid: p.id, depth: 1, scope: null });
+  }
+
+  /** The escape roll of the trap on tile `index` (GDD 2, `trap.escape`), or undefined when only another player frees it. */
+  private trapEscape(index: number): 'even' | 'odd' | undefined {
+    for (const e of this.pack.board.tiles.get(index)?.effects ?? []) if (e.type === 'trap') return e.escape;
+    return undefined;
   }
 
   /** D4: a landing fires its tile unless the chain is past `max_chain`. */
@@ -759,15 +774,17 @@ export class Director {
       }
       case 'move': {
         const by = e.by ?? (e.min! + Math.floor(this.rng() * (e.max! - e.min! + 1)));
+        if (this.holdsInTrap(p)) return;
         this.moveBy(p, by, cause);
         return landNext();
       }
       case 'move_to':
+        if (this.holdsInTrap(p)) return;
         this.placePawn(p, e.to, cause);
         return landNext();
       case 'move_again': {
         const steps = this.turnOf(p.id)?.lastRoll ?? 0;
-        if (steps === 0) return;
+        if (steps === 0 || this.holdsInTrap(p)) return;
         this.moveBy(p, steps, cause);
         return landNext();
       }
@@ -964,6 +981,16 @@ export class Director {
       id: this.nextId++, kind, round: this.roundValue, subject, group, batch, command,
       tasks: [], wait: null, started: false, closing: false, rollsLeft: 0, lastRoll: 0,
     };
+  }
+
+  /**
+   * A trapped pawn stays in its trap: a move from an effect does not pull it out
+   * (bug of 2026-12-06: a director "everyone back 2" freed a player from the well).
+   */
+  private holdsInTrap(p: PlayerState): boolean {
+    if (p.trapped === null) return false;
+    this.emit({ type: 'stuck', playerId: p.id, index: p.trapped });
+    return true;
   }
 
   private moveBy(p: PlayerState, steps: number, cause: string): void {

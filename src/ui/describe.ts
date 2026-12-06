@@ -67,7 +67,10 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
     case 'skipped': return t('event_skipped', { name: name(e.playerId) });
     case 'trapped': return t('event_trapped', { name: name(e.playerId), index: e.index });
     case 'released': return t('event_released', { name: name(e.playerId), by: name(e.by) });
-    case 'stuck': return t('event_stuck', { name: name(e.playerId) });
+    case 'stuck': return e.total !== undefined
+      ? t('event_stuck_roll', { name: name(e.playerId), total: e.total })
+      : t('event_stuck', { name: name(e.playerId) });
+    case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
     case 'attribute':
       return e.applied === 0 ? null : t('event_attribute', {

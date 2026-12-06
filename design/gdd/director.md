@@ -94,7 +94,13 @@ quel log, con un ritmo che decide il GDD 30.
 
 **Turno di un giocatore**
 
-7. Se è **in trappola** → `stuck`, fine; **tranne** quando nessun altro può
+7. Se è **in una trappola con `escape`** (GDD 2; decisione 2026-12-06) → tira:
+   se il numero ha la parità di `escape` esce (`trapEscaped`) e si muove del
+   tiro, altrimenti `stuck` (con il tiro) e fine; la regola `unreachable` qui
+   sotto non serve, perché il dado prima o poi lo libera. Una pedina in
+   trappola non viene mossa dagli effetti (`move`, `move_to`, `move_again`
+   di caselle ed eventi): resta ferma e il log ha `stuck`.
+   Se è **in trappola** senza `escape` → `stuck`, fine; **tranne** quando nessun altro può
    più liberarlo: se all'inizio del suo turno nessun altro giocatore in gara e
    libero sta dietro di lui (posizione minore), la trappola si apre
    (`trapReleased`, motivo `unreachable`) e il turno prosegue normalmente
