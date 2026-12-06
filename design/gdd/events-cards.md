@@ -186,6 +186,16 @@ Pulsanti delle due scelte nella card e nella zona azioni, con i tasti `1` e `2`;
 "Avanti" per le card da leggere; barra che si riempie per il tempo di lettura
 (GDD 20, 21).
 
+**Avviso sulle scelte** (decisione dell'utente 2026-12-06, cross-review D2-1).
+Un'opzione che per quel giocatore farebbe scattare una regola a soglia del pack
+(GDD 10) porta un'etichetta "⚠ <nome del gruppo>" nel colore del gruppo (GDD 32,
+regola 2b), per esempio "⚠ Bancarotta" su "Compra la mappa (−40)" con 30 soldi;
+il titolo dice "Questa scelta fa scattare: Bancarotta". Il regista lo calcola
+senza cambiare nulla (`optionThresholds`): contano solo i cambi fissi
+(`delta`, `set`), applicati in ordine con `min`/`max` dell'attributo; un
+intervallo casuale non si prevede. Vale per le card da scegliere e per quelle
+da leggere di un altro giocatore. È generico: il pack non dichiara nulla.
+
 ## Cross-References
 
 | Questo documento | Riferimento | Cosa si usa |
@@ -219,6 +229,11 @@ Pulsanti delle due scelte nella card e nella zona azioni, con i tasti `1` e `2`;
   evento parte dopo, non nel mezzo.
 - **AC-08** — **GIVEN** la card di un'IA con scelte, **WHEN** si mostra, **THEN**
   resta `ai_choice_seconds` prima della scelta e le opzioni non sono premibili.
+- **AC-09** — **GIVEN** 30 soldi, una soglia `at_most 0` e un'opzione "−40",
+  **WHEN** si mostra la card, **THEN** l'opzione ha "⚠ Bancarotta" e le altre no;
+  **GIVEN** 0 soldi, **THEN** nessuna etichetta (non c'è più niente da
+  attraversare) (test unitario del regista; e2e
+  `production/qa/evidence/card-bankruptcy-warning-2026-12-06.png`).
 
 ## Open Questions
 

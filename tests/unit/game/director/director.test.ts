@@ -362,6 +362,24 @@ describe('director presence (user decision 2026-12-06, cross-review D2-4)', () =
   });
 });
 
+describe('threshold warning on a choice (user decision 2026-12-06, cross-review D2-1)', () => {
+  it('names, per option, the groups whose threshold rule it would set off for that player', () => {
+    const triggers = [rule({ id: 'bk', at: 'attribute_threshold', attribute: 'money', at_most: 0, group: 'bankruptcy', launch: 'now' })];
+    const pack = makePack({ triggers, money: { initial: 30, min: 0 }, events: { bankruptcy: [empty('broke')] } });
+    const d = play(pack, 2, scriptedRng([]));
+    const options: Effect[][] = [
+      [{ type: 'attribute', attribute: 'money', delta: -40 }, { type: 'move', by: 4 }],
+      [],
+      [{ type: 'attribute', attribute: 'money', delta: -20 }],
+      [{ type: 'attribute', attribute: 'money', set: 0 }],
+    ];
+    const ev = { ...choiceEvent('peddler'), options: options.map((effects, k) => ({ label: `o${k}`, effects })) };
+    expect(d.optionThresholds(ev, 'a')).toEqual([['bankruptcy'], [], [], ['bankruptcy']]);
+    d.player('a').attrs.set('money', 0); // already at the threshold: nothing more to cross
+    expect(d.optionThresholds(ev, 'a')).toEqual([[], [], [], []]);
+  });
+});
+
 describe('formulas and determinism', () => {
   it('AC-16: with max_chain 6 a chain of 8 linked tiles fires 6 and stops', () => {
     const tiles = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, [{ type: 'move' as const, by: 1 }]]));

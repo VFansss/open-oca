@@ -225,6 +225,24 @@ test('an event loop shows its group, not the event, until it is drawn (GDD 20 ru
   await page.screenshot({ path: 'production/qa/evidence/timeline-event-group-2026-12-06.png' });
 });
 
+test('an option that would bankrupt its player says so on the card (GDD 9, cross-review D2-1)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=3&ai=1');
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 40000 && g.scene === 'play'; n++) {
+      if (document.querySelector('.card .warn')) return true;
+      g.press('Space'); g.press('Digit1'); g.press('Enter'); g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  const warn = page.locator('.card .warn').first();
+  await expect(warn).toHaveText('⚠ Bancarotta');
+  await expect(warn).toHaveAttribute('title', 'Questa scelta fa scattare: Bancarotta');
+  await page.screenshot({ path: 'production/qa/evidence/card-bankruptcy-warning-2026-12-06.png' });
+});
+
 test('the pause button stops the whole match until Riprendi, and Esc does the same', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => {

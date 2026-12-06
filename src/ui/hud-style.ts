@@ -104,6 +104,7 @@ export const HUD_CSS = `
 .card .choices li.picked { border: 3px solid var(--c); color: #3f3647; font-weight: 700; background: #fff; }
 .card .opt { text-align: left; border: 2px solid var(--c); background: #fff; border-radius: 12px; padding: 10px 12px; color: #3f3647; }
 .card .opt:hover { background: #fdf3e2; }
+.hud .warn { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--w); color: #fff; font: 700 12px/1.5 system-ui, sans-serif; white-space: nowrap; }
 .card .who { font-style: italic; color: #7a6f7f; margin: 0; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }

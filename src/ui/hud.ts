@@ -370,19 +370,24 @@ export class Hud {
    * also in the action zone, bottom right, with the same key: one place to look,
    * either place to press (consistency request, 2026-12-06).
    */
-  showCard(card: EventDef, mode: CardMode, color: string): void {
+  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = []): void {
     const read = (x: Text): string => esc(this.read(x));
     const t = this.tr.t.bind(this.tr);
+    // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
+    const warn = (k: number): string => (warnings[k] ?? []).map(g => {
+      const look = this.groupInfo(g);
+      return `<span class="warn" style="--w:${look.color}" title="${esc(t('option_warning', { group: look.label }))}">⚠ ${esc(look.label)}</span>`;
+    }).join('');
     this.card.style.setProperty('--c', color);
     const actions: { html: string; cls: string; act: () => void }[] = mode.kind === 'answer'
       ? card.options
-        ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${read(o.label)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
+        ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
         : [{ html: `<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: `<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
     const choices = mode.kind === 'read' && card.options
-      ? `<ol class="choices">${card.options.map((o, k) => `<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}</li>`).join('')}</ol>` : '';
+      ? `<ol class="choices">${card.options.map((o, k) => `<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`).join('')}</ol>` : '';
     const who = mode.kind === 'read' ? `<p class="who">${mode.who}</p>` : '';
     const bar = mode.kind === 'read' ? '<div class="bar"><span></span></div>' : '';
     this.card.innerHTML = `<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`;
@@ -495,14 +500,19 @@ export class Hud {
       const grey = this.palette?.director ?? this.cfg.directorColor;
       // An event loop shows its group, never its event, until the event is drawn (GDD 20, rule 5).
       if (it.kind === 'event' && it.group !== undefined) {
-        const g = groupLook(it.group, this.cfg.eventGroups, this.palette?.groups, grey,
-          k => (this.tr.has(k) ? this.tr.t(k) : null), this.read);
+        const g = this.groupInfo(it.group);
         return { color: g.color, icon: groupSvg(g.icon, g.color), label: esc(g.label) }; // pack text goes into innerHTML
       }
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);
     return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
+  }
+
+  /** How an event group looks: core defaults, then the theme's own (GDD 32, rule 2b). The label is plain text. */
+  private groupInfo(group: string): { icon: string; color: string; label: string } {
+    return groupLook(group, this.cfg.eventGroups, this.palette?.groups, this.palette?.director ?? this.cfg.directorColor,
+      k => (this.tr.has(k) ? this.tr.t(k) : null), this.read);
   }
 
   private seat(id: string): SeatInfo {

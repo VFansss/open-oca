@@ -358,6 +358,36 @@ export class Director {
     return t?.wait && t.wait.kind !== 'roll' ? t.event ?? null : null;
   }
 
+  /**
+   * Per option of `ev`, the groups of the threshold rules that option would set off for
+   * `playerId` (GDD 9, warning on a choice; cross-review D2-1). Only fixed changes count
+   * (`delta`, `set`); a random range is not foreseen. Pure: it changes nothing.
+   */
+  optionThresholds(ev: EventDef, playerId: string): string[][] {
+    const p = this.player(playerId);
+    return (ev.options ?? []).map(o => {
+      const after = new Map(p.attrs);
+      for (const e of o.effects ?? []) {
+        if (e.type !== 'attribute' || (e.delta === undefined && e.set === undefined)) continue;
+        const def = this.pack.attributes.get(e.attribute)!;
+        const old = after.get(e.attribute) ?? def.initial;
+        const bounds = { min: def.min, max: def.max };
+        after.set(e.attribute, (e.set !== undefined ? applySet(old, e.set, bounds) : applyDelta(old, e.delta!, bounds)).value);
+      }
+      const groups: string[] = [];
+      for (const rule of this.pack.rules.triggers) {
+        if (rule.at !== 'attribute_threshold' || rule.attribute === undefined) continue;
+        const before = p.attrs.get(rule.attribute);
+        const now = after.get(rule.attribute);
+        if (before === undefined || now === undefined) continue;
+        const crosses = rule.at_most !== undefined ? before > rule.at_most && now <= rule.at_most
+          : before < rule.at_least! && now >= rule.at_least!;
+        if (crosses && !groups.includes(rule.group)) groups.push(rule.group);
+      }
+      return groups;
+    });
+  }
+
   /** The event an event loop drew, by loop id (for the screen and the log reader). */
   eventOf(loopId: number | null): EventDef | undefined {
     if (loopId === null) return undefined;

@@ -271,7 +271,7 @@ function show(e: GameEvent): void {
       const subject = all ? null : e.targets[0] ?? null;
       const color = subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor;
       const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
-      hud.showCard(ev, forHuman ? { kind: 'answer' } : { kind: 'read', who }, color);
+      hud.showCard(ev, forHuman ? { kind: 'answer' } : { kind: 'read', who }, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
       tone(392, 0.15);
       break;
     }
@@ -351,7 +351,7 @@ function step(): void {
     }
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
-      hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color);
+      hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : []);
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {

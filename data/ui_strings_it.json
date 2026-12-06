@@ -88,6 +88,7 @@
   "event_released_alone": "{name} esce dalla trappola: nessuno può più liberarlo",
   "event_released_effect": "{name} esce dalla trappola",
   "event_director_plans": "Il regista prepara qualcosa…",
+  "option_warning": "Questa scelta fa scattare: {group}",
   "event_kicked": "{name} lascia la partita",
   "everyone": "tutti"
 }
