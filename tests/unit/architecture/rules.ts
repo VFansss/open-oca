@@ -56,7 +56,7 @@ export const AREA_IMPORTS: Readonly<Record<Area, readonly (Area | 'config')[]>> 
 /** Packages each area may import; `root` may import any package. */
 export const AREA_PACKAGES: Readonly<Record<Exclude<Area, 'root'>, readonly string[]>> = {
   game: GAME_PACKAGE_ALLOWLIST,
-  play: [],
+  play: ['fflate'],
   ui: [],
   world: ['three'],
   utils: [],

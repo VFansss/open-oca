@@ -4,8 +4,9 @@
 
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { darkVariant, textIn, validatePack, type Pack, type Problem, type Text, type Theme } from './game/pack';
-import { bundledPackFiles } from './play/bundled-pack';
+import { darkVariant, loadPack, problemMessage, textIn, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
+import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
@@ -24,8 +25,23 @@ const STEP = 1 / 60;
 // The pack: the bundled one the page names (?pack=id), validated before anything else
 // (design/gdd/pack-format.md, ADR-0002). An invalid pack stops at the error screen (AC-20).
 const packId = params.get('pack') ?? config.pack;
-const checked = validatePack(bundledPackFiles(packId), { gameVersion: config.gameVersion, language: 'it' });
-const pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
+/** Packs the player loaded from a file this visit, by id (GDD 3, rule 13: never saved). */
+const loadedFiles = new Map<string, PackFiles>();
+/** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
+const baseFiles = (id: string): PackFiles | undefined =>
+  loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundledPackFiles(id) : undefined);
+const loadOptions = { gameVersion: config.gameVersion, language: 'it', bases: baseFiles } as const;
+const checked = loadPack(bundledPackFiles(packId), loadOptions);
+/** The valid packs the lobby offers, by id: the bundled ones, then those loaded from a file. */
+const packs = new Map<string, Pack>(checked.ok ? [[checked.pack.manifest.id, checked.pack]] : []);
+for (const id of bundledPackIds()) {
+  if (packs.has(id)) continue;
+  const r = loadPack(bundledPackFiles(id), loadOptions);
+  if (r.ok) packs.set(r.pack.manifest.id, r.pack);
+}
+let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
+/** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
+let packProblems: string[] = [];
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, 'it', pack.manifest.default_language);
 /** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
@@ -100,6 +116,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onTheme: id => changeSetup({ ...setup, theme: id }),
+  onPack: id => { const p = packs.get(id); if (p) { packProblems = []; usePack(p); } },
+  onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
   onRestart: () => toLobby(),
   onSkip: () => controller?.skip(),
@@ -115,7 +133,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
 const limits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
-const themeIds = checked.ok ? [...pack.themes.keys()] : [];
+let themeIds = checked.ok ? [...pack.themes.keys()] : [];
 /** The lobby: the one saved last time, checked against this pack (settings.md, Edge Cases), with the saved name and turbo. */
 let setup: MatchSetup = (() => {
   const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '');
@@ -135,6 +153,7 @@ function changeSetup(next: MatchSetup): void {
 function showLobby(): void {
   hud.showLobby(setup, {
     themes: [...pack.themes.entries()].map(([id, th]) => ({ id, name: read(th.name) })),
+    packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
     colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers, uiTheme: settings.value.ui_theme,
   });
 }
@@ -148,6 +167,42 @@ function applyUiTheme(): void {
 }
 prefersDark.addEventListener('change', applyUiTheme);
 applyUiTheme();
+
+/** Plays `p` from now on: its themes and colours in the lobby, its board behind it (GDD 3, GDD 31). */
+function usePack(p: Pack): void {
+  pack = p;
+  hud.setPack(p);
+  themeIds = [...p.themes.keys()];
+  setup = restoreSetup({ seats: setup.seats, theme: setup.theme }, setup, limits, themeIds);
+  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
+  hud.setPalette(directorColor, palette, groups);
+  board?.dispose();
+  seats = makeSeats();
+  board = makeBoard();
+  resizer.fit();
+  if (scene === 'lobby') showLobby();
+}
+
+/** A pack the player chose from disk: opened within the limits, merged with its base, validated (GDD 3, rules 2–4, 12). */
+async function loadPackFile(file: File): Promise<void> {
+  const opened = openZip(new Uint8Array(await file.arrayBuffer()), config.packLimits);
+  if (!opened.ok) {
+    packProblems = [problemMessage(opened.problem.code, opened.problem.params, 'it') + (opened.problem.file ? `  (${opened.problem.file})` : '')];
+    showLobby();
+    return;
+  }
+  const r = loadPack(opened.files, loadOptions);
+  if (!r.ok) {
+    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
+    packProblems = r.problems.filter(p => p.severity === 'error').map(p => `${p.message}${where(p) ? `  (${where(p)})` : ''}`);
+    showLobby();
+    return;
+  }
+  packProblems = [];
+  loadedFiles.set(r.pack.manifest.id, opened.files);
+  packs.set(r.pack.manifest.id, r.pack);
+  usePack(r.pack);
+}
 
 /** Turbo mode: everything on this screen runs faster, for this match and the next; never the others' screens. */
 function toggleTurbo(): void {

@@ -43,7 +43,7 @@ export function readJson(bytes: Uint8Array): { value: JsonValue | undefined; pro
     reader.ws();
     const value = reader.value('', 0);
     reader.ws();
-    if (reader.pos < text.length) reader.fail('unexpected text after the value');
+    if (reader.pos < text.length) reader.fail('testo in più dopo il valore');
     return { value, problems: reader.problems };
   } catch (e) {
     if (e instanceof SyntaxStop) return { value: undefined, problems: [...reader.problems, e.problem] };
@@ -85,7 +85,7 @@ class Reader {
   value(path: string, depth: number): JsonValue {
     if (depth > JSON_LIMITS.depth) {
       this.problems.push({ path, code: 'too_deep', params: { limit: JSON_LIMITS.depth } });
-      this.fail('nesting too deep', path);
+      this.fail('troppi livelli annidati', path);
     }
     const c = this.s[this.pos];
     if (c === '{') return this.object(path, depth);
@@ -95,12 +95,12 @@ class Reader {
     if (c === 'f') return this.word('false', false);
     if (c === 'n') return this.word('null', null);
     if (c === '-' || (c !== undefined && c >= '0' && c <= '9')) return this.number(path);
-    return this.fail(c === undefined ? 'unexpected end of file' : `unexpected character "${c}"`, path);
+    return this.fail(c === undefined ? 'il file finisce troppo presto' : `carattere inatteso «${c}»`, path);
   }
 
   private word<T>(w: string, v: T): T {
     if (this.s.startsWith(w, this.pos)) { this.pos += w.length; return v; }
-    return this.fail(`unexpected text, expected ${w}`);
+    return this.fail(`testo inatteso, ci voleva ${w}`);
   }
 
   private object(path: string, depth: number): { [key: string]: JsonValue } {
@@ -112,11 +112,11 @@ class Reader {
     let count = 0;
     for (;;) {
       this.ws();
-      if (this.s[this.pos] !== '"') this.fail('expected a key in double quotes', path);
+      if (this.s[this.pos] !== '"') this.fail('ci voleva una chiave tra virgolette doppie', path);
       const key = this.string(path);
       const at = joinPath(path, key);
       this.ws();
-      if (this.s[this.pos] !== ':') this.fail('expected ":" after a key', at);
+      if (this.s[this.pos] !== ':') this.fail('ci voleva «:» dopo la chiave', at);
       this.pos++;
       this.ws();
       const v = this.value(at, depth + 1);
@@ -128,7 +128,7 @@ class Reader {
       const c = this.s[this.pos];
       if (c === ',') { this.pos++; continue; }
       if (c === '}') { this.pos++; return out; }
-      this.fail('expected "," or "}"', path);
+      this.fail('ci voleva «,» o «}»', path);
     }
   }
 
@@ -145,7 +145,7 @@ class Reader {
       const c = this.s[this.pos];
       if (c === ',') { this.pos++; continue; }
       if (c === ']') { this.pos++; return out; }
-      this.fail('expected "," or "]"', path);
+      this.fail('ci voleva «,» o «]»', path);
     }
   }
 
@@ -155,9 +155,9 @@ class Reader {
     let start = this.pos;
     for (;;) {
       const c = this.s.charCodeAt(this.pos);
-      if (Number.isNaN(c)) this.fail('unterminated string', path);
+      if (Number.isNaN(c)) this.fail('testo tra virgolette non chiuso', path);
       if (c === 34) { out += this.s.slice(start, this.pos); this.pos++; break; }
-      if (c < 0x20) this.fail('control character in a string', path);
+      if (c < 0x20) this.fail('carattere di controllo in un testo', path);
       if (c === 92) {
         out += this.s.slice(start, this.pos);
         const e = this.s[this.pos + 1];
@@ -165,10 +165,10 @@ class Reader {
         if (e !== undefined && Object.hasOwn(simple, e)) { out += simple[e]; this.pos += 2; }
         else if (e === 'u') {
           const hex = this.s.slice(this.pos + 2, this.pos + 6);
-          if (!/^[0-9a-fA-F]{4}$/.test(hex)) this.fail('bad \\u escape', path);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) this.fail('sequenza \\u non valida', path);
           out += String.fromCharCode(parseInt(hex, 16));
           this.pos += 6;
-        } else this.fail('bad escape', path);
+        } else this.fail('sequenza con «\\» non valida', path);
         start = this.pos;
         continue;
       }
@@ -180,7 +180,7 @@ class Reader {
 
   private number(path: string): number {
     const m = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/.exec(this.s.slice(this.pos, this.pos + 400));
-    if (!m) return this.fail('bad number', path);
+    if (!m) return this.fail('numero non valido', path);
     this.pos += m[0].length;
     const n = Number(m[0]);
     if (!Number.isFinite(n) || Object.is(n, -0) || (Number.isInteger(n) && !Number.isSafeInteger(n))) {

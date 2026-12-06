@@ -38,6 +38,13 @@ export interface PerformanceTuning {
   modePixelRatio: number; modeShadowMapSize: number;
 }
 
+/** The limits of a pack opened from a file (design/gdd/pack-loading.md, rule 3). */
+export interface PackLimits {
+  zipMb: number; files: number; fileMb: number; jsonMb: number; totalMb: number;
+  /** A file expanding more than this many times is refused, when it expands past `ratioFromKb`. */
+  compressionRatio: number; ratioFromKb: number;
+}
+
 /** Graphics settings. */
 export interface GraphicsTuning { shadows: boolean; shadowMapSize: number; maxPixelRatio: number }
 
@@ -71,6 +78,7 @@ export interface GameConfig {
   hud: { attributesShown: number };
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
+  packLimits: PackLimits;
 }
 
 type Raw = typeof raw;
@@ -123,6 +131,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,
       maxPixelRatio: r.graphics.max_pixel_ratio.value,
+    },
+    packLimits: {
+      zipMb: r.pack_limits.zip_mb, files: r.pack_limits.files, fileMb: r.pack_limits.file_mb, jsonMb: r.pack_limits.json_mb,
+      totalMb: r.pack_limits.total_mb, compressionRatio: r.pack_limits.compression_ratio, ratioFromKb: r.pack_limits.ratio_from_kb,
     },
     performance: {
       hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,

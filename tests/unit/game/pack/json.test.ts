@@ -42,3 +42,13 @@ describe('readJson', () => {
     expect(codes('['.repeat(70) + ']'.repeat(70))[0]).toBe('too_deep ' + '[0]'.repeat(65));
   });
 });
+
+describe('syntax messages', () => {
+  it('are Italian, never the parser\'s English (GDD 5, AC-09)', () => {
+    for (const bad of ['{ x: 1 }', '{"a" 1}', '{"a": 1', '[1 2]', '"abc', '{"a": tru}', '{"a": 01}', '1 2']) {
+      const { problems } = readJson(new TextEncoder().encode(bad));
+      const what = String(problems[0].params.what);
+      expect(what, bad).not.toMatch(/expected|unexpected|bad |string|number|file\b/i);
+    }
+  });
+});

@@ -38,6 +38,10 @@ export interface HudCallbacks {
   onSeatLevel(seat: number, level: AiLevel): void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
+  /** Lobby: the chosen pack, among those available. */
+  onPack(id: string): void;
+  /** Lobby: a pack zip the player picked from disk (GDD 3, rule 1). */
+  onLoadPack(file: File): void;
   /** Lobby: the interface's light, automatic, light or dark (GDD 25, GDD 32 rule 8). */
   onUiTheme(ui: UiTheme): void;
   onRestart(): void;
@@ -69,6 +73,10 @@ export interface LobbyView {
   readonly minPlayers: number;
   /** The saved interface light. */
   readonly uiTheme: UiTheme;
+  /** The packs to choose from, the chosen one, and the problems of the last one that failed to load. */
+  readonly packs: readonly { readonly id: string; readonly name: string }[];
+  readonly packId: string;
+  readonly packProblems: readonly string[];
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -124,7 +132,7 @@ export class Hud {
   constructor(
     host: HTMLElement,
     private readonly cfg: GameConfig,
-    private readonly pack: Pack,
+    private pack: Pack,
     private readonly tr: Translator,
     /** A pack text in the player's language. */
     private readonly read: (t: Text) => string,
@@ -295,6 +303,11 @@ export class Hud {
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
+            <div class="row packrow"><span>${t('lobby_pack')}</span>${view.packs.length > 1
+              ? `<select class="pack">${view.packs.map(p => `<option value="${esc(p.id)}"${p.id === view.packId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`
+              : `<b>${esc(view.packs[0]?.name ?? '')}</b>`}
+              <label class="entry loadpack">${t('lobby_load_pack')}<input type="file" accept=".zip,application/zip" hidden></label></div>
+            ${view.packProblems.length ? `<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
             <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
               <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
             ${themes}
@@ -313,12 +326,20 @@ export class Hud {
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLSelectElement>('.lobby .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLInputElement>('.lobby .loadpack input')!.addEventListener('change', e => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      if (f) this.cb.onLoadPack(f);
+    });
     this.screen.querySelector<HTMLSelectElement>('.lobby .ui')!.addEventListener('change', e => this.cb.onUiTheme((e.target as HTMLSelectElement).value as UiTheme));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
   }
+
+  /** Switches to another pack: its attributes and texts from now on. */
+  setPack(pack: Pack): void { this.pack = pack; }
 
   /** Draws the interface light or dark (GDD 32, rule 8). */
   setDark(dark: boolean): void {

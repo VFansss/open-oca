@@ -168,8 +168,12 @@ export const HUD_CSS = `
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
 .lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
-.lobby .seat .level, .lobby .theme { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
+.lobby .seat .level, .lobby .theme, .lobby .ui, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
+.lobby .packrow { flex-wrap: wrap; gap: 8px; }
+.lobby .loadpack { min-height: 36px; padding: 6px 12px; font-size: 14px; display: inline-flex; align-items: center; }
+.lobby .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-height: 140px; overflow: auto; }
+.lobby .packproblems ul { margin: 4px 0 0; padding-left: 18px; }
 .lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; }
 .lobby .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }

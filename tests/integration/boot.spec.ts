@@ -600,3 +600,34 @@ test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD
   expect(render.calls).toBeLessThanOrEqual(200);
   expect(render.triangles).toBeLessThanOrEqual(150_000);
 });
+
+test('a pack zip loaded in the lobby: an invalid one shows its problems and keeps openoca; a derived one is chosen and played (GDD 3, AC-09)', async ({ page }) => {
+  const { zipSync, strToU8 } = await import('fflate');
+  const json = (v: unknown) => strToU8(JSON.stringify(v));
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const input = page.locator('.lobby .loadpack input');
+
+  const broken = zipSync({ 'rotto/pack.json': strToU8('{ non json') });
+  await input.setInputFiles({ name: 'rotto.zip', mimeType: 'application/zip', buffer: Buffer.from(broken) });
+  await expect(page.locator('.lobby .packproblems')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/lobby-pack-problems-2026-12-06.png' });
+  await expect(page.locator('.lobby .packrow b')).toHaveText("Il gioco dell'oca classico");
+  await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
+  expect(await page.evaluate(() => (window.game!.state as { scene: string }).scene)).toBe('play');
+
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  const derived = zipSync({
+    'corto/pack.json': json({ game_version: '0.1.0', id: 'corto', version: '1.0.0', name: 'Oca corta', license: 'CC-BY-4.0', default_language: 'it', base: { id: 'openoca', min_version: '1.0.0' } }),
+    'corto/rules.json': json({ max_chain: 5 }),
+  });
+  await page.locator('.lobby .loadpack input').setInputFiles({ name: 'corto.zip', mimeType: 'application/zip', buffer: Buffer.from(derived) });
+  await expect(page.locator('.lobby .pack')).toHaveValue('corto');
+  await expect(page.locator('.lobby .packproblems')).toHaveCount(0);
+  const scene = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    return (g.state as { scene: string }).scene;
+  });
+  expect(scene).toBe('play');
+});

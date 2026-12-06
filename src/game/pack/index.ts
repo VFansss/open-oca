@@ -3,6 +3,7 @@
 // nei pack"). The rest of the game reads packs only through this file.
 
 export type { Problem, Severity } from './problems';
+export { problemMessage } from './problems';
 export type { PackFiles } from './container';
 export type {
   Attribute, Board as BoardDef, Effect, EventDef, Launch, Manifest, PositionAttribute, Rules, Text, Theme, TileType, TriggerRule,
