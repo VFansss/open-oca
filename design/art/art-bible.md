@@ -453,7 +453,10 @@ dell'interfaccia resta nocciola `#8a5a3c` (vedi e).
 - **Soldi:** icona della moneta `#e0b23a`; il numero resta in inchiostro.
 - **Imprevisto:** lavanda. È il colore della storia (Pilastro 2); nessun altro
   elemento dell'interfaccia lo usa.
-- **Regista:** grigio ardesia forte `#5c6070`, versione chiara `#9ea2b0`.
+- **Regista:** grigio ardesia forte `#60636c`, versione chiara `#9ea2b0`.
+  *(Correzione 2026-12-06: il `#5c6070` di prima misura C\* 9,8 con la
+  formula D3 del GDD 2 e superava la soglia C ≤ 8 qui sotto; `#60636c` ha
+  L\* 42, C\* 5,5.)*
   Sostituisce il `#8a8fa3` del prototipo, troppo bluastro e chiaro, quindi
   vicino al blu e al viola dei giocatori. Il grigio è riservato e **quasi privo
   di saturazione** (C ≤ 8), mentre ogni colore dei giocatori ha C ≥ 35.
@@ -848,7 +851,7 @@ della Sezione 4f.
   | Menta | `#387a6c` | `#387a6c` | 4,8:1 |
 
   Per gli eventi del regista e dell'oca master il fondo è il grigio del regista
-  `#5c6070` (6,0:1 con il testo crema).
+  `#60636c` (5,8:1 con il testo crema).
 
 **Card evento.** Verticale 5:7 su desktop e su telefono in verticale; **su
 telefono in orizzontale si gira in 7:5**, con il testo a sinistra e le due

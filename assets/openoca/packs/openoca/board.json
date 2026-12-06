@@ -1,0 +1,243 @@
+{
+  "length": 63,
+  "tiles": {
+    "3": {
+      "type": "lucky_die"
+    },
+    "5": {
+      "type": "goose"
+    },
+    "6": {
+      "type": "jump",
+      "name": "Il ponte",
+      "text": "Attraversi il ponte fino alla casella 12.",
+      "look": "bridge",
+      "effects": [
+        {
+          "type": "move_to",
+          "to": 12
+        }
+      ]
+    },
+    "7": {
+      "type": "chance"
+    },
+    "8": {
+      "type": "windfall",
+      "name": "Fiera",
+      "text": "Vendi le uova alla fiera: +50 monete.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": 50
+        }
+      ]
+    },
+    "9": {
+      "type": "goose"
+    },
+    "11": {
+      "type": "push_forward",
+      "name": "Discesa",
+      "text": "La strada scende: avanti di 3.",
+      "effects": [
+        {
+          "type": "move",
+          "by": 3
+        }
+      ]
+    },
+    "13": {
+      "type": "chance"
+    },
+    "14": {
+      "type": "goose"
+    },
+    "16": {
+      "type": "push_back",
+      "name": "Fango",
+      "text": "Scivoli nel fango: indietro di 3.",
+      "effects": [
+        {
+          "type": "move",
+          "by": -3
+        }
+      ]
+    },
+    "18": {
+      "type": "goose"
+    },
+    "19": {
+      "type": "rest",
+      "name": "La locanda",
+      "text": "Ti fermi a mangiare: salti un turno.",
+      "look": "inn",
+      "effects": [
+        {
+          "type": "skip",
+          "turns": 1
+        }
+      ]
+    },
+    "21": {
+      "type": "chance"
+    },
+    "22": {
+      "type": "expense",
+      "name": "Pedaggio",
+      "text": "Paghi il pedaggio: -30 monete.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": -30
+        }
+      ]
+    },
+    "23": {
+      "type": "goose"
+    },
+    "25": {
+      "type": "chance"
+    },
+    "26": {
+      "type": "lucky_die"
+    },
+    "27": {
+      "type": "goose"
+    },
+    "29": {
+      "type": "chance"
+    },
+    "31": {
+      "type": "well"
+    },
+    "32": {
+      "type": "goose"
+    },
+    "34": {
+      "type": "windfall",
+      "name": "Mancia",
+      "text": "Un viandante ti lascia 20 monete.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": 20
+        }
+      ]
+    },
+    "35": {
+      "type": "chance"
+    },
+    "36": {
+      "type": "goose"
+    },
+    "38": {
+      "type": "push_back",
+      "name": "Frana",
+      "text": "Una frana ti spinge indietro di 1-4 caselle.",
+      "effects": [
+        {
+          "type": "move",
+          "min": -4,
+          "max": -1
+        }
+      ]
+    },
+    "40": {
+      "type": "chance"
+    },
+    "41": {
+      "type": "goose"
+    },
+    "42": {
+      "type": "jump",
+      "name": "Il labirinto",
+      "text": "Ti perdi nel labirinto e torni alla casella 39.",
+      "look": "maze",
+      "effects": [
+        {
+          "type": "move_to",
+          "to": 39
+        }
+      ]
+    },
+    "44": {
+      "type": "chance"
+    },
+    "45": {
+      "type": "goose"
+    },
+    "47": {
+      "type": "push_forward",
+      "name": "Vento",
+      "text": "Il vento ti spinge avanti di 1-3 caselle.",
+      "effects": [
+        {
+          "type": "move",
+          "min": 1,
+          "max": 3
+        }
+      ]
+    },
+    "48": {
+      "type": "chance"
+    },
+    "49": {
+      "type": "expense",
+      "name": "Borseggio",
+      "text": "Un borseggiatore ti ruba 40 monete.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": -40
+        }
+      ]
+    },
+    "50": {
+      "type": "goose"
+    },
+    "52": {
+      "type": "rest",
+      "name": "La prigione",
+      "text": "Finisci in prigione: salti un turno.",
+      "look": "prison",
+      "effects": [
+        {
+          "type": "skip",
+          "turns": 1
+        }
+      ]
+    },
+    "53": {
+      "type": "chance"
+    },
+    "54": {
+      "type": "goose"
+    },
+    "57": {
+      "type": "chance"
+    },
+    "58": {
+      "type": "jump",
+      "name": "Lo scheletro",
+      "text": "Lo scheletro ti rimanda alla partenza.",
+      "look": "skull",
+      "effects": [
+        {
+          "type": "move_to",
+          "to": 0
+        }
+      ]
+    },
+    "59": {
+      "type": "goose"
+    },
+    "61": {
+      "type": "chance"
+    }
+  }
+}

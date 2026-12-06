@@ -211,7 +211,7 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
   | `tile_plain` | colore | D2 (superficie del tabellone e casella semplice); D3 (casella) | `#f3e7cf` |
   | `panel_light` | colore | D2 (pannello chiaro contro la variante scura) | da art bible |
   | `background` | colore | D2 (sfondo contro cornice-tavolo) | `#cfe6f2` |
-  | `director` | colore | D3 (grigio del regista, C\* ≤ 8) | `#5c6070` |
+  | `director` | colore | D3 (grigio del regista, C\* ≤ 8) | `#60636c` (il `#5c6070` precedente misurava C\* 9,8: corretto il 2026-12-06) |
   | `forced_dark_sky` | colore | D6 (cielo di giorno con lo scuro forzato) | da art bible 4d |
   | `dark` | `true` / `false` (default `false`) | D3 (soglia della casella: L\* ≥ 75, o ≤ 30 se `true`) | `false` |
 

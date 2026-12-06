@@ -1,0 +1,32 @@
+{
+  "dice": {
+    "count": 1,
+    "faces": 6
+  },
+  "win": {
+    "type": "first"
+  },
+  "max_rounds": null,
+  "exact_finish": true,
+  "max_chain": 6,
+  "min_lead_loops": 1,
+  "triggers": [
+    {
+      "id": "bankruptcy",
+      "at": "attribute_threshold",
+      "attribute": "money",
+      "at_most": 0,
+      "group": "bankruptcy",
+      "launch": "now"
+    },
+    {
+      "id": "director_surprise",
+      "at": "round_start",
+      "round": {
+        "from": 2
+      },
+      "chance": 0.25,
+      "group": "director"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "name": "Diorama pastello",
+  "colors": {
+    "players": [
+      {
+        "color": "#e06070",
+        "symbol": "heart"
+      },
+      {
+        "color": "#5a8ad8",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#b0a010",
+        "symbol": "star"
+      },
+      {
+        "color": "#5cb874",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#9470d4",
+        "symbol": "moon"
+      },
+      {
+        "color": "#f09050",
+        "symbol": "circle"
+      },
+      {
+        "color": "#009cc4",
+        "symbol": "drop"
+      },
+      {
+        "color": "#e080b0",
+        "symbol": "flower"
+      },
+      {
+        "color": "#7fa83a",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#b07a50",
+        "symbol": "square"
+      },
+      {
+        "color": "#b04c70",
+        "symbol": "bell"
+      },
+      {
+        "color": "#3fa88a",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#2b2433",
+    "table_frame": "#2d1c12",
+    "tile_plain": "#f3e7cf",
+    "panel_light": "#fffaf2",
+    "background": "#cfe6f2",
+    "director": "#60636c",
+    "forced_dark_sky": "#90a0a9"
+  }
+}

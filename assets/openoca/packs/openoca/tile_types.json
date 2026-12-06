@@ -1,0 +1,114 @@
+{
+  "goose": {
+    "name": "Oca",
+    "text": "Avanzi di nuovo dello stesso numero.",
+    "effects": [
+      {
+        "type": "move_again"
+      }
+    ],
+    "look": "goose",
+    "relief": "bonus"
+  },
+  "lucky_die": {
+    "name": "Dado fortunato",
+    "text": "Tira ancora il dado.",
+    "effects": [
+      {
+        "type": "reroll"
+      }
+    ],
+    "look": "lucky_die",
+    "relief": "bonus"
+  },
+  "chance": {
+    "name": "Imprevisto",
+    "effects": [
+      {
+        "type": "event",
+        "group": "events"
+      }
+    ],
+    "look": "chance",
+    "relief": "neutral"
+  },
+  "jump": {
+    "name": "Salto",
+    "effects": [
+      {
+        "type": "move_to",
+        "to": 0
+      }
+    ],
+    "look": "bridge",
+    "relief": "by_destination"
+  },
+  "windfall": {
+    "name": "Guadagno",
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "money",
+        "delta": 10
+      }
+    ],
+    "look": "coins",
+    "relief": "bonus"
+  },
+  "expense": {
+    "name": "Spesa",
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "money",
+        "delta": -10
+      }
+    ],
+    "look": "coins",
+    "relief": "malus"
+  },
+  "push_forward": {
+    "name": "Spinta",
+    "effects": [
+      {
+        "type": "move",
+        "by": 1
+      }
+    ],
+    "look": "arrow",
+    "relief": "bonus"
+  },
+  "push_back": {
+    "name": "Ostacolo",
+    "effects": [
+      {
+        "type": "move",
+        "by": -1
+      }
+    ],
+    "look": "arrow",
+    "relief": "malus"
+  },
+  "rest": {
+    "name": "Sosta",
+    "effects": [
+      {
+        "type": "skip",
+        "turns": 1
+      }
+    ],
+    "look": "inn",
+    "relief": "malus"
+  },
+  "well": {
+    "name": "Il pozzo",
+    "text": "Cadi nel pozzo: resti qui finché un altro giocatore non ci cade e ti libera.",
+    "effects": [
+      {
+        "type": "trap"
+      }
+    ],
+    "look": "well",
+    "relief": "blocking"
+  }
+}

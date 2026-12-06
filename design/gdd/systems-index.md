@@ -362,7 +362,7 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
   **sceglie il proprio colore**, legato a un **simbolo fisso** (coppia unica,
   mai condivisa tra due giocatori); i primi 6 colori sono l'ordine di
   assegnazione automatica per IA e peer. Il **regista** ha un grigio riservato
-  `#5c6070` che nessun giocatore può scegliere. Art bible, Sezioni 1 e 4c.
+  `#60636c` che nessun giocatore può scegliere. Art bible, Sezioni 1 e 4c.
 - **Archetipi delle pedine** del tema openoca: Cavaliere, Maga, Contadina,
   Mercante (sostituisce il Re: la corona è riservata a oca master e arrivo),
   Esploratrice, Monaco (sistema 13). Art bible, Sezione 5.
