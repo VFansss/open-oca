@@ -1,0 +1,191 @@
+# HUD di partita
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-06
+> **Last Verified**: 2026-12-06
+> **Implements Pillar**: 1 "Un link, una partita"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
+
+## Summary
+
+L'interfaccia HTML sopra la scena 3D durante una partita: la lista dei
+giocatori (con turbo), la timeline, il dado, la card dell'evento, la zona
+azioni, i messaggi, "Torna al focus" e il pulsante di pausa. L'HUD **mostra e
+basta**: non cambia mai la partita, chiama indietro `main.ts` con ciò che il
+giocatore ha chiesto (`onRoll`, `onChoose`, …). Si aggiorna con gli eventi
+mostrati (GDD 30), non con lo stato del regista.
+
+> **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `1 Regista, 4 Attributi, 5 Localizzazione, 13 Giocatori, 20 Timeline, 30 Ritmo, 32 Temi`
+
+## Overview
+
+Il tavolo è la scena; l'HUD è il bordo del tavolo, dove si guardano i punteggi.
+Regola dell'art bible: l'HUD non copre mai il percorso davanti alla pedina e
+lascia il primo piano agli eventi. Ogni azione possibile sta in **un posto
+solo**, la zona azioni in basso a destra, con lo stesso tasto ovunque.
+
+## Detailed Design
+
+### Core Rules
+
+**1. Le zone.**
+
+| Zona | Desktop | Telefono (≤ 700 px) |
+|---|---|---|
+| Pausa | in alto a sinistra | in alto a sinistra |
+| Giocatori + turbo | colonna a sinistra, sotto la pausa | in alto a destra, compatta |
+| Timeline | in basso, orizzontale | a sinistra, verticale (GDD 20) |
+| Dado | in alto al centro (14 %) | in alto al centro |
+| Card | al centro | al centro |
+| Zona azioni | in basso a destra | in basso a destra |
+| Messaggio | in alto al centro | in basso al centro, sopra la zona azioni |
+| Torna al focus | in alto a destra | in basso a sinistra, accanto alla timeline |
+
+**2. La lista giocatori.** Una riga per giocatore, in ordine di posto: pedina,
+nome, "(tu)" se c'è un solo umano (GDD 13), casella, stato ("1° arrivato", "in
+trappola", "salta il turno") e gli attributi. Chi ha il loop a schermo è
+evidenziato. Si aggiorna quando lo schermo mostra l'evento (GDD 30, regola 8).
+
+**3. Attributi nella lista.** Gli attributi visibili per i giocatori, in ordine
+di pack, al massimo `hud.attributes_shown` (3); un "+N" apre gli altri. Per il
+proprio giocatore su schermo largo anche l'etichetta ("Monete 120"); per gli
+altri e su telefono solo icona e valore (GDD 4).
+
+**4. Il dado.** Compare al tiro, rotola per `roll_seconds` e si ferma sulla
+faccia del regista; sparisce all'inizio del loop successivo. Nell'MVP è un dado
+2D (GDD 17, regola 11).
+
+**5. La zona azioni.** Contiene solo ciò che si può fare adesso:
+- "Tira il dado" (Spazio o Invio) quando un umano deve tirare e lo schermo è in
+  pari;
+- le due scelte (`1`, `2`) o "OK" (Spazio/Invio) per una card a cui rispondere;
+- "Avanti" (Spazio/Invio) per una card da leggere.
+Gli stessi pulsanti stanno anche nella card: due posti, un'azione (richiesta di
+coerenza). Le dimensioni restano quelle attuali (la richiesta di ingrandirli è
+stata annullata dall'utente il 2026-12-06).
+
+**6. La card.** GDD 9: titolo, testo, scelte; bordo nel colore del soggetto o
+grigio del regista; per una card da leggere, chi la vive e una barra che si
+riempie (`hold`); le scelte di un'IA sono elencate non premibili e quella scelta
+si evidenzia.
+
+**7. Il messaggio.** Una riga per gli eventi che la meritano ("Bruna tira 4",
+"Oca: Bruna avanza di 4, fino alla casella 13"), da `describe.ts` con i testi
+della tabella (GDD 5). Dura `toast_seconds`; quello del tiro `roll_seconds +
+roll_toast_extra_seconds`.
+
+**8. Turbo.** Interruttore sotto la lista giocatori, con `T` (GDD 30).
+
+**9. Torna al focus.** Visibile solo quando la telecamera è girata (GDD 18).
+
+**10. Pausa.** Pulsante con il simbolo ⏸ e `Esc`/`P`; apre il menu di pausa (GDD
+22).
+
+**11. Solo visualizzazione.** L'HUD non importa il mondo 3D e non scrive nello
+stato del regista; ogni pulsante chiama un callback (`HudCallbacks`). Ogni testo
+viene dalla tabella delle stringhe o dal pack; nomi e testi del pack sono
+sempre testo semplice (`esc`).
+
+### States and Transitions
+
+L'HUD è nascosto in lobby e nei risultati (`showTable(false)`), visibile in
+partita. La card: **nascosta → a cui rispondere / da leggere → nascosta**.
+
+### Interactions with Other Systems
+
+| Sistema | Riceve | Fornisce |
+|---|---|---|
+| 30 Ritmo | eventi mostrati, `hold`, `humanTurn` | — |
+| 1 Regista (tramite `main.ts`) | — | le azioni dell'umano |
+| 13 Giocatori, 32 Temi | colori, pedine, "(tu)" | — |
+| 4 Attributi | valori, icone, visibilità | — |
+| 9 Imprevisti | la card | la scelta |
+| 18 Telecamera | `offFocus` | "Torna al focus" |
+| 20 Timeline | le righe | — |
+| 22 Schermate | — | menu di pausa |
+| 5 Localizzazione | i testi | — |
+
+## Formulas
+
+**Barra della card:** `riempimento = hold.elapsed / hold.total` (0–1).
+
+**Durata del messaggio:** `toast_seconds` (2,5); per il tiro `roll_seconds +
+roll_toast_extra_seconds` (0,7 + 1 = 1,7).
+
+**Attributi mostrati per riga:** `min(visibili, attributes_shown)`, con
+`attributes_shown` in `config.json` `hud` (3, intervallo 1–8).
+
+## Edge Cases
+
+- **Se 6 giocatori su telefono**: la lista compatta mostra tutti; ogni riga una
+  sola linea (domanda aperta sulla misura).
+- **Se un pack ha 6 attributi visibili**: 3 più "+3"; il clic apre gli altri per
+  quella riga.
+- **Se l'umano preme `1` senza card**: nulla.
+- **Se due umani sono sullo stesso dispositivo**: la zona azioni vale per chi è
+  di turno; il colore dei pulsanti è il suo.
+- **Se un messaggio arriva mentre un altro è a schermo**: sostituisce il
+  precedente.
+- **Se la card copre la timeline sul telefono**: problema noto (GDD 20).
+- **Se un nome contiene `<b>`**: si vede come testo.
+
+## Dependencies
+
+**A monte:** 1 Regista, 4 Attributi, 5 Localizzazione, 9 Imprevisti, 13
+Giocatori, 18 Telecamera, 20 Timeline, 30 Ritmo, 32 Temi.
+
+**A valle:** 22 Schermate, 24 Accessibilità (VS).
+
+## Visual/Audio Requirements
+
+Art bible §4e (palette dell'interfaccia), §7 (forme dell'interfaccia:
+pannelli arrotondati, ombre morbide). Testo con contrasto ≥ 4,5:1. Suoni brevi
+per tiro, card e arrivo.
+
+## Game Feel
+
+Si deve capire **sempre** che cosa si può fare: se c'è un pulsante nella zona
+azioni tocca a te, se non c'è guardi. Mai due pulsanti diversi con lo stesso
+tasto.
+
+## UI Requirements
+
+Tutti i pulsanti sono `button` raggiungibili con Tab, con il tasto scritto
+accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
+
+## Cross-References
+
+| Questo documento | Riferimento | Cosa si usa |
+|---|---|---|
+| Regola 2 | [players.md](players.md), regola 5 | "(tu)" |
+| Regola 3 | [attributes.md](attributes.md) | visibilità, icone |
+| Regola 5, 6 | [events-cards.md](events-cards.md) | card e scelte |
+| Regola 7 | [localization.md](localization.md) | testi |
+| Regola 8 | [presentation-pacing.md](presentation-pacing.md) | turbo, `hold` |
+| Regola 9 | [camera.md](camera.md) | `offFocus` |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** il turno dell'umano e lo schermo in pari, **WHEN** si
+  guarda la zona azioni, **THEN** c'è solo "Tira il dado" con il tasto Spazio.
+- **AC-02** — **GIVEN** un evento con scelte per l'umano, **WHEN** compare, **THEN**
+  le due scelte sono nella card e nella zona azioni, con `1` e `2`.
+- **AC-03** — **GIVEN** il turno di un'IA, **WHEN** si guarda la zona azioni,
+  **THEN** è vuota (salvo "Avanti" su una card da leggere).
+- **AC-04** — **GIVEN** un pack con 5 attributi visibili, **WHEN** si guarda una
+  riga, **THEN** ne mostra 3 e "+2".
+- **AC-05** — **GIVEN** un tiro di 4, **WHEN** lo schermo mostra la pedina a metà
+  cammino, **THEN** la riga del giocatore mostra ancora la casella di partenza.
+- **AC-06** — **GIVEN** desktop e telefono, **WHEN** si gioca un turno, **THEN**
+  le zone sono dove dice la regola 1 (screenshot in `production/qa/evidence/`).
+- **AC-07** — **GIVEN** un nome `<b>Bruna</b>`, **WHEN** si guarda la lista,
+  **THEN** si legge il testo con le parentesi angolate.
+
+## Open Questions
+
+| Domanda | Chi | Entro |
+|---|---|---|
+| La lista giocatori segue lo schermo, non il regista, anche per gli attributi? (proposta aperta da questa sessione) | ui-programmer | prossima storia dell'HUD |
+| Misura dei pulsanti su schermi grandi, senza ingrandire tutto | ux-designer, utente | quando l'utente lo chiede di nuovo |
+| Supporto al gamepad (regola UI del progetto) | ui-programmer | Vertical Slice |
