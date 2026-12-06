@@ -971,14 +971,15 @@ export class Director {
     return false;
   }
 
+  /**
+   * GDD 11 rule 9: who left goes last, then arrival order, then position; seat order
+   * breaks the rest. Attributes never rank (decision 2026-12-05: money is a means).
+   */
   private endMatch(reason: EndReason): true {
-    const first = [...this.pack.attributes.values()].find(a => (a.entities ?? ['player']).includes('player'))?.id;
-    const value = (p: PlayerState): number => (first ? p.attrs.get(first) ?? 0 : 0);
     this.rankingValue = [...this.players].sort((a, b) =>
       Number(a.left) - Number(b.left)
       || (a.finishedRank ?? Infinity) - (b.finishedRank ?? Infinity)
-      || b.pos - a.pos
-      || value(b) - value(a)).map(p => p.id);
+      || b.pos - a.pos).map(p => p.id);
     const dropped = [
       ...this.stack, ...this.queue, ...[...this.roundHead.values()].flat(), ...this.projected.map(p => p.run),
     ].map(r => r.id).sort((a, b) => a - b);

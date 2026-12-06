@@ -68,9 +68,11 @@ timeline li mostra caduti (GDD 20).
 1. chi è uscito va in fondo;
 2. chi è arrivato, per ordine di arrivo;
 3. poi per posizione, dalla più avanti;
-4. poi per il **primo attributo del pack** che vale per i giocatori (GDD 4; nel
-   pack openoca `money`), dal più alto;
-5. poi per ordine di posto.
+4. poi per ordine di posto.
+
+Gli attributi, soldi compresi, **non contano mai** per la classifica: vince chi
+arriva prima, i soldi sono solo un mezzo (decisione 2026-12-05, confermata
+dall'utente il 2026-12-06, cross-review C-1).
 
 **10. Schermata dei risultati.** Mostra la classifica con posto, pedina, nome,
 il primo attributo **visibile** e la casella; un pulsante "Nuova partita"
@@ -89,7 +91,7 @@ il primo attributo **visibile** e la casella; un pulsante "Nuova partita"
 |---|---|---|
 | 1 Regista | i controlli a fine loop e a inizio round | `finished`, `matchOver` |
 | 2 Formato | — | `win`, `max_rounds` |
-| 4 Attributi | — | il primo attributo per la classifica |
+| 4 Attributi | — | il primo attributo visibile, solo da mostrare nei risultati |
 | 7 Tabellone, 8 Movimento | — | `length`, la posizione |
 | 13 Giocatori | "in gara", uscito | — |
 | 20 Timeline | i loop caduti | il round finale, "Fine" |
@@ -125,10 +127,10 @@ finisce con `allFinished` quando arrivano gli altri).
   nell'ordine di posto.
 - **Se arriva il limite di round mentre un loop evento è in timeline nel round
   successivo**: il loop cade (`dropped`) con la fine.
-- **Se il pack non ha attributi per i giocatori**: la regola 9.4 si salta.
-- **Se il primo attributo per i giocatori è invisibile** (`visible: false`):
-  rompe comunque i pareggi, ma la schermata mostra il primo attributo visibile.
-  Possibile confusione: è una domanda aperta.
+- **Se due giocatori finiscono sulla stessa casella con soldi diversi**: conta
+  l'ordine di posto, non i soldi.
+- **Se il pack non ha attributi visibili per i giocatori**: la schermata dei
+  risultati mostra solo la casella.
 - **Se un giocatore arriva con un `move_to` sulla casella `length`**: arriva
   (anche con `exact_finish`, GDD 8).
 - **Se un giocatore passa per l'arrivo e rimbalza**: non arriva; conta solo la
@@ -170,7 +172,7 @@ arrivato" (GDD 21).
 | Regole 1, 7 | [director.md](director.md), regola 14 | fine loop, fine partita |
 | Regola 2 | [players.md](players.md), regola 9 | "in gara" |
 | Regole 4, 5 | [pack-format.md](pack-format.md), `rules.json` | `win`, `max_rounds` |
-| Regola 9 | [attributes.md](attributes.md) | `entities`, `visible` |
+| Regola 9 | [attributes.md](attributes.md), Open Question 3 | gli attributi non contano per la classifica |
 | Edge Cases | [dice-movement.md](dice-movement.md), regola 4 | rimbalzo |
 
 ## Acceptance Criteria
@@ -185,7 +187,8 @@ arrivato" (GDD 21).
 - **AC-04** — **GIVEN** un evento `all` che porta `p1` e `p3` sull'arrivo, **WHEN**
   il loop finisce, **THEN** `p1` è 1° e `p3` è 2°.
 - **AC-05** — **GIVEN** la fine con `p0` sulla 40 con 50 soldi, `p1` sulla 40 con
-  80, `p2` uscito, **WHEN** si compila la classifica, **THEN** è `p1`, `p0`, `p2`.
+  80, `p2` uscito, **WHEN** si compila la classifica, **THEN** è `p0`, `p1`, `p2`
+  (i soldi non contano).
 - **AC-06** — **GIVEN** un giocatore che passa per la 63 e rimbalza alla 61,
   **WHEN** il loop finisce, **THEN** non è arrivato.
 - **AC-07** — **GIVEN** la schermata dei risultati, **WHEN** si preme Invio,
@@ -197,6 +200,5 @@ arrivato" (GDD 21).
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| La schermata dei risultati mostra il primo attributo visibile, la classifica usa il primo per i giocatori: allinearli? | game-designer | con il GDD 22 |
 | `percent` su `N` iniziale o sui giocatori ancora presenti? | game-designer | Vertical Slice (rete) |
 | Rivincita con gli stessi posti, oltre a "Nuova partita" | ux-designer, utente | Vertical Slice |

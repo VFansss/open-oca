@@ -189,6 +189,16 @@ describe('hooks', () => {
     expect(of(d, 'triggerFired').map(e => e.rule).slice(0, 7)).toEqual(['m_start', 'r_start', 'l_start', 'tile', 'thr', 'l_end', 'r_end']);
   });
 
+  it('GDD 11 rule 9: two players on the same tile rank by seat, never by money', () => {
+    // a rolls 2 onto an empty tile; b rolls 1 onto +50 money and one step on: same tile, more money.
+    const pack = makePack({ length: 60, rules: { max_rounds: 1 }, tiles: { 1: [{ type: 'attribute', attribute: 'money', delta: 50 }, { type: 'move', by: 1 }] } });
+    const d = play(pack, 2, scriptedRng([die(2), die(1)]));
+    roll(d); roll(d);
+    expect(d.player('a').pos).toBe(2);
+    expect(d.player('b').pos).toBe(2);
+    expect(of(d, 'matchOver')[0].ranking).toEqual(['a', 'b']);
+  });
+
   it('AC-15: with max_rounds 3 the match closes before round 4 and planned loops fall', () => {
     const triggers = [rule({ id: 'late', at: 'round_end', round: { from: 3 }, group: 'g', launch: { in_loops: 1 } })];
     const d = play(makePack({ length: 60, triggers, rules: { max_rounds: 3 }, events: { g: [empty('g')] } }), 1, scriptedRng([die(1), die(1), die(1)]));
