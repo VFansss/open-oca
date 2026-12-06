@@ -181,11 +181,14 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   le zone sono dove dice la regola 1 (screenshot in `production/qa/evidence/`).
 - **AC-07** — **GIVEN** un nome `<b>Bruna</b>`, **WHEN** si guarda la lista,
   **THEN** si legge il testo con le parentesi angolate.
+- **AC-08** — **GIVEN** un evento che toglie 25 monete, **WHEN** il dado è tirato
+  e la card non è ancora comparsa, **THEN** la riga mostra ancora le monete di
+  prima; cambiano quando lo schermo mostra l'effetto (bug del 2026-12-06).
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| La lista giocatori segue lo schermo, non il regista, anche per gli attributi? (proposta aperta da questa sessione) | ui-programmer | prossima storia dell'HUD |
+| ~~La lista giocatori segue lo schermo anche per gli attributi?~~ Chiusa 2026-12-06: sì, tutta la riga (AC-08) | ui-programmer | — |
 | Misura dei pulsanti su schermi grandi, senza ingrandire tutto | ux-designer, utente | quando l'utente lo chiede di nuovo |
 | Supporto al gamepad (regola UI del progetto) | ui-programmer | Vertical Slice |

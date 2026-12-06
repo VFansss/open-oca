@@ -13,6 +13,7 @@ import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersO
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
+import { applyShown } from './ui/shown-rows';
 import { i18n } from './game/i18n';
 
 /** Simulation step in seconds: everything moves per second, never per frame. */
@@ -158,11 +159,15 @@ function makeSeats(): SeatInfo[] {
   }));
 }
 
+/** The players' rows as the director holds them now, ahead of the screen. */
 function rows(): PlayerRow[] {
   return director!.players.map(p => ({
     id: p.id, pos: p.pos, skip: p.skip, trapped: p.trapped, finishedRank: p.finishedRank, attrs: Object.fromEntries(p.attrs),
   }));
 }
+
+/** The players' rows as the screen has shown them: what the HUD draws during a match. */
+let shownRows: PlayerRow[] = [];
 
 /** The current match's seed (GDD 31, rule 10): random, except in checks. */
 let seed = 0;
@@ -191,8 +196,9 @@ function startMatch(): void {
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
+  shownRows = rows();
   director.start();
-  hud.updatePlayers(rows(), null);
+  hud.updatePlayers(shownRows, null);
   updateTimeline();
   scene = 'play';
   tone(523, 0.12);
@@ -317,9 +323,10 @@ function show(e: GameEvent): void {
       tone(784, 0.3);
       break;
   }
+  applyShown(shownRows, e);
   if (line && e.type !== 'rolled') hud.toast(line);
   if (e.type === 'rolled' && line) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
-  hud.updatePlayers(rows(), d.current && controller ? currentViewPlayer() : null);
+  hud.updatePlayers(shownRows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
 }
 

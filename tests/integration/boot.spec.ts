@@ -495,3 +495,30 @@ for (const [seed, turbo] of [[3, false], [3, true], [7, true]] as const) {
     expect(bad.wrong).toEqual([]);
   });
 }
+
+// Bug of 2026-12-06: a director "-25 coins" changed the player's row as soon as the die
+// was drawn, before the card came up. A row's coins change only when the screen shows the change.
+test('the coins in a player row change only when the screen shows the change', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=3&ai=3');
+  await page.locator('.lobby .turbo').click();
+  const seen = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    const coins = (): string => [...document.querySelectorAll('.side .players .player .attrs')].map(a => a.textContent).join('|');
+    const wrong: string[] = [];
+    let changes = 0, last = coins();
+    for (let f = 0; f < 60 * 150; f++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+      const now = coins();
+      if (now === last) continue;
+      const t = (g.state as { hold: { type: string } | null }).hold?.type;
+      changes++;
+      if (t !== 'attribute') wrong.push(`${f}:${t}`);
+      last = now;
+    }
+    return { wrong, changes };
+  });
+  expect(seen.changes).toBeGreaterThan(0);
+  expect(seen.wrong).toEqual([]);
+});
