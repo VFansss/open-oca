@@ -12,7 +12,7 @@ Engine: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1
 | [Localizzazione dei testi](localization/EPIC.md) | Foundation | 5 Localizzazione | localization.md | Not yet created | Ready |
 | [Impostazioni e profilo locale](settings/EPIC.md) | Foundation | 25 Impostazioni | settings.md | Not yet created | Ready |
 | [Pipeline degli asset e licenze](asset-pipeline/EPIC.md) | Foundation | 26 Pipeline asset | asset-pipeline.md | Not yet created | Ready |
-| [Regista globale e loop a eventi](director/EPIC.md) | Core | 1 Regista | director.md | Not yet created | Ready |
+| [Regista globale e loop a eventi](director/EPIC.md) | Core | 1 Regista | director.md | 3 stories | Ready |
 | [Tabellone e caselle](board/EPIC.md) | Core | 7 Tabellone | board.md | Not yet created | Ready |
 | [Dado e movimento](dice-movement/EPIC.md) | Core | 8 Dado e movimento | dice-movement.md | Not yet created | Ready |
 | [Giocatori, posti e personaggi](players/EPIC.md) | Core | 13 Giocatori | players.md | Not yet created | Ready |

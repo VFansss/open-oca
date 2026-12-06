@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/director.md
 > **Architecture Module**: `game/director` (con `game/rng` e `game/hash`)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories director`
+> **Stories**: 3 stories — see the table below
 
 ## Overview
 
@@ -45,6 +45,14 @@ presentazione, non il regista.
 
 I tre requisiti coperti solo dal GDD sono informazione, non un avviso: il GDD li
 specifica già in modo completo.
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Più soglie insieme: l'ordine dei lanci (AC-33) | Logic | Ready | ADR-0001 |
+| 002 | Determinismo nel browser: vettori dell'Rng e hash del log (AC-18, AC-22) | Integration | Ready | ADR-0001 |
+| 003 | Chiudere «Needs Revision»: matrice AC → test e registro dei requisiti | Config/Data | Ready | N/A |
 
 ## Definition of Done
 
