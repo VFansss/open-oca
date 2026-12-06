@@ -398,7 +398,7 @@ indicato deve coprirle.
 | 4 | La casella è un attributo del giocatore; ogni attributo ha un modellino o un'icona; i movimenti mostrano "−3 [icona casella]" sopra la pedina | 4, 8, 17 | In parte: pillole e "−3 [casella]" (ee997a4); modellini 3D no |
 | 5 | Nel pack openoca il regista non penalizza una persona sola: colpisce tutti, aiuta tutti o applica a tutti l'effetto asimmetrico | 10 (contenuto) | Fatta (3a1016d) |
 | 6 | L'evento corrente in timeline non deve mimetizzarsi con il colore del giocatore, mantenendo un forte riferimento visivo | 20 | Fatta (eb090de) |
-| 7 | Una lobby prima della partita, estensibile: umani sul dispositivo, IA, poi rete, temi della board (cyberpunk, moderno…), ora del giorno (mezzogiorno, tramonto, sera, mezzanotte, alba) | 31 | Da fare |
+| 7 | Una lobby prima della partita, estensibile: umani sul dispositivo, IA, poi rete, temi della board (cyberpunk, moderno…), ora del giorno (mezzogiorno, tramonto, sera, mezzanotte, alba) | 31 | In parte: prima versione senza GDD (2026-12-06) con posti umano / IA / vuoto, nomi, livello IA, turbo e tema; rete e ora del giorno no |
 | 8 | Il dado è un asset tematizzabile (neon nel cyberpunk, scuro di notte) | 32 | Da fare |
 | 9 | Tema scuro opzionale per tutta la grafica, legabile all'ora; se forzato, la luce di giorno si attenua; contrasto sempre buono | 32, 19, 25 | Da fare |
 
@@ -406,7 +406,7 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 
 | # | Richiesta | Sistema | Stato |
 |---|-----------|---------|-------|
-| 10 | Il turbo non sta nei popup: è un interruttore sotto la lista giocatori (o un'opzione della lobby). In multigiocatore accelera solo la propria schermata, mai quella degli altri (come lo "salta" del 30) | 30, 21, 31 | Fatta: interruttore (6a8d5d0); lobby con la 7 |
+| 10 | Il turbo non sta nei popup: è un interruttore sotto la lista giocatori (o un'opzione della lobby). In multigiocatore accelera solo la propria schermata, mai quella degli altri (come lo "salta" del 30) | 30, 21, 31 | Fatta: interruttore (6a8d5d0) e opzione della lobby |
 | 11 | Ogni casella speciale e ogni spostamento che causa dicono **perché**: chi, quale casella e cosa fa ("Gemma — Oca: avanzi di nuovo…"), poi "Oca: Gemma avanza di 5, fino alla casella 10"; la casella resta a schermo il tempo di leggerla | 21, 30 | Fatta |
 | 12 | Coerenza dei pulsanti (modifica la 1): ogni azione del popup compare **anche** in basso a destra, con lo stesso tasto; si può premere in uno dei due posti. Vale per risposte, "OK" e "Avanti" | 21 | Fatta |
 | 13 | La scelta dell'IA arriva **2 secondi** dopo che il popup compare (`ai_choice_seconds`), poi parte il countdown di lettura con la scelta evidenziata; "Avanti" fa scegliere subito l'IA e poi salta. Le opzioni dell'IA si vedono nel popup | 30, 12 | Fatta |

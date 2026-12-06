@@ -6,7 +6,8 @@
 
 import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text } from '../game/pack';
-import type { TimelineItem } from '../game/director';
+import type { AiLevel, TimelineItem } from '../game/director';
+import type { MatchSetup } from '../play/match-setup';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
@@ -25,12 +26,29 @@ export interface HudCallbacks {
   onChoose(option: number): void;
   onAck(): void;
   onReturnFocus(): void;
-  onStart(aiCount: number): void;
+  /** Starts the match with the lobby's setup. */
+  onStart(): void;
+  /** Lobby: the seat's next kind (human, AI, empty). */
+  onSeatKind(seat: number): void;
+  /** Lobby: a seat's new name. */
+  onSeatName(seat: number, name: string): void;
+  /** Lobby: an AI seat's level. */
+  onSeatLevel(seat: number, level: AiLevel): void;
+  /** Lobby: the chosen theme. */
+  onTheme(id: string): void;
   onRestart(): void;
   /** Ends the wait of a card shown to read. */
   onSkip(): void;
   /** Turns turbo mode on or off. */
   onTurbo(): void;
+}
+
+/** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
+export interface LobbyView {
+  readonly themes: readonly { readonly id: string; readonly name: string }[];
+  readonly colors: readonly { readonly color: string; readonly dark: string }[];
+  readonly canStart: boolean;
+  readonly minPlayers: number;
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -137,42 +155,48 @@ export class Hud {
 
   // ── Screens ──────────────────────────────────────────────────────────────────────
 
-  /** The title screen with the opponent count. */
-  showTitle(aiCount: number): void {
+  /**
+   * The lobby (system 31, first cut): the seats with name, kind and AI level, turbo
+   * and the theme; "Gioca" when the setup can start. Redrawn after each change.
+   */
+  showLobby(setup: MatchSetup, view: LobbyView): void {
     const t = this.tr.t.bind(this.tr);
-    const { min, max } = this.cfg.aiCount;
+    const levels: AiLevel[] = ['easy', 'normal', 'hard'];
+    const rows = setup.seats.map((x, i) => {
+      const c = view.colors[i % view.colors.length];
+      const level = x.kind === 'ai'
+        ? `<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => `<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`).join('')}</select>`
+        : '';
+      return `<li class="seat k-${x.kind}" style="--c:${c.color}">
+        ${pawnSvg(i, c.color, c.dark)}
+        <input class="name" data-i="${i}" value="${esc(x.name)}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' ? ' disabled' : ''}>
+        <button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>${level}</li>`;
+    }).join('');
+    const themes = view.themes.length > 1
+      ? `<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => `<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${esc(th.name)}</option>`).join('')}</select></label>`
+      : `<p class="row"><span>${t('lobby_theme')}</span><b>${esc(view.themes[0]?.name ?? '')}</b></p>`;
     this.screen.innerHTML = `
-      <div class="panel title">
+      <div class="panel title lobby">
         <div class="logo">${this.titleArt()}</div>
         <h1>open-oca</h1>
         <p class="sub">${t('title_subtitle')}</p>
-        <div class="stepper"><span>${t('title_opponents')}</span>
-          <button data-d="-1" aria-label="-">&minus;</button><b class="n">${aiCount}</b><button data-d="1" aria-label="+">+</button>
-        </div>
-        <button class="primary start">${t('title_play')}</button>
-        <p class="help">${t('title_controls')}</p>
+        <h2>${t('lobby_players')}</h2>
+        <ul class="seats">${rows}</ul>
+        <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
+          <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
+        ${themes}
+        <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
+        <p class="help">${view.canStart ? t('title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`;
-    let n = aiCount;
-    this.screen.querySelectorAll<HTMLButtonElement>('.stepper button').forEach(b => b.addEventListener('click', () => {
-      n = Math.max(min, Math.min(max, n + Number(b.dataset.d)));
-      this.screen.querySelector('.n')!.textContent = String(n);
-      this.screen.dataset.ai = String(n);
-    }));
-    this.screen.dataset.ai = String(n);
-    this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart(n));
+    const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
+      this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
+    each<HTMLButtonElement>('.seat .kind', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
+    each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
+    this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
+    this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
+    this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.classList.remove('hidden');
-  }
-
-  /** The opponent count chosen on the title screen. */
-  get titleAiCount(): number { return Number(this.screen.dataset.ai ?? this.cfg.aiCount.value); }
-
-  /** Changes the opponent count shown on the title screen. */
-  setTitleAiCount(n: number): void {
-    const { min, max } = this.cfg.aiCount;
-    const v = Math.max(min, Math.min(max, n));
-    this.screen.dataset.ai = String(v);
-    const b = this.screen.querySelector('.n');
-    if (b) b.textContent = String(v);
   }
 
   /** The final ranking. */
@@ -201,6 +225,7 @@ export class Hud {
     this.turnId = turnId;
     const t = this.tr.t.bind(this.tr);
     const compact = typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
+    const humans = this.seats.filter(x => x.human).length;
     this.players.innerHTML = rows.map(r => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
@@ -211,7 +236,7 @@ export class Hud {
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return `<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
-        <div class="who"><b>${s.name}</b>${s.human ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
+        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>`;
     }).join('');
     for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {

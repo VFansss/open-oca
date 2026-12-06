@@ -103,9 +103,29 @@ export const HUD_CSS = `
 .panel .sub { margin: 4px 0 18px; color: #7a6f7f; }
 .panel .logo svg { width: 48px; height: 48px; }
 .panel .help { font-size: 12px; color: #8a7f8f; margin: 14px 0 0; }
-.stepper { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 18px; }
-.stepper button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #d7c9ad; background: #fff; font-size: 20px; }
-.stepper .n { font-size: 24px; min-width: 24px; }
+.lobby { max-height: calc(100vh - 24px); overflow-y: auto; width: min(520px, calc(100vw - 24px)); }
+.lobby { padding: 16px 24px; }
+.lobby h1 { font-size: 34px; }
+.lobby .sub { margin: 2px 0 10px; }
+.lobby .logo svg { width: 34px; height: 34px; }
+.lobby .help { margin-top: 8px; }
+.lobby h2 { font-size: 16px; text-align: left; margin: 0 0 6px; }
+.lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lobby .seat { display: flex; align-items: center; gap: 8px; border-left: 5px solid var(--c); background: #fff; border-radius: 12px; padding: 4px 8px; }
+.lobby .seat.k-empty { opacity: .55; border-left-color: #d7c9ad; }
+.lobby .seat svg.pawn { width: 28px; height: 28px; flex: none; }
+.lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid #e3d8c3; border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: #3f3647; background: #fffdf8; }
+.lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid #d7c9ad; border-radius: 999px; background: #fff; font-weight: 700; color: #3f3647; }
+.lobby .seat.k-human .kind { border-color: var(--c); }
+.lobby .seat .level, .lobby .theme { min-height: 36px; border: 1px solid #e3d8c3; border-radius: 8px; background: #fffdf8; font: 15px system-ui, sans-serif; color: #3f3647; }
+.lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
+.lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid #d7c9ad; border-radius: 999px; background: #fff; font-weight: 700; color: #3f3647; }
+.lobby .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; }
+.lobby .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.lobby .turbo.on { border-color: #4a4458; }
+.lobby .turbo.on .knob { background: #4a4458; }
+.lobby .turbo.on .knob::after { left: 16px; }
+.primary:disabled { opacity: .45; cursor: not-allowed; }
 .primary { border: 0; border-radius: 16px; background: #e8838f; color: #fff; font-size: 22px; font-weight: 700; padding: 12px 40px;
   box-shadow: 0 4px 0 #a9505c; }
 .results ol { list-style: none; padding: 0; margin: 0 0 16px; text-align: left; }

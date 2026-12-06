@@ -237,3 +237,40 @@ test('a card to read has "Avanti" in both places, and an AI pick is marked in th
   const after = await page.locator('.card:not(.hidden) h3').allInnerTexts();
   expect(after.length === 0 || after[0] !== title || (await page.locator('.card .choices li.picked').count()) === 1).toBe(true);
 });
+
+// System 31, first cut (2026-12-06): the lobby sets the seats (human, AI, empty),
+// their names and turbo; two humans share the device and each rolls on their turn.
+test('the lobby sets two humans, a name and turbo, and each human rolls on their turn', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  const kind = (i: number) => page.locator(`.lobby .seat .kind[data-i="${i}"]`);
+  await kind(1).click(); await kind(1).click(); // AI → empty → human
+  await kind(2).click(); await kind(3).click(); // AI → empty
+  await page.locator('.lobby .seat .name[data-i="1"]').fill('Zia Carla');
+  await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
+  await page.locator('.lobby .turbo').click();
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'Umano', 'Vuoto', 'Vuoto', 'Vuoto', 'Vuoto']);
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, true));
+
+  await expect(page.locator('.side .players .player .who > b')).toHaveText(['Tu', 'Zia Carla']);
+  await expect(page.locator('.side .turbo')).toHaveAttribute('aria-checked', 'true');
+  const rollers = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 4000; n++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return [...new Set((g.events as { type: string; playerId?: string }[]).filter(e => e.type === 'rolled').map(e => e.playerId))];
+  });
+  expect(rollers.sort()).toEqual(['p0', 'p1']);
+});
+
+test('the lobby will not start without a second player', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → empty
+  await expect(page.locator('.lobby .start')).toBeDisabled();
+  await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
+  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
+  await expect(page.locator('.lobby .help')).toContainText('almeno 2 giocatori');
+});

@@ -9,6 +9,7 @@ import { bundledPackFiles } from './play/bundled-pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
+import { canStart, cycleSeat, defaultSetup, playersOf, renameSeat, setAiLevel, type MatchSetup, type SetupLimits } from './play/match-setup';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
@@ -24,10 +25,16 @@ const checked = validatePack(bundledPackFiles(packId), { gameVersion: config.gam
 const pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, 'it', pack.manifest.default_language);
-const theme = checked.ok ? [...pack.themes.values()][0] : null;
-/** The theme's player colours with their dark variants (GDD 2, D4). */
-const palette = theme ? theme.colors.players.map(p => ({ color: p.color, dark: darkVariant(p.color, theme.colors.variant_ink) })) : [];
-const directorColor = theme?.colors.director ?? config.directorColor;
+/** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
+function themeLook(id: string): { palette: { color: string; dark: string }[]; director: string } {
+  const theme = pack.themes.get(id) ?? [...pack.themes.values()][0];
+  return {
+    palette: theme.colors.players.map(p => ({ color: p.color, dark: darkVariant(p.color, theme.colors.variant_ink) })),
+    director: theme.colors.director,
+  };
+}
+let palette: { color: string; dark: string }[] = [];
+let directorColor = config.directorColor;
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const cheap = params.get('cheap') === '1';
 
@@ -36,6 +43,8 @@ const hit = new Set<string>();
 const pressed = (code: string): boolean => hit.has(code);
 addEventListener('keydown', e => {
   startAudio();
+  // Typing a name in the lobby is not a game key.
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
   if (!e.repeat) hit.add(e.code);
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -73,33 +82,56 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onChoose: option => { if (humanAct('choose', option)) hud.hideCard(); },
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
-  onStart: n => startMatch(n),
+  onStart: () => startMatch(),
+  onSeatKind: i => changeSetup(cycleSeat(setup, i)),
+  onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
+  onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
+  onTheme: id => changeSetup({ ...setup, theme: id }),
   onRestart: () => toTitle(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
 });
 
-/** Turbo mode: everything on screen runs faster, for this match and the next. */
-let turbo = false;
+// ---- Lobby (system 31, first cut) ---------------------------------------------------------
+const limits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
+let setup: MatchSetup = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, checked.ok ? [...pack.themes.keys()][0] : '');
+
+/** Applies a lobby change: the colours of the chosen theme, then the lobby again. */
+function changeSetup(next: MatchSetup): void {
+  setup = next;
+  ({ palette, director: directorColor } = themeLook(setup.theme));
+  hud.setPalette(directorColor, palette);
+  if (scene === 'title') showLobby();
+}
+
+function showLobby(): void {
+  hud.showLobby(setup, {
+    themes: [...pack.themes.entries()].map(([id, th]) => ({ id, name: read(th.name) })),
+    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
+  });
+}
+
+/** Turbo mode: everything on this screen runs faster, for this match and the next; never the others' screens. */
 function toggleTurbo(): void {
-  turbo = !turbo;
-  if (controller) controller.turbo = turbo;
-  hud.setTurbo(turbo);
+  changeSetup({ ...setup, turbo: !setup.turbo });
+  if (controller) controller.turbo = setup.turbo;
+  hud.setTurbo(setup.turbo);
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
 
-/** The human seat's input, signed with its id (GDD 1, rule 10). */
+/** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
 function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
-  const by = seats.find(s => s.human)?.id;
+  const actor = director?.actor;
+  const by = actor?.controller === 'human' ? actor.id : undefined;
   if (!controller || !by) return false;
   return controller.humanAct(type === 'choose' ? { type, by, option } : { type, by });
 }
 
-/** The seats of a match with `n` players: names from config, colours from the pack theme. */
-function makeSeats(n: number): SeatInfo[] {
-  return Array.from({ length: n }, (_, i) => ({
-    id: `p${i}`, name: config.seats[i].name, ...palette[i % palette.length], styleIndex: i, human: i === 0,
+/** The seats of the lobby's players: each keeps its seat's pawn and theme colour. */
+function makeSeats(): SeatInfo[] {
+  return playersOf(setup).map(p => ({
+    id: p.id, name: p.name, ...palette[p.seat % palette.length], styleIndex: p.seat, human: p.controller === 'human',
   }));
 }
 
@@ -115,10 +147,10 @@ function matchId(): string {
   return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}`;
 }
 
-function startMatch(aiCount: number): void {
-  const n = Math.max(config.aiCount.min, Math.min(config.aiCount.max, aiCount));
-  seats = makeSeats(n + 1);
-  const players: PlayerSetup[] = seats.map(s => ({ id: s.id, name: s.name, controller: s.human ? 'human' : 'ai', aiLevel: 'normal' }));
+function startMatch(): void {
+  if (!canStart(setup, limits)) return;
+  seats = makeSeats();
+  const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => p);
   const seed = seedFrom(config.seed);
   director = new Director({ pack, players, seed, rng: makeRng(seed), matchId: matchId() });
   board?.renderer.dispose();
@@ -126,7 +158,8 @@ function startMatch(aiCount: number): void {
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show });
-  controller.turbo = turbo;
+  controller.turbo = setup.turbo;
+  hud.setTurbo(setup.turbo);
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
@@ -173,7 +206,7 @@ function toTitle(): void {
   scene = 'title';
   hud.showTable(false);
   hud.hideCard();
-  hud.showTitle(Number(params.get('ai')) || config.aiCount.value);
+  showLobby();
 }
 
 /** Puts one event on screen, when the controller says its turn has come. */
@@ -255,9 +288,7 @@ function readingHold(hold: Hold | null): boolean {
 function step(): void {
   if (pressed('KeyM')) { muted = !muted; if (audio) audio.out.gain.value = muted ? 0 : config.volume; }
   if (scene === 'title') {
-    if (pressed('ArrowLeft') || pressed('ArrowDown')) hud.setTitleAiCount(hud.titleAiCount - 1);
-    if (pressed('ArrowRight') || pressed('ArrowUp')) hud.setTitleAiCount(hud.titleAiCount + 1);
-    if (pressed('Enter') || pressed('Space')) startMatch(hud.titleAiCount);
+    if (pressed('Enter')) startMatch();
   } else if (scene === 'results') {
     if (pressed('Enter')) toTitle();
   } else if (scene === 'play') {
@@ -343,13 +374,13 @@ if (!checked.ok) {
     '', i18n.t('game_version', { version: config.gameVersion }),
   ]);
 } else {
+  ({ palette, director: directorColor } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette);
-  // A table behind the title screen, so the first screen already shows the board.
-  seats = makeSeats(config.aiCount.value + 1);
+  // A table behind the lobby, so the first screen already shows the board.
+  seats = makeSeats();
   board = makeBoard();
   if (board) {
     toTitle();
-    hud.setTitleAiCount(Number(params.get('ai')) || config.aiCount.value);
     resizer.fit();
   }
 }

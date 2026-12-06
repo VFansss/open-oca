@@ -35,6 +35,8 @@ export interface GameConfig {
   pack: string;
   volume: number;
   aiCount: Tunable;
+  /** The fewest players the lobby lets a match start with. */
+  minPlayers: number;
   seats: SeatStyle[];
   directorColor: string;
   endColor: string;
@@ -59,6 +61,7 @@ export function mapConfig(r: Raw): GameConfig {
     pack: r.pack,
     volume: r.volume.value,
     aiCount: r.ai_count,
+    minPlayers: r.min_players.value,
     seats: r.seats,
     directorColor: r.director_color,
     endColor: r.end_color,
