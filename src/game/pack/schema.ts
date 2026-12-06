@@ -1,0 +1,166 @@
+// The shape of every pack file (design/gdd/pack-format.md, rules 2–9; GDD 4 for
+// attributes, GDD 10 for triggers; ADR-0002, Decision 3). Every object is strict:
+// an unknown key is an error. The pack's TypeScript types come from here.
+
+import { ZOD_JITLESS } from './zod-setup';
+import * as z from 'zod/mini';
+
+void ZOD_JITLESS;
+
+/** Engine limit of every attribute value (GDD 4, F1). */
+const LIMIT = 9999;
+
+const int = (min: number, max: number) => z.int().check(z.minimum(min), z.maximum(max));
+const id = z.string().check(z.regex(/^[a-z0-9_-]{1,40}$/));
+const semver = z.string().check(z.regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/));
+
+/** A text: one string in the pack's default language, or `{ "it": "…", "en": "…" }`. */
+export const Text = z.union([z.string(), z.record(z.string().check(z.regex(/^[a-z]{2,3}$/)), z.string())]);
+export type Text = z.infer<typeof Text>;
+
+/** The engine's closed effect vocabulary (rule 4). */
+export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'reroll', 'event'] as const;
+
+export const Effect = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('attribute'), attribute: id,
+    delta: z.optional(int(-LIMIT, LIMIT)), min: z.optional(int(-LIMIT, LIMIT)), max: z.optional(int(-LIMIT, LIMIT)), set: z.optional(int(-LIMIT, LIMIT)),
+  }),
+  z.strictObject({ type: z.literal('move'), by: z.optional(int(-999, 999)), min: z.optional(int(-999, 999)), max: z.optional(int(-999, 999)) }),
+  z.strictObject({ type: z.literal('move_to'), to: int(0, 9999) }),
+  z.strictObject({ type: z.literal('move_again') }),
+  z.strictObject({ type: z.literal('skip'), turns: int(1, 99) }),
+  z.strictObject({ type: z.literal('trap') }),
+  z.strictObject({ type: z.literal('reroll') }),
+  z.strictObject({ type: z.literal('event'), group: id }),
+]);
+export type Effect = z.infer<typeof Effect>;
+
+export const Manifest = z.strictObject({
+  game_version: semver,
+  id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)),
+  version: semver,
+  name: Text,
+  description: z.optional(Text),
+  authors: z.optional(z.array(z.string())),
+  license: z.string().check(z.minLength(1)),
+  default_language: z.string().check(z.regex(/^[a-z]{2,3}$/)),
+  base: z.optional(z.strictObject({ id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)), min_version: semver })),
+});
+export type Manifest = z.infer<typeof Manifest>;
+
+/** The seven trigger points (GDD 10, rule 2). */
+export const TRIGGER_POINTS = ['match_start', 'round_start', 'loop_start', 'tile_landed', 'attribute_threshold', 'loop_end', 'round_end'] as const;
+
+export const Launch = z.union([
+  z.enum(['now', 'next']),
+  z.strictObject({ in_loops: int(1, 99) }),
+  z.strictObject({ in_rounds: int(1, 99) }),
+  z.strictObject({ round: int(1, 9999) }),
+]);
+export type Launch = z.infer<typeof Launch>;
+
+export const TriggerRule = z.strictObject({
+  id,
+  at: z.enum(TRIGGER_POINTS),
+  group: id,
+  launch: z.optional(Launch),
+  for_each: z.optional(z.enum(['none', 'each', 'random'])),
+  chance: z.optional(z.number().check(z.minimum(0), z.maximum(1))),
+  round: z.optional(z.strictObject({ from: z.optional(int(1, 9999)), to: z.optional(int(1, 9999)), every: z.optional(int(1, 99)) })),
+  tiles: z.optional(z.array(int(0, 9999))),
+  tile_types: z.optional(z.array(id)),
+  loop: z.optional(z.enum(['turn', 'event', 'command'])),
+  time_of_day: z.optional(z.array(id)),
+  attribute: z.optional(id),
+  at_most: z.optional(int(-LIMIT, LIMIT)),
+  at_least: z.optional(int(-LIMIT, LIMIT)),
+  cooldown_rounds: z.optional(int(1, 99)),
+});
+export type TriggerRule = z.infer<typeof TriggerRule>;
+
+export const Rules = z.strictObject({
+  dice: z.strictObject({ count: int(1, 6), faces: int(2, 100) }),
+  win: z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('first') }),
+    z.strictObject({ type: z.literal('percent'), value: z.number().check(z.gt(0), z.maximum(1)) }),
+  ]),
+  max_rounds: z.nullable(int(1, 9999)),
+  exact_finish: z.boolean(),
+  max_chain: int(1, 20),
+  min_lead_loops: z.optional(int(0, 5)),
+  triggers: z.array(TriggerRule),
+});
+export type Rules = z.infer<typeof Rules>;
+
+export const Attribute = z.strictObject({
+  id,
+  label: Text,
+  initial: int(-LIMIT, LIMIT),
+  min: z.optional(int(-LIMIT, LIMIT)),
+  max: z.optional(int(-LIMIT, LIMIT)),
+  icon: id,
+  model: z.optional(id),
+  visible: z.optional(z.boolean()),
+  entities: z.optional(z.array(z.enum(['player', 'director']))),
+});
+export type Attribute = z.infer<typeof Attribute>;
+
+/** `position` belongs to the engine: a pack may give it only a label and an icon (rule 8). */
+export const PositionAttribute = z.strictObject({ id: z.literal('position'), label: Text, icon: id });
+export type PositionAttribute = z.infer<typeof PositionAttribute>;
+
+export const Relief = z.enum(['bonus', 'neutral', 'malus', 'blocking', 'by_destination']);
+
+export const TileType = z.strictObject({
+  name: Text,
+  text: z.optional(Text),
+  effects: z.array(Effect),
+  look: id,
+  relief: Relief,
+});
+export type TileType = z.infer<typeof TileType>;
+
+export const Board = z.strictObject({
+  length: int(2, 9999),
+  tiles: z.record(z.string().check(z.regex(/^\d{1,4}$/)), z.strictObject({
+    type: id,
+    name: z.optional(Text),
+    text: z.optional(Text),
+    look: z.optional(id),
+    effects: z.optional(z.array(Effect)),
+  })),
+});
+export type Board = z.infer<typeof Board>;
+
+export const EventDef = z.strictObject({
+  id,
+  title: Text,
+  text: Text,
+  target: z.enum(['current', 'all']),
+  effects: z.optional(z.array(Effect)),
+  options: z.optional(z.array(z.strictObject({ label: Text, effects: z.array(Effect) }))),
+  default: z.optional(z.int()),
+});
+export type EventDef = z.infer<typeof EventDef>;
+
+export const Events = z.record(id, z.array(EventDef));
+
+const hex = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
+
+/** The colour keys the validator reads in `theme.json` (rule 9); GDD 32 may add keys, never rename these. */
+export const Theme = z.strictObject({
+  name: Text,
+  colors: z.strictObject({
+    players: z.array(z.strictObject({ color: hex, symbol: id })),
+    variant_ink: hex,
+    table_frame: hex,
+    tile_plain: hex,
+    panel_light: hex,
+    background: hex,
+    director: hex,
+    forced_dark_sky: hex,
+    dark: z.optional(z.boolean()),
+  }),
+});
+export type Theme = z.infer<typeof Theme>;

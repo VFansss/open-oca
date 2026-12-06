@@ -33,6 +33,7 @@ its own lockfile.
 | `@types/three` | 0.186.0 | 2026-09-11 | — | — |
 | `phaser` | 4.2.1 | 2026-07-09 | 4.0.0, 2026-04-10 | — |
 | `pixi.js` | 8.22.0 | 2026-10-01 | 8.0.0, 2024-03-05 | — |
+| `zod` | 4.6.7 | 2026-10-12 | 4.0.0, 2025-07-09 | — |
 
 - **Node for the whole set:** `^22.12 || ^24 || >=26` — Vitest 5's range, which
   sits inside Vite 8's and Playwright's.
