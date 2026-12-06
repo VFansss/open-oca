@@ -141,7 +141,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 14 | Oca master: regole di partita e map rotation | Gameplay | Vertical Slice | Not Started | — | 1, 3, 11 |
 | 15 | Modalità endless | Gameplay | Full Vision | Not Started | — | 7, 11, 14 |
 | 16 | Modalità spettatore | Gameplay | Alpha | Not Started | — | 6, 20, 28 |
-| 17 | Rendering 3D e scenografia | Core | MVP | Not Started | — | 4, 7, 13, 26, 30, 32 |
+| 17 | Rendering 3D e scenografia | Core | MVP | Designed | [rendering.md](rendering.md) | 4, 7, 13, 26, 30, 32 |
 | 18 | Telecamera | Core | MVP | Not Started | — | 17, 30 |
 | 19 | Illuminazione e ciclo giorno/notte | Core | Vertical Slice | Not Started | — | 14, 17, 25 |
 | 20 | Timeline e card dei loop | UI | MVP | Not Started | — | 1, 5, 10, 30 |
@@ -424,10 +424,10 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 18 |
+| Design docs started | 19 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 18/23 |
+| MVP systems designed | 19/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---
