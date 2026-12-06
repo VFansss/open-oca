@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { darkVariant, textIn, validatePack, type Pack, type Problem, type Text } from './game/pack';
+import { darkVariant, textIn, validatePack, type Pack, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles } from './play/bundled-pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
@@ -26,15 +26,17 @@ const pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, 'it', pack.manifest.default_language);
 /** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
-function themeLook(id: string): { palette: { color: string; dark: string }[]; director: string } {
+function themeLook(id: string): { palette: { color: string; dark: string }[]; director: string; groups: Theme['event_groups'] } {
   const theme = pack.themes.get(id) ?? [...pack.themes.values()][0];
   return {
     palette: theme.colors.players.map(p => ({ color: p.color, dark: darkVariant(p.color, theme.colors.variant_ink) })),
     director: theme.colors.director,
+    groups: theme.event_groups,
   };
 }
 let palette: { color: string; dark: string }[] = [];
 let directorColor = config.directorColor;
+let groups: Theme['event_groups'];
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const cheap = params.get('cheap') === '1';
 
@@ -102,8 +104,8 @@ let setup: MatchSetup = defaultSetup(limits, Number(params.get('ai')) || config.
 /** Applies a lobby change: the colours of the chosen theme, then the lobby again. */
 function changeSetup(next: MatchSetup): void {
   setup = next;
-  ({ palette, director: directorColor } = themeLook(setup.theme));
-  hud.setPalette(directorColor, palette);
+  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
+  hud.setPalette(directorColor, palette, groups);
   if (scene === 'title') showLobby();
 }
 
@@ -412,8 +414,8 @@ if (!checked.ok) {
     '', i18n.t('game_version', { version: config.gameVersion }),
   ]);
 } else {
-  ({ palette, director: directorColor } = themeLook(setup.theme));
-  hud.setPalette(directorColor, palette);
+  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
+  hud.setPalette(directorColor, palette, groups);
   // A table behind the lobby, so the first screen already shows the board.
   seats = makeSeats();
   board = makeBoard();

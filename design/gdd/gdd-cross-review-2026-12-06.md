@@ -167,4 +167,4 @@ pipeline.
 - ✅ D-2 — user: the first seat starts first; the seed is random except in tests. `matchSeed` (?seed=, config seed in a manual check, else crypto random); lobby rule 10b, AC-08, AC-09; director OQ 3 closed (commit 73c169f; unit and e2e tests watched failing). H10 / S-4 stay as designed: seat order breaks simultaneous arrivals.
 - ✅ C-2 — pack-format rule 9 lists `exact_finish` (owner GDD 8).
 - ✅ C-4 — board and pack-format Edge Cases now match GDD 8 and the code: `move_to` onto its own tile lands again (chain up to `max_chain`), validator warns `move_to_self`.
-- ⏸ C-3 — waiting for the user (explanation given in conversation).
+- ✅ C-3 — option A with core defaults (user 2026-12-06): `config.json` `event_groups` gives every group an icon and colour, the theme may override or extend per field (`theme.json` `event_groups`, icons by name only); the timeline draws the group until the event is drawn. GDD 20 rule 5 + AC-08/09, GDD 10 AC-20 no longer deferred, GDD 32 rule 2b, GDD 2, GDD 9 rule 10.

@@ -23,9 +23,9 @@ rullo, così "ora" sta sempre al centro. Il regista fornisce le righe
 
 Il regista a loop (GDD 1) può infilare eventi tra un turno e l'altro; la
 timeline li rende visibili prima che accadano. È la risposta del gioco a "che
-cosa succede adesso e dopo?". Un evento del regista in arrivo si vede come una
-stella grigia, ma il suo contenuto resta segreto finché non inizia (Pilastro 2:
-la sorpresa resta sorpresa).
+cosa succede adesso e dopo?". Un evento in arrivo si vede con l'icona e il
+colore del suo **gruppo** (un "?" viola per gli imprevisti), ma il suo contenuto
+resta segreto finché non inizia (Pilastro 2: la sorpresa resta sorpresa).
 
 ## Detailed Design
 
@@ -61,7 +61,15 @@ il titolo dice "— Turno saltato" (richiesta 17).
 
 **5. Aspetto di una riga.**
 - turno: la pedina del giocatore nel suo colore, il nome;
-- evento o regista: una stella nel grigio del regista del tema, "Regista";
+- evento: l'aspetto del suo **gruppo** (icona, colore, nome), mai l'evento
+  prima che inizi. L'aspetto viene dal core (`config.json` `event_groups`:
+  `default`, `events` "?" viola, `director` stella, `bankruptcy` moneta rotta
+  rossa; colore mancante = grigio del regista del tema; nome dalle stringhe
+  `group_<id>`, poi `group_default` "Evento"), e il tema del pack può
+  sostituire o aggiungere ogni campo (GDD 32, regola 2b; decisione dell'utente
+  2026-12-06, cross-review C-3). Aperto, il dettaglio dice il nome del gruppo e
+  "che cosa sarà si scopre quando arriva";
+- comando del regista: una stella nel grigio del regista del tema, "Regista";
 - fine: una bandiera (`end_color`), "Fine".
 Etichette: "ora" sul corrente, "futuro" sul primo in arrivo. Passati attenuati,
 corrente in evidenza (art bible §4f).
@@ -178,6 +186,14 @@ timeline, titolo al passaggio del mouse.
 - **AC-07** — **GIVEN** lo schermo indietro rispetto al regista, **WHEN** si
   guarda la timeline, **THEN** il corrente è il loop mostrato, non quello del
   regista.
+- **AC-08** — **GIVEN** un loop evento del gruppo `events` non ancora iniziato e
+  un tema che non dichiara `event_groups`, **WHEN** si guarda la timeline,
+  **THEN** il loop ha il "?" viola `#7a55c8` e il titolo "Imprevisto", e il
+  dettaglio non mostra l'evento (e2e "an event loop shows its group…",
+  `production/qa/evidence/timeline-event-group-2026-12-06.png`).
+- **AC-09** — **GIVEN** un tema con `event_groups.events.color`, **WHEN** si
+  risolve l'aspetto, **THEN** cambia solo il colore, icona e nome restano del
+  core (`tests/unit/ui/group-look.test.ts`).
 
 ## Open Questions
 

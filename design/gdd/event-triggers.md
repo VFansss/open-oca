@@ -507,9 +507,10 @@ dei GDD 20 e 21.
 
 *UI — screenshot in `production/qa/evidence/`*
 
-- **AC-20 Timeline** *(differito finché non esiste il GDD 20)* — **GIVEN** `min_lead_loops 0` e un evento lanciato con `in_loops 3`,
+- **AC-20 Timeline** — **GIVEN** `min_lead_loops 0` e un evento lanciato con `in_loops 3`,
   **THEN** la timeline lo mostra al 3° posto dopo il corrente, con il colore e l'icona del
-  gruppo (GDD 20, *provvisorio*).
+  gruppo: quello del core, sostituito o esteso dal tema (GDD 20 regola 5, GDD 32
+  regola 2b).
 
 *Lacune note:* `time_of_day` si verifica solo con i valori della lobby finché
 non esiste il GDD 19; `current` su un'entità non giocatore dipende dal GDD 9.

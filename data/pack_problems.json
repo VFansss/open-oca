@@ -69,7 +69,7 @@
     "event_options_all": "Un evento con scelte deve avere target current, non all.",
     "event_options_count": "Un evento con scelte deve averne esattamente 2, ne ha {count}.",
     "by_destination_no_move_to": "Il rilievo by_destination richiede un effetto move_to.",
-    "move_to_self": "La casella {tile} porta a sé stessa: l'effetto non fa nulla.",
+    "move_to_self": "La casella {tile} porta a sé stessa: arrivandoci i suoi effetti ripartono, fino a max_chain.",
     "move_to_cycle": "Dei salti formano un giro ({tiles}): in partita lo ferma max_chain.",
     "max_chain_low": "max_chain {value} è molto basso: le catene di caselle si fermeranno presto.",
     "threshold_unreachable": "La soglia {value} della regola {id} è fuori dai limiti dell'attributo: non scatterà mai.",
@@ -78,6 +78,8 @@
     "trigger_event_loop": "La regola {id} lancia un evento a ogni evento: i turni non tornerebbero mai. Aggiungi chance o cooldown_rounds.",
     "trigger_no_subject": "La regola {id} può non avere un soggetto, ma il gruppo {group} contiene eventi current: quei loop cadranno.",
     "theme_symbol_unknown": "Simbolo sconosciuto: {symbol}. Simboli possibili: {allowed}.",
+    "event_group_icon_unknown": "Icona di gruppo sconosciuta: {icon}. Icone possibili: {allowed}.",
+    "event_group_unknown": "Il tema dà un aspetto al gruppo «{id}», che events.json non ha.",
     "color_chroma_low": "Il colore {color} è troppo spento per un giocatore (C* {value}, minimo {limit}).",
     "color_chroma_high": "Il grigio del regista {color} è troppo colorato (C* {value}, massimo {limit}).",
     "color_tile_lightness": "La casella {color} ha L* {value}: la soglia è {limit}."

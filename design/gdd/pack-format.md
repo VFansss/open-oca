@@ -200,6 +200,9 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
   del prototipo). La
   bancarotta non è un blocco a sé: è una regola di `triggers` su una soglia di
   attributo che lancia un evento (GDD 4, revisione 2026-12-05).
+- `theme.json` può avere `event_groups` (facoltativo): l'aspetto dei gruppi di
+  eventi in timeline, che sostituisce o estende quello del core campo per campo
+  (GDD 32, regola 2b).
 - Lo schema di `theme.json` è del GDD 32. I **controlli numerici** dell'art
   bible (fascia dei colori dei giocatori, grigio del regista, contrasti) li
   esegue questo validatore (Sezione Formulas).

@@ -5,14 +5,15 @@
 // one colour and icon per loop, a card when a loop is highlighted.
 
 import type { GameConfig } from '../config';
-import type { EventDef, Pack, Text } from '../game/pack';
+import type { EventDef, Pack, Text, Theme } from '../game/pack';
 import type { AiLevel, TimelineItem } from '../game/director';
 import type { MatchSetup } from '../play/match-setup';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { attributeSvg, dieSvg, flagSvg, noEntrySvg, pauseSvg, pawnSvg, starSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, groupSvg, noEntrySvg, pauseSvg, pawnSvg, starSvg } from './icons';
+import { groupLook } from './group-look';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
@@ -96,7 +97,7 @@ export class Hud {
   private readonly focusBtn: HTMLButtonElement;
   private readonly screen: HTMLElement;
   private seats: SeatInfo[] = [];
-  private palette: { director: string; players: { color: string; dark: string }[] } | null = null;
+  private palette: { director: string; players: { color: string; dark: string }[]; groups?: Theme['event_groups'] } | null = null;
   private items: TimelineItem[] = [];
   private rows: PlayerRow[] = [];
   /** Rows whose "+N" was opened: they show every visible attribute. */
@@ -175,9 +176,12 @@ export class Hud {
   /** True while the pause menu is open. */
   get pauseMenuShown(): boolean { return !this.menu.classList.contains('hidden'); }
 
-  /** The pack theme's colours: the director's grey and the players' colours (GDD 2, rule 9). */
-  setPalette(director: string, players: { color: string; dark: string }[]): void {
-    this.palette = { director, players };
+  /**
+   * The pack theme's colours: the director's grey, the players' colours (GDD 2, rule 9)
+   * and the theme's own looks of the event groups (GDD 32, rule 2b).
+   */
+  setPalette(director: string, players: { color: string; dark: string }[], groups?: Theme['event_groups']): void {
+    this.palette = { director, players, groups };
   }
 
   /** Sets the seats of a new match and clears the table UI. */
@@ -312,6 +316,7 @@ export class Hud {
       b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${label}</span>${no}`;
       b.title = it.skipped ? `${label} — ${t('turn_skipped')}` : label;
       b.dataset.key = it.key;
+      if (it.group !== undefined) b.dataset.group = it.group;
       b.addEventListener('click', ev => { ev.stopPropagation(); this.toggleDetail(it.key); });
     }
     if (this.openKey) {
@@ -461,7 +466,7 @@ export class Hud {
     } else if (it.kind !== 'turn') {
       const read = (x: Text): string => esc(this.read(x));
       body = it.event ? `<h3>${read(it.event.title)}</h3><p>${read(it.event.text)}</p>`
-        : `<h3>${t('surprise')}</h3><p>${t('surprise_text', { name: it.subject ? this.seat(it.subject).name : t('everyone') })}</p>`;
+        : `<h3>${it.kind === 'event' ? label : t('surprise')}</h3><p>${t('surprise_text', { name: it.subject ? this.seat(it.subject).name : t('everyone') })}</p>`;
     } else {
       const r = this.rows.find(x => x.id === it.subject);
       const state = it.skipped ? t('turn_skipped') : it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
@@ -488,6 +493,12 @@ export class Hud {
     if (it.kind === 'end') return { color: this.cfg.endColor, icon: flagSvg(this.cfg.endColor), label: t('end') };
     if (it.kind !== 'turn') {
       const grey = this.palette?.director ?? this.cfg.directorColor;
+      // An event loop shows its group, never its event, until the event is drawn (GDD 20, rule 5).
+      if (it.kind === 'event' && it.group !== undefined) {
+        const g = groupLook(it.group, this.cfg.eventGroups, this.palette?.groups, grey,
+          k => (this.tr.has(k) ? this.tr.t(k) : null), this.read);
+        return { color: g.color, icon: groupSvg(g.icon, g.color), label: esc(g.label) }; // pack text goes into innerHTML
+      }
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);

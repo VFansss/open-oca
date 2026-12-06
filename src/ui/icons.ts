@@ -30,6 +30,26 @@ export function starSvg(color: string): string {
     fill="${color}" stroke="#4a4458" stroke-width="1.2"/></svg>`;
 }
 
+/** An imprevisto: a question mark on a round card. */
+export function chanceSvg(color: string): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="${color}" stroke="#4a4458" stroke-width="1.2"/>
+    <path d="M11.5 12.5 C11.5 8.5 20.5 8.5 20.5 12.5 C20.5 15.5 16 15.5 16 19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="16" cy="23.5" r="1.9" fill="#fff"/></svg>`;
+}
+
+/** A bankruptcy: a coin split in two. */
+export function bankruptSvg(color: string): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 3.5 A12.5 12.5 0 0 0 15 28.5 L12.5 21 L16.5 16 L13 10Z" fill="${color}" stroke="#4a4458" stroke-width="1.2"/>
+    <path d="M18 3.5 A12.5 12.5 0 0 1 18 28.5 L15.5 21 L19.5 16 L16 10Z" fill="${color}" stroke="#4a4458" stroke-width="1.2" transform="translate(1.5 0.8) rotate(6 16 16)"/></svg>`;
+}
+
+/** The icon of an event group by name (GDD 32 rule 2b); an unknown name falls back to the star. */
+export function groupSvg(icon: string, color: string): string {
+  if (icon === 'chance') return chanceSvg(color);
+  if (icon === 'bankrupt') return bankruptSvg(color);
+  return starSvg(color);
+}
+
 /** The end-of-match icon: a flag. */
 export function flagSvg(color: string): string {
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="4" width="2.5" height="25" rx="1" fill="#6b5844"/>

@@ -53,6 +53,25 @@ Il primo tema in ordine di id è il default della lobby.
 Le chiavi sono quelle del GDD 2 (regola 9): questo GDD può aggiungerne, mai
 rinominarle.
 
+**2b. L'aspetto dei gruppi di eventi** (decisione dell'utente 2026-12-06,
+cross-review C-3). Il pack **non deve** dichiarare nulla: il core ha un aspetto
+di default per ogni gruppo (`config.json` `event_groups`: `default` stella,
+`events` "?" `#7a55c8`, `director` stella, `bankruptcy` moneta rotta `#c8372d`;
+il colore mancante è il `director` del tema; il nome viene dalle stringhe
+`group_<id>`, poi `group_default`). Un tema **può** sostituire o aggiungere,
+campo per campo, con `event_groups: { <gruppo>: { icon?, color?, label? } }`:
+
+| Campo | Valore | Controllo del validatore |
+|---|---|---|
+| `icon` | un nome del catalogo del motore: `star`, `chance`, `bankrupt` | sconosciuto → errore `event_group_icon_unknown` |
+| `color` | `#rrggbb` | contrasto ≥ 3 con `panel_light` |
+| `label` | testo del pack (GDD 5) | come ogni testo |
+
+Le icone sono **nomi**, mai SVG del pack: un pack non porta grafica eseguibile
+(anti-pilastro "niente script nei pack"). Un gruppo che `events.json` non usa è
+un avviso (`event_group_unknown`). L'ordine è: campo del tema → aspetto del core
+per quel gruppo → `default` del core (`src/ui/group-look.ts`).
+
 **3. Controlli.** Il validatore del pack (GDD 2, Formulas D2–D6) applica a ogni
 tema: luminosità e saturazione dei colori dei giocatori, distanza tra due
 colori dei giocatori, contrasto della variante scura con caselle e pannelli,

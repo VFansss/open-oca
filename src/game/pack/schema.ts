@@ -169,5 +169,14 @@ export const Theme = z.strictObject({
     forced_dark_sky: hex,
     dark: z.optional(z.boolean()),
   }),
+  /**
+   * GDD 32 rule 2b: how the timeline shows an event group before its event is drawn.
+   * Each field overrides the engine's default look (data/config.json `event_groups`).
+   */
+  event_groups: z.optional(z.record(id, z.strictObject({
+    icon: z.optional(id),
+    color: z.optional(hex),
+    label: z.optional(Text),
+  }))),
 });
 export type Theme = z.infer<typeof Theme>;

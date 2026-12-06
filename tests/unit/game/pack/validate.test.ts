@@ -234,6 +234,25 @@ describe('theme colours', () => {
     expect(errors(missing).map(p => [p.path, p.code])).toEqual([['colors.table_frame', 'missing_key']]);
   });
 
+  it('GDD 32 rule 2b: an event group look with a known icon, a readable colour and a label passes', () => {
+    const r = check(edit<Json>(fixture(), 'themes/classic/theme.json', t => {
+      t.event_groups = { events: { icon: 'chance', color: '#7a55c8', label: 'Imprevisto' }, director: { label: { it: 'Regista' } } };
+    }));
+    expect(r.ok).toBe(true);
+    expect(r.problems).toEqual([]);
+  });
+
+  it('GDD 32 rule 2b: an unknown icon and a pale colour are errors, an unknown group a warning', () => {
+    const r = check(edit<Json>(fixture(), 'themes/classic/theme.json', t => {
+      t.event_groups = { events: { icon: 'dragon' }, director: { color: '#f4efe6' }, ghosts: { icon: 'star' } };
+    }));
+    expect(errors(r).map(p => [p.path, p.code])).toEqual([
+      ['event_groups.events.icon', 'event_group_icon_unknown'],
+      ['event_groups.director.color', 'color_contrast'],
+    ]);
+    expect(warnings(r).map(p => [p.path, p.code])).toEqual([['event_groups.ghosts', 'event_group_unknown']]);
+  });
+
   it('AC-26: 11 colours, a repeated symbol and #abc each give an error', () => {
     expect(codes(errors(check(theme(c => { c.players.pop(); }))))).toEqual(['theme_players_count']);
     expect(codes(errors(check(theme(c => { c.players[1].symbol = 'heart'; }))))).toEqual(['theme_symbol_duplicate']);

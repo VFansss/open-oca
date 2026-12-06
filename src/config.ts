@@ -6,6 +6,7 @@
 import raw from '../data/config.json';
 import rawTiming from '../data/config_timing.json';
 import type { AiTuning } from './game/ai';
+import type { CoreGroupLooks } from './ui/group-look';
 import type { Timing } from './play/match-controller';
 import type { SpiralTuning } from './world/world';
 
@@ -49,6 +50,8 @@ export interface GameConfig {
   endColor: string;
   /** The no-entry sign over a turn that will be skipped (request 17). */
   skipColor: string;
+  /** The engine's default look of each event group in the timeline; a pack theme overrides or extends it (GDD 32 rule 2b). */
+  eventGroups: CoreGroupLooks;
   ai: AiTuning;
   timing: Timing;
   screenTiming: ScreenTiming;
@@ -77,6 +80,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     directorColor: r.director_color,
     endColor: r.end_color,
     skipColor: r.skip_color,
+    eventGroups: r.event_groups as CoreGroupLooks,
     ai: {
       tileWorth: r.ai.tile_worth.value, skipCost: r.ai.skip_cost.value,
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,

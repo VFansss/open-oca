@@ -16,6 +16,12 @@
   "director_color": "#8a8fa3",
   "end_color": "#d9b44a",
   "skip_color": "#c8372d",
+  "event_groups": {
+    "default": { "icon": "star" },
+    "events": { "icon": "chance", "color": "#7a55c8" },
+    "director": { "icon": "star" },
+    "bankruptcy": { "icon": "bankrupt", "color": "#c8372d" }
+  },
   "ai": {
     "tile_worth": { "value": 10, "min": 0, "max": 50, "step": 1 },
     "skip_cost": { "value": 30, "min": 0, "max": 100, "step": 5 },

@@ -59,6 +59,9 @@ export const PLAYER_SYMBOLS = [
 
 const PLAYER_COUNT = PLAYER_SYMBOLS.length;
 
+/** The icons an event group may use in the timeline (GDD 32 rule 2b): drawn by the engine, named by packs. */
+export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
+
 /**
  * Format migrations, each tied to the game version that changed the format
  * (rule 2, compatibility). The format starts at 0.1.0, so the list is empty.
@@ -145,7 +148,8 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   }
 
   // Stage 5: references and meaning.
-  for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang);
+  const groupIds = events?.complete ? new Set(Object.keys(events.entries)) : null;
+  for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, groupIds);
   // Each check runs on what parsed; a reference into a file that failed is not checked (AC-18).
   const ctx: Context = {
     problems, lang,
@@ -535,9 +539,19 @@ function checkRules(ctx: Context, rules: Rules, types: Readonly<Record<string, T
 
 // ---------------------------------------------------------------- theme
 
-function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: string): void {
+function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: string, groups: ReadonlySet<string> | null): void {
   checkText(problems, file, 'name', theme.name, lang, true);
   const c = theme.colors;
+  // GDD 32 rule 2b: event group looks — known icon, readable on the light panel, a valid label.
+  for (const [g, look] of Object.entries(theme.event_groups ?? {})) {
+    const at = `event_groups.${g}`;
+    if (groups && !groups.has(g)) problems.warn(file, at, 'event_group_unknown', { id: g });
+    if (look.icon !== undefined && !(EVENT_GROUP_ICONS as readonly string[]).includes(look.icon)) {
+      problems.error(file, `${at}.icon`, 'event_group_icon_unknown', { icon: look.icon, allowed: EVENT_GROUP_ICONS.join(', ') });
+    }
+    if (look.color !== undefined) pair(problems, file, `${at}.color`, look.color, c.panel_light, g, 'panel_light');
+    if (look.label !== undefined) checkText(problems, file, `${at}.label`, look.label, lang, true);
+  }
   const err = (path: string, code: string, params: Record<string, string | number>): void => problems.error(file, path, code, params);
   const r2 = (n: number): string => n.toFixed(2);
   const r1 = (n: number): string => n.toFixed(1);

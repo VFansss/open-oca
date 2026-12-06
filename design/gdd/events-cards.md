@@ -79,7 +79,8 @@ lingua (GDD 5), sempre mostrati come testo semplice, senza segnaposto. Una
 
 **10. Gruppi del regista.** I gruppi che parte il regista da solo (`director`,
 `bankruptcy`) sono normali gruppi di eventi; li distingue solo chi li chiama (le
-regole di innesco, GDD 10) e la loro card, con l'aspetto del regista (GDD 20).
+regole di innesco, GDD 10) e il loro aspetto in timeline, che il core dà per
+ogni gruppo e il tema può cambiare (GDD 20 regola 5, GDD 32 regola 2b).
 
 ### States and Transitions
 

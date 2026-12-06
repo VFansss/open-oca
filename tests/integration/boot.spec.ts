@@ -204,6 +204,27 @@ test('a turn that will be skipped carries a no-entry sign on the timeline', asyn
   await expect(page.locator('.timeline .loop:not(.skipped) .no')).toHaveCount(0);
 });
 
+test('an event loop shows its group, not the event, until it is drawn (GDD 20 rule 5, GDD 32 rule 2b)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 60000 && g.scene === 'play'; n++) {
+      if (document.querySelector('.timeline .loop.event[data-group="events"]:not(.past)')) return true;
+      g.press('Space'); g.press('Digit1'); g.press('Enter'); g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  const loop = page.locator('.timeline .loop.event[data-group="events"]:not(.past)').first();
+  await expect(loop).toHaveAttribute('title', 'Imprevisto');
+  // The engine default of the "events" group: the chance icon in its violet, not the director star.
+  await expect(loop.locator('.ic svg circle').first()).toHaveAttribute('fill', '#7a55c8');
+  await loop.click();
+  await expect(page.locator('.detail h3')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/timeline-event-group-2026-12-06.png' });
+});
+
 test('the pause button stops the whole match until Riprendi, and Esc does the same', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => {
