@@ -198,7 +198,7 @@ oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
   **THEN** pesa al massimo 3 MB (test automatico).
 - **AC-02** — **GIVEN** una partita a 4 IA sulla vista di partita con `cheap=1`,
   **WHEN** il test legge `renderer.info.render.calls` dopo 10 s, **THEN** sono al
-  massimo 200 (oggi fallirebbe: 465, regola 3).
+  massimo 200 (regola 3; prima del batch statico 465, dopo 49 con le ombre: e2e "a 4-AI match draws in at most 200 calls").
 - **AC-03** — **GIVEN** la stessa partita, **WHEN** il test legge
   `renderer.info.render.triangles`, **THEN** sono al massimo 150.000.
 - **AC-04** — **GIVEN** il pack base e 4 IA con seed 7, **WHEN** si simula la

@@ -92,10 +92,10 @@ const RELIEF_COLOR: Readonly<Record<PackTile['relief'], string>> = {
 };
 
 /** The tile's top colour: by its look (the openoca placeholders), else by its relief. */
-export function tileColor(tile: PackTile | undefined, index: number, length: number): string {
+export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf'): string {
   if (index === 0) return '#e9d9b5';
   if (index === length) return '#f1cf6b';
-  if (!tile) return '#f3e7cf';
+  if (!tile) return plain;
   switch (tile.look) {
     case 'goose': return '#fbf6ec';
     case 'skull': return '#d6cfc0';

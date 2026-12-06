@@ -204,8 +204,8 @@ automatica / chiara / scura" nelle impostazioni (GDD 25).
 - **AC-05** — **GIVEN** `ui_theme: dark`, **WHEN** si apre il gioco, **THEN**
   l'interfaccia è scura e ogni testo ha contrasto ≥ 4,5:1.
 - **AC-06** — **GIVEN** un tema che cambia `tile_plain`, **WHEN** si gioca,
-  **THEN** le caselle semplici hanno quel colore (oggi non passa: Open
-  Questions).
+  **THEN** le caselle semplici hanno quel colore (`tests/unit/world/tile-color.test.ts`;
+  anche `background` colora il cielo).
 
 ## Open Questions
 

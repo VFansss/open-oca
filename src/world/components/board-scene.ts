@@ -9,6 +9,7 @@ import type { Pack } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { createRenderer } from '../systems/renderer';
 import { makeMarker, makePawn, makeRock, makeTree, mat, tileColor } from './figures';
+import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon } from './pill';
 
@@ -27,8 +28,12 @@ interface Pawn {
 /** A pill in the air: it rises for good news and sinks for bad (art bible, Section 3). */
 interface Floater { sprite: THREE.Sprite; t: number; life: number; dir: 1 | -1 }
 
-/** Options a check sets: draw cheaply so a software renderer keeps up. */
-export interface SceneOptions { cheap: boolean }
+/** Options a check sets (draw cheaply so a software renderer keeps up), and the pack theme's table colours. */
+export interface SceneOptions {
+  cheap: boolean;
+  /** The theme's plain tile and sky (GDD 32, rule 2); the art bible's when absent. */
+  look?: { tilePlain: string; background: string };
+}
 
 /** The 3D view of a match. */
 export class BoardScene {
@@ -36,7 +41,9 @@ export class BoardScene {
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
   private readonly spots: TileSpot[];
-  private readonly tiles: THREE.Mesh[] = [];
+  /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
+  private readonly lift = makePulse();
+  private readonly tilePlain: string;
   private readonly pawns = new Map<string, Pawn>();
   private readonly floaters: Floater[] = [];
   private readonly focus = new THREE.Vector3();
@@ -56,18 +63,23 @@ export class BoardScene {
   ) {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap);
     this.renderer = renderer;
-    this.scene.background = new THREE.Color('#cfe6f2');
+    this.tilePlain = opts.look?.tilePlain ?? '#f3e7cf';
+    const sky = opts.look?.background ?? '#cfe6f2';
+    this.scene.background = new THREE.Color(sky);
 
     this.spots = spiralLayout(pack.board.length + 1, cfg.layout);
     const radius = layoutRadius(this.spots);
     this.radius = radius;
-    this.scene.fog = new THREE.Fog('#cfe6f2', radius * 2.2, radius * 4.5);
+    this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
     this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8);
 
     this.addLights(radius, shadows);
-    this.addGround(radius);
-    this.addTiles();
-    this.addDecor(radius);
+    // Everything that never moves, baked into one mesh and the tile numbers into another.
+    const still = new THREE.Group();
+    this.addGround(still, radius);
+    const labels = this.addTiles(still);
+    this.addDecor(still, radius);
+    this.bake(still, labels, shadows);
     for (const s of seats) this.addPawn(s);
     this.restAll();
     this.focus.copy(this.tileCenter(0));
@@ -117,7 +129,7 @@ export class BoardScene {
   movePill(from: number, to: number): void {
     const len = this.pack.board.length;
     const tile = this.pack.board.tiles.get(to);
-    this.pill(this.tileCenter(to), to - from, { kind: 'tile', color: tileColor(tile, to, len), label: String(to) });
+    this.pill(this.tileCenter(to), to - from, { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain), label: String(to) });
   }
 
   private pill(at: THREE.Vector3, applied: number, icon: PillIcon): void {
@@ -154,10 +166,10 @@ export class BoardScene {
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
     if (this.pulse) {
       this.pulse.t += dt;
-      const m = this.tiles[this.pulse.tile];
       const len = this.cfg.screenTiming.tilePulseSeconds;
-      m.position.y = Math.sin(Math.min(1, this.pulse.t / len) * Math.PI) * 0.12;
-      if (this.pulse.t >= len) { m.position.y = 0; this.pulse = null; }
+      this.lift.tile.value = this.pulse.tile;
+      this.lift.lift.value = Math.sin(Math.min(1, this.pulse.t / len) * Math.PI) * 0.12;
+      if (this.pulse.t >= len) { this.lift.lift.value = 0; this.pulse = null; }
     }
     for (let i = this.floaters.length - 1; i >= 0; i--) {
       const f = this.floaters[i];
@@ -200,39 +212,38 @@ export class BoardScene {
     this.scene.add(sun);
   }
 
-  private addGround(radius: number): void {
+  private addGround(still: THREE.Group, radius: number): void {
     const ground = new THREE.Mesh(new THREE.CircleGeometry(radius * 5, 40), mat('#b9d9a1'));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.12;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+    still.add(ground);
     const table = new THREE.Mesh(new THREE.CylinderGeometry(radius + 1.1, radius + 1.3, 0.12, 48), mat('#dccaa6'));
     table.position.y = -0.1;
-    table.receiveShadow = true;
-    this.scene.add(table);
+    still.add(table);
   }
 
-  private addTiles(): void {
+  /** The tiles and their markers into `still`; returns where each tile's number lies. */
+  private addTiles(still: THREE.Group): LabelSpot[] {
     const len = this.pack.board.length;
     const geo = new THREE.CylinderGeometry(0.52, 0.56, 0.12, 8);
-    const top = new THREE.PlaneGeometry(0.62, 0.62);
+    const labels: LabelSpot[] = [];
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);
-      const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len)));
+      const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len, this.tilePlain)));
       tile.position.set(s.x, 0, s.z);
-      tile.receiveShadow = true;
-      this.scene.add(tile);
-      this.tiles.push(tile);
+      tile.userData.tileId = i;
+      still.add(tile);
       // The number reads from outside the spiral (where the camera stands): its top points to the centre.
       const outward = Math.atan2(s.x, s.z);
-      const label = new THREE.Mesh(top, new THREE.MeshBasicMaterial({ map: numberTexture(i), transparent: true }));
+      const label = new THREE.Object3D();
       label.rotation.set(-Math.PI / 2, outward, 0, 'YXZ');
-      label.position.y = 0.065;
+      label.position.set(s.x, 0.065, s.z);
       if (def || i === len) {
         label.scale.setScalar(0.55);
-        label.position.set(Math.sin(outward) * 0.3, 0.065, Math.cos(outward) * 0.3); // the outer edge, nearest the camera
+        label.position.set(s.x + Math.sin(outward) * 0.3, 0.065, s.z + Math.cos(outward) * 0.3); // the outer edge, nearest the camera
       }
-      tile.add(label);
+      label.updateMatrix();
+      labels.push({ matrix: label.matrix.clone(), tile: i });
       const marker = makeMarker(def, i, len);
       if (marker) {
         marker.position.set(-Math.sin(outward) * 0.08, 0.06, -Math.cos(outward) * 0.08);
@@ -240,22 +251,38 @@ export class BoardScene {
         tile.add(marker);
       }
     });
+    return labels;
   }
 
-  private addDecor(radius: number): void {
+  /** Bakes the still table into one shaded mesh and the tile numbers into one textured mesh. */
+  private bake(still: THREE.Group, labels: LabelSpot[], shadows: boolean): void {
+    const body = new THREE.Mesh(bakeColored(still), withPulse(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), this.lift));
+    body.castShadow = shadows;
+    body.receiveShadow = shadows;
+    this.scene.add(body);
+    const perRow = Math.ceil(Math.sqrt(this.spots.length));
+    const numbers = new THREE.Mesh(
+      bakeLabels(labels, 0.62, perRow),
+      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow), transparent: true }), this.lift),
+    );
+    this.scene.add(numbers);
+    still.traverse(o => { if (o instanceof THREE.Mesh && o.geometry !== body.geometry) o.geometry.dispose(); });
+  }
+
+  private addDecor(still: THREE.Group, radius: number): void {
     const rng = makeRng(this.cfg.seed + 17); // decor only: the same table for the same seed
     for (let i = 0; i < 26; i++) {
       const a = rng() * Math.PI * 2, r = radius + 2 + rng() * radius * 1.1;
       const tree = makeTree(0.7 + rng() * 0.8);
       tree.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r);
       tree.rotation.y = rng() * Math.PI;
-      this.scene.add(tree);
+      still.add(tree);
     }
     for (let i = 0; i < 14; i++) {
       const a = rng() * Math.PI * 2, r = radius + 1.6 + rng() * radius;
       const rock = makeRock(0.6 + rng() * 1.2);
       rock.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r);
-      this.scene.add(rock);
+      still.add(rock);
     }
   }
 
@@ -331,21 +358,16 @@ export class BoardScene {
   }
 }
 
-const numberTextures = new Map<number, THREE.CanvasTexture>();
-
-/** A tile's number, painted once. */
-function numberTexture(n: number): THREE.CanvasTexture {
-  let t = numberTextures.get(n);
-  if (t) return t;
+/** Every tile number 0…count−1 painted in one texture, `perRow` cells of 64 px a row. */
+function numberAtlas(count: number, perRow: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  c.width = c.height = perRow * 64;
   const g = c.getContext('2d')!;
   g.font = 'bold 34px system-ui, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(70,58,50,0.85)';
-  g.fillText(String(n), 32, 34);
-  t = new THREE.CanvasTexture(c);
+  for (let n = 0; n < count; n++) g.fillText(String(n), (n % perRow) * 64 + 32, Math.floor(n / perRow) * 64 + 34);
+  const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  numberTextures.set(n, t);
   return t;
 }

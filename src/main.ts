@@ -36,6 +36,8 @@ function themeLook(id: string): { palette: { color: string; dark: string }[]; di
     groups: theme.event_groups,
   };
 }
+/** The chosen theme's colours (GDD 32, rule 2). */
+const themeColors = (): Theme['colors'] => (pack.themes.get(setup.theme) ?? [...pack.themes.values()][0]).colors;
 let palette: { color: string; dark: string }[] = [];
 let directorColor = config.directorColor;
 let groups: Theme['event_groups'];
@@ -252,7 +254,9 @@ function showFatal(title: string, lines: string[]): void {
 /** Builds the 3D table; on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(): BoardScene | null {
   try {
-    return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), { cheap });
+    return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
+      cheap, look: { tilePlain: themeColors().tile_plain, background: themeColors().background },
+    });
   } catch (err) {
     console.warn(err);
     showFatal(i18n.t('webgl_error_title'), [i18n.t('webgl_error_text')]);
@@ -459,6 +463,7 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
+      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles } : null,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },

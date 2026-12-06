@@ -587,3 +587,16 @@ for (const ui of ['light', 'dark'] as const) {
     await page.screenshot({ path: `production/qa/evidence/ui-theme-${ui}-2026-12-06.png` });
   });
 }
+
+test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD 27, AC-02, AC-03)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  const render = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let i = 0; i < 600; i++) g.step(1, false); // 10 s of match
+    g.step(1, true);
+    return (g.state as { render: { calls: number; triangles: number } }).render;
+  });
+  expect(render.calls).toBeLessThanOrEqual(200);
+  expect(render.triangles).toBeLessThanOrEqual(150_000);
+});
