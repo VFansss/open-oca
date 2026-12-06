@@ -108,7 +108,9 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
 - Un pack **completo** (senza `base`) deve avere `rules`, `attributes`,
   `tile_types`, `board`, `events` e almeno un tema.
 - Un pack **derivato** può contenere qualunque sottoinsieme, anche solo testi
-  tradotti o solo un tema. Come si fonde con il base lo decide il GDD 3.
+  tradotti o solo un tema. Come si fonde con il base lo decide il GDD 3
+  ([pack-loading.md](pack-loading.md)), compreso `"remove": true` per togliere un
+  elemento del base: ammesso solo nei derivati.
 
 **3. Regole comuni a ogni file JSON**
 
@@ -510,7 +512,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 |---|---|---|
 | 5 Localizzazione | segnaposto ammessi nei testi | deciso in [localization.md](localization.md): nessuno nell'MVP, avviso `text_braces` |
 | 26 Pipeline asset | elenco dei formati e delle licenze | deciso in [asset-pipeline.md](asset-pipeline.md): glb, png, svg, woff2; in `openoca/` CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0 |
-| 3 Caricamento e override | limiti di dimensione, fusione dei derivati | nessun limite; validazione pack per pack |
+| 3 Caricamento e override | limiti di dimensione, fusione dei derivati | deciso in [pack-loading.md](pack-loading.md) |
 
 **A valle:**
 
@@ -726,8 +728,8 @@ dimensione si testano quando il GDD 3 li fissa.
 |---|---|---|---|
 | 1 | Tag dei pack: id da un elenco fisso del motore, tradotti dal gioco (né testo libero né inglese obbligatorio)? | utente + GDD 31 | dopo l'MVP |
 | 2 | Eventi con più di 2 scelte? | GDD 9 | GDD 9 |
-| 3 | Quale libreria apre gli zip nel browser; limiti contro le zip bomb | GDD 3 + ADR | GDD 3 |
-| 4 | Un pack derivato può **togliere** qualcosa (una casella, un evento) o solo aggiungere e sovrascrivere? | GDD 3 | GDD 3 |
+| 3 | ~~Quale libreria apre gli zip nel browser; limiti contro le zip bomb~~ Limiti decisi in [pack-loading.md](pack-loading.md), regola 3; libreria nell'ADR-0005 | GDD 3 + ADR | GDD 3 |
+| 4 | ~~Un pack derivato può **togliere** qualcosa?~~ Sì, con `"remove": true` ([pack-loading.md](pack-loading.md), regola 8) | GDD 3 | GDD 3 |
 | 5 | Controlli sui `.glb` oltre la firma (triangoli, materiali)? | GDD 26 / 27 | GDD 27 |
 | 6 | Formati audio ammessi | GDD 23 | GDD 23 |
 | 7 | Dove vivono e come si testano le migrazioni tra versioni del gioco | ADR | prima della 0.2.0 |
