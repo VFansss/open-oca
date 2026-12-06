@@ -79,6 +79,16 @@ export function playersOf(s: MatchSetup): Array<PlayerSetup & { readonly seat: n
   }]);
 }
 
+/**
+ * The seed of a new match (GDD 31, rule 10): the one a check asks for (`?seed=`), the
+ * fixed config seed in a manual check, otherwise a fresh random one, so no two matches
+ * play the same dice and events.
+ */
+export function matchSeed(asked: number | null, manual: boolean, fixed: number, random: () => number): number {
+  if (asked !== null) return asked >>> 0;
+  return manual ? fixed >>> 0 : random() >>> 0;
+}
+
 function withSeat(s: MatchSetup, i: number, seat: SeatSetup): MatchSetup {
   return { ...s, seats: s.seats.map((x, k) => (k === i ? seat : x)) };
 }

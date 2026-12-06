@@ -9,7 +9,7 @@ import { bundledPackFiles } from './play/bundled-pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
-import { canStart, cycleSeat, defaultSetup, playersOf, renameSeat, setAiLevel, type MatchSetup, type SetupLimits } from './play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, setAiLevel, type SetupLimits } from './play/match-setup';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
@@ -158,8 +158,11 @@ function rows(): PlayerRow[] {
   }));
 }
 
+/** The current match's seed (GDD 31, rule 10): random, except in checks. */
+let seed = 0;
+
 function matchId(): string {
-  if (manual) return `manual-${seedFrom(config.seed)}`;
+  if (manual) return `manual-${seed}`;
   const d = new Date(), z = (n: number): string => String(n).padStart(2, '0');
   return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}`;
 }
@@ -168,7 +171,9 @@ function startMatch(): void {
   if (!canStart(setup, limits)) return;
   seats = makeSeats();
   const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => p);
-  const seed = seedFrom(config.seed);
+  const asked = Number(params.get('seed'));
+  seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
+    () => crypto.getRandomValues(new Uint32Array(1))[0]);
   director = new Director({ pack, players, seed, rng: makeRng(seed), matchId: matchId() });
   board?.renderer.dispose();
   board = makeBoard();
@@ -387,7 +392,7 @@ install({
   get scene() { return scene; },
   get state() {
     return {
-      scene, paused, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
+      scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };

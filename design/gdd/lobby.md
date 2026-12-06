@@ -66,9 +66,18 @@ pulsante è disattivato e sotto compare "Servono almeno 2 giocatori, di cui
 almeno un umano".
 
 **10. Dalla lobby alla partita.** All'avvio `playersOf(setup)` dà i giocatori
-del regista: id `p` + posto, in ordine di posto, i vuoti esclusi. Il seed è
-quello di `config.json` (o dell'indirizzo, per i test). Il pack è quello già
-caricato (GDD 3).
+del regista: id `p` + posto, in ordine di posto, i vuoti esclusi. **L'ordine
+dei posti è l'ordine di gioco**: il primo posto parte per primo, sempre (decisione
+dell'utente 2026-12-06; niente posti mescolati). Il pack è quello già caricato
+(GDD 3).
+
+**10b. Il seed.** Ogni partita ha un seed **nuovo e casuale** (32 bit dal
+generatore crittografico del browser), così due partite non hanno mai gli stessi
+dadi e gli stessi imprevisti. Solo i test lo fissano: `?seed=n` lo impone; un
+controllo manuale (`?manual=1`) senza `?seed=` usa quello di `config.json`
+(`matchSeed` in `src/play/match-setup.ts`; decisione dell'utente 2026-12-06,
+cross-review D-2). Il seed è nello stato letto dai test e nel record della
+partita (ADR-0001), quindi una partita si può rigiocare.
 
 **11. Ritorno.** "Nuova partita" dai risultati e "Torna al menu principale"
 dalla pausa riportano alla lobby con la stessa configurazione.
@@ -176,6 +185,11 @@ scorre dentro il pannello (GDD 22).
   **THEN** il controller è in turbo.
 - **AC-07** — **GIVEN** una partita finita, **WHEN** si preme "Nuova partita",
   **THEN** la lobby ha la stessa configurazione di prima.
+- **AC-08** — **GIVEN** due partite avviate senza `?seed=`, **WHEN** si confrontano,
+  **THEN** i seed sono diversi; **GIVEN** `?manual=1` senza `?seed=`, **THEN** il seed
+  è quello di `config.json`; **GIVEN** `?seed=9`, **THEN** è 9.
+- **AC-09** — **GIVEN** il posto 0 occupato, **WHEN** parte la partita, **THEN** il
+  primo turno è del posto 0.
 
 ## Open Questions
 
@@ -183,4 +197,4 @@ scorre dentro il pannello (GDD 22).
 |---|---|---|
 | Scelta del pack in lobby (oggi il pack è uno) | utente | con il caricamento da zip (GDD 3) |
 | Regole della partita modificabili in lobby (`max_rounds`, `win`) | utente, game-designer | Vertical Slice (oca master, GDD 14) |
-| Seed casuale per partita, con il seed mostrato per rigiocarla | utente | proposta aperta da questa sessione |
+| Mostrare il seed a schermo per rigiocare una partita | utente | dopo l'MVP |

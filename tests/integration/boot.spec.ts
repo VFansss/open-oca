@@ -88,6 +88,21 @@ test('the same seed plays the same match', async ({ page }) => {
   expect(second.events).toBe(first.events);
 });
 
+test('a real match gets a fresh random seed, a manual check the fixed one (GDD 31, rule 10)', async ({ page }) => {
+  const seedOfNewMatch = async (query: string): Promise<number> => {
+    await open(page, query);
+    await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
+    await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
+    return page.evaluate(() => (window.game!.state as { seed: number }).seed);
+  };
+  const first = await seedOfNewMatch('cheap=1');
+  const second = await seedOfNewMatch('cheap=1');
+  expect(first).not.toBe(second);
+  expect([first, second]).not.toContain(1);
+  expect(await seedOfNewMatch('manual=1&cheap=1')).toBe(1);
+  expect(await seedOfNewMatch('manual=1&cheap=1&seed=9')).toBe(9);
+});
+
 test('the human can roll only when the screen has caught up', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=3&ai=1');
   const r = await page.evaluate(() => {

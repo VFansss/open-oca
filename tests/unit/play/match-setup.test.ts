@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, defaultSetup, playersOf, renameSeat, setAiLevel, type SetupLimits } from '../../../src/play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, playersOf, renameSeat, setAiLevel, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -60,5 +60,22 @@ describe('match setup', () => {
     cycleSeat(s, 1);
     renameSeat(s, LIMITS, 1, 'X');
     expect(s.seats[1]).toEqual({ kind: 'ai', name: 'Bruna', aiLevel: 'normal' });
+  });
+});
+
+describe('match seed (GDD 31, rule 10)', () => {
+  const random = (): number => 123456789;
+
+  it('is random for a real match', () => {
+    expect(matchSeed(null, false, 1, random)).toBe(123456789);
+  });
+
+  it('is the asked one when a check passes ?seed=', () => {
+    expect(matchSeed(42, false, 1, random)).toBe(42);
+    expect(matchSeed(42, true, 1, random)).toBe(42);
+  });
+
+  it('is the fixed config seed in a manual check without ?seed=', () => {
+    expect(matchSeed(null, true, 1, random)).toBe(1);
   });
 });
