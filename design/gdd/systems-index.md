@@ -390,17 +390,17 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
 Richieste dall'utente dopo aver giocato il prototipo (2026-12-05). Ogni GDD
 indicato deve coprirle.
 
-| # | Richiesta | Sistema |
-|---|-----------|---------|
-| 1 | I pulsanti per andare avanti compaiono impilati dal basso verso l'alto nella zona dell'attuale "Tira il dado", così l'utente sa sempre dove premere | 21 |
-| 2 | Gli eventi che avanzano da soli mostrano una barra di avanzamento in fondo al popup; al 100% si va avanti; un pulsante in basso a sinistra, del colore dell'evento, salta subito; modalità turbo; di regola resta il tempo per leggere e un po' di più | 30 (20, 21) |
-| 3 | In timeline, un'etichetta "ora" sopra l'evento corrente e "futuro" sopra i successivi, discrete ma chiare | 20 |
-| 4 | La casella è un attributo del giocatore; ogni attributo ha un modellino o un'icona; i movimenti mostrano "−3 [icona casella]" sopra la pedina | 4, 8, 17 |
-| 5 | Nel pack openoca il regista non penalizza una persona sola: colpisce tutti, aiuta tutti o applica a tutti l'effetto asimmetrico | 10 (contenuto) |
-| 6 | L'evento corrente in timeline non deve mimetizzarsi con il colore del giocatore, mantenendo un forte riferimento visivo | 20 |
-| 7 | Una lobby prima della partita, estensibile: umani sul dispositivo, IA, poi rete, temi della board (cyberpunk, moderno…), ora del giorno (mezzogiorno, tramonto, sera, mezzanotte, alba) | 31 |
-| 8 | Il dado è un asset tematizzabile (neon nel cyberpunk, scuro di notte) | 32 |
-| 9 | Tema scuro opzionale per tutta la grafica, legabile all'ora; se forzato, la luce di giorno si attenua; contrasto sempre buono | 32, 19, 25 |
+| # | Richiesta | Sistema | Stato |
+|---|-----------|---------|-------|
+| 1 | I pulsanti per andare avanti compaiono impilati dal basso verso l'alto nella zona dell'attuale "Tira il dado", così l'utente sa sempre dove premere | 21 | Fatta (b25092c) |
+| 2 | Gli eventi che avanzano da soli mostrano una barra di avanzamento in fondo al popup; al 100% si va avanti; un pulsante in basso a sinistra, del colore dell'evento, salta subito; modalità turbo; di regola resta il tempo per leggere e un po' di più | 30 (20, 21) | Fatta (412415f) |
+| 3 | In timeline, un'etichetta "ora" sopra l'evento corrente e "futuro" sopra i successivi, discrete ma chiare | 20 | Fatta (eb090de) |
+| 4 | La casella è un attributo del giocatore; ogni attributo ha un modellino o un'icona; i movimenti mostrano "−3 [icona casella]" sopra la pedina | 4, 8, 17 | In parte: pillole e "−3 [casella]" (ee997a4); modellini 3D no |
+| 5 | Nel pack openoca il regista non penalizza una persona sola: colpisce tutti, aiuta tutti o applica a tutti l'effetto asimmetrico | 10 (contenuto) | Fatta (3a1016d) |
+| 6 | L'evento corrente in timeline non deve mimetizzarsi con il colore del giocatore, mantenendo un forte riferimento visivo | 20 | Fatta (eb090de) |
+| 7 | Una lobby prima della partita, estensibile: umani sul dispositivo, IA, poi rete, temi della board (cyberpunk, moderno…), ora del giorno (mezzogiorno, tramonto, sera, mezzanotte, alba) | 31 | Da fare |
+| 8 | Il dado è un asset tematizzabile (neon nel cyberpunk, scuro di notte) | 32 | Da fare |
+| 9 | Tema scuro opzionale per tutta la grafica, legabile all'ora; se forzato, la luce di giorno si attenua; contrasto sempre buono | 32, 19, 25 | Da fare |
 
 ---
 
