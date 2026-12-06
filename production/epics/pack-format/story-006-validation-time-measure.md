@@ -1,7 +1,7 @@
 # Story 006: Misura del tempo di validazione di un pack completo
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: S
@@ -76,7 +76,7 @@ Lo script prende i file del pack dal disco (è fuori da `src/game/`, quindi può
 **Story Type**: Integration
 **Required evidence**: `production/qa/evidence/pack-validation-time-[data].md` (playtest/misura documentata)
 
-**Status**: [ ] Not yet created
+**Status**: [x] `production/qa/evidence/pack-validation-time-2026-12-06.md` (Node fatto; Nord 2 NOT ASSESSED: la storia resta aperta fino alla misura sul telefono)
 
 ---
 
