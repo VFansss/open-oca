@@ -344,6 +344,8 @@ function parseAttributes(docs: ReadonlyMap<string, JsonValue>, problems: Problem
 function checkText(problems: ProblemList, file: string, path: string, t: Text, lang: string, required: boolean): void {
   const code = textProblem(t, lang, required);
   if (code) problems.error(file, path, code, { language: lang });
+  // Pack texts have no placeholders in the MVP: a {word} is shown as written, probably not what the author meant (GDD 5, rule 6).
+  if ((typeof t === 'string' ? [t] : Object.values(t)).some(s => /\{\w+\}/.test(s))) problems.warn(file, path, 'text_braces');
 }
 
 // ---------------------------------------------------------------- meaning

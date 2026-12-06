@@ -64,6 +64,7 @@
     "base_missing": "Il pack deriva da «{id}», che non è disponibile: carica prima quel pack.",
     "base_incompatible": "Il pack richiede «{id}» {needed} o più recente (stessa versione principale); quello disponibile è la {found}.",
     "base_chain": "La catena dei pack base di «{id}» gira in tondo o è più lunga di {max} livelli.",
+    "text_braces": "Il testo contiene {parola} tra graffe: nei pack non si sostituisce nulla, si vedrà così com'è.",
     "remove_in_full_pack": "«remove» si usa solo in un pack derivato da un altro.",
     "bad_zip": "Il file non è uno zip leggibile.",
     "pack_too_big": "Il pack è troppo grande (massimo {max_mb} MB).",

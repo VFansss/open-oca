@@ -17,7 +17,10 @@ import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
 import { applyShown } from './ui/shown-rows';
-import { i18n } from './game/i18n';
+import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
+
+/** The game's strings: a gap throws in development and checks, shows its key in production (GDD 5, rule 3). */
+const i18n = makeTranslator(!import.meta.env.PROD);
 
 /** Simulation step in seconds: everything moves per second, never per frame. */
 const STEP = 1 / 60;
@@ -43,7 +46,7 @@ let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
 /** A pack text in the player's language (GDD 2, rule 3). */
-const read = (t: Text): string => textIn(t, 'it', pack.manifest.default_language);
+const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language);
 /** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
 function themeLook(id: string): { palette: { color: string; dark: string }[]; director: string; groups: Theme['event_groups'] } {
   const theme = pack.themes.get(id) ?? [...pack.themes.values()][0];
@@ -75,6 +78,9 @@ addEventListener('pointerup', () => startAudio());
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: config.seats[0].name, volume: config.volume });
+/** The language on screen (GDD 5, rule 1): saved, else the browser's, else Italian; only with a table. */
+const lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
+document.documentElement.lang = lang;
 
 // ---- Sound: short tones on the audio clock, started on the first gesture -----------------
 let audio: { ac: AudioContext; out: GainNode } | null = null, muted = settings.value.muted;

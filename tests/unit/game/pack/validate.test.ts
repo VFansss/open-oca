@@ -331,3 +331,16 @@ describe('rules and triggers', () => {
     expect(codes(warnings(r))).toEqual(['unused_group']);
   });
 });
+
+describe('text_braces (GDD 5, rule 6 and AC-08)', () => {
+  it('an event text with {name} is a warning with file and path; the pack still plays', () => {
+    const docs = fixture();
+    (docs['events.json'] as { events: { text: string }[] }).events[0].text = 'Ciao {name}, trovi delle monete.';
+    const r = validatePack(files(docs), { gameVersion: '0.1.0', language: 'it' });
+    expect(r.ok).toBe(true);
+    const w = r.problems.filter(p => p.code === 'text_braces');
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ severity: 'warning', file: 'events.json' });
+    expect(w[0].path).toContain('text');
+  });
+});

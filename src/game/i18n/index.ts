@@ -7,26 +7,57 @@ import italian from '../../../data/ui_strings_it.json';
 /** A strings table: key → text with {placeholders}. */
 export type Strings = Readonly<Record<string, string>>;
 
-/** Looks up and fills strings from one table. */
+/** Looks up and fills strings: the current table, then the base table (GDD 5, rule 3). */
 export class Translator {
-  constructor(private readonly table: Strings) {}
+  /**
+   * @param table the current language's table
+   * @param base the base language's table (Italian), used for keys the current one lacks
+   * @param strict true in development and tests: a gap throws; false in production: it shows and goes on
+   */
+  constructor(
+    private readonly table: Strings,
+    private readonly base: Strings = table,
+    private readonly strict = true,
+  ) {}
 
   /**
-   * The text for `key` with each {name} replaced by vars.name.
-   * @throws when the key is missing or a placeholder has no value, so a gap is loud.
+   * The text for `key` with each {name} replaced by vars.name, once: an inserted value is
+   * never read again as a placeholder (AC-10).
+   * @throws when strict and the key is missing or a placeholder has no value, so a gap is loud.
    */
   t(key: string, vars: Readonly<Record<string, string | number>> = {}): string {
-    const text = this.table[key];
-    if (text === undefined) throw new Error(`i18n: missing key "${key}"`);
-    return text.replace(/\{(\w+)\}/g, (_, v: string) => {
-      if (!(v in vars)) throw new Error(`i18n: "${key}" needs {${v}}`);
-      return String(vars[v]);
+    const text = this.table[key] ?? this.base[key];
+    if (text === undefined) {
+      if (this.strict) throw new Error(`i18n: missing key "${key}"`);
+      return key;
+    }
+    return text.replace(/\{(\w+)\}/g, (all, v: string) => {
+      if (Object.hasOwn(vars, v)) return String(vars[v]);
+      if (this.strict) throw new Error(`i18n: "${key}" needs {${v}}`);
+      return all;
     });
   }
 
-  /** True when the table has `key`. */
-  has(key: string): boolean { return key in this.table; }
+  /** True when the current or the base table has `key`. */
+  has(key: string): boolean { return key in this.table || key in this.base; }
 }
 
-/** The game's translator (Italian for now). */
+/**
+ * The language to show (GDD 5, rule 1): the saved one, else the browser's first two
+ * letters, each only when the game has its table; else the base language `it`.
+ */
+export function pickLanguage(saved: string | null, browser: string | null, tables: readonly string[]): string {
+  for (const want of [saved, browser?.slice(0, 2).toLowerCase() ?? null]) if (want && tables.includes(want)) return want;
+  return 'it';
+}
+
+/** The languages with a table of the game's strings. */
+export const LANGUAGES: readonly string[] = ['it'];
+
+/** The game's translator (Italian for now), strict outside production builds. */
+export function makeTranslator(strict: boolean): Translator {
+  return new Translator(italian, italian, strict);
+}
+
+/** The game's translator for checks and tools: strict. */
 export const i18n = new Translator(italian);

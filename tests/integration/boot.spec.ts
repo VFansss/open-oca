@@ -631,3 +631,21 @@ test('a pack zip loaded in the lobby: an invalid one shows its problems and keep
   });
   expect(scene).toBe('play');
 });
+
+test('a player named <b>Ugo</b> reads as text in the message, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const name0 = page.locator('.lobby .seat .name[data-i="0"]');
+  await name0.fill('<b>Ugo</b>');
+  await name0.press('Tab');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); g.press('Space'); for (let i = 0; i < 30; i++) g.step(1, false); g.step(1, true); });
+  await expect(page.locator('.side .players .player .who > b').first()).toHaveText('<b>Ugo</b>');
+  await expect.poll(() => page.evaluate(() => {
+    const g = window.game!;
+    for (let i = 0; i < 20; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
+    g.step(1, true);
+    return document.querySelector('.toast')!.textContent;
+  }), { timeout: 20_000 }).toContain('<b>Ugo</b> tira');
+  const html = await page.evaluate(() => ['.toast', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
+  expect(html).not.toContain('<b>Ugo</b>');
+  expect(html).toContain('&lt;b&gt;Ugo&lt;/b&gt;');
+});

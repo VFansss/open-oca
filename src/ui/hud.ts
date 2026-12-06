@@ -352,7 +352,7 @@ export class Hud {
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return `<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}</span>
+      return `<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${esc(s.name)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${esc(this.read(attr.label).toLowerCase())}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     }).join('');
     this.screen.innerHTML = `<div class="panel results"><h2>${t('results_title')}</h2><ol>${list}</ol>
@@ -383,7 +383,7 @@ export class Hud {
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return `<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
-        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
+        <div class="who"><b>${esc(s.name)}</b>${s.human && humans === 1 ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>`;
     }).join('');
     for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {
@@ -412,7 +412,7 @@ export class Hud {
       const tag = it.status === 'current' ? t('timeline_now') : it === firstFuture ? t('timeline_future') : '';
       // A turn its player will not play carries a no-entry sign (request 17).
       const no = it.skipped ? `<span class="no" aria-hidden="true">${noEntrySvg(this.cfg.skipColor)}</span>` : '';
-      b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${label}</span>${no}`;
+      b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${esc(label)}</span>${no}`;
       b.title = it.skipped ? `${label} — ${t('turn_skipped')}` : label;
       b.dataset.key = it.key;
       if (it.group !== undefined) b.dataset.group = it.group;
@@ -603,7 +603,7 @@ export class Hud {
       // An event loop shows its group, never its event, until the event is drawn (GDD 20, rule 5).
       if (it.kind === 'event' && it.group !== undefined) {
         const g = this.groupInfo(it.group);
-        return { color: g.color, icon: groupSvg(g.icon, g.color), label: esc(g.label) }; // pack text goes into innerHTML
+        return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: escaped where it goes into innerHTML
       }
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
