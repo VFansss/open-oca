@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { aiAction, bestOption, scoreEffects, type AiTuning } from '../../../../src/game/ai';
 import { Director } from '../../../../src/game/director';
-import { choiceEvent, die, makePack, scriptedRng, textEvent } from '../fixtures';
+import type { EventDef } from '../../../../src/game/pack';
+import { makeRng } from '../../../../src/game/rng';
+import { choiceEvent, classicPack, die, makePack, scriptedRng, textEvent } from '../fixtures';
 
 const T: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
 
@@ -85,5 +87,57 @@ describe('aiAction', () => {
 
   it('an easy AI can still bankrupt itself', () => {
     expect(aiAction(brokeChoice('easy'), scriptedRng([0.0]), T)).toEqual({ type: 'choose', by: 'a', option: 0 });
+  });
+});
+
+// design/gdd/ai.md (GDD 12), AC-02..AC-05.
+describe('AI choices on the GDD 12 cases', () => {
+  /** A director where AI seat `a` faces `event` after rolling 2. */
+  function facing(event: EventDef, level: 'easy' | 'normal' | 'hard'): Director {
+    const pack = makePack({ length: 63, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [event] } });
+    const d = new Director({
+      pack, seed: 1, matchId: 'm', rng: scriptedRng([die(2), 0]),
+      players: [{ id: 'a', name: 'A', controller: 'ai', aiLevel: level }, { id: 'b', name: 'B', controller: 'human' }],
+    });
+    d.start();
+    d.act({ type: 'roll', by: 'a' });
+    return d;
+  }
+
+  it('AC-02: a hard AI at the wishing well throws the coin (option 0)', () => {
+    const well = choiceEvent('wishing-well', [{ type: 'attribute', attribute: 'money', delta: -10 }, { type: 'move', by: 2 }], []);
+    expect(aiAction(facing(well, 'hard'), scriptedRng([]), T)).toEqual({ type: 'choose', by: 'a', option: 0 });
+  });
+
+  it('AC-03: a hard AI takes the empty option over one that skips a turn', () => {
+    const skip = choiceEvent('rest', [{ type: 'skip', turns: 1 }], []);
+    expect(aiAction(facing(skip, 'hard'), scriptedRng([]), T)).toEqual({ type: 'choose', by: 'a', option: 1 });
+  });
+
+  it('AC-04: a normal AI with normal_mistake 0 takes the best option 1000 times out of 1000; with 1 it picks at random', () => {
+    const d = choiceFor('normal');
+    const rng = makeRng(3);
+    const sure = Array.from({ length: 1000 }, () => (aiAction(d, rng, { ...T, normalMistake: 0 }) as { option: number }).option);
+    expect(new Set(sure)).toEqual(new Set([1]));
+    const loose = Array.from({ length: 1000 }, () => (aiAction(d, rng, { ...T, normalMistake: 1 }) as { option: number }).option);
+    const zeros = loose.filter(o => o === 0).length;
+    expect(zeros).toBeGreaterThan(400);
+    expect(zeros).toBeLessThan(600);
+  });
+
+  it('AC-05: the same seed rolls the same first-round dice for easy and hard AIs (the AI has its own generator)', () => {
+    const dice = (level: 'easy' | 'hard'): number[] => {
+      const d = new Director({
+        pack: classicPack(), seed: 21, matchId: 'm', rng: makeRng(21),
+        players: ['a', 'b', 'c'].map(id => ({ id, name: id, controller: 'ai' as const, aiLevel: level })),
+      });
+      const ai = makeRng(99);
+      d.start();
+      for (let i = 0; i < 500 && d.round === 1; i++) d.act(aiAction(d, ai, T)!);
+      return d.log.flatMap(e => e.type === 'rolled' && e.round === 1 ? e.dice : []);
+    };
+    const easy = dice('easy');
+    expect(easy.length).toBeGreaterThanOrEqual(3);
+    expect(dice('hard')).toEqual(easy);
   });
 });
