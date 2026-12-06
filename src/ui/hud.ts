@@ -120,6 +120,7 @@ export class Hud {
     this.setTurbo(false);
     this.timeline = el('div', 'timeline', this.root);
     this.track = el('div', 'track', this.timeline);
+    this.track.style.setProperty('--slide', `${cfg.screenTiming.timelineSlideSeconds}s`);
     // Shown again, resized or turned (phone): centre without sliding.
     new ResizeObserver(() => this.centre(false)).observe(this.timeline);
     this.detail = el('div', 'detail hidden', this.root);
@@ -388,7 +389,7 @@ export class Hud {
   get cardShown(): boolean { return !this.card.classList.contains('hidden'); }
 
   /** A short line at the top, gone after a few seconds. */
-  toast(text: string, seconds = 2.5): void {
+  toast(text: string, seconds = this.cfg.screenTiming.toastSeconds): void {
     this.toastEl.textContent = text;
     this.toastEl.classList.remove('hidden');
     this.toastTimer = seconds;

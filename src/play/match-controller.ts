@@ -16,7 +16,7 @@ import type { Action, Director, GameEvent } from '../game/director';
 import type { EventDef, Text } from '../game/pack';
 import type { Rng } from '../game/rng';
 
-/** Seconds each kind of event holds the screen; from data/config.json's `timing` block. */
+/** Seconds each kind of event holds the screen; from data/config_timing.json's `match` block. */
 export interface Timing {
   hopSeconds: number;
   rollSeconds: number;
@@ -35,6 +35,10 @@ export interface Timing {
   turboSpeed: number;
   /** An AI's choice comes this long after its card appears; the reading countdown starts after it. */
   aiChoiceSeconds: number;
+  /** Reading speed for a special tile's name and text. */
+  tileWordsPerSecond: number;
+  /** The longest a special tile holds the screen, however long its text. */
+  tileMaxSeconds: number;
 }
 
 /** The event holding the screen, how long it holds it and how much has passed: what the progress bar draws. */
@@ -180,7 +184,7 @@ export class MatchController {
         const tile = this.director.tile(e.index);
         if (!tile) return t.eventSeconds;
         const words = [tile.name, tile.text ?? ''].map(this.read).join(' ').split(/\s+/).filter(Boolean).length;
-        return Math.max(t.eventSeconds, words / t.readingWordsPerSecond);
+        return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds, words / t.tileWordsPerSecond));
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
       case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked':

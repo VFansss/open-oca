@@ -22,21 +22,6 @@
     "reroll_worth": { "value": 25, "min": 0, "max": 100, "step": 5 },
     "normal_mistake": { "value": 0.2, "min": 0, "max": 1, "step": 0.05 }
   },
-  "timing": {
-    "hop_seconds": { "value": 0.2, "min": 0.05, "max": 0.6, "step": 0.01 },
-    "roll_seconds": { "value": 0.7, "min": 0.1, "max": 2, "step": 0.05 },
-    "card_seconds": { "value": 2.8, "min": 0.3, "max": 8, "step": 0.1 },
-    "director_card_seconds": { "value": 4.4, "min": 0.5, "max": 10, "step": 0.1 },
-    "event_seconds": { "value": 0.7, "min": 0.1, "max": 2, "step": 0.05 },
-    "loop_seconds": { "value": 0.35, "min": 0, "max": 2, "step": 0.05 },
-    "attribute_seconds": { "value": 0.45, "min": 0, "max": 2, "step": 0.05 },
-    "think_seconds": { "value": 0.6, "min": 0, "max": 3, "step": 0.1 },
-    "end_seconds": { "value": 1.5, "min": 0, "max": 5, "step": 0.1 },
-    "reading_words_per_second": { "value": 1.5, "min": 0.5, "max": 8, "step": 0.25 },
-    "reading_extra_seconds": { "value": 3, "min": 0, "max": 10, "step": 0.25 },
-    "turbo_speed": { "value": 3, "min": 1.5, "max": 8, "step": 0.5 },
-    "ai_choice_seconds": { "value": 2, "min": 0.5, "max": 5, "step": 0.25 }
-  },
   "layout": {
     "spacing": { "value": 1.25, "min": 0.8, "max": 2, "step": 0.05 },
     "ring_gap": { "value": 1.9, "min": 1.2, "max": 3, "step": 0.05 },
@@ -54,7 +39,6 @@
     "attributes_shown": { "value": 3, "min": 1, "max": 8, "step": 1 }
   },
   "feedback": {
-    "pill_seconds": { "value": 1.6, "min": 0.5, "max": 4, "step": 0.1 },
     "pill_drift": { "value": 0.6, "min": 0, "max": 2, "step": 0.1 },
     "good_color": "#2f7a4a",
     "bad_color": "#b23a48",

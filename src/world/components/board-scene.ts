@@ -155,8 +155,9 @@ export class BoardScene {
     if (this.pulse) {
       this.pulse.t += dt;
       const m = this.tiles[this.pulse.tile];
-      m.position.y = Math.sin(Math.min(1, this.pulse.t / 0.4) * Math.PI) * 0.12;
-      if (this.pulse.t >= 0.4) { m.position.y = 0; this.pulse = null; }
+      const len = this.cfg.screenTiming.tilePulseSeconds;
+      m.position.y = Math.sin(Math.min(1, this.pulse.t / len) * Math.PI) * 0.12;
+      if (this.pulse.t >= len) { m.position.y = 0; this.pulse = null; }
     }
     for (let i = this.floaters.length - 1; i >= 0; i--) {
       const f = this.floaters[i];

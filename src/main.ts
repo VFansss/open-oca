@@ -267,7 +267,7 @@ function show(e: GameEvent): void {
       break;
   }
   if (line && e.type !== 'rolled') hud.toast(line);
-  if (e.type === 'rolled' && line) hud.toast(line, config.timing.rollSeconds + 1);
+  if (e.type === 'rolled' && line) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   hud.updatePlayers(rows(), d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
 }

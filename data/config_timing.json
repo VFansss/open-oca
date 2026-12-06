@@ -1,0 +1,27 @@
+{
+  "about": "Tutti i tempi del gioco, in secondi, in un posto solo. Sono del motore, non del pack: valgono per qualunque pack. Ogni valore ha min, max e step per il pannello di regolazione. In turbo i tempi della partita scorrono turbo_speed volte più veloci, tranne il dado, che rotola sempre per roll_seconds.",
+  "match": {
+    "hop_seconds": { "value": 0.2, "min": 0.05, "max": 0.6, "step": 0.01, "note": "Un salto della pedina da una casella alla successiva. Un salto lungo (oca, ponte) vale tre salti." },
+    "roll_seconds": { "value": 0.7, "min": 0.1, "max": 2, "step": 0.05, "note": "Il dado che rotola. Anche in turbo la partita aspetta che si fermi." },
+    "loop_seconds": { "value": 0.3, "min": 0, "max": 2, "step": 0.05, "note": "Pausa all'inizio di ogni turno o evento in timeline, prima che succeda qualcosa." },
+    "think_seconds": { "value": 0.45, "min": 0, "max": 3, "step": 0.05, "note": "Quanto l'IA 'pensa' prima di tirare il dado." },
+    "event_seconds": { "value": 0.5, "min": 0.1, "max": 2, "step": 0.05, "note": "Sosta minima per un fatto breve: atterraggio su una casella semplice, turno saltato, trappola, arrivo." },
+    "tile_words_per_second": { "value": 2.5, "min": 0.5, "max": 8, "step": 0.25, "note": "Velocità di lettura del messaggio di una casella speciale (nome e testo): la sosta è parole / questo valore." },
+    "tile_max_seconds": { "value": 5, "min": 0.5, "max": 15, "step": 0.25, "note": "Sosta massima su una casella speciale, anche se il suo testo è lungo." },
+    "attribute_seconds": { "value": 0.45, "min": 0, "max": 2, "step": 0.05, "note": "Un cambio di attributo (soldi, ecc.) con la sua pillola sopra la pedina." },
+    "card_seconds": { "value": 2.8, "min": 0.3, "max": 8, "step": 0.1, "note": "Durata minima di un popup evento di un giocatore." },
+    "director_card_seconds": { "value": 4.4, "min": 0.5, "max": 10, "step": 0.1, "note": "Durata minima di un popup del regista (evento per tutti)." },
+    "reading_words_per_second": { "value": 1.5, "min": 0.5, "max": 8, "step": 0.25, "note": "Velocità di lettura dei popup: titolo, testo e opzioni." },
+    "reading_extra_seconds": { "value": 3, "min": 0, "max": 10, "step": 0.25, "note": "Secondi aggiunti al tempo di lettura di un popup." },
+    "ai_choice_seconds": { "value": 2, "min": 0.5, "max": 5, "step": 0.25, "note": "Il popup di una scelta dell'IA resta questo tempo prima che l'IA scelga; poi parte il countdown di lettura." },
+    "end_seconds": { "value": 1.5, "min": 0, "max": 5, "step": 0.1, "note": "Pausa sulla fine della partita prima della classifica." },
+    "turbo_speed": { "value": 3, "min": 1.5, "max": 8, "step": 0.5, "note": "In turbo i tempi qui sopra scorrono questo numero di volte più veloci (tranne roll_seconds). Vale solo per il proprio schermo." }
+  },
+  "screen": {
+    "toast_seconds": { "value": 2.5, "min": 0.5, "max": 8, "step": 0.25, "note": "Il messaggio in alto che racconta cosa succede." },
+    "roll_toast_extra_seconds": { "value": 1, "min": 0, "max": 4, "step": 0.25, "note": "Il messaggio del tiro resta roll_seconds più questo." },
+    "pill_seconds": { "value": 1.6, "min": 0.5, "max": 4, "step": 0.1, "note": "La pillola '+10 soldi' o '−3 caselle' sopra la pedina." },
+    "tile_pulse_seconds": { "value": 0.4, "min": 0.1, "max": 1.5, "step": 0.05, "note": "Il sobbalzo di una casella speciale quando una pedina ci atterra." },
+    "timeline_slide_seconds": { "value": 0.45, "min": 0, "max": 1.5, "step": 0.05, "note": "Lo scorrimento della timeline a rullo verso il turno corrente." }
+  }
+}

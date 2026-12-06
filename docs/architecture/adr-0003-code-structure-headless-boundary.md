@@ -61,7 +61,7 @@ Il prototipo ha già `src/game/` senza grafica, ma niente lo garantisce: un `imp
 ```
 src/
   main.ts          punto di composizione: crea e collega tutto
-  config.ts        tarature da data/config.json (può importare da tutto)
+  config.ts        tarature da data/config.json e data/config_timing.json (può importare da tutto)
   hook.ts          aggancio per i controlli di pagina (può importare da tutto)
   world/           3D, convenzione Discover three.js
     world.ts       punto d'ingresso della scena

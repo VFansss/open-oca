@@ -39,7 +39,7 @@ export const HUD_CSS = `
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .timeline .track { position: relative; display: flex; gap: 6px; align-items: flex-end; width: max-content; will-change: transform; }
-.timeline .track.slide { transition: transform .45s cubic-bezier(.3,.7,.3,1); }
+.timeline .track.slide { transition: transform var(--slide, .45s) cubic-bezier(.3,.7,.3,1); }
 @media (prefers-reduced-motion: reduce) { .timeline .track.slide { transition: none; } }
 .timeline .loop .no { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .timeline .loop .no svg { width: 34px; height: 34px; filter: drop-shadow(0 1px 1px rgba(255,255,255,.9)); }

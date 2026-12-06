@@ -1,8 +1,10 @@
-// The one place data/config.json is read. The file's keys are snake_case and each
+// The one place data/config.json and data/config_timing.json (every time in the game,
+// in one file) are read. The file's keys are snake_case and each
 // tuning value is { value, min, max, step } (.claude/rules/data-files.md); this module
 // maps them once into the camelCase types the code uses. A wire-format boundary.
 
 import raw from '../data/config.json';
+import rawTiming from '../data/config_timing.json';
 import type { AiTuning } from './game/ai';
 import type { Timing } from './play/match-controller';
 import type { SpiralTuning } from './world/world';
@@ -21,6 +23,11 @@ export interface CameraTuning {
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
 export interface FeedbackTuning {
   pillSeconds: number; pillDrift: number; goodColor: string; badColor: string; creamColor: string; inkColor: string;
+}
+
+/** How long the screen's own effects last, in seconds (config_timing.json, `screen`). */
+export interface ScreenTiming {
+  toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; timelineSlideSeconds: number;
 }
 
 /** Graphics settings. */
@@ -44,6 +51,7 @@ export interface GameConfig {
   skipColor: string;
   ai: AiTuning;
   timing: Timing;
+  screenTiming: ScreenTiming;
   layout: SpiralTuning;
   camera: CameraTuning;
   feedback: FeedbackTuning;
@@ -53,10 +61,11 @@ export interface GameConfig {
 }
 
 type Raw = typeof raw;
+type RawTiming = typeof rawTiming;
 
 /** Maps the raw file into a GameConfig. Exported so tests can map a modified copy. */
-export function mapConfig(r: Raw): GameConfig {
-  const t = r.timing, c = r.camera;
+export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
+  const t = rt.match, sc = rt.screen, c = r.camera;
   return {
     seed: r.seed,
     gameVersion: r.game_version,
@@ -79,6 +88,11 @@ export function mapConfig(r: Raw): GameConfig {
       thinkSeconds: t.think_seconds.value, endSeconds: t.end_seconds.value,
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
       turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
+      tileWordsPerSecond: t.tile_words_per_second.value, tileMaxSeconds: t.tile_max_seconds.value,
+    },
+    screenTiming: {
+      toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
+      tilePulseSeconds: sc.tile_pulse_seconds.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
     },
     layout: { spacing: r.layout.spacing.value, ringGap: r.layout.ring_gap.value, innerRadius: r.layout.inner_radius.value },
     camera: {
@@ -87,7 +101,7 @@ export function mapConfig(r: Raw): GameConfig {
     },
     hud: { attributesShown: r.hud.attributes_shown.value },
     feedback: {
-      pillSeconds: r.feedback.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
+      pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
       goodColor: r.feedback.good_color, badColor: r.feedback.bad_color,
       creamColor: r.feedback.cream_color, inkColor: r.feedback.ink_color,
     },

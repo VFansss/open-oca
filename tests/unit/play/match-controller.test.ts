@@ -10,6 +10,7 @@ const TIMING: Timing = {
   hopSeconds: 0.2, rollSeconds: 0.6, cardSeconds: 1, directorCardSeconds: 1.5, eventSeconds: 0.4,
   loopSeconds: 0.3, attributeSeconds: 0.3, thinkSeconds: 0.5, endSeconds: 1,
   readingWordsPerSecond: 3, readingExtraSeconds: 1.5, turboSpeed: 4, aiChoiceSeconds: 2,
+  tileWordsPerSecond: 2, tileMaxSeconds: 4,
 };
 const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
 const DT = 1 / 60;
@@ -67,12 +68,14 @@ describe('MatchController', () => {
     expect(c.duration(moved)).toBeCloseTo(3 * TIMING.hopSeconds);
   });
 
-  it('a special tile holds the screen for its name and text at the reading speed; a plain tile does not', () => {
-    const pack = makePack({ tileTypes: { goose: { name: 'Oca', text: 'Avanzi di nuovo dello stesso numero.', effects: [{ type: 'move_again' }], look: 'goose', relief: 'bonus' } }, tiles: { 5: 'goose' } });
+  it('a special tile holds the screen for its name and text at the tile reading speed, at most tileMaxSeconds; a plain tile does not', () => {
+    const well = { name: 'Pozzo', text: 'Cadi nel pozzo e ne esci con un numero pari oppure quando qualcuno ti libera.', effects: [], look: 'well', relief: 'blocking' as const };
+    const pack = makePack({ tileTypes: { goose: { name: 'Oca', text: 'Avanzi di nuovo dello stesso numero.', effects: [{ type: 'move_again' }], look: 'goose', relief: 'bonus' }, well }, tiles: { 5: 'goose', 6: 'well' } });
     const d = new Director({ pack, players: seats(1), seed: 1, matchId: 'm' });
     const { c } = setup(d);
     const landed = (index: number): GameEvent => ({ seq: 0, round: 1, loopId: 0, type: 'landed', playerId: 'a', index, tileType: null }) as unknown as GameEvent;
-    expect(c.duration(landed(5))).toBeCloseTo(7 / TIMING.readingWordsPerSecond);
+    expect(c.duration(landed(5))).toBeCloseTo(7 / TIMING.tileWordsPerSecond);
+    expect(c.duration(landed(6))).toBe(TIMING.tileMaxSeconds); // 17 words: 8.5 s, capped
     expect(c.duration(landed(4))).toBe(TIMING.eventSeconds);
   });
 
