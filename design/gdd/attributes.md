@@ -80,7 +80,9 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    l'**attraversamento**: per `at_most`, quando il valore arriva a ≤ N dopo
    essere stato sopra N; per `at_least`, quando arriva a ≥ N dopo essere stato
    sotto N. La regola decide quale evento lanciare e **quando** (subito, come
-   prossimo loop, in prospettiva).
+   prossimo loop, in prospettiva). Una pedina sulla casella d'arrivo non fa
+   scattare soglie: l'arrivo vale più della bancarotta (GDD 11, decisione
+   dell'utente 2026-12-06).
 
    **Quando si valuta** (decisione 2026-12-05): a **fine di ogni lista di
    effetti**, mai in mezzo. Gli effetti di una casella o di un evento si

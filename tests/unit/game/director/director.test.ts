@@ -364,6 +364,20 @@ describe('formulas and determinism', () => {
     expect(d.actor!.id).toBe('b');
   });
 
+  it('S2-3: arriving wins over bankruptcy in the same list; a threshold never fires on a pawn at the finish', () => {
+    const triggers = [rule({ id: 'bk', at: 'attribute_threshold', attribute: 'money', at_most: 0, group: 'bankruptcy', launch: 'now' })];
+    const pack = makePack({
+      length: 20, triggers, money: { initial: 10, min: 0 },
+      tiles: { 3: [{ type: 'attribute', attribute: 'money', delta: -10 }, { type: 'move_to', to: 20 }] },
+      events: { bankruptcy: [textEvent('broke', [{ type: 'release' }, { type: 'move_to', to: 0 }, { type: 'attribute', attribute: 'money', set: 100 }])] },
+    });
+    const d = play(pack, 2, scriptedRng([die(3)]));
+    roll(d);
+    expect(of(d, 'triggerFired')).toEqual([]);
+    expect(of(d, 'finished')).toMatchObject([{ playerId: 'a', rank: 1 }]);
+    expect(d.player('a').pos).toBe(20);
+  });
+
   it('AC-23: the tile\'s event plays before bankruptcy, which plays before a tile_landed "now" rule', () => {
     const triggers = [
       rule({ id: 'here', at: 'tile_landed', tiles: [2], group: 'r', launch: 'now' }),

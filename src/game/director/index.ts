@@ -897,6 +897,8 @@ export class Director {
       for (const [entity, attrs] of this.entities()) {
         const w = this.watches.get(`${i}:${entity}`);
         if (!w || (entity !== DIRECTOR_ENTITY && !this.isRacing(entity))) continue;
+        // Arriving wins: a pawn on the finish has arrived at this loop's end, no threshold sends it back (user, cross-review S2-3).
+        if (entity !== DIRECTOR_ENTITY && this.player(entity).pos === this.pack.board.length) continue;
         if (!w.evaluate(attrs.get(rule.attribute!)!)) continue;
         const run = this.fire(rule, entity, { ref: 'current' }, batch, false);
         if (run) nows.push(run);

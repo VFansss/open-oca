@@ -137,6 +137,11 @@ finisce con `allFinished` quando arrivano gli altri).
   posizione a fine loop.
 - **Se un giocatore è sull'arrivo a metà loop e un effetto lo riporta indietro
   prima della fine del loop**: non arriva.
+- **Se la stessa lista porta un giocatore sull'arrivo e gli fa attraversare una
+  soglia** (per esempio "−10 soldi, avanti di 2" sulla 61 con 10 soldi):
+  **l'arrivo vale più della bancarotta**. Una pedina sulla casella `length` non
+  fa scattare regole a soglia: arriva a fine loop (decisione dell'utente
+  2026-12-06, cross-review S2-3; GDD 4 regola 9).
 
 ## Dependencies
 
@@ -195,6 +200,9 @@ arrivato" (GDD 21).
   **THEN** si torna alla lobby.
 - **AC-08** — **GIVEN** `matchOver`, **WHEN** arriva un'azione `roll`, **THEN** il
   regista la rifiuta.
+- **AC-09** — **GIVEN** 10 soldi, una soglia `at_most 0` e una casella
+  `[soldi −10, move_to length]`, **WHEN** un giocatore ci si ferma, **THEN**
+  nessuna regola a soglia scatta e il giocatore arriva primo.
 
 ## Open Questions
 
