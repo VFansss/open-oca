@@ -68,7 +68,7 @@ La tabella si costruisce con `grep -o "AC-[0-9]*"` sui test del regista (`tests/
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass (`production/qa/smoke-[date].md`)
 
-**Status**: [x] `design/gdd/director-ac-tests.md`
+**Status**: [x] `production/qa/director-ac-tests.md`
 
 ---
 
@@ -78,6 +78,6 @@ La tabella si costruisce con `grep -o "AC-[0-9]*"` sui test del regista (`tests/
 
 ## Completion Notes
 
-- Tabella: `design/gdd/director-ac-tests.md`, AC-01…AC-33, nessuno senza test.
+- Tabella: `production/qa/director-ac-tests.md`, AC-01…AC-33, nessuno senza test.
 - Il registro (TR-pack-format-005) diceva già 9 effetti; TR-director-005 parla di azioni e non nomina gli effetti.
 - Stato del regista nel systems-index: Approved (storie 001 e 002 Complete).
