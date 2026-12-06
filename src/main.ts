@@ -65,7 +65,17 @@ const hud = new Hud(document.body, config, pack, i18n, {
   onReturnFocus: () => board?.returnToFocus(),
   onStart: n => startMatch(n),
   onRestart: () => toTitle(),
+  onSkip: () => controller?.skip(),
+  onTurbo: () => toggleTurbo(),
 });
+
+/** Turbo mode: everything on screen runs faster, for this match and the next. */
+let turbo = false;
+function toggleTurbo(): void {
+  turbo = !turbo;
+  if (controller) controller.turbo = turbo;
+  hud.setTurbo(turbo);
+}
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
 
@@ -94,6 +104,7 @@ function startMatch(aiCount: number): void {
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, config.ai, makeRng(seed + 1), { show });
+  controller.turbo = turbo;
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
@@ -216,6 +227,8 @@ function step(): void {
     if (pressed('Enter')) toTitle();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
+    if (pressed('KeyT')) toggleTurbo();
+    if ((pressed('Space') || pressed('Enter')) && hud.readingCard && c.hold?.event.type === 'card') c.skip();
     if (pressed('Space') || pressed('Enter')) {
       if (d.phase === 'awaitRoll') c.humanAct({ type: 'roll' });
       else if (d.phase === 'awaitAck' && c.humanAct({ type: 'ack' })) hud.hideCard();
@@ -224,6 +237,8 @@ function step(): void {
       if ((pressed(code) || pressed(`Numpad${k + 1}`)) && c.humanAct({ type: 'choose', option: k })) hud.hideCard();
     }
     c.step(STEP);
+    const hold = c.hold;
+    if (hud.readingCard) hud.setProgress(hold?.event.type === 'card' ? hold.elapsed / hold.total : 1);
     board!.update(STEP);
     if (dieTimer > 0) {
       dieTimer -= STEP;

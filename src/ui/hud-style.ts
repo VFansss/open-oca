@@ -62,6 +62,15 @@ export const HUD_CSS = `
 .card .opt { text-align: left; border: 2px solid var(--c); background: #fff; border-radius: 12px; padding: 10px 12px; color: #3f3647; }
 .card .opt:hover { background: #fdf3e2; }
 .card .who { font-style: italic; color: #7a6f7f; margin: 0; }
+.card .pace { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.card .pace button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 999px; padding: 0 16px;
+  font: 700 16px system-ui, sans-serif; cursor: pointer; }
+.card .pace .skip { border: 0; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
+.card .pace .turbo { border: 2px solid #d7c9ad; background: #fff; color: #3f3647; }
+.card .pace .turbo.on { border-color: #4a4458; background: #4a4458; color: #fff; }
+.card .pace kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
+.card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
+.card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
 
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
   border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(100vw - 260px)); text-align: center; }

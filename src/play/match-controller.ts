@@ -13,6 +13,7 @@
 
 import { aiAction, type AiTuning } from '../game/ai';
 import type { Action, Director, GameEvent } from '../game/director';
+import type { CardDef } from '../game/pack';
 import type { Rng } from '../game/rng';
 
 /** Seconds each kind of event holds the screen; from data/config.json's `timing` block. */
@@ -26,6 +27,19 @@ export interface Timing {
   attributeSeconds: number;
   thinkSeconds: number;
   endSeconds: number;
+  /** Reading speed for a card shown to read: its words take words / this seconds. */
+  readingWordsPerSecond: number;
+  /** Time added to a card's reading time, so the player has a little more than enough. */
+  readingExtraSeconds: number;
+  /** How many times faster everything runs in turbo mode. */
+  turboSpeed: number;
+}
+
+/** The event holding the screen, how long it holds it and how much has passed: what the progress bar draws. */
+export interface Hold {
+  readonly event: GameEvent;
+  readonly total: number;
+  readonly elapsed: number;
 }
 
 /** What draws and shows the events. */
@@ -42,6 +56,10 @@ export class MatchController {
   private busy = 0;
   private think = 0;
   private viewLoop: number | undefined;
+  private holding: GameEvent | null = null;
+  private holdTotal = 0;
+  /** Turbo mode: the screen and the AI run `turboSpeed` times faster (post-prototype request 2). */
+  turbo = false;
 
   constructor(
     readonly director: Director,
@@ -65,8 +83,20 @@ export class MatchController {
     return this.state === 'caughtUp' && this.director.actor?.controller === 'human';
   }
 
-  /** Advances by `dt` seconds of game time. */
-  step(dt: number): void {
+  /** The event holding the screen and its progress, or null when nothing holds it. */
+  get hold(): Hold | null {
+    if (this.busy <= 0 || !this.holding) return null;
+    return { event: this.holding, total: this.holdTotal, elapsed: this.holdTotal - this.busy };
+  }
+
+  /** Ends the current hold at once: the next event comes on the next step. */
+  skip(): void {
+    this.busy = 0;
+  }
+
+  /** Advances by `dt` seconds of game time (`turboSpeed` times more in turbo mode). */
+  step(realDt: number): void {
+    const dt = this.turbo ? realDt * this.timing.turboSpeed : realDt;
     if (this.busy > 0) {
       this.busy = Math.max(0, this.busy - dt);
       if (this.busy > 0) return;
@@ -76,6 +106,8 @@ export class MatchController {
       if (e.type === 'loopStarted') this.viewLoop = e.loopId ?? undefined;
       this.sink.show(e);
       this.busy = this.duration(e);
+      this.holding = e;
+      this.holdTotal = this.busy;
     }
     if (this.state !== 'caughtUp') return;
     const action = aiAction(this.director, this.aiRng, this.ai);
@@ -107,8 +139,11 @@ export class MatchController {
     switch (e.type) {
       case 'moved': return e.path.length * t.hopSeconds;
       case 'rolled': return t.rollSeconds;
-      case 'card': return this.director.events.some(x => x.seq < e.seq && x.type === 'loopStarted' && x.loopId === e.loopId && x.kind === 'director')
-        ? t.directorCardSeconds : t.cardSeconds;
+      case 'card': {
+        const base = this.director.events.some(x => x.seq < e.seq && x.type === 'loopStarted' && x.loopId === e.loopId && x.kind === 'director')
+          ? t.directorCardSeconds : t.cardSeconds;
+        return Math.max(base, readingSeconds(e.card, t));
+      }
       case 'loopStarted': return t.loopSeconds;
       case 'attribute': return t.attributeSeconds;
       case 'matchOver': return t.endSeconds;
@@ -118,4 +153,11 @@ export class MatchController {
       default: return 0;
     }
   }
+}
+
+/** The time to read a card (title, text and option labels) at the reading speed, plus the extra time. */
+export function readingSeconds(card: CardDef, t: Timing): number {
+  const text = [card.title, card.text, ...(card.options ?? []).map(o => o.label)].join(' ');
+  const words = text.split(/\s+/).filter(w => w.length > 0).length;
+  return words / t.readingWordsPerSecond + t.readingExtraSeconds;
 }

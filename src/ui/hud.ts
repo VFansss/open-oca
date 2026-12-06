@@ -27,6 +27,10 @@ export interface HudCallbacks {
   onReturnFocus(): void;
   onStart(aiCount: number): void;
   onRestart(): void;
+  /** Ends the wait of a card shown to read. */
+  onSkip(): void;
+  /** Turns turbo mode on or off. */
+  onTurbo(): void;
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -57,6 +61,7 @@ export class Hud {
   /** Rows whose "+N" was opened: they show every visible attribute. */
   private readonly expanded = new Set<string>();
   private turnId: string | null = null;
+  private turboOn = false;
   private openKey: string | null = null;
   private toastTimer = 0;
 
@@ -227,7 +232,11 @@ export class Hud {
   showCard(card: CardDef, mode: CardMode, color: string): void {
     const t = this.tr.t.bind(this.tr);
     this.card.style.setProperty('--c', color);
-    const buttons = mode.kind !== 'answer' ? `<p class="who">${mode.who}</p>`
+    // A card to read advances on its own: a bar fills, "Avanti" skips, "Turbo" speeds up (systems-index, request 2).
+    const buttons = mode.kind !== 'answer'
+      ? `<p class="who">${mode.who}</p><div class="pace"><button class="skip"><kbd>${t('skip_hint')}</kbd>${t('skip')}</button>`
+        + `<button class="turbo${this.turboOn ? ' on' : ''}" aria-pressed="${this.turboOn}"><kbd>${t('turbo_hint')}</kbd>${t('turbo')}</button></div>`
+        + `<div class="bar"><span></span></div>`
       : card.options
         ? card.options.map((o, k) => `<button class="opt" data-k="${k}"><kbd>${k + 1}</kbd>${o.label}</button>`).join('')
         : `<button class="opt ok"><kbd>${t('ok_hint')}</kbd>${t('ok')}</button>`;
@@ -235,6 +244,8 @@ export class Hud {
     this.card.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => b.addEventListener('click', () => {
       if (b.classList.contains('ok')) this.cb.onAck(); else this.cb.onChoose(Number(b.dataset.k));
     }));
+    this.card.querySelector('.skip')?.addEventListener('click', () => this.cb.onSkip());
+    this.card.querySelector('.turbo')?.addEventListener('click', () => this.cb.onTurbo());
     this.card.classList.remove('hidden');
   }
 
@@ -244,6 +255,22 @@ export class Hud {
     if (who) who.textContent = label;
     void option;
   }
+
+  /** Fills the card's progress bar to `fraction` (0–1); null leaves it empty. */
+  setProgress(fraction: number | null): void {
+    const fill = this.card.querySelector<HTMLElement>('.bar span');
+    if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100)}%`;
+  }
+
+  /** Shows whether turbo mode is on. */
+  setTurbo(on: boolean): void {
+    this.turboOn = on;
+    const b = this.card.querySelector<HTMLElement>('.turbo');
+    if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  }
+
+  /** True when the card on screen is one to read, which advances on its own. */
+  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
   /** Hides the card. */
   hideCard(): void { this.card.classList.add('hidden'); }

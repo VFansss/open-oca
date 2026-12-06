@@ -8,6 +8,7 @@ import { classicPack, die, makePack, scriptedRng, seats } from '../game/fixtures
 const TIMING: Timing = {
   hopSeconds: 0.2, rollSeconds: 0.6, cardSeconds: 1, directorCardSeconds: 1.5, eventSeconds: 0.4,
   loopSeconds: 0.3, attributeSeconds: 0.3, thinkSeconds: 0.5, endSeconds: 1,
+  readingWordsPerSecond: 3, readingExtraSeconds: 1.5, turboSpeed: 4,
 };
 const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
 const DT = 1 / 60;
@@ -73,5 +74,57 @@ describe('MatchController', () => {
     c.step(DT); // shows a few events, not b's loop yet
     expect(c.viewLoopId).toBe(aLoop);
     expect(d.current!.playerId).toBe('b');
+  });
+
+  // Post-prototype request 2 (design/gdd/systems-index.md): a card to read stays for
+  // its reading time and a little more, with a bar, a skip button and a turbo mode.
+  describe('reading time, skip and turbo', () => {
+    const words = (n: number): string => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
+    const longCard = { id: 'long', title: 'Uno due', text: words(28), target: 'current' as const, effects: [] };
+
+    /** A director whose first player reads `card` on tile 2, with the controller caught up to it. */
+    function atCard(): { c: MatchController; d: Director } {
+      const d = new Director({ pack: makePack({ tiles: { 2: { type: 'card', deck: 'imprevisti' } }, imprevisti: [longCard] }),
+        players: seats(2).map(s => ({ ...s, controller: 'ai' })), rng: scriptedRng([die(2), 0, die(1), die(1), die(1)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'card'; i++) c.step(DT);
+      return { c, d };
+    }
+
+    it('holds a card for its words at the reading speed plus the extra time', () => {
+      const { c } = atCard();
+      expect(c.hold!.event.type).toBe('card');
+      expect(c.hold!.total).toBeCloseTo(30 / 3 + 1.5);
+    });
+
+    it('never holds a short card less than the base card time', () => {
+      const d = new Director({ pack: makePack(), players: seats(1), rng: makeRng(1), matchId: 'm' });
+      const c = new MatchController(d, { ...TIMING, readingExtraSeconds: 0 }, AI, makeRng(5), { show: () => {} });
+      const e = { seq: 0, round: 1, loopId: 0, type: 'card', playerId: 'a', card: { id: 'x', title: 'Hi', text: 'ok', target: 'current' }, targets: ['a'] } as GameEvent;
+      expect(c.duration(e)).toBe(TIMING.cardSeconds);
+    });
+
+    it('reports how much of the hold has passed', () => {
+      const { c } = atCard();
+      const before = c.hold!.elapsed;
+      c.step(1);
+      expect(c.hold!.elapsed).toBeCloseTo(before + 1);
+    });
+
+    it('skip ends the hold at once and the next event comes', () => {
+      const { c } = atCard();
+      c.skip();
+      c.step(DT);
+      expect(c.hold?.event.type).not.toBe('card');
+    });
+
+    it('turbo runs the hold faster by the turbo speed', () => {
+      const { c } = atCard();
+      c.turbo = true;
+      const before = c.hold!.elapsed;
+      c.step(1);
+      expect(c.hold!.elapsed).toBeCloseTo(before + TIMING.turboSpeed);
+    });
   });
 });
