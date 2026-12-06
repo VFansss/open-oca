@@ -1,0 +1,215 @@
+# Pipeline degli asset e licenze
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-06
+> **Last Verified**: 2026-12-06
+> **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
+
+## Summary
+
+Come un modello, un'immagine, un'icona o un font entra nel gioco: da dove viene,
+in che formato e con che nome va salvato, dove sta, come se ne registra la
+provenienza e con quale licenza può essere ridistribuito. Solo
+`assets/openoca/` è pubblico e deve avere licenze libere; il resto di `assets/`
+resta sul computer di chi lo crea. Un test controlla licenze e provenienza a ogni
+esecuzione dei test, così un file senza origine nota non arriva mai in una build.
+
+> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `2 Formato dei pack, art bible §8`
+
+## Overview
+
+Il gioco è libero (codice AGPL-3.0) e il suo pack base `openoca` è scritto per
+essere copiato, modificato e ridistribuito (Pilastro 5). Per questo ogni asset
+del pack base deve avere una licenza che lo permetta e una storia verificabile:
+chi l'ha fatto, con quale strumento, quando. Le versioni derivate (un tema
+aziendale, un pack privato) vivono in altre cartelle di `assets/` che git ignora,
+e possono usare asset proprietari. L'art bible (§8) fissa formati, nomi,
+texture-palette e orientamento; questo GDD fissa il percorso dal file sorgente
+alla build e i controlli automatici. I budget numerici (triangoli, peso) sono del
+GDD 27; i limiti dei pack scaricati sono del GDD 3.
+
+## Detailed Design
+
+### Core Rules
+
+**1. Due zone.**
+- `assets/openoca/`: **pubblica**. È in git, finisce nelle build e ogni suo file
+  ha una licenza libera della lista della regola 4.
+- ogni altra cartella `assets/<nome>/`: **locale**. Git la ignora (`.gitignore`:
+  `assets/*`, `!assets/openoca/`); serve alle versioni derivate e non entra mai
+  nel repository. `assets/provenance.yaml` è l'unica eccezione tracciata fuori da
+  `openoca/`.
+
+**2. Struttura.** I pack stanno in `assets/<zona>/packs/<id>/` con la struttura
+del GDD 2 (regola 1); gli asset di un tema in
+`themes/<tema>/{pawns,markers,props,dice,ui}/` (art bible §8).
+
+**3. Formati e nomi.** Quelli dell'art bible §8, che il validatore del GDD 2 fa
+rispettare:
+
+| Tipo | Formato | Nome |
+|---|---|---|
+| Modelli 3D | `.glb` (glTF 2.0 binario, tutto incorporato, nessun URI esterno) | `[categoria]_[nome]_[variante].glb` |
+| Texture-palette | `.png`, 256×256, una per tema | `palette_<tema>_256.png` |
+| Icone | `.svg`, griglia 24×24, senza script | `icon_<nome>.svg` |
+| Font | `.woff2` | `font_<nome>.woff2` |
+| Dati | `.json` | quelli del GDD 2 |
+
+L'audio entra con il GDD 23, che aggiunge il suo formato a questa tabella e alla
+lista del validatore insieme.
+
+**4. Licenze ammesse in `assets/openoca/`.** Identificativi SPDX:
+`CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`. Il `license` del `pack.json` di un pack in
+`openoca/` deve essere uno di questi, e ogni file binario del pack deve avere una
+licenza compatibile: un pack `CC-BY-4.0` può contenere file `CC0-1.0` e
+`CC-BY-4.0`; un pack `CC-BY-SA-4.0` anche file `CC-BY-SA-4.0`; un pack `CC0-1.0`
+solo file `CC0-1.0`. Fuori da `openoca/` qualunque licenza è ammessa, compresa
+`proprietary` (GDD 2).
+
+**5. Provenienza.** Ogni file non JSON sotto `assets/openoca/` ha una voce in
+`assets/provenance.yaml` con almeno `path`, `origin`, `licence`, `date` e `ships`
+(campi già descritti in testa al file). `origin: ai` richiede anche `tool` e
+`model`; una voce con `placeholder: true` segna un file provvisorio, con `_ph`
+prima dell'estensione. I file JSON dei pack sono scritti a mano o dal gioco e non
+hanno bisogno di una voce.
+
+**6. Asset generati con l'IA (Meshy).** Un modello generato entra in
+`assets/openoca/` solo quando la licenza dello strumento per la ridistribuzione
+libera è **verificata** e scritta nella voce di provenienza (`licence` con
+l'identificativo e una nota sulla fonte della verifica). Finché non lo è, il file
+resta in una cartella locale (`assets/meshy/`), oppure entra come segnaposto con
+`placeholder: true` e `ships: false`, che il test della regola 8 non lascia
+arrivare in una build.
+
+**7. Dal sorgente al gioco.** I passi, sempre in quest'ordine:
+1. **Sorgente**: Meshy, Blender o un disegno vettoriale. I file sorgente
+   (`.blend`, `.fbx`) restano fuori da `assets/openoca/`.
+2. **Pulizia** (art bible §8): triangoli fino al budget della categoria (GDD 27),
+   texture realistiche tolte e rimappate alla palette del tema, un solo
+   materiale, scala (1 unità = una casella), asse Y in alto, pedine verso +Z,
+   origine al centro della base.
+3. **Esportazione**: `.glb` senza compressione Draco (regola 9).
+4. **Posa**: il file nella cartella del tema, con il nome della regola 3.
+5. **Provenienza**: la voce in `assets/provenance.yaml`.
+6. **Controllo**: `npm test` esegue il validatore sul pack (GDD 2) e il test della
+   regola 8.
+
+**8. Il controllo della pipeline** (un test Vitest, non il validatore). Il
+validatore del GDD 2 controlla un pack qualsiasi, anche di terzi, e non conosce le
+zone del repository. Il test della pipeline invece controlla il repository:
+- ogni pack in `assets/openoca/packs/` ha una licenza della regola 4;
+- ogni file non JSON sotto `assets/openoca/` ha una voce di provenienza con una
+  licenza compatibile con quella del suo pack;
+- nessuna voce con `ships: true` ha `licence` sconosciuta o `placeholder: true`;
+- nessuna voce di provenienza punta a un file che non esiste.
+
+È la risposta alla domanda 8 del GDD 2: il controllo sta nella pipeline.
+
+**9. Niente Draco nell'MVP.** I decoder Draco sono un download in più e la sua
+configurazione è deprecata dalla r185 (`docs/engine-reference/web/threejs.md`); la
+build in un solo file li dovrebbe incorporare. Si riduce invece il numero di
+triangoli alla fonte. Se il GDD 27 mostra che il peso dei modelli supera il budget,
+si riapre la scelta con un ADR (per esempio meshopt).
+
+**10. Come un asset entra nella build.** I file dei pack inclusi si leggono a
+tempo di build (`src/play/bundled-pack.ts`, `import.meta.glob`): oggi `.json` e
+`.svg` come testo; i binari si aggiungono con la stessa funzione come byte. Nella
+build in un solo file (`npm run build:single`) diventano dati incorporati, quindi
+il loro peso pesa sulla pagina: il budget è del GDD 27.
+
+### States and Transitions
+
+Un asset passa per questi stati; solo l'ultimo può finire in una build pubblica.
+
+| Stato | Dove | Esce quando |
+|---|---|---|
+| **Sorgente** | fuori da `assets/` o in una zona locale | è pulito ed esportato → Locale |
+| **Locale** | `assets/<zona locale>/` | ha licenza libera verificata e provenienza → Segnaposto o Pubblico |
+| **Segnaposto** | `assets/openoca/`, `placeholder: true`, `ships: false` | è sostituito dal definitivo → Pubblico |
+| **Pubblico** | `assets/openoca/`, voce completa, `ships: true` | — |
+
+### Interactions with Other Systems
+
+| Sistema | Riceve | Fornisce |
+|---|---|---|
+| 2 Formato dei pack | la lista dei formati e delle licenze; la risposta alla sua domanda 8 | il validatore (firme, SVG sicuri, percorsi, asset non usati) |
+| 3 Caricamento e override | — | i limiti di dimensione dei pack scaricati |
+| 17 Rendering, 32 Temi | modelli e palette nei formati della regola 3 | il modo di caricarli (loader glTF, da verificare: art bible §8) |
+| 23 Audio | il posto nella tabella dei formati | il formato audio |
+| 27 Prestazioni | — | i budget di triangoli, draw call e peso |
+
+## Edge Cases
+
+- **Se un file in `assets/openoca/` non ha una voce di provenienza**: il test
+  della pipeline fallisce e nomina il file.
+- **Se una voce di provenienza punta a un file cancellato**: il test fallisce e
+  nomina la voce.
+- **Se un pack `CC0-1.0` contiene un file `CC-BY-4.0`**: il test fallisce
+  (licenza del file più restrittiva di quella del pack).
+- **Se un file ha `licence: unknown` ma `ships: false`**: il test passa; il file
+  non deve essere usato da un pack incluso nella build (se lo è, il validatore lo
+  vede usato e il test della pipeline segnala `ships: false` su un file usato).
+- **Se un modello Meshy ha una licenza ancora da verificare**: resta in una zona
+  locale (regola 6); non si mette in `openoca/` "per provare".
+- **Se un `.glb` ha texture proprie oltre alla palette**: è ammesso dal
+  validatore, ma viola l'art bible; lo segnala la revisione dell'asset, non un
+  test (i controlli sul contenuto dei `.glb` oltre la firma sono del GDD 27).
+- **Se un pack di terzi scaricato da un URL ha `license: proprietary`**: si gioca;
+  la regola 4 vale solo per `assets/openoca/`.
+- **Se git riceve un file in `assets/altro/`** (forzato con `git add -f`): il test
+  della pipeline lo ignora, ma la revisione del commit deve rifiutarlo; la build
+  non lo include perché nessun pack incluso lo usa.
+
+## Dependencies
+
+**A monte:** 2 Formato dei pack (estensioni e firme ammesse, `license` nel
+manifest), art bible §8 (formati, nomi, esportazione).
+
+**A valle:** 3 Caricamento e override, 17 Rendering, 23 Audio, 27 Prestazioni,
+32 Temi.
+
+**Interfaccia:** il test `tests/unit/assets/provenance.test.ts` (da scrivere) e il
+formato di `assets/provenance.yaml`.
+
+## Cross-References
+
+| Questo documento | Riferimento | Cosa si usa |
+|---|---|---|
+| Regole 2–3 | art bible §8 "Asset Standards" | cartelle, formati, nomi, esportazione |
+| Regola 4 | [pack-format.md](pack-format.md), manifest `license` | identificativo o `proprietary` |
+| Regola 8 | [pack-format.md](pack-format.md), domanda aperta 8 | risposta: controllo nella pipeline |
+| Regola 9 | art bible §8 "Vista tecnica", `threejs.md` | Draco deprecato dalla r185 |
+| Regola 1 | game concept, "Struttura asset" | solo `assets/openoca/` è ridistribuito |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** il repository attuale, **WHEN** si esegue `npm test`,
+  **THEN** il test della pipeline passa: il pack `openoca` è `CC-BY-4.0` e non ha
+  file binari senza voce.
+- **AC-02** — **GIVEN** un `icon_coin.svg` aggiunto in
+  `assets/openoca/packs/openoca/themes/openoca/ui/` senza voce di provenienza,
+  **WHEN** si esegue il test, **THEN** fallisce e il messaggio contiene il percorso
+  del file.
+- **AC-03** — **GIVEN** una voce con `ships: true` e `placeholder: true`, **WHEN**
+  si esegue il test, **THEN** fallisce.
+- **AC-04** — **GIVEN** il `pack.json` di `openoca` con `license: "proprietary"`,
+  **WHEN** si esegue il test, **THEN** fallisce; lo stesso pack copiato in
+  `assets/privato/` non è controllato dal test.
+- **AC-05** — **GIVEN** un pack `CC0-1.0` in `openoca/` con un file la cui voce ha
+  `licence: CC-BY-4.0`, **WHEN** si esegue il test, **THEN** fallisce citando le
+  due licenze.
+- **AC-06** — **GIVEN** una voce `origin: ai` senza `model`, **WHEN** si esegue il
+  test, **THEN** fallisce.
+- **AC-07** — **GIVEN** `git status` dopo aver copiato un file in
+  `assets/meshy/prova.glb`, **WHEN** si guarda l'elenco dei file nuovi, **THEN**
+  il file non compare (ignorato).
+
+## Open Questions
+
+| Domanda | Chi | Entro |
+|---|---|---|
+| La licenza di Meshy Pro permette di pubblicare i modelli come CC-BY-4.0? (game concept, Rischi) | utente | prima del primo modello in `openoca/` |
+| Serve uno script di import (pulizia automatica: scala, origine, materiale unico) o basta la checklist della regola 7? | technical-artist | al primo lotto di modelli |
+| Quale loader glTF (non coperto da `docs/engine-reference/web/`): va verificato prima dell'uso | engine-programmer | prima dei modelli Meshy |

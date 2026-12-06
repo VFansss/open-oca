@@ -509,7 +509,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | Sistema | Cosa completa | Finché il suo GDD manca |
 |---|---|---|
 | 5 Localizzazione | segnaposto ammessi nei testi | deciso in [localization.md](localization.md): nessuno nell'MVP, avviso `text_braces` |
-| 26 Pipeline asset | elenco dei formati e delle licenze | glb, png, svg, woff2 (art bible, Sezione 8) |
+| 26 Pipeline asset | elenco dei formati e delle licenze | deciso in [asset-pipeline.md](asset-pipeline.md): glb, png, svg, woff2; in `openoca/` CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0 |
 | 3 Caricamento e override | limiti di dimensione, fusione dei derivati | nessun limite; validazione pack per pack |
 
 **A valle:**
@@ -731,4 +731,4 @@ dimensione si testano quando il GDD 3 li fissa.
 | 5 | Controlli sui `.glb` oltre la firma (triangoli, materiali)? | GDD 26 / 27 | GDD 27 |
 | 6 | Formati audio ammessi | GDD 23 | GDD 23 |
 | 7 | Dove vivono e come si testano le migrazioni tra versioni del gioco | ADR | prima della 0.2.0 |
-| 8 | I pack dentro `assets/openoca/` devono avere una licenza libera: controllo del validatore o della pipeline? | GDD 26 | GDD 26 |
+| 8 | ~~I pack dentro `assets/openoca/` devono avere una licenza libera: controllo del validatore o della pipeline?~~ Risolta: un test della pipeline ([asset-pipeline.md](asset-pipeline.md), regola 8) | GDD 26 | GDD 26 |
