@@ -114,6 +114,8 @@ export const HUD_CSS = `
   .timeline { left: 4px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-height: 70vh; overflow-y: auto; padding: 4px; }
   .timeline .loop { min-width: 0; padding: 3px; }
   .timeline .loop .lb { display: none; }
+  /* In the vertical timeline the tag sits inside its box: above it would cover the item before. */
+  .timeline .loop .tag { position: static; transform: none; font-size: 9px; letter-spacing: 0; }
   .timeline .loop.current { margin: 6px 0; }
   .detail { bottom: auto; top: 50%; left: 56px; transform: translateY(-50%); width: min(280px, calc(100vw - 72px)); }
   .actions { right: 10px; bottom: 14px; }
