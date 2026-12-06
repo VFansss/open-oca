@@ -52,7 +52,7 @@ specifica già in modo completo.
 |---|-------|------|--------|-----|
 | 001 | Più soglie insieme: l'ordine dei lanci (AC-33) | Logic | Complete | ADR-0001 |
 | 002 | Determinismo nel browser: vettori dell'Rng e hash del log (AC-18, AC-22) | Integration | Complete | ADR-0001 |
-| 003 | Chiudere «Needs Revision»: matrice AC → test e registro dei requisiti | Config/Data | Ready | N/A |
+| 003 | Chiudere «Needs Revision»: matrice AC → test e registro dei requisiti | Config/Data | Complete | N/A |
 
 ## Definition of Done
 

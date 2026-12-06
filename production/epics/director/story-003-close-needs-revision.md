@@ -1,7 +1,7 @@
 # Story 003: Chiudere «Needs Revision»: matrice AC → test e registro dei requisiti
 
 > **Epic**: Regista globale e loop a eventi
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Config/Data
 > **Estimate**: S
@@ -30,9 +30,9 @@
 
 *Scoped to this story:*
 
-- [ ] Una tabella AC-01…AC-33 → nome del test (file e titolo) è scritta in `design/gdd/director.md` o in un file accanto; AC-20 rimanda al test di architettura che vieta DOM e three.js in `src/game`, AC-33 e AC-22 alle storie 001 e 002
-- [ ] `docs/architecture/tr-registry.yaml`: TR-director-005 dice 9 effetti, non 8 (`attribute, move, move_to, move_again, skip, trap, release, reroll, event`)
-- [ ] Lo stato del regista in `design/gdd/systems-index.md` passa da «Needs Revision» ad «Approved» solo se le storie 001 e 002 sono Complete e nessun AC resta senza test; altrimenti la riga dice che cosa manca
+- [x] Una tabella AC-01…AC-33 → nome del test (file e titolo) è scritta in `design/gdd/director.md` o in un file accanto; AC-20 rimanda al test di architettura che vieta DOM e three.js in `src/game`, AC-33 e AC-22 alle storie 001 e 002
+- [x] `docs/architecture/tr-registry.yaml`: TR-director-005 dice 9 effetti, non 8 (`attribute, move, move_to, move_again, skip, trap, release, reroll, event`)
+- [x] Lo stato del regista in `design/gdd/systems-index.md` passa da «Needs Revision» ad «Approved» solo se le storie 001 e 002 sono Complete e nessun AC resta senza test; altrimenti la riga dice che cosa manca
 
 ---
 
@@ -68,10 +68,16 @@ La tabella si costruisce con `grep -o "AC-[0-9]*"` sui test del regista (`tests/
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass (`production/qa/smoke-[date].md`)
 
-**Status**: [ ] Not yet created
+**Status**: [x] `design/gdd/director-ac-tests.md`
 
 ---
 
 ## Dependencies
 
 - Depends on: `production/epics/director/story-001-multiple-thresholds-order.md`, `production/epics/director/story-002-determinism-in-browser.md`
+
+## Completion Notes
+
+- Tabella: `design/gdd/director-ac-tests.md`, AC-01…AC-33, nessuno senza test.
+- Il registro (TR-pack-format-005) diceva già 9 effetti; TR-director-005 parla di azioni e non nomina gli effetti.
+- Stato del regista nel systems-index: Approved (storie 001 e 002 Complete).
