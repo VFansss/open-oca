@@ -134,6 +134,8 @@ export class Hud {
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
     this.actions = el('div', 'actions', this.root);
+    // The phone's toast sits above the action zone: it needs the zone's height.
+    new ResizeObserver(() => this.root.style.setProperty('--actions-h', `${this.actions.offsetHeight}px`)).observe(this.actions);
     this.roll = el('button', 'roll hidden', this.actions);
     this.roll.innerHTML = `${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`;
     this.roll.addEventListener('click', () => this.cb.onRoll());

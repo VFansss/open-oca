@@ -189,6 +189,22 @@ test('a turn that will be skipped carries a no-entry sign on the timeline', asyn
   await expect(page.locator('.timeline .loop:not(.skipped) .no')).toHaveCount(0);
 });
 
+for (const [name, size, least] of [['phone', { width: 390, height: 844 }, 112], ['laptop', { width: 1280, height: 720 }, 112], ['wide', { width: 1920, height: 1080 }, 140]] as const) {
+  test(`the roll button is at least twice its first size, bigger on a wide screen (${name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+    await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      for (let n = 0; n < 600 && !(g.state as { humanTurn: boolean }).humanTurn; n++) g.step(1, false);
+      g.step(1, true);
+    });
+    const box = (await page.locator('button.roll').boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(least); // the first cut was 56 px
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+  });
+}
+
 test('the pause button stops the whole match until Riprendi, and Esc does the same', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => {

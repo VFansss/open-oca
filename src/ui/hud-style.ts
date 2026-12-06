@@ -71,20 +71,26 @@ export const HUD_CSS = `
 .detail h3 { margin: 0 0 6px; font-size: 17px; }
 .detail p { margin: 0; }
 
-/* The action zone (art bible, Zona azioni): the main button at the bottom right, the others stacked above it, bottom up. */
-.actions { position: absolute; right: 18px; bottom: 96px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px;
-  max-width: min(380px, calc(100vw - 36px)); pointer-events: auto; }
-.actions .act { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px;
-  background: #fffaf2; color: #3f3647; font: 700 16px system-ui, sans-serif; text-align: left; cursor: pointer;
-  box-shadow: inset 0 0 0 3px var(--c), 0 4px 0 rgba(70,55,60,.25), 0 8px 18px rgba(70,55,60,.2); }
-.actions .act.main { min-height: 56px; font-size: 18px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45);
-  box-shadow: 0 4px 0 rgba(70,55,60,.35), 0 8px 18px rgba(70,55,60,.25); }
-.actions .act:active { transform: translateY(2px); }
-.actions .act kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .85; }
-.roll { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 56px;
-  background: #f7d98a; color: #4a3f2e; font-size: 20px; font-weight: 700; padding: 0 24px; box-shadow: 0 4px 0 #c9a54f, 0 8px 18px rgba(70,55,60,.25); }
-.roll:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9a54f; }
-.roll svg { width: 34px; height: 34px; }
+/* The action zone (art bible, Zona azioni): the main button at the bottom right, the others stacked above it, bottom up.
+   Sizes are the first cut's times --u: 2 on a phone or a laptop (twice as big, request 20),
+   growing up to 2.6 on a wide screen. */
+.actions { --u: clamp(2px, .16vw, 2.6px); position: absolute; right: 18px; bottom: 96px; display: flex; flex-direction: column-reverse;
+  align-items: flex-end; gap: calc(5 * var(--u)); max-width: min(calc(220 * var(--u)), calc(100vw - 24px)); pointer-events: auto; }
+.actions .act { display: flex; align-items: center; gap: calc(6 * var(--u)); border: 0; border-radius: 999px; min-height: calc(44 * var(--u));
+  padding: calc(4 * var(--u)) calc(18 * var(--u)); background: #fffaf2; color: #3f3647; font: 700 calc(14 * var(--u)) / 1.15 system-ui, sans-serif;
+  text-align: left; cursor: pointer;
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--c), 0 calc(3 * var(--u)) 0 rgba(70,55,60,.25), 0 8px 18px rgba(70,55,60,.2); }
+.actions .act.main { min-height: calc(56 * var(--u)); font-size: calc(18 * var(--u)); background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45);
+  box-shadow: 0 calc(3 * var(--u)) 0 rgba(70,55,60,.35), 0 8px 18px rgba(70,55,60,.25); }
+.actions .act:active { transform: translateY(calc(2 * var(--u))); }
+.actions .act kbd { font: 700 calc(11 * var(--u)) system-ui, sans-serif; font-variant: small-caps; opacity: .85; padding: calc(2 * var(--u)) calc(4 * var(--u)); margin-right: 0; }
+.hud .roll { display: flex; align-items: center; gap: calc(8 * var(--u)); border: 0; border-radius: 999px; min-height: calc(56 * var(--u));
+  background: #f7d98a; color: #4a3f2e; font-size: calc(20 * var(--u)); font-weight: 700; padding: 0 calc(22 * var(--u));
+  box-shadow: 0 calc(3 * var(--u)) 0 #c9a54f, 0 8px 18px rgba(70,55,60,.25); }
+.roll:active { transform: translateY(calc(2 * var(--u))); box-shadow: 0 1px 0 #c9a54f; }
+.roll svg { width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
+.roll span { white-space: nowrap; }
+.roll kbd { font-size: calc(11 * var(--u)); padding: calc(2 * var(--u)) calc(4 * var(--u)); margin-right: 0; }
 
 .die { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); width: 84px; height: 84px; filter: drop-shadow(0 6px 10px rgba(70,55,60,.3)); }
 .die svg { width: 100%; height: 100%; }
@@ -173,8 +179,10 @@ export const HUD_CSS = `
   .timeline .loop.current { margin: 6px 0; }
   .detail { bottom: auto; top: 50%; left: 56px; transform: translateY(-50%); width: min(280px, calc(100vw - 72px)); }
   .actions { right: 10px; bottom: 14px; }
-  .roll { padding: 0 16px; font-size: 17px; }
-  .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
-  .focus { top: auto; bottom: 14px; right: auto; left: 56px; }
+  .hud .roll { padding: 0 calc(16 * var(--u)); font-size: calc(17 * var(--u)); }
+  .actions .act kbd, .roll kbd { display: none; }
+  /* Above the big buttons, however tall their stack is (--actions-h, set by the HUD). */
+  .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: calc(var(--actions-h, 60px) + 24px); }
+  .focus { top: 6px; bottom: auto; right: auto; left: 56px; }
 }
 `;
