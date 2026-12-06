@@ -46,6 +46,23 @@ describe('forbidden API scan', () => {
     expect(scan(src)).toEqual([]);
   });
 
+  // Code review 2026-12-06: a quote inside a regular-expression literal opened a
+  // "string" that blanked the rest of the line (src/game/pack/svg.ts has three).
+  it('reads a regular-expression literal as a regex, not as a string', () => {
+    expect(scan('const re = /"/; const t = Date.now();')).toEqual(['Date']);
+    expect(scan("u.matchAll(/url\(['\"]?([^'\")]*)/gi); x.push(Date.now());")).toEqual(['Date']);
+    expect(scan("const re = /[/'`]/g; console.log(re);")).toEqual(['console']);
+  });
+
+  it('still reads a slash after a value as a division', () => {
+    expect(scan('const q = a / b; const r = (c) / 2 / Date.now();')).toEqual(['Date']);
+    expect(scan("const s = x[1] / 2; const t = 'Date';")).toEqual([]);
+  });
+
+  it('ignores a forbidden name inside a regex', () => {
+    expect(scan('const re = /Date|console/;')).toEqual([]);
+  });
+
   it('reports the line of each use', () => {
     const v = findForbidden('probe.ts', stripCommentsAndStrings('const a = 1;\n\nconst b = Date.now();'));
     expect(v).toEqual([{ file: 'probe.ts', line: 3, name: 'Date' }]);

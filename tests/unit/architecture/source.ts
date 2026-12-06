@@ -3,8 +3,10 @@
  * architecture tests (ADR-0003). Pure functions, plus one loader that reads the
  * files through Vite's `import.meta.glob` in `?raw` mode (no `node:fs`).
  *
- * Limits, accepted by ADR-0003: regular-expression literals are not recognised
- * (`src/game/` has none), and dynamic access (`globalThis['Date']`,
+ * Regular-expression literals are told from a division by the token before the
+ * `/` (code review 2026-12-06: `src/game/pack/svg.ts` has regexes with quotes).
+ *
+ * Limit, accepted by ADR-0003: dynamic access (`globalThis['Date']`,
  * `import(variable)`) is invisible to a text scan.
  */
 import { FORBIDDEN_GLOBALS, FORBIDDEN_MEMBERS } from './rules';
@@ -53,6 +55,11 @@ function strip(src: string, keepStrings: boolean): string {
       const stop = end === -1 ? src.length : end + 2;
       out += blankComment(src.slice(i, stop));
       i = stop;
+    } else if (c === '/' && startsRegex(out)) {
+      // A regular-expression literal: its body is blanked, so a quote in it opens no string.
+      const j = regexEnd(src, i);
+      out += '/' + blankComment(src.slice(i + 1, j - 1)) + '/';
+      i = j;
     } else if (c === '"' || c === "'") {
       let j = i + 1;
       while (j < src.length && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
@@ -80,6 +87,43 @@ function strip(src: string, keepStrings: boolean): string {
     }
   }
   return out;
+}
+
+/** Keywords after which a `/` starts a regex, not a division. */
+const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'else', 'do', 'yield', 'await', 'instanceof']);
+
+/**
+ * True when a `/` at the end of `before` (the code read so far) starts a regex:
+ * after an operator or an opening bracket, or after a keyword such as `return`.
+ * After a name, a number, `)` or `]` it is a division.
+ */
+function startsRegex(before: string): boolean {
+  const m = /(\S)\s*$/.exec(before);
+  if (!m) return true;
+  const last = m[1];
+  if (/[\w$]/.test(last)) {
+    const word = /([\w$]+)\s*$/.exec(before)![1];
+    return REGEX_AFTER_WORDS.has(word);
+  }
+  return !/[)\]]/.test(last);
+}
+
+/** The index just past a regex literal that opens at `start` (its flags included); stops at a line end. */
+function regexEnd(src: string, start: number): number {
+  let j = start + 1;
+  let inClass = false;
+  while (j < src.length && src[j] !== '\n') {
+    const c = src[j];
+    if (c === '\\') { j += 2; continue; }
+    if (c === '[') inClass = true;
+    else if (c === ']') inClass = false;
+    else if (c === '/' && !inClass) break;
+    j++;
+  }
+  if (src[j] !== '/') return j;
+  j++;
+  while (j < src.length && /[a-z]/i.test(src[j])) j++;
+  return j;
 }
 
 /** One use of a forbidden API: the file, the line and the name. */

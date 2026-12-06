@@ -93,6 +93,15 @@ describe('import rules', () => {
     expect(rules({ 'src/game/rng/bad.ts': "import { config } from '../../config';" })).toEqual(['area src/game/rng/bad.ts']);
   });
 
+  // Code review 2026-12-06: a flat file in game/ passed as its own system's door.
+  // Every system has its folder and its index.ts (ADR-0003, Implementation Guidelines).
+  it('flags a file directly in game/, outside any system folder', () => {
+    expect(rules({
+      'src/game/util.ts': 'export const u = 1;',
+      'src/game/rng/uses.ts': "import { u } from '../util';",
+    })).toEqual(['system-folder src/game/util.ts']);
+  });
+
   it('treats json files as leaves', () => {
     expect(rules({ 'src/game/rng/text.ts': "import t from '../../../data/strings.json';" })).toEqual([]);
   });

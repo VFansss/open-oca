@@ -22,7 +22,7 @@ export interface ImportEdge {
 export interface ImportViolation {
   file: string;
   specifier: string;
-  rule: 'area' | 'package' | 'internal-path' | 'side-effect' | 'unresolved' | 'cycle';
+  rule: 'area' | 'package' | 'internal-path' | 'side-effect' | 'unresolved' | 'cycle' | 'system-folder';
   detail: string;
 }
 
@@ -67,17 +67,23 @@ export function areaOf(file: string): Area | null {
   return (['game', 'play', 'ui', 'world', 'utils'] as const).find(a => a === folder) ?? null;
 }
 
-/** The `game/` system a file belongs to: its folder, or a flat file's stem until it moves into one. */
+/** The `game/` system a file belongs to: its folder under `src/game/`; `null` for anything else. */
 export function systemOf(file: string): string | null {
   const parts = file.split('/');
-  if (parts[0] !== 'src' || parts[1] !== 'game' || parts.length < 3) return null;
-  return parts.length === 3 ? parts[2].replace(/\.ts$/, '') : parts[2];
+  if (parts[0] !== 'src' || parts[1] !== 'game' || parts.length < 4) return null;
+  return parts[2];
 }
 
-/** True when `target` is the public door of its system: `game/<s>/index.ts`, or a flat `game/<s>.ts` not yet moved. */
+/** True when `target` is the public door of its system: `game/<s>/index.ts`. */
 function isSystemDoor(target: string): boolean {
   const parts = target.split('/');
-  return (parts.length === 4 && parts[3] === 'index.ts') || parts.length === 3;
+  return parts.length === 4 && parts[3] === 'index.ts';
+}
+
+/** True for a source file directly in `src/game/`: every system has its own folder (ADR-0003). */
+function isFlatGameFile(file: string): boolean {
+  const parts = file.split('/');
+  return parts.length === 3 && parts[0] === 'src' && parts[1] === 'game';
 }
 
 const packageName = (spec: string): string =>
@@ -92,6 +98,7 @@ export function checkImports(sources: ReadonlyMap<string, string>): ImportViolat
   for (const file of [...files].sort()) {
     const area = areaOf(file);
     if (area === null) continue;
+    if (isFlatGameFile(file)) violations.push({ file, specifier: '', rule: 'system-folder', detail: 'a game/ file belongs in its system folder, game/<system>/' });
     const system = systemOf(file);
     for (const { specifier, sideEffect } of extractImports(sources.get(file) ?? '')) {
       const v = (rule: ImportViolation['rule'], detail: string): void => {
