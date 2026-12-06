@@ -793,3 +793,43 @@ test('with reduced motion the timeline does not slide (GDD 20, AC-06)', async ({
   });
   expect(duration.split(',').every(d => parseFloat(d) === 0)).toBe(true);
 });
+
+test('a second theme chosen in the lobby recolours the seats at once, and the match uses its colours everywhere (GDD 31 AC-05, GDD 32 AC-03, AC-04)', async ({ page }) => {
+  // openoca with a second theme: the same theme, its player colours in reverse order.
+  await page.addInitScript(() => {
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files);
+      const t = JSON.parse(new TextDecoder().decode(out.get('themes/openoca/theme.json')!)) as { name: unknown; colors: { players: unknown[] } };
+      t.name = 'Notte';
+      t.colors.players.reverse();
+      out.set('themes/notte/theme.json', new TextEncoder().encode(JSON.stringify(t)));
+      return out;
+    };
+  });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const seatColor = (i: number) => page.locator('.lobby .seat').nth(i).evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
+  const first = await seatColor(0);
+  const select = page.locator('.lobby select.theme');
+  const other = (await select.locator('option:not(:checked)').first().getAttribute('value'))!;
+  await select.selectOption(other);
+  await expect(page.locator('.lobby select.theme')).toHaveValue(other);
+  const second = await seatColor(0);
+  expect(second).not.toBe(first);
+  await page.screenshot({ path: 'production/qa/evidence/lobby-second-theme-2026-12-06.png' });
+
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2, true); });
+  const row = await page.locator('.side .players .player').first().evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
+  const loop = await page.locator('.timeline .loop.turn').filter({ hasText: 'Tu' }).first().evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
+  expect([row.trim().toLowerCase(), loop.trim().toLowerCase()]).toEqual([second.trim().toLowerCase(), second.trim().toLowerCase()]);
+});
+
+test('"Nuova partita" after a finished match opens the lobby as it was (GDD 31, AC-07)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  await page.locator('.lobby .turbo').click();
+  const before = await page.locator('.lobby .seat .kind').allTextContents();
+  await playMatch(page);
+  expect(await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); return g.scene; })).toBe('lobby');
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(before);
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+});
