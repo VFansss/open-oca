@@ -1,0 +1,186 @@
+# Lobby e configurazione partita
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-06
+> **Last Verified**: 2026-12-06
+> **Implements Pillar**: 1 "Un link, una partita"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
+
+## Summary
+
+La lobby è la prima schermata: si sceglie chi gioca (i posti), i nomi, il
+livello delle IA, il tema e il turbo, poi si preme "Gioca". Tutto ciò che decide
+va in un solo oggetto, `MatchSetup` (`src/play/match-setup.ts`), che la lobby
+disegna e i test controllano senza pagina. Dalla `MatchSetup` nascono i
+giocatori del regista. Nell'MVP la lobby è locale; in rete (VS) diventa la
+stanza.
+
+> **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `3 Caricamento pack, 5 Localizzazione, 13 Giocatori, 25 Impostazioni`
+
+## Overview
+
+Pilastro 1: dal link alla partita in pochi secondi. La lobby parte già pronta
+(un umano e `ai_count` IA), quindi chi vuole giocare subito preme Invio. Chi
+vuole cambiare tocca un posto per farlo passare da umano a IA a vuoto, scrive
+un nome, sceglie un livello. Dietro la lobby si vede già il tabellone del pack
+(GDD 17), così la prima schermata mostra il gioco.
+
+## Detailed Design
+
+### Core Rules
+
+**1. La configurazione.** `MatchSetup = { seats, turbo, theme }`. Ogni nuova
+opzione della lobby si aggiunge qui (richiesta 7), mai in variabili sparse. Le
+funzioni che la cambiano sono pure: ricevono la configurazione e ne restituiscono
+una nuova.
+
+**2. Posti.** Tanti quanti i nomi in `config.json` `seats` (oggi 6). Ogni posto
+ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
+
+**3. Configurazione iniziale.** Posto 0 umano, i posti 1…`ai_count` IA
+(`config.json`, oggi 3, intervallo 1–5; il parametro `?ai=` dell'indirizzo lo
+sostituisce), gli altri vuoti; livello `normal`; il primo tema del pack; turbo
+spento. Con le impostazioni (GDD 25) la lobby salvata e il turbo salvato
+prendono il posto di questi default.
+
+**4. Cambiare tipo.** Il pulsante del posto passa al tipo successivo: umano → IA
+→ vuoto → umano. Il posto 0 salta "vuoto" (umano ↔ IA).
+
+**5. Nome.** Trim, al massimo 16 caratteri; vuoto torna al nome di default del
+posto (GDD 13, regola 4). Un posto vuoto ha il campo nome disattivato.
+
+**6. Livello IA.** Un menu "Facile / Normale / Difficile" accanto a ogni posto
+IA (GDD 12).
+
+**7. Tema.** Se il pack ha più temi, un menu; se ne ha uno, il suo nome. Cambiare
+tema cambia subito i colori dei posti nella lobby (GDD 32).
+
+**8. Turbo.** Un interruttore "Animazioni più veloci (solo sul tuo schermo)": è
+di chi guarda, non della partita (GDD 30). Lo stesso turbo si commuta in partita
+con `T`.
+
+**9. Avvio.** "Gioca" (o Invio) è attivo solo se ci sono almeno `min_players`
+posti occupati (oggi 2) e almeno un umano (GDD 13, regola 2). Altrimenti il
+pulsante è disattivato e sotto compare "Servono almeno 2 giocatori, di cui
+almeno un umano".
+
+**10. Dalla lobby alla partita.** All'avvio `playersOf(setup)` dà i giocatori
+del regista: id `p` + posto, in ordine di posto, i vuoti esclusi. Il seed è
+quello di `config.json` (o dell'indirizzo, per i test). Il pack è quello già
+caricato (GDD 3).
+
+**11. Ritorno.** "Nuova partita" dai risultati e "Torna al menu principale"
+dalla pausa riportano alla lobby con la stessa configurazione.
+
+**12. In rete (Vertical Slice).** La lobby diventa la stanza: i posti umani sono
+occupati da chi entra con il link; solo l'oca master cambia posti, tema e regole
+(GDD 6, 28). Il turbo resta personale.
+
+### States and Transitions
+
+| Stato | Entra | Esce |
+|---|---|---|
+| Lobby (non avviabile) | troppo pochi giocatori o nessun umano | un cambio la rende avviabile |
+| Lobby (avviabile) | configurazione valida | "Gioca" → partita |
+| Partita | "Gioca" | fine o "Torna al menu principale" → lobby |
+
+### Interactions with Other Systems
+
+| Sistema | Riceve | Fornisce |
+|---|---|---|
+| 1 Regista | i giocatori, il seed | — |
+| 3 Caricamento pack | — | il pack e i suoi temi |
+| 13 Giocatori | la configurazione dei posti | le regole dei posti |
+| 25 Impostazioni | la lobby a ogni modifica | la lobby salvata, il turbo |
+| 32 Temi | il tema scelto | i colori dei posti |
+| 22 Schermate | — | il ritorno alla lobby |
+| 5 Localizzazione | — | i testi |
+
+## Formulas
+
+**Avviabile:** `occupati ≥ min_players ∧ umani ≥ 1`, con `min_players` in
+`config.json` (2, intervallo 2–6).
+
+**IA iniziali:** `ai = clamp(ai_count, 0, N − 1)`, con `N` posti. `?ai=9` con 6
+posti → 5 IA.
+
+## Edge Cases
+
+- **Se il giocatore mette tutti i posti tranne il primo a vuoto**: non si può
+  avviare; il messaggio lo dice.
+- **Se il posto 0 è IA e tutti gli altri IA o vuoti**: nessun umano, non si
+  avvia. Per guardare una partita di sole IA serve la modalità spettatore
+  (Alpha).
+- **Se due umani giocano sullo stesso dispositivo** ("hot seat"): ammesso; "(tu)"
+  sparisce (GDD 13, regola 5).
+- **Se si scrive un nome e si preme subito Invio**: il nome si conferma (evento
+  `change` del campo) prima dell'avvio; Invio dentro il campo non avvia la
+  partita da solo (una lettera nel campo non è un tasto di gioco).
+- **Se il pack ha un solo tema**: niente menu, solo il nome.
+- **Se la lobby salvata ha più posti di quelli di `config.json`**: si tengono i
+  primi `N` (GDD 25).
+- **Se il pack non è valido**: la lobby non compare; compare l'errore del pack
+  (GDD 3).
+
+## Dependencies
+
+**A monte:** 3 Caricamento pack, 5 Localizzazione, 13 Giocatori, 25
+Impostazioni, 32 Temi.
+
+**A valle:** 1 Regista (i giocatori), 22 Schermate, 6 Rete e 28 Ruoli (VS,
+Alpha).
+
+## Visual/Audio Requirements
+
+- Pannello centrale sopra il tabellone: logo, titolo, sottotitolo, la lista dei
+  posti, turbo, tema, "Gioca".
+- Ogni posto: pedina nel colore del posto, campo nome, pulsante del tipo, menu
+  del livello. Un posto vuoto è attenuato.
+
+## Game Feel
+
+Partire deve costare un tasto. Ogni cambio si vede subito (colore, pedina,
+messaggio) e nessuna combinazione lascia il giocatore senza sapere perché non
+parte.
+
+## UI Requirements
+
+Tutti i controlli raggiungibili con Tab; "Gioca" è il pulsante principale; testo
+di aiuto con i comandi di gioco sotto "Gioca". Su telefono la lista dei posti
+scorre dentro il pannello (GDD 22).
+
+## Cross-References
+
+| Questo documento | Riferimento | Cosa si usa |
+|---|---|---|
+| Regole 2, 5, 9, 10 | [players.md](players.md) | posti, nomi, id, avvio |
+| Regola 3 | [settings.md](settings.md), `lobby`, `turbo` | lobby salvata |
+| Regola 6 | [ai.md](ai.md) | livelli |
+| Regola 8 | [presentation-pacing.md](presentation-pacing.md), regola 5 | turbo |
+| Regole 1–10 | `src/play/match-setup.ts` | `MatchSetup` e funzioni |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** `ai_count 3` e 6 posti, **WHEN** si apre la lobby,
+  **THEN** posto 0 umano, posti 1–3 IA normali, posti 4–5 vuoti, "Gioca" attivo.
+- **AC-02** — **GIVEN** il posto 0, **WHEN** si preme il suo pulsante due volte,
+  **THEN** passa a IA e poi di nuovo a umano, mai a vuoto.
+- **AC-03** — **GIVEN** tutti i posti tranne lo 0 vuoti, **WHEN** si guarda la
+  lobby, **THEN** "Gioca" è disattivato e compare il messaggio con 2.
+- **AC-04** — **GIVEN** il posto 2 vuoto, **WHEN** si avvia, **THEN** il regista
+  riceve `p0`, `p1`, `p3`, … e nessun `p2`.
+- **AC-05** — **GIVEN** un pack con due temi, **WHEN** si sceglie il secondo,
+  **THEN** le pedine della lobby cambiano colore subito.
+- **AC-06** — **GIVEN** il turbo acceso in lobby, **WHEN** parte la partita,
+  **THEN** il controller è in turbo.
+- **AC-07** — **GIVEN** una partita finita, **WHEN** si preme "Nuova partita",
+  **THEN** la lobby ha la stessa configurazione di prima.
+
+## Open Questions
+
+| Domanda | Chi | Entro |
+|---|---|---|
+| Scelta del pack in lobby (oggi il pack è uno) | utente | con il caricamento da zip (GDD 3) |
+| Regole della partita modificabili in lobby (`max_rounds`, `win`) | utente, game-designer | Vertical Slice (oca master, GDD 14) |
+| Seed casuale per partita, con il seed mostrato per rigiocarla | utente | proposta aperta da questa sessione |
