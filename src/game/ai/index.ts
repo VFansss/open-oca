@@ -22,12 +22,14 @@ export interface AiTuning {
  * The value of a list of effects for the player standing at `pos`.
  * @param boardLength the finish tile, to value a moveTo.
  */
-export function scoreEffects(effects: Effect[], pos: number, boardLength: number, t: AiTuning): number {
+export function scoreEffects(effects: readonly Effect[], pos: number, boardLength: number, t: AiTuning): number {
   let score = 0;
+  const mean = (min = 0, max = 0): number => (min + max) / 2;
   for (const e of effects) {
     switch (e.type) {
-      case 'attribute': score += e.delta; break;
-      case 'move': score += e.by * t.tileWorth; break;
+      // A `set` is valued by its target; random ranges by their mean (GDD 4, F2–F3).
+      case 'attribute': score += e.delta ?? (e.set !== undefined ? 0 : mean(e.min, e.max)); break;
+      case 'move': score += (e.by ?? mean(e.min, e.max)) * t.tileWorth; break;
       case 'move_to': score += (Math.min(e.to, boardLength) - pos) * t.tileWorth; break;
       case 'skip': score -= e.turns * t.skipCost; break;
       case 'reroll': score += t.rerollWorth; break;
@@ -43,16 +45,17 @@ export function scoreEffects(effects: Effect[], pos: number, boardLength: number
 export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
   const p = d.actor;
   if (!p || p.controller !== 'ai') return null;
-  if (d.phase === 'awaitRoll') return { type: 'roll' };
-  if (d.phase === 'awaitAck') return { type: 'ack' };
-  if (d.phase !== 'awaitChoice') return null;
-  const options = d.pendingCard!.options!;
-  const best = bestOption(options.map(o => scoreEffects(o.effects, p.pos, d.board.length, t)));
+  const by = p.id;
+  if (d.phase === 'await_roll') return { type: 'roll', by };
+  if (d.phase === 'await_ack') return { type: 'ack', by };
+  if (d.phase !== 'await_choice') return null;
+  const options = d.pendingEvent!.options!;
+  const best = bestOption(options.map(o => scoreEffects(o.effects, p.pos, d.boardLength, t)));
   const random = (): number => Math.floor(rng() * options.length);
   const level: AiLevel = p.aiLevel;
-  if (level === 'easy') return { type: 'choose', option: random() };
-  if (level === 'normal' && rng() < t.normalMistake) return { type: 'choose', option: random() };
-  return { type: 'choose', option: best };
+  if (level === 'easy') return { type: 'choose', by, option: random() };
+  if (level === 'normal' && rng() < t.normalMistake) return { type: 'choose', by, option: random() };
+  return { type: 'choose', by, option: best };
 }
 
 /** The index of the highest score; the first on a tie. */

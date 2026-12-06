@@ -13,7 +13,7 @@
 
 import { aiAction, type AiTuning } from '../game/ai';
 import type { Action, Director, GameEvent } from '../game/director';
-import type { CardDef } from '../game/pack';
+import type { EventDef, Text } from '../game/pack';
 import type { Rng } from '../game/rng';
 
 /** Seconds each kind of event holds the screen; from data/config.json's `timing` block. */
@@ -64,6 +64,8 @@ export class MatchController {
   constructor(
     readonly director: Director,
     private readonly timing: Timing,
+    /** Turns a pack text into the player's language (GDD 2, rule 3). */
+    private readonly read: (t: Text) => string,
     private readonly ai: AiTuning,
     private readonly aiRng: Rng,
     private readonly sink: PlaybackSink,
@@ -71,7 +73,7 @@ export class MatchController {
 
   /** Where the controller is (see the table above). */
   get state(): ControllerState {
-    if (this.busy > 0 || this.cursor < this.director.events.length) return 'playing';
+    if (this.busy > 0 || this.cursor < this.director.log.length) return 'playing';
     return this.director.phase === 'over' ? 'done' : 'caughtUp';
   }
 
@@ -101,8 +103,8 @@ export class MatchController {
       this.busy = Math.max(0, this.busy - dt);
       if (this.busy > 0) return;
     }
-    while (this.busy === 0 && this.cursor < this.director.events.length) {
-      const e = this.director.events[this.cursor++];
+    while (this.busy === 0 && this.cursor < this.director.log.length) {
+      const e = this.director.log[this.cursor++];
       if (e.type === 'loopStarted') this.viewLoop = e.loopId ?? undefined;
       this.sink.show(e);
       this.busy = this.duration(e);
@@ -124,13 +126,8 @@ export class MatchController {
    * when no human must act, or when the action does not match what the director waits for.
    */
   humanAct(action: Action): boolean {
-    if (!this.humanTurn) return false;
-    const want = { roll: 'awaitRoll', choose: 'awaitChoice', ack: 'awaitAck' }[action.type];
-    if (this.director.phase !== want) return false;
-    const card = this.director.pendingCard;
-    if (action.type === 'choose' && (!card?.options || action.option < 0 || action.option >= card.options.length)) return false;
-    this.director.act(action);
-    return true;
+    if (!this.humanTurn || action.type === 'timeout' || action.type === 'command') return false;
+    return this.director.act(action);
   }
 
   /** How long an event holds the screen, in seconds. */
@@ -139,25 +136,27 @@ export class MatchController {
     switch (e.type) {
       case 'moved': return e.path.length * t.hopSeconds;
       case 'rolled': return t.rollSeconds;
-      case 'card': {
-        const base = this.director.events.some(x => x.seq < e.seq && x.type === 'loopStarted' && x.loopId === e.loopId && x.kind === 'director')
-          ? t.directorCardSeconds : t.cardSeconds;
-        return Math.max(base, readingSeconds(e.card, t));
+      case 'eventShown': {
+        const ev = this.director.eventOf(e.loopId);
+        if (!ev) return t.cardSeconds;
+        // An `all` event waits for nobody: it holds the screen like the prototype's director card.
+        const base = ev.target === 'all' ? t.directorCardSeconds : t.cardSeconds;
+        return Math.max(base, readingSeconds(ev, t, this.read));
       }
       case 'loopStarted': return t.loopSeconds;
       case 'attribute': return t.attributeSeconds;
       case 'matchOver': return t.endSeconds;
-      case 'tile': case 'skipped': case 'stuck': case 'trapped': case 'released': case 'bankrupt':
-      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'chose':
+      case 'landed': case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased':
+      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'chose': case 'kicked':
         return t.eventSeconds;
       default: return 0;
     }
   }
 }
 
-/** The time to read a card (title, text and option labels) at the reading speed, plus the extra time. */
-export function readingSeconds(card: CardDef, t: Timing): number {
-  const text = [card.title, card.text, ...(card.options ?? []).map(o => o.label)].join(' ');
+/** The time to read an event's card (title, text and option labels) at the reading speed, plus the extra time. */
+export function readingSeconds(ev: EventDef, t: Timing, read: (x: Text) => string): number {
+  const text = [ev.title, ev.text, ...(ev.options ?? []).map(o => o.label)].map(read).join(' ');
   const words = text.split(/\s+/).filter(w => w.length > 0).length;
   return words / t.readingWordsPerSecond + t.readingExtraSeconds;
 }

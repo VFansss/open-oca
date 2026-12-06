@@ -4,7 +4,7 @@
 // Visual Identity Anchor ("Diorama pastello").
 
 import * as THREE from 'three';
-import type { TileDef } from '../../game/pack';
+import type { PackTile } from '../../game/pack';
 
 const materials = new Map<string, THREE.MeshLambertMaterial>();
 
@@ -86,25 +86,34 @@ export function makePawn(index: number, color: string, dark: string): THREE.Grou
   }
 }
 
-/** The tile's top colour, by what it does. */
-export function tileColor(tile: TileDef | undefined, index: number, length: number): string {
+/** The colour of a tile whose look this table does not know, by its relief (art bible, Section 3). */
+const RELIEF_COLOR: Readonly<Record<PackTile['relief'], string>> = {
+  bonus: '#c4e6c5', neutral: '#ecdcbc', malus: '#f2bdb4', blocking: '#a9c1d3',
+};
+
+/** The tile's top colour: by its look (the openoca placeholders), else by its relief. */
+export function tileColor(tile: PackTile | undefined, index: number, length: number): string {
   if (index === 0) return '#e9d9b5';
   if (index === length) return '#f1cf6b';
   if (!tile) return '#f3e7cf';
-  switch (tile.type) {
+  switch (tile.look) {
     case 'goose': return '#fbf6ec';
-    case 'jump': return tile.look === 'skull' ? '#d6cfc0' : tile.look === 'maze' ? '#b5d6a5' : '#d8b98f';
-    case 'skip': return tile.look === 'prison' ? '#b9b2c3' : '#ecc49c';
-    case 'trap': return '#a9c1d3';
-    case 'move': return (tile.by ?? tile.max ?? 0) > 0 ? '#c4e6c5' : '#f2bdb4';
-    case 'reroll': return '#f6dc95';
-    case 'attribute': return tile.delta >= 0 ? '#f5dc86' : '#eab0a6';
-    case 'card': return '#cfbfec';
+    case 'skull': return '#d6cfc0';
+    case 'maze': return '#b5d6a5';
+    case 'bridge': return '#d8b98f';
+    case 'prison': return '#b9b2c3';
+    case 'inn': return '#ecc49c';
+    case 'well': return '#a9c1d3';
+    case 'arrow': return tile.relief === 'bonus' ? '#c4e6c5' : '#f2bdb4';
+    case 'lucky_die': return '#f6dc95';
+    case 'coins': return tile.relief === 'bonus' ? '#f5dc86' : '#eab0a6';
+    case 'chance': return '#cfbfec';
+    default: return RELIEF_COLOR[tile.relief];
   }
 }
 
 /** The small figure standing on a special tile, or null for a plain one. */
-export function makeMarker(tile: TileDef | undefined, index: number, length: number): THREE.Group | null {
+export function makeMarker(tile: PackTile | undefined, index: number, length: number): THREE.Group | null {
   if (index === length) { // the finish: a flag on a little tower
     return group(
       mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.4, 8), '#e6dccb', 0, 0.2, 0),
@@ -113,48 +122,46 @@ export function makeMarker(tile: TileDef | undefined, index: number, length: num
       mesh(new THREE.BoxGeometry(0.02, 0.18, 0.3), '#e8c14d', 0, 1.15, 0.15));
   }
   if (!tile) return null;
-  switch (tile.type) {
+  switch (tile.look) {
     case 'goose': return gooseFigure();
-    case 'jump':
-      if (tile.look === 'bridge') return group(mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 10, Math.PI), '#a8825a', 0, 0.05, 0));
-      if (tile.look === 'maze') return group(
+    case 'bridge': return group(mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 10, Math.PI), '#a8825a', 0, 0.05, 0));
+    case 'maze': return group(
         mesh(new THREE.BoxGeometry(0.6, 0.18, 0.08), '#6f9c62', 0, 0.09, -0.2),
         mesh(new THREE.BoxGeometry(0.08, 0.18, 0.4), '#6f9c62', -0.26, 0.09, 0),
         mesh(new THREE.BoxGeometry(0.4, 0.18, 0.08), '#6f9c62', 0.1, 0.09, 0.15));
-      if (tile.look === 'skull') return group(
+    case 'skull': return group(
         mesh(new THREE.SphereGeometry(0.2, 8, 6), '#f4f0e6', 0, 0.24, 0),
         mesh(new THREE.BoxGeometry(0.22, 0.1, 0.16), '#f4f0e6', 0, 0.1, 0.06),
         mesh(new THREE.SphereGeometry(0.05, 6, 4), '#3d3540', 0.08, 0.27, 0.16),
         mesh(new THREE.SphereGeometry(0.05, 6, 4), '#3d3540', -0.08, 0.27, 0.16));
-      return null;
-    case 'skip':
-      if (tile.look === 'prison') return group(
+    case 'prison': return group(
         ...[-0.18, -0.06, 0.06, 0.18].map(x => mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 5), '#5d5866', x, 0.23, 0)),
         mesh(new THREE.BoxGeometry(0.48, 0.06, 0.1), '#5d5866', 0, 0.47, 0));
-      return group( // the inn: a little house
+    case 'inn': return group( // a little house
         mesh(new THREE.BoxGeometry(0.42, 0.3, 0.36), '#f6e6c8', 0, 0.15, 0),
         mesh(new THREE.ConeGeometry(0.36, 0.25, 4), '#c9806a', 0, 0.42, 0).rotateY(Math.PI / 4),
         mesh(new THREE.BoxGeometry(0.1, 0.16, 0.02), '#8a6447', 0, 0.08, 0.19));
-    case 'trap': return group( // the well
+    case 'well': return group(
       mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.22, 10, 1, true), '#b3aca0', 0, 0.11, 0),
       mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 10), '#3e5a73', 0, 0.12, 0),
       mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 5), '#8a6447', 0.24, 0.3, 0),
       mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 5), '#8a6447', -0.24, 0.3, 0),
       mesh(new THREE.ConeGeometry(0.34, 0.16, 4), '#c9806a', 0, 0.56, 0).rotateY(Math.PI / 4));
-    case 'move': {
-      const forward = (tile.by ?? tile.max ?? 0) > 0;
+    case 'arrow': {
+      const forward = tile.relief === 'bonus';
       const arrow = group(
         mesh(new THREE.BoxGeometry(0.1, 0.05, 0.3), forward ? '#5c9a62' : '#b8574c', 0, 0.06, -0.08),
         mesh(new THREE.ConeGeometry(0.16, 0.22, 3), forward ? '#5c9a62' : '#b8574c', 0, 0.06, 0.15).rotateX(Math.PI / 2));
       arrow.userData.alongPath = forward ? 1 : -1;
       return arrow;
     }
-    case 'reroll': return group(mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), '#fffaf0', 0, 0.18, 0).rotateY(0.5).rotateX(0.3));
-    case 'attribute': {
-      const color = tile.delta >= 0 ? '#e8c14d' : '#b8574c';
+    case 'lucky_die': return group(mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), '#fffaf0', 0, 0.18, 0).rotateY(0.5).rotateX(0.3));
+    case 'coins': {
+      const color = tile.relief === 'bonus' ? '#e8c14d' : '#b8574c';
       return group(...[0, 1, 2].map(k => mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10), color, k * 0.03, 0.04 + k * 0.06, 0)));
     }
-    case 'card': return group(mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), '#8f74c7', 0, 0.24, 0).rotateZ(0.15));
+    case 'chance': return group(mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), '#8f74c7', 0, 0.24, 0).rotateZ(0.15));
+    default: return null;
   }
 }
 

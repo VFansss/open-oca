@@ -148,8 +148,8 @@ test('the answers to a card sit in the action zone, the main one at the bottom',
     g.press('Enter'); g.step(1, false);
     for (let n = 0; n < 20000; n++) {
       const s = g.state as { humanTurn: boolean; match: { phase: string } };
-      if (s.humanTurn && s.match.phase !== 'awaitRoll' && document.querySelector('.actions .act')) return true;
-      if (s.humanTurn && s.match.phase === 'awaitRoll') g.press('Space');
+      if (s.humanTurn && s.match.phase !== 'await_roll' && document.querySelector('.actions .act')) return true;
+      if (s.humanTurn && s.match.phase === 'await_roll') g.press('Space');
       g.step(1, false);
     }
     return false;
@@ -168,4 +168,17 @@ test('the answers to a card sit in the action zone, the main one at the bottom',
   await page.locator('.actions .act.main').click();
   await page.evaluate(() => window.game!.step(1, true));
   await expect(page.locator('.actions .act')).toHaveCount(0);
+});
+
+// design/gdd/pack-format.md, AC-20: an invalid pack stops at an error screen with the
+// problems, readable, and the game's version; the match does not start.
+test('an invalid pack shows its problems and the game version, and no match starts', async ({ page }) => {
+  await page.goto(build('manual=1&cheap=1&pack=missing'));
+  const alert = page.locator('.fatal[role=alert]');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('missing');
+  await expect(alert).toContainText('Versione del gioco: 0.1.0');
+  await expect(alert).toContainText('pack.json');
+  expect(await page.evaluate(() => window.game?.scene)).toBe('error');
+  await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
 });

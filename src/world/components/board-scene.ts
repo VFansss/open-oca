@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import type { GameConfig } from '../../config';
-import type { PackDef } from '../../game/pack';
+import type { Pack } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { createRenderer } from '../systems/renderer';
 import { makeMarker, makePawn, makeRock, makeTree, mat, tileColor } from './figures';
@@ -13,7 +13,8 @@ import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon } from './pill';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
-export interface SeatView { id: string; styleIndex: number }
+/** A seat on the table: its pawn's shape and colours (the pack theme's, GDD 2 rule 9). */
+export interface SeatView { id: string; styleIndex: number; color: string; dark: string }
 
 interface Hop { from: THREE.Vector3; to: THREE.Vector3; t: number; seconds: number; height: number }
 
@@ -49,7 +50,7 @@ export class BoardScene {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly cfg: GameConfig,
-    private readonly pack: PackDef,
+    private readonly pack: Pack,
     seats: SeatView[],
     opts: SceneOptions,
   ) {
@@ -115,7 +116,7 @@ export class BoardScene {
   /** The pill for a move, over the tile it arrives on: "−3 [tile]" (design/gdd/attributes.md, rule 7). */
   movePill(from: number, to: number): void {
     const len = this.pack.board.length;
-    const tile = this.pack.board.tiles[String(to)];
+    const tile = this.pack.board.tiles.get(to);
     this.pill(this.tileCenter(to), to - from, { kind: 'tile', color: tileColor(tile, to, len), label: String(to) });
   }
 
@@ -215,7 +216,7 @@ export class BoardScene {
     const geo = new THREE.CylinderGeometry(0.52, 0.56, 0.12, 8);
     const top = new THREE.PlaneGeometry(0.62, 0.62);
     this.spots.forEach((s, i) => {
-      const def = this.pack.board.tiles[String(i)];
+      const def = this.pack.board.tiles.get(i);
       const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len)));
       tile.position.set(s.x, 0, s.z);
       tile.receiveShadow = true;
@@ -258,8 +259,7 @@ export class BoardScene {
   }
 
   private addPawn(seat: SeatView): void {
-    const style = this.cfg.seats[seat.styleIndex % this.cfg.seats.length];
-    const g = makePawn(seat.styleIndex, style.color, style.dark);
+    const g = makePawn(seat.styleIndex, seat.color, seat.dark);
     this.scene.add(g);
     this.pawns.set(seat.id, { group: g, tile: 0, hops: [] });
   }

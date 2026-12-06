@@ -29,6 +29,10 @@ export interface GraphicsTuning { shadows: boolean; shadowMapSize: number; maxPi
 /** Everything the game reads from config.json, typed. */
 export interface GameConfig {
   seed: number;
+  /** The game's version, checked against a pack's `game_version` (GDD 2, rule 2). */
+  gameVersion: string;
+  /** The bundled pack played when the page names none. */
+  pack: string;
   volume: number;
   aiCount: Tunable;
   seats: SeatStyle[];
@@ -51,6 +55,8 @@ export function mapConfig(r: Raw): GameConfig {
   const t = r.timing, c = r.camera;
   return {
     seed: r.seed,
+    gameVersion: r.game_version,
+    pack: r.pack,
     volume: r.volume.value,
     aiCount: r.ai_count,
     seats: r.seats,

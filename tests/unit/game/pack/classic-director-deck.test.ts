@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { classicPack } from '../fixtures';
 
-describe('the classic pack director deck', () => {
+describe('the openoca director group', () => {
   it('targets every player with every event', () => {
-    const pack = classicPack();
-    const lone = pack.cards[pack.director_deck].filter(c => c.target !== 'all').map(c => c.id);
-    expect(lone).toEqual([]);
+    const director = classicPack().events.get('director')!;
+    expect(director.length).toBeGreaterThan(0);
+    expect(director.filter(e => e.target !== 'all').map(e => e.id)).toEqual([]);
   });
 });

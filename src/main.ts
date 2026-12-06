@@ -2,10 +2,10 @@
 // table and the HUD, with input, sound and the loop. The rules are in game/, what
 // the checks drive is in hook.ts. Implements design/game-brief.md, Build order step 1.
 
-import packJson from '../assets/openoca/packs/pack_classic.json';
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { validatePack, type PackDef } from './game/pack';
+import { darkVariant, textIn, validatePack, type Pack, type Problem, type Text } from './game/pack';
+import { bundledPackFiles } from './play/bundled-pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController } from './play/match-controller';
@@ -17,7 +17,17 @@ import { i18n } from './game/i18n';
 /** Simulation step in seconds: everything moves per second, never per frame. */
 const STEP = 1 / 60;
 
-const pack = packJson as unknown as PackDef;
+// The pack: the bundled one the page names (?pack=id), validated before anything else
+// (design/gdd/pack-format.md, ADR-0002). An invalid pack stops at the error screen (AC-20).
+const packId = params.get('pack') ?? config.pack;
+const checked = validatePack(bundledPackFiles(packId), { gameVersion: config.gameVersion, language: 'it' });
+const pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
+/** A pack text in the player's language (GDD 2, rule 3). */
+const read = (t: Text): string => textIn(t, 'it', pack.manifest.default_language);
+const theme = checked.ok ? [...pack.themes.values()][0] : null;
+/** The theme's player colours with their dark variants (GDD 2, D4). */
+const palette = theme ? theme.colors.players.map(p => ({ color: p.color, dark: darkVariant(p.color, theme.colors.variant_ink) })) : [];
+const directorColor = theme?.colors.director ?? config.directorColor;
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const cheap = params.get('cheap') === '1';
 
@@ -58,10 +68,10 @@ let seats: SeatInfo[] = [];
 let dieTimer = 0, dieFace = 1;
 const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: looks only
 
-const hud = new Hud(document.body, config, pack, i18n, {
-  onRoll: () => controller?.humanAct({ type: 'roll' }),
-  onChoose: option => { if (controller?.humanAct({ type: 'choose', option })) hud.hideCard(); },
-  onAck: () => { if (controller?.humanAct({ type: 'ack' })) hud.hideCard(); },
+const hud = new Hud(document.body, config, pack, i18n, read, {
+  onRoll: () => humanAct('roll'),
+  onChoose: option => { if (humanAct('choose', option)) hud.hideCard(); },
+  onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
   onStart: n => startMatch(n),
   onRestart: () => toTitle(),
@@ -79,9 +89,23 @@ function toggleTurbo(): void {
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
 
+/** The human seat's input, signed with its id (GDD 1, rule 10). */
+function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
+  const by = seats.find(s => s.human)?.id;
+  if (!controller || !by) return false;
+  return controller.humanAct(type === 'choose' ? { type, by, option } : { type, by });
+}
+
+/** The seats of a match with `n` players: names from config, colours from the pack theme. */
+function makeSeats(n: number): SeatInfo[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `p${i}`, name: config.seats[i].name, ...palette[i % palette.length], styleIndex: i, human: i === 0,
+  }));
+}
+
 function rows(): PlayerRow[] {
   return director!.players.map(p => ({
-    id: p.id, pos: p.pos, skip: p.skip, trapped: p.trapped, finishedRank: p.finishedRank, attrs: p.attrs.toJSON(),
+    id: p.id, pos: p.pos, skip: p.skip, trapped: p.trapped, finishedRank: p.finishedRank, attrs: Object.fromEntries(p.attrs),
   }));
 }
 
@@ -93,24 +117,22 @@ function matchId(): string {
 
 function startMatch(aiCount: number): void {
   const n = Math.max(config.aiCount.min, Math.min(config.aiCount.max, aiCount));
-  seats = Array.from({ length: n + 1 }, (_, i) => ({
-    id: `p${i}`, name: config.seats[i].name, color: config.seats[i].color, dark: config.seats[i].dark, styleIndex: i, human: i === 0,
-  }));
+  seats = makeSeats(n + 1);
   const players: PlayerSetup[] = seats.map(s => ({ id: s.id, name: s.name, controller: s.human ? 'human' : 'ai', aiLevel: 'normal' }));
   const seed = seedFrom(config.seed);
-  director = new Director({ pack, players, rng: makeRng(seed), matchId: matchId() });
+  director = new Director({ pack, players, seed, rng: makeRng(seed), matchId: matchId() });
   board?.renderer.dispose();
   board = makeBoard();
   if (!board) return;
   resizer.fit();
-  controller = new MatchController(director, config.timing, config.ai, makeRng(seed + 1), { show });
+  controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show });
   controller.turbo = turbo;
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
   director.start();
   hud.updatePlayers(rows(), null);
-  hud.updateTimeline(director.timeline(3, 8, controller.viewLoopId));
+  updateTimeline();
   scene = 'play';
   tone(523, 0.12);
 }
@@ -139,7 +161,7 @@ function showFatal(title: string, lines: string[]): void {
 /** Builds the 3D table; on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(): BoardScene | null {
   try {
-    return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex })), { cheap });
+    return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), { cheap });
   } catch (err) {
     console.warn(err);
     showFatal(i18n.t('webgl_error_title'), [i18n.t('webgl_error_text')]);
@@ -157,12 +179,12 @@ function toTitle(): void {
 /** Puts one event on screen, when the controller says its turn has come. */
 function show(e: GameEvent): void {
   const d = director!, b = board!;
-  const line = describe(e, nameOf, pack, i18n);
+  const line = describe(e, nameOf, pack, i18n, read);
   switch (e.type) {
     case 'loopStarted':
       hud.hideCard();
       hud.showDie(null);
-      b.setFocus(e.playerId);
+      if (e.subject) b.setFocus(e.subject);
       break;
     case 'rolled':
       dieTimer = config.timing.rollSeconds;
@@ -174,25 +196,31 @@ function show(e: GameEvent): void {
       b.movePawn(e.playerId, e.path, config.timing.hopSeconds, e.cause);
       b.movePill(e.from, e.to);
       break;
-    case 'tile':
-      b.pulseTile(e.index);
-      tone(660, 0.1);
+    case 'landed':
+      if (e.tileType) { b.pulseTile(e.index); tone(660, 0.1); }
       break;
-    case 'card': {
-      const forHuman = d.current?.id === e.loopId && d.pendingCard === e.card && d.actor?.controller === 'human';
-      const director_ = d.events.some(x => x.type === 'loopStarted' && x.loopId === e.loopId && x.kind === 'director');
-      const color = director_ ? config.directorColor : seats.find(s => s.id === e.playerId)!.color;
-      hud.showCard(e.card, forHuman ? { kind: 'answer' } : { kind: 'read', who: director_ ? i18n.t('director') : nameOf(e.playerId) }, color);
+    case 'eventShown': {
+      const ev = d.eventOf(e.loopId);
+      if (!ev) break;
+      const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && d.actor?.controller === 'human';
+      const all = ev.target === 'all';
+      const subject = all ? null : e.targets[0] ?? null;
+      const color = subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor;
+      hud.showCard(ev, forHuman ? { kind: 'answer' } : { kind: 'read', who: subject ? nameOf(subject) : i18n.t('director') }, color);
       tone(392, 0.15);
       break;
     }
-    case 'chose':
-      hud.markChoice(e.option, i18n.t('event_chose', { name: nameOf(e.playerId), label: d.pendingCard?.options?.[e.option]?.label
-        ?? findCard(e.cardId)?.options?.[e.option]?.label ?? '' }));
+    case 'chose': {
+      const ev = d.eventOf(e.loopId);
+      const label = ev?.options?.[e.option]?.label;
+      hud.markChoice(e.option, i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' }));
       break;
-    case 'attribute':
-      if (attributeDef(e.attribute)?.visible !== false) b.attributePill(e.playerId, e.applied, attributeDef(e.attribute)?.icon ?? 'coin');
+    }
+    case 'attribute': {
+      const def = pack.attributes.get(e.attribute);
+      if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin');
       break;
+    }
     case 'finished':
       tone(784, 0.3);
       break;
@@ -200,20 +228,21 @@ function show(e: GameEvent): void {
   if (line && e.type !== 'rolled') hud.toast(line);
   if (e.type === 'rolled' && line) hud.toast(line, config.timing.rollSeconds + 1);
   hud.updatePlayers(rows(), d.current && controller ? currentViewPlayer() : null);
-  hud.updateTimeline(d.timeline(3, 8, controller?.viewLoopId));
+  updateTimeline();
 }
 
-const attributeDef = (id: string): PackDef['attributes'][number] | undefined => pack.attributes.find(a => a.id === id);
-
-function findCard(id: string): PackDef['cards'][string][number] | undefined {
-  return Object.values(pack.cards).flat().find(c => c.id === id);
+/** The timeline as the screen shows it: up to the loop on screen, nothing ahead revealed. */
+function updateTimeline(): void {
+  const d = director!;
+  hud.updateTimeline(d.timeline(3, 8, controller?.viewLoopId), d.round);
 }
 
+/** The player whose turn the screen is showing, or null on an event. */
 function currentViewPlayer(): string | null {
   const id = controller?.viewLoopId;
   if (id === undefined) return null;
-  const started = director!.events.find(x => x.type === 'loopStarted' && x.loopId === id);
-  return started && started.type === 'loopStarted' && started.kind === 'player' ? started.playerId : null;
+  const started = director!.log.find(x => x.type === 'loopStarted' && x.loopId === id);
+  return started && started.type === 'loopStarted' && started.kind === 'turn' ? started.subject : null;
 }
 
 // ---- One step of the game -----------------------------------------------------------------
@@ -228,25 +257,25 @@ function step(): void {
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     if (pressed('KeyT')) toggleTurbo();
-    if ((pressed('Space') || pressed('Enter')) && hud.readingCard && c.hold?.event.type === 'card') c.skip();
+    if ((pressed('Space') || pressed('Enter')) && hud.readingCard && c.hold?.event.type === 'eventShown') c.skip();
     if (pressed('Space') || pressed('Enter')) {
-      if (d.phase === 'awaitRoll') c.humanAct({ type: 'roll' });
-      else if (d.phase === 'awaitAck' && c.humanAct({ type: 'ack' })) hud.hideCard();
+      if (d.phase === 'await_roll') humanAct('roll');
+      else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
     }
     for (const [k, code] of ['Digit1', 'Digit2'].entries()) {
-      if ((pressed(code) || pressed(`Numpad${k + 1}`)) && c.humanAct({ type: 'choose', option: k })) hud.hideCard();
+      if ((pressed(code) || pressed(`Numpad${k + 1}`)) && humanAct('choose', k)) hud.hideCard();
     }
     c.step(STEP);
     const hold = c.hold;
-    if (hud.readingCard) hud.setProgress(hold?.event.type === 'card' ? hold.elapsed / hold.total : 1);
+    if (hud.readingCard) hud.setProgress(hold?.event.type === 'eventShown' ? hold.elapsed / hold.total : 1);
     board!.update(STEP);
     if (dieTimer > 0) {
       dieTimer -= STEP;
       hud.showDie(dieTimer > 0 ? 1 + Math.floor(fxRng() * 6) : dieFace, dieTimer > 0);
     }
-    hud.setRollEnabled(c.humanTurn && d.phase === 'awaitRoll');
-    if (c.humanTurn && d.phase !== 'awaitRoll' && !hud.cardShown && d.pendingCard) {
-      hud.showCard(d.pendingCard, { kind: 'answer' }, seats[0].color);
+    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll');
+    if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
+      hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color);
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {
@@ -295,16 +324,21 @@ install({
   press(code) { hit.add(code); },
   hold(code, on) { if (on) hit.add(code); },
   step(n = 1, drawIt = true) { for (let i = 0; i < n; i++) step(); if (drawIt) draw(); },
-  get events() { return director?.events ?? []; },
+  get events() { return director?.log ?? []; },
 });
 
 // ---- Boot ----------------------------------------------------------------------------------
-const packErrors = validatePack(pack);
-if (packErrors.length) {
-  showFatal(i18n.t('pack_error'), packErrors);
+if (!checked.ok) {
+  // AC-20: the problems, readable, and the game's version; the match does not start.
+  const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
+  showFatal(i18n.t('pack_error_title', { pack: packId }), [
+    ...checked.problems.filter(p => p.severity === 'error').map(p => `• ${p.message}${where(p) ? `  (${where(p)})` : ''}`),
+    '', i18n.t('game_version', { version: config.gameVersion }),
+  ]);
 } else {
+  hud.setPalette(directorColor, palette);
   // A table behind the title screen, so the first screen already shows the board.
-  seats = config.seats.slice(0, config.aiCount.value + 1).map((s, i) => ({ id: `p${i}`, name: s.name, color: s.color, dark: s.dark, styleIndex: i, human: i === 0 }));
+  seats = makeSeats(config.aiCount.value + 1);
   board = makeBoard();
   if (board) {
     toTitle();

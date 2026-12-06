@@ -1,6 +1,5 @@
 {
   "event_rolled": "{name} tira {total}",
-  "event_bankrupt_return": "{name} torna alla partenza",
   "event_bounced": "{name} sfora l'arrivo e rimbalza alla casella {to}",
   "event_tile": "{title}: {text}",
   "event_tile_default_title": "Casella speciale",
@@ -12,13 +11,11 @@
   "event_stuck": "{name} è ancora bloccato",
   "event_reroll": "{name} tira di nuovo!",
   "event_attribute": "{name}: {delta} {label}",
-  "event_bankrupt": "{name} va in bancarotta!",
   "event_finished": "{name} arriva al traguardo! ({rank}°)",
   "event_chain_stopped": "{name} si ferma: troppi effetti di fila",
   "event_match_over": "Partita finita: vince {name}!",
   "event_round": "Round {round}",
   "event_chose": "{name} sceglie: {label}",
-
   "title_subtitle": "Il gioco dell'oca, con imprevisti",
   "title_opponents": "Avversari",
   "title_play": "Gioca",
@@ -55,7 +52,11 @@
   "timeline_now": "ora",
   "timeline_future": "futuro",
   "more_attributes": "Mostra altri {n} valori",
-  "pack_error": "Il pack non è valido:",
+  "pack_error_title": "Il pack «{pack}» non è valido",
+  "game_version": "Versione del gioco: {version}",
   "webgl_error_title": "La grafica 3D non parte",
-  "webgl_error_text": "Questo browser non riesce ad avviare la grafica 3D (WebGL). Prova con Chrome o Edge, oppure attiva l'accelerazione hardware nelle impostazioni del browser. Su una macchina virtuale, attiva l'accelerazione 3D della VM."
+  "webgl_error_text": "Questo browser non riesce ad avviare la grafica 3D (WebGL). Prova con Chrome o Edge, oppure attiva l'accelerazione hardware nelle impostazioni del browser. Su una macchina virtuale, attiva l'accelerazione 3D della VM.",
+  "event_released_alone": "{name} esce dalla trappola: nessuno può più liberarlo",
+  "event_kicked": "{name} lascia la partita",
+  "everyone": "tutti"
 }

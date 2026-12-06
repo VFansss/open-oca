@@ -1,41 +1,42 @@
-// The "regista globale": the global loop that runs one local loop at a time (a
-// player's turn, a director event) and logs every change as a numbered event.
-// Implements design/gdd/game-concept.md, Core Mechanics 1, 2, 3 and design/game-brief.md.
-// Pure TypeScript: no DOM, no three.js, so it runs headless (tests, a future server).
+// The global director (design/gdd/director.md, GDD 1) with the trigger rules of
+// design/gdd/event-triggers.md (GDD 10) and the attributes of design/gdd/attributes.md
+// (GDD 4). Pure and synchronous (ADR-0001): a valid pack, the seats and a seed
+// in; a log, a readable state and "who must act with what" out.
 //
-// ── State machine ───────────────────────────────────────────────────────────────────
-// `phase` is the only state an outside caller acts on:
+// ── How it runs ─────────────────────────────────────────────────────────────────────
+// Loops (turn, event, command) wait in a queue: the timeline. The loop being played
+// sits on a stack; a loop launched "now" is pushed on top and suspends the one below
+// with all its state, a pending choice included, until it ends (rule 6). Each loop
+// keeps its own stack of tasks, so it resumes exactly where it stopped: in the middle
+// of an effect list, at the end-of-list boundary, or waiting for a player.
 //
-//   phase          what it waits for                 act(...)   goes to
-//   ─────────────  ────────────────────────────────  ─────────  ────────────────────────────
-//   'idle'         start()                           —          awaitRoll · over
-//   'awaitRoll'    the current player to roll        roll       awaitRoll (reroll / next
-//                                                               player) · awaitChoice ·
-//                                                               awaitAck · over
-//   'awaitChoice'  the current player to pick 0 or 1 choose     same targets as roll
-//   'awaitAck'     the current player to read a card ack        same targets as roll
-//   'over'         nothing; the match has ended      —          —
-//
-// Between waits the director runs loops on its own (skipped turns, players stuck
-// in a trap, director events), so each act() may emit many events.
+// ── Phases (States and Transitions) ─────────────────────────────────────────────────
+//   phase          waits for                          goes to
+//   idle           start()                            running
+//   running        nothing: runs loops                await_roll · await_choice · await_ack · over
+//   await_roll     roll or timeout from the actor     running
+//   await_choice   choose(i) or timeout               running
+//   await_ack      ack or timeout                     running
+//   paused         resume (only commands accepted)    the phase it was in
+//   over           nothing                            —
 
-import { Attributes, ThresholdWatch, applyDelta, applySet } from '../attributes';
-import { Board } from '../board';
-import type { CardDef, Effect, PackDef, TileDef } from '../pack';
-import { pick, randInt, type Rng } from '../rng';
+import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
+import { walk } from '../board';
+import type { Effect, EventDef, Launch, Pack, TriggerRule } from '../pack';
+import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
 export type Controller = 'human' | 'ai';
 
-/** AI difficulty: the AI module reads it; the director only stores it. */
+/** AI difficulty: the AI reads it; the director only stores it. */
 export type AiLevel = 'easy' | 'normal' | 'hard';
 
-/** One seat at the table, as the match starts. */
+/** One seat as the match starts (GDD 13, provisional). */
 export interface PlayerSetup {
-  id: string;
-  name: string;
-  controller: Controller;
-  aiLevel?: AiLevel;
+  readonly id: string;
+  readonly name: string;
+  readonly controller: Controller;
+  readonly aiLevel?: AiLevel;
 }
 
 /** A player during the match. */
@@ -51,134 +52,274 @@ export interface PlayerState {
   trapped: number | null;
   /** Finishing order (1 for the first), or null while racing. */
   finishedRank: number | null;
-  readonly attrs: Attributes;
+  /** True once kicked or gone: the player is no longer in the race. */
+  left: boolean;
+  /** Attribute values, by id (GDD 4: only declared attributes exist). */
+  readonly attrs: Map<string, number>;
 }
 
-/** An entry in the timeline: one local loop. */
-export interface LoopEntry {
+/** The three kinds of loop (rule 3). */
+export type LoopKind = 'turn' | 'event' | 'command';
+
+/** A loop as the timeline and the log see it. */
+export interface LoopInfo {
   readonly id: number;
-  readonly kind: 'player' | 'director';
+  readonly kind: LoopKind;
+  /** The round it was planned for. */
   readonly round: number;
-  /** The player whose loop it is, or the director event's target. */
-  readonly playerId: string;
-  /** A director event's card, picked when the round is planned. */
-  readonly card?: CardDef;
-  readonly attrs: Attributes;
+  /** A turn's player, an event's `current`; null when there is none. */
+  readonly subject: string | null;
+  /** An event loop's group. */
+  readonly group?: string;
+  /** An event loop's event, once drawn (rule 9: drawn when the loop starts). */
+  readonly event?: EventDef;
 }
 
 /** What the director waits for. */
-export type Phase = 'idle' | 'awaitRoll' | 'awaitChoice' | 'awaitAck' | 'over';
+export type Phase = 'idle' | 'running' | 'await_roll' | 'await_choice' | 'await_ack' | 'paused' | 'over';
 
-/** An input from the player whose turn it is. */
-export type Action = { type: 'roll' } | { type: 'choose'; option: number } | { type: 'ack' };
+/** A command from the host or the goose master (GDD 28, 29; provisional). */
+export type Command =
+  | { readonly kind: 'kick'; readonly playerId: string }
+  | { readonly kind: 'pause' }
+  | { readonly kind: 'resume' }
+  | { readonly kind: 'launch'; readonly group: string; readonly launch: Launch; readonly subject: string | null };
 
-/** Every change, in order. `seq` starts at 0 and grows by one per event. */
-export type GameEvent = { seq: number; round: number; loopId: number | null } & (
-  | { type: 'matchStarted'; matchId: string; players: string[] }
+/** An input (rule 10). `by` is the author; a `timeout` comes from whoever holds the clock. */
+export type Action =
+  | { readonly type: 'roll'; readonly by: string }
+  | { readonly type: 'choose'; readonly by: string; readonly option: number }
+  | { readonly type: 'ack'; readonly by: string }
+  | { readonly type: 'timeout' }
+  | { readonly type: 'command'; readonly by: string; readonly command: Command };
+
+/** Why the match ended. */
+export type EndReason = 'win' | 'rounds' | 'allFinished' | 'empty';
+
+/** A trigger point (GDD 10, rule 2). */
+export type TriggerPoint = TriggerRule['at'];
+
+/** The fields every log entry has (rule 16). */
+export interface LogBase {
+  readonly matchId: string;
+  readonly seq: number;
+  readonly round: number;
+  readonly loopId: number | null;
+}
+
+/** Every change, in order (rule 16). */
+export type GameEvent = LogBase & LogBody;
+
+/** A log entry without the fields the director fills in. */
+export type LogBody =
+  | { type: 'matchStarted'; seed: number; players: string[]; pack: { id: string; version: string } }
+  | { type: 'action'; action: Action }
   | { type: 'roundStarted' }
-  | { type: 'loopStarted'; kind: LoopEntry['kind']; playerId: string }
+  | { type: 'loopStarted'; kind: LoopKind; subject: string | null; group?: string }
+  | { type: 'loopSuspended'; suspended: number }
+  | { type: 'loopResumed'; resumed: number }
+  | { type: 'loopDropped'; dropped: number; reason: 'actor_gone' | 'no_subject' }
+  | { type: 'loopEnded' }
+  | { type: 'eventDrawn'; group: string; eventId: string; index: number; subject: string | null }
+  | { type: 'eventShown'; eventId: string; targets: string[] }
+  | { type: 'triggerFired'; rule: string; at: TriggerPoint; subject: string | null; group: string; launch: Launch; launched: number }
+  | { type: 'launched'; by: 'master'; group: string; launch: Launch; subject: string | null; launched: number }
+  | { type: 'launchDemoted'; launched: number }
   | { type: 'rolled'; playerId: string; dice: number[]; total: number }
   | { type: 'moved'; playerId: string; from: number; to: number; path: number[]; bounced: boolean; cause: string }
-  | { type: 'tile'; playerId: string; index: number; tile: TileDef }
-  | { type: 'card'; playerId: string; card: CardDef; targets: string[] }
-  | { type: 'chose'; playerId: string; cardId: string; option: number }
-  | { type: 'attribute'; playerId: string; attribute: string; requested: number; applied: number; value: number; cause: AttributeCause }
+  | { type: 'landed'; playerId: string; index: number; tileType: string | null }
+  | { type: 'chose'; playerId: string; eventId: string; option: number }
+  | { type: 'attribute'; entity: string; attribute: string; requested: number; applied: number; value: number; cause: string }
   | { type: 'skipNext'; playerId: string; turns: number }
   | { type: 'skipped'; playerId: string; left: number }
   | { type: 'trapped'; playerId: string; index: number }
   | { type: 'released'; playerId: string; by: string }
+  | { type: 'trapReleased'; playerId: string; reason: 'unreachable' }
   | { type: 'stuck'; playerId: string; index: number }
   | { type: 'reroll'; playerId: string }
   | { type: 'chainStopped'; playerId: string }
-  | { type: 'bankrupt'; playerId: string; attribute: string }
   | { type: 'finished'; playerId: string; rank: number }
-  | { type: 'loopEnded' }
-  | { type: 'matchOver'; reason: 'win' | 'rounds' | 'allFinished'; ranking: string[] }
-);
+  | { type: 'kicked'; playerId: string }
+  | { type: 'paused' }
+  | { type: 'resumed' }
+  | { type: 'matchOver'; reason: EndReason; ranking: string[]; dropped: number[] };
 
-/** What caused an attribute change: a tile, a card's effects, or the bankruptcy rule. */
-export type AttributeCause = 'tile' | 'card' | 'bankrupt';
-
-/** An event without the fields the director fills in. */
-type NewEvent = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, 'seq' | 'round' | 'loopId'> : never) : never;
-
-/** A timeline row for the UI. */
+/** A timeline row for the UI (GDD 20, provisional). */
 export interface TimelineItem {
   readonly key: string;
-  readonly kind: 'player' | 'director' | 'end';
-  readonly status: 'past' | 'current' | 'future' | 'projected';
-  readonly playerId?: string;
+  readonly kind: LoopKind | 'end';
+  readonly status: 'past' | 'current' | 'suspended' | 'future' | 'projected';
+  readonly loopId?: number;
+  readonly subject: string | null;
+  readonly group?: string;
+  /** An event loop's event, shown once the loop has started. */
+  readonly event?: EventDef;
   readonly round: number;
-  /** Director events show their card once current or past. */
-  readonly card?: CardDef;
-  readonly attrs: Record<string, number>;
 }
 
-/** Options the director needs from outside: no clock and no randomness of its own. */
+/** What the director needs from outside: no clock and no randomness of its own (rule 1). */
 export interface DirectorOptions {
-  pack: PackDef;
-  players: PlayerSetup[];
-  rng: Rng;
-  /** The match's id, e.g. the start tick "202612051306". */
-  matchId: string;
+  readonly pack: Pack;
+  readonly players: readonly PlayerSetup[];
+  /** Unsigned 32-bit seed; `>>> 0` is applied (ADR-0001). */
+  readonly seed: number;
+  readonly matchId: string;
+  /** The time of day for `time_of_day` conditions (GDD 19, provisional). */
+  readonly timeOfDay?: string;
+  /** Tests only: a scripted generator in place of mulberry32 from `seed`. */
+  readonly rng?: Rng;
 }
+
+/** D2: the drawn event's index, every one equally likely. */
+export function drawIndex(r: number, n: number): number {
+  return Math.floor(r * n);
+}
+
+/** The entity id of the director's own attributes (GDD 4, rule 1). */
+export const DIRECTOR_ENTITY = 'director';
+
+// ── Internals ──────────────────────────────────────────────────────────────────────
+
+type Scope = { deferredEvents: Array<{ group: string; subject: string }>; deferredNow: Run[] };
+type Source = { kind: 'tile'; index: number } | { kind: 'event'; id: string };
+
+type Task =
+  | { k: 'begin' }
+  | { k: 'roll' }
+  | { k: 'land'; pid: string; depth: number; scope: Scope | null }
+  | { k: 'list'; pid: string; effects: readonly Effect[]; i: number; source: Source; depth: number; scope: Scope | null; events: string[] }
+  | { k: 'boundary'; pid: string; source: Source; events: string[]; scope: Scope | null }
+  | { k: 'step2'; pid: string; source: Source }
+  | { k: 'thresholds' }
+  | { k: 'allEnd'; scope: Scope }
+  | { k: 'runLoop'; run: Run }
+  | { k: 'eventEffect'; group: string; subject: string }
+  | { k: 'kick'; playerId: string };
+
+type Wait = { kind: 'roll' | 'choice' | 'ack'; actor: string };
+
+interface Run {
+  readonly id: number;
+  readonly kind: LoopKind;
+  readonly round: number;
+  readonly subject: string | null;
+  readonly group?: string;
+  event?: EventDef;
+  /** Launches of one trigger point share a batch: they keep their order at a shared place (rule 6, parity). */
+  readonly batch: number;
+  readonly command?: Command;
+  tasks: Task[];
+  wait: Wait | null;
+  started: boolean;
+  closing: boolean;
+  rollsLeft: number;
+  lastRoll: number;
+}
+
+type Ref = 'current' | 'first' | 'none';
 
 /** The global director. */
 export class Director {
   readonly matchId: string;
-  readonly board: Board;
-  readonly players: PlayerState[];
-  /** The director's own attributes (thin stand-in: the engine supports them everywhere). */
-  readonly attrs = new Attributes();
-  readonly events: GameEvent[] = [];
+  readonly seed: number;
+  readonly players: readonly PlayerState[];
+  /** The director's own attributes (entities: ["director"]). */
+  readonly directorAttrs = new Map<string, number>();
+  readonly log: GameEvent[] = [];
 
-  private readonly pack: PackDef;
+  private readonly pack: Pack;
   private readonly rng: Rng;
-  private phaseValue: Phase = 'idle';
+  private readonly timeOfDay: string | undefined;
+  private started = false;
+  private over = false;
+  private paused = false;
   private roundValue = 0;
-  private schedule: LoopEntry[] = [];
-  private currentValue: LoopEntry | null = null;
-  private readonly history: LoopEntry[] = [];
-  private nextLoopId = 0;
-  private rollsLeft = 0;
-  private chain = 0;
-  private lastRoll = 0;
-  private pendingCardValue: CardDef | null = null;
+  private roundEndDone = false;
+  private nextId = 0;
+  private nextBatch = 0;
   private finishedCount = 0;
   private rankingValue: string[] | null = null;
-  /** The bankruptcy threshold, one watch per player (design/gdd/attributes.md, F4). */
-  private readonly bankruptcyWatch = new Map<string, ThresholdWatch>();
+  /** Planned loops after the current one, in order: the timeline (rule 5). */
+  private queue: Run[] = [];
+  /** The current loop on top, suspended loops below. */
+  private readonly stack: Run[] = [];
+  /** Events planned at the head of a future round, by round. */
+  private readonly roundHead = new Map<number, Run[]>();
+  /** Loops waiting for a later round (D3), in launch order. */
+  private projected: Array<{ run: Run; rest: number }> = [];
+  private readonly history: Run[] = [];
+  /** F4 watches, one per threshold rule and entity. */
+  private readonly watches = new Map<string, ThresholdWatch>();
+  /** T3: the round of a rule's last firing, per rule and subject. */
+  private readonly lastFired = new Map<string, number>();
 
   constructor(opts: DirectorOptions) {
     if (opts.players.length < 1) throw new Error('Director: at least one player');
     this.pack = opts.pack;
-    this.rng = opts.rng;
     this.matchId = opts.matchId;
-    this.board = new Board(opts.pack);
-    const initial = Object.fromEntries(opts.pack.attributes.map(a => [a.id, a.initial]));
+    this.seed = opts.seed >>> 0;
+    this.rng = opts.rng ?? makeRng(this.seed);
+    this.timeOfDay = opts.timeOfDay;
+    const initial = (entity: 'player' | 'director'): Map<string, number> =>
+      new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes(entity)).map(a => [a.id, a.initial]));
     this.players = opts.players.map(p => ({
       id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal',
-      pos: 0, skip: 0, trapped: null, finishedRank: null, attrs: new Attributes(initial),
+      pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs: initial('player'),
     }));
-    const b = opts.pack.rules.bankruptcy;
-    if (b) for (const p of this.players) this.bankruptcyWatch.set(p.id, new ThresholdWatch({ at_most: b.at_most }, p.attrs.get(b.attribute)));
+    for (const [k, v] of initial('director')) this.directorAttrs.set(k, v);
+    this.pack.rules.triggers.forEach((rule, i) => {
+      if (rule.at !== 'attribute_threshold' || rule.attribute === undefined) return;
+      const threshold = rule.at_most !== undefined ? { at_most: rule.at_most } : { at_least: rule.at_least! };
+      for (const [entity, attrs] of this.entities()) {
+        if (attrs.has(rule.attribute)) this.watches.set(`${i}:${entity}`, new ThresholdWatch(threshold, attrs.get(rule.attribute)!));
+      }
+    });
   }
 
+  // ── Reading the state ────────────────────────────────────────────────────────────
+
   /** What the director waits for. */
-  get phase(): Phase { return this.phaseValue; }
+  get phase(): Phase {
+    if (this.over) return 'over';
+    if (!this.started) return 'idle';
+    if (this.paused) return 'paused';
+    const w = this.top?.wait;
+    return w ? (`await_${w.kind}` as Phase) : 'running';
+  }
+
   /** The round being played, from 1. */
   get round(): number { return this.roundValue; }
+
+  /** The finish tile. */
+  get boardLength(): number { return this.pack.board.length; }
+
   /** The loop being played, or null. */
-  get current(): LoopEntry | null { return this.currentValue; }
-  /** The card waiting for a choice or an ack, or null. */
-  get pendingCard(): CardDef | null { return this.pendingCardValue; }
-  /** Player ids from first to last, once the match is over; null before. */
-  get ranking(): string[] | null { return this.rankingValue; }
+  get current(): LoopInfo | null { return this.top ? info(this.top) : null; }
+
+  /** The loops suspended under the current one, the most recent first. */
+  get suspended(): LoopInfo[] { return this.stack.slice(0, -1).reverse().map(info); }
+
   /** The player who must act now, or null. */
   get actor(): PlayerState | null {
-    if (this.phaseValue === 'idle' || this.phaseValue === 'over' || !this.currentValue) return null;
-    return this.player(this.currentValue.playerId);
+    const w = this.top?.wait;
+    return w && !this.paused ? this.player(w.actor) : null;
   }
+
+  /** The event waiting for a choice or an ack, or null. */
+  get pendingEvent(): EventDef | null {
+    const t = this.top;
+    return t?.wait && t.wait.kind !== 'roll' ? t.event ?? null : null;
+  }
+
+  /** The event an event loop drew, by loop id (for the screen and the log reader). */
+  eventOf(loopId: number | null): EventDef | undefined {
+    if (loopId === null) return undefined;
+    const run = [...this.stack, ...this.history].find(r => r.id === loopId);
+    return run?.event;
+  }
+
+  /** Player ids from first to last once the match is over; null before. */
+  get ranking(): string[] | null { return this.rankingValue; }
 
   /** A player by id. */
   player(id: string): PlayerState {
@@ -187,373 +328,624 @@ export class Director {
     return p;
   }
 
-  /** Starts the match: plans round 1 and runs until someone must act. */
-  start(): void {
-    if (this.phaseValue !== 'idle') throw new Error('Director: already started');
-    this.emit({ type: 'matchStarted', matchId: this.matchId, players: this.players.map(p => p.id) });
-    this.phaseValue = 'awaitRoll'; // left by run() as soon as a loop begins
-    this.run(true);
+  /** Players still in the race: not finished, not gone (GDD 10, T4: G). */
+  racing(): PlayerState[] {
+    return this.players.filter(p => p.finishedRank === null && !p.left);
   }
 
-  /**
-   * The current player's input.
-   * @throws when the action does not match the phase (see the table above).
-   */
-  act(action: Action): void {
-    const expected = { roll: 'awaitRoll', choose: 'awaitChoice', ack: 'awaitAck' }[action.type];
-    if (this.phaseValue !== expected) throw new Error(`Director: "${action.type}" in phase ${this.phaseValue}`);
-    if (action.type === 'choose') {
-      const options = this.pendingCardValue?.options;
-      if (!options || !Number.isInteger(action.option) || action.option < 0 || action.option >= options.length) {
-        throw new Error(`Director: no option ${action.option}`); // validated before any state changes
-      }
-    }
-    const p = this.actor!;
-    this.phaseValue = 'awaitRoll';
-    let waiting = false;
-    if (action.type === 'roll') {
-      waiting = this.doRoll(p);
-    } else {
-      const card = this.pendingCardValue!;
-      this.pendingCardValue = null;
-      if (action.type === 'choose') {
-        this.emit({ type: 'chose', playerId: p.id, cardId: card.id, option: action.option });
-        waiting = this.applyEffects(p, card.options![action.option].effects, true); // checked above
-      } else if (card.effects) {
-        waiting = this.applyEffects(p, card.effects, true);
-      }
-    }
-    if (!waiting) {
-      this.checkThresholds();
-      this.run(false);
-    }
-  }
+  /** The planned loops after the current one, in order. */
+  get planned(): LoopInfo[] { return this.queue.map(info); }
 
   /**
-   * The timeline: a few past loops, the current one, what is planned, the next round
-   * projected, and the end.
-   * @param viewLoopId the loop shown as current. The UI passes the loop its animation has
-   *   reached, which can be behind the director; by default, the director's own current loop.
+   * The timeline: past loops, the current one, what is suspended, the queue, the
+   * heads of later rounds and the projected loops, and the end when `max_rounds` is set.
+   * `view` is the loop the screen shows: when it is already over in the rules, it is
+   * shown as current and what came after it as future, with no event revealed.
    */
-  timeline(pastCount = 3, futureCount = 8, viewLoopId?: number): TimelineItem[] {
-    const items: TimelineItem[] = [];
-    const all = [...this.history, ...(this.currentValue ? [this.currentValue] : []), ...this.schedule];
-    const viewId = viewLoopId ?? this.currentValue?.id ?? (this.history.at(-1)?.id ?? -1) + 1;
-    const show = (e: LoopEntry, status: TimelineItem['status']): TimelineItem => ({
-      key: `l${e.id}`, kind: e.kind, status, playerId: e.playerId, round: e.round,
-      card: e.kind === 'director' && (status === 'past' || status === 'current') ? e.card : undefined,
-      attrs: e.attrs.toJSON(),
+  timeline(pastCount = 3, futureCount = 8, view?: number): TimelineItem[] {
+    const row = (r: Run, status: TimelineItem['status'], shown = r.started): TimelineItem => ({
+      key: `l${r.id}`, kind: r.kind, status, loopId: r.id, subject: r.subject, group: r.group,
+      event: shown ? r.event : undefined, round: r.round,
     });
-    for (const e of all.filter(e => e.id < viewId).slice(-pastCount)) items.push(show(e, 'past'));
-    const cur = all.find(e => e.id === viewId);
-    if (cur) items.push(show(cur, 'current'));
-    const future = all.filter(e => e.id > viewId && (e.kind === 'director' || !this.player(e.playerId).finishedRank));
-    for (const e of future.slice(0, futureCount)) items.push(show(e, 'future'));
-    const room = futureCount - Math.min(future.length, futureCount);
-    const max_rounds = this.pack.rules.max_rounds;
-    const nextRoundExists = this.phaseValue !== 'over' && (max_rounds === null || this.roundValue < max_rounds);
-    if (room > 0 && nextRoundExists) {
-      this.racing().slice(0, room).forEach((p, k) => items.push({
-        key: `r${this.roundValue + 1}-${k}`, kind: 'player', status: 'projected', playerId: p.id,
-        round: this.roundValue + 1, attrs: {},
-      }));
+    // The screen may lag behind the rules: loops it has not shown yet are still future.
+    const k = view === undefined ? -1 : this.history.findIndex(r => r.id === view);
+    const items: TimelineItem[] = [];
+    if (k >= 0) {
+      for (const r of this.history.slice(Math.max(0, k - pastCount), k)) items.push(row(r, 'past'));
+      items.push(row(this.history[k], 'current'));
+      for (const r of this.history.slice(k + 1)) items.push(row(r, 'future', false));
+      for (const r of [...this.stack].reverse()) items.push(row(r, 'future', false));
+    } else {
+      for (const r of this.history.slice(-pastCount)) items.push(row(r, 'past'));
+      if (this.top) items.push(row(this.top, 'current'));
+      for (const r of this.stack.slice(0, -1).reverse()) items.push(row(r, 'suspended'));
     }
-    if (max_rounds !== null && this.phaseValue !== 'over') {
-      items.push({ key: 'end', kind: 'end', status: 'future', round: max_rounds, attrs: { roundsLeft: max_rounds - this.roundValue } });
-    }
+    const future = [...this.queue, ...[...this.roundHead.entries()].sort(([a], [b]) => a - b).flatMap(([, list]) => list)]
+      .filter(r => r.kind !== 'turn' || this.isRacing(r.subject));
+    for (const r of future.slice(0, futureCount)) items.push(row(r, 'future'));
+    for (const p of this.projected.slice(0, Math.max(0, futureCount - future.length))) items.push(row(p.run, 'projected'));
+    const max = this.pack.rules.max_rounds;
+    if (max !== null && !this.over) items.push({ key: 'end', kind: 'end', status: 'future', subject: null, round: max });
     return items;
   }
 
-  /** A plain copy of the match, for the UI and the checks. */
+  /** A plain copy of the match, for the UI, the checks and AC-19. */
   snapshot(): object {
     return {
-      matchId: this.matchId, phase: this.phaseValue, round: this.roundValue,
-      current: this.currentValue && { id: this.currentValue.id, kind: this.currentValue.kind, playerId: this.currentValue.playerId },
-      pendingCard: this.pendingCardValue?.id ?? null,
-      players: this.players.map(p => ({ id: p.id, pos: p.pos, skip: p.skip, trapped: p.trapped, finishedRank: p.finishedRank, attrs: p.attrs.toJSON() })),
-      ranking: this.rankingValue, lastSeq: this.events.length - 1,
+      matchId: this.matchId, phase: this.phase, round: this.roundValue,
+      stack: this.stack.map(r => ({ id: r.id, kind: r.kind, wait: r.wait, tasks: r.tasks.length, rollsLeft: r.rollsLeft })),
+      queue: this.queue.map(r => r.id), projected: this.projected.map(p => [p.run.id, p.rest]),
+      players: this.players.map(p => ({ id: p.id, pos: p.pos, skip: p.skip, trapped: p.trapped, finishedRank: p.finishedRank, left: p.left, attrs: Object.fromEntries(p.attrs) })),
+      director: Object.fromEntries(this.directorAttrs), ranking: this.rankingValue, lastSeq: this.log.length - 1,
     };
   }
 
-  // ── The loop machinery ────────────────────────────────────────────────────────────
+  // ── Driving the match ────────────────────────────────────────────────────────────
 
-  /** Runs loops until a player must act or the match ends. `fresh` means no loop is open yet. */
-  private run(fresh: boolean): void {
-    let open = !fresh && this.currentValue !== null;
-    while (this.phaseValue !== 'over') {
-      if (open) {
-        const p = this.currentValue!.kind === 'player' ? this.player(this.currentValue!.playerId) : null;
-        if (p && p.finishedRank === null && p.pos !== this.board.length && this.rollsLeft > 0) {
-          this.phaseValue = 'awaitRoll';
-          return;
-        }
-        this.endLoop();
-        open = false;
-        continue;
+  /** Starts the match: match_start rules, round 1, and runs until someone must act. */
+  start(): void {
+    if (this.started) throw new Error('Director: already started');
+    this.started = true;
+    this.emit({ type: 'matchStarted', seed: this.seed, players: this.players.map(p => p.id), pack: { id: this.pack.manifest.id, version: this.pack.manifest.version } });
+    for (const l of this.evaluate('match_start', { ref: 'none' })) this.headOfRound(1, l, true);
+    this.run();
+  }
+
+  /**
+   * An input (rule 10). Returns false, with nothing changed and nothing logged,
+   * when the action does not fit the phase, the actor or the authority.
+   */
+  act(action: Action): boolean {
+    if (!this.accepts(action)) return false;
+    this.emit({ type: 'action', action });
+    if (action.type === 'command') this.command(action.command);
+    else this.answer(action);
+    this.run();
+    return true;
+  }
+
+  private accepts(a: Action): boolean {
+    if (!this.started || this.over) return false;
+    if (a.type === 'command') {
+      const c = a.command;
+      if (c.kind === 'resume') return this.paused;
+      if (c.kind === 'pause') return !this.paused;
+      if (c.kind === 'kick') return this.players.some(p => p.id === c.playerId && !p.left);
+      if (!this.pack.events.has(c.group)) return false;
+      if (typeof c.launch === 'object' && 'round' in c.launch && c.launch.round <= this.roundValue) return false; // AC-06
+      return c.subject === null || this.players.some(p => p.id === c.subject);
+    }
+    if (this.paused) return false;
+    const w = this.top?.wait;
+    if (!w) return false;
+    if (a.type === 'timeout') return true;
+    if (a.by !== w.actor) return false;
+    if (a.type === 'roll') return w.kind === 'roll';
+    if (a.type === 'ack') return w.kind === 'ack';
+    const options = this.top!.event?.options;
+    return w.kind === 'choice' && !!options && Number.isInteger(a.option) && a.option >= 0 && a.option < options.length;
+  }
+
+  /** Closes the current wait: roll, choice, ack, or the default on timeout (rule 11). */
+  private answer(a: Exclude<Action, { type: 'command' }>): void {
+    const run = this.top!;
+    const w = run.wait!;
+    run.wait = null;
+    if (w.kind === 'roll') { run.tasks.push({ k: 'roll' }); return; }
+    const ev = run.event!;
+    let effects: readonly Effect[];
+    if (w.kind === 'choice') {
+      const option = a.type === 'choose' ? a.option : (ev.default ?? 0);
+      this.emit({ type: 'chose', playerId: w.actor, eventId: ev.id, option });
+      effects = ev.options![option].effects;
+    } else {
+      effects = ev.effects ?? [];
+    }
+    run.tasks.push(this.list(w.actor, effects, { kind: 'event', id: ev.id }, 0, null));
+  }
+
+  private command(c: Command): void {
+    switch (c.kind) {
+      case 'pause': this.paused = true; this.emit({ type: 'paused' }); return;
+      case 'resume': this.paused = false; this.emit({ type: 'resumed' }); return;
+      case 'kick': this.pushNow(this.newRun('command', c.playerId, undefined, this.newBatch(), c)); return;
+      case 'launch': {
+        const run = this.newRun('event', c.subject, c.group, this.newBatch());
+        this.emit({ type: 'launched', by: 'master', group: c.group, launch: c.launch, subject: c.subject, launched: run.id });
+        // The master's "next" has no minimum lead (GDD 10, rule 9).
+        if (c.launch === 'now') this.pushNow(run);
+        else this.place(run, c.launch, this.top ? 'current' : 'none', false);
+        return;
       }
-      if (!this.beginNextLoop()) return; // the match ended while planning
-      open = true;
-      if (this.phaseValue !== 'awaitRoll' || this.rollsLeft === 0) continue;
-      return; // a player must roll
     }
   }
 
-  /** Opens the next loop. Returns false when the match ended. */
-  private beginNextLoop(): boolean {
-    while (this.schedule.length === 0) {
-      if (!this.startRound()) return false;
+  /** Runs loops until someone must act, the match is paused, or it is over. */
+  private run(): void {
+    for (let guard = 0; guard < 1_000_000; guard++) {
+      if (this.over || this.paused) return;
+      const top = this.top;
+      if (!top) { if (!this.nextLoop()) return; continue; }
+      if (!top.started) { this.startLoop(top); continue; }
+      if (top.wait) return;
+      const task = top.tasks.pop();
+      if (task) this.exec(top, task);
+      else this.finishLoop(top);
     }
-    const e = this.schedule.shift()!;
-    if (e.kind === 'player' && this.player(e.playerId).finishedRank !== null) return this.beginNextLoop();
-    this.currentValue = e;
-    this.rollsLeft = 0;
-    this.chain = 0;
-    this.emit({ type: 'loopStarted', kind: e.kind, playerId: e.playerId });
-    if (e.kind === 'director') {
-      this.applyDirectorCard(e);
+    throw new Error('Director: runaway loop');
+  }
+
+  /** Takes the next loop, ends the round, or plans the next round. Returns false when the match ended. */
+  private nextLoop(): boolean {
+    const next = this.queue.shift();
+    if (next) { this.stack.push(next); return true; }
+    if (this.roundValue > 0 && !this.roundEndDone) {
+      // Rule 14: round_end rules, then their "now" loops, then the end check.
+      this.roundEndDone = true;
+      for (const l of this.evaluate('round_end', { ref: 'none' })) this.insertAt(this.queue, 0, l);
       return true;
     }
-    const p = this.player(e.playerId);
+    if (this.checkEnd(true)) return false;
+    this.startRound();
+    return true;
+  }
+
+  /** Rule 4: turns in seat order, the round's head events, the projected loops (D3); then round_start. */
+  private startRound(): void {
+    this.roundValue++;
+    this.roundEndDone = false;
+    const planned: Run[] = this.racing().map(p => this.newRun('turn', p.id, undefined, -1));
+    const head = this.roundHead.get(this.roundValue) ?? [];
+    this.roundHead.delete(this.roundValue);
+    planned.unshift(...head);
+    const still: Array<{ run: Run; rest: number }> = [];
+    for (const p of this.projected) {
+      const k = planned.length;
+      if (p.rest <= k + 1) this.insertAt(planned, p.rest - 1, p.run);
+      else still.push({ run: p.run, rest: p.rest - k });
+    }
+    this.projected = still;
+    this.queue = planned;
+    this.emit({ type: 'roundStarted' });
+    for (const l of this.evaluate('round_start', { ref: 'first' })) this.insertAt(this.queue, 0, l);
+  }
+
+  // ── Loops ────────────────────────────────────────────────────────────────────────
+
+  private startLoop(run: Run): void {
+    run.started = true;
+    const actor = run.kind === 'command' ? null : run.subject;
+    this.emit({ type: 'loopStarted', kind: run.kind, subject: run.subject, group: run.group });
+    if (run.kind === 'turn' && !this.isRacing(run.subject)) { this.drop(run, 'actor_gone'); return; }
+    if (run.kind === 'event') {
+      const list = this.pack.events.get(run.group!)!;
+      const index = drawIndex(this.rng(), list.length);
+      run.event = list[index];
+      this.emit({ type: 'eventDrawn', group: run.group!, eventId: run.event.id, index, subject: run.subject });
+      if (run.event.target === 'current' && !this.isRacing(run.subject)) {
+        this.drop(run, run.subject === null ? 'no_subject' : 'actor_gone');
+        return;
+      }
+    }
+    run.tasks.push(run.kind === 'command' ? { k: 'kick', playerId: (run.command as { playerId: string }).playerId } : { k: 'begin' });
+    const nows = this.evaluate('loop_start', { ref: 'current', subject: actor, loopKind: run.kind });
+    for (const l of [...nows].reverse()) run.tasks.push({ k: 'runLoop', run: l });
+  }
+
+  /** A loop's task list is empty: another roll, or the loop's end (rule 14). */
+  private finishLoop(run: Run): void {
+    if (!run.closing) {
+      if (run.kind === 'turn' && run.rollsLeft > 0 && this.isRacing(run.subject) && this.player(run.subject!).pos < this.pack.board.length) {
+        run.wait = { kind: 'roll', actor: run.subject! };
+        return;
+      }
+      run.closing = true;
+      for (const p of this.racing()) {
+        if (p.pos === this.pack.board.length) {
+          p.finishedRank = ++this.finishedCount;
+          p.trapped = null;
+          this.emit({ type: 'finished', playerId: p.id, rank: p.finishedRank });
+        }
+      }
+      this.emit({ type: 'loopEnded' });
+      const subject = run.kind === 'turn' || run.kind === 'event' ? run.subject : null;
+      const nows = this.evaluate('loop_end', { ref: 'current', subject, loopKind: run.kind });
+      for (const l of [...nows].reverse()) run.tasks.push({ k: 'runLoop', run: l });
+      if (nows.length > 0) return;
+    }
+    this.stack.pop();
+    this.history.push(run);
+    if (this.checkEnd(false)) return;
+    this.resumeTop();
+  }
+
+  /** The loop under a finished one comes back, or falls when its actor is gone. */
+  private resumeTop(): void {
+    const back = this.top;
+    if (!back || back.closing) return;
+    this.emit({ type: 'loopResumed', resumed: back.id });
+    if (back.kind === 'turn' && !this.isRacing(back.subject)) {
+      this.stack.pop();
+      this.emit({ type: 'loopDropped', dropped: back.id, reason: 'actor_gone' });
+      this.history.push(back);
+      this.resumeTop();
+    }
+  }
+
+  private drop(run: Run, reason: 'actor_gone' | 'no_subject'): void {
+    this.emit({ type: 'loopDropped', dropped: run.id, reason });
+    this.stack.pop();
+    this.history.push(run);
+    this.resumeTop();
+  }
+
+  /** Pushes a "now" loop over the current one; past `max_chain` nested loops it becomes "next" (Edge Cases). */
+  private pushNow(run: Run): void {
+    if (this.stack.length > this.pack.rules.max_chain) {
+      this.emit({ type: 'launchDemoted', launched: run.id });
+      this.insertAt(this.queue, 0, run);
+      return;
+    }
+    const below = this.top;
+    if (below && !below.closing && below.started) this.emit({ type: 'loopSuspended', suspended: below.id });
+    this.stack.push(run);
+  }
+
+  // ── Tasks ────────────────────────────────────────────────────────────────────────
+
+  private exec(run: Run, t: Task): void {
+    switch (t.k) {
+      case 'begin': return this.begin(run);
+      case 'roll': return this.roll(run);
+      case 'land': return this.land(run, t);
+      case 'list': return this.step(run, t);
+      case 'boundary': return this.boundary(run, t);
+      case 'step2': {
+        const nows = t.source.kind === 'tile' ? this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }) : [];
+        run.tasks.push({ k: 'thresholds' });
+        for (const l of [...nows].reverse()) run.tasks.push({ k: 'runLoop', run: l });
+        return;
+      }
+      case 'thresholds': {
+        const nows = this.thresholds();
+        for (const l of [...nows].reverse()) run.tasks.push({ k: 'runLoop', run: l });
+        return;
+      }
+      case 'allEnd': {
+        // Evento `all`: after the last target, one boundary: step 1, then step 2 (rule 8).
+        run.tasks.push({ k: 'thresholds' });
+        for (const l of [...t.scope.deferredNow].reverse()) run.tasks.push({ k: 'runLoop', run: l });
+        for (const e of [...t.scope.deferredEvents].reverse()) run.tasks.push({ k: 'eventEffect', group: e.group, subject: e.subject });
+        return;
+      }
+      case 'runLoop': return this.pushNow(t.run);
+      case 'eventEffect': return this.pushNow(this.newRun('event', t.subject, t.group, this.newBatch()));
+      case 'kick': {
+        const p = this.player(t.playerId);
+        p.left = true;
+        for (const key of [...this.lastFired.keys()]) if (key.endsWith(`|${p.id}`)) this.lastFired.delete(key);
+        this.emit({ type: 'kicked', playerId: p.id });
+        return;
+      }
+    }
+  }
+
+  /** A turn's or an event's first step (rules 7 and 9). */
+  private begin(run: Run): void {
+    if (run.kind === 'event') {
+      const ev = run.event!;
+      if (ev.target === 'all') {
+        const targets = this.racing();
+        this.emit({ type: 'eventShown', eventId: ev.id, targets: targets.map(p => p.id) });
+        const scope: Scope = { deferredEvents: [], deferredNow: [] };
+        run.tasks.push({ k: 'allEnd', scope });
+        for (const p of [...targets].reverse()) run.tasks.push(this.list(p.id, ev.effects ?? [], { kind: 'event', id: ev.id }, 0, scope));
+        return;
+      }
+      this.emit({ type: 'eventShown', eventId: ev.id, targets: [run.subject!] });
+      run.wait = { kind: ev.options ? 'choice' : 'ack', actor: run.subject! };
+      return;
+    }
+    const p = this.player(run.subject!);
     if (p.trapped !== null) {
-      this.emit({ type: 'stuck', playerId: p.id, index: p.trapped });
+      const behind = this.racing().some(q => q !== p && q.trapped === null && q.pos < p.pos);
+      if (behind) { this.emit({ type: 'stuck', playerId: p.id, index: p.trapped }); return; }
+      p.trapped = null;
+      this.emit({ type: 'trapReleased', playerId: p.id, reason: 'unreachable' });
     } else if (p.skip > 0) {
       p.skip--;
       this.emit({ type: 'skipped', playerId: p.id, left: p.skip });
-    } else {
-      this.rollsLeft = 1;
-      this.phaseValue = 'awaitRoll';
+      return;
     }
-    return true;
+    run.rollsLeft = 1;
   }
 
-  /** Plans the next round. Returns false when the round limit ended the match. */
-  private startRound(): boolean {
-    const max = this.pack.rules.max_rounds;
-    if (max !== null && this.roundValue >= max) {
-      this.endMatch('rounds');
-      return false;
-    }
-    this.roundValue++;
-    this.emit({ type: 'roundStarted' });
-    const racing = this.racing();
-    if (racing.length === 0) {
-      this.endMatch('allFinished');
-      return false;
-    }
-    const deck = this.pack.cards[this.pack.director_deck];
-    const chance = this.pack.rules.director_event_chance;
-    for (const p of racing) {
-      this.schedule.push(this.entry('player', p.id));
-      if (chance > 0 && this.rng() < chance) {
-        this.schedule.push(this.entry('director', pick(this.rng, racing).id, pick(this.rng, deck)));
-      }
-    }
-    return true;
-  }
-
-  private entry(kind: LoopEntry['kind'], playerId: string, card?: CardDef): LoopEntry {
-    return { id: this.nextLoopId++, kind, round: this.roundValue, playerId, card, attrs: new Attributes() };
-  }
-
-  /**
-   * An evaluation point (design/gdd/attributes.md, rule 9): the end of an effect list
-   * that nothing waits on. The bankruptcy threshold fires for each player who crossed it,
-   * after every change of the list.
-   */
-  private checkThresholds(): void {
-    const b = this.pack.rules.bankruptcy;
-    if (!b) return;
-    for (const p of this.racing()) {
-      if (!this.bankruptcyWatch.get(p.id)!.evaluate(p.attrs.get(b.attribute))) continue;
-      this.emit({ type: 'bankrupt', playerId: p.id, attribute: b.attribute });
-      this.setAttribute(p, b.attribute, b.reset_to, 'bankrupt');
-      this.place(p, b.send_to, 'bankrupt');
-      p.trapped = null;
-      p.skip = 0;
-    }
-  }
-
-  /** Closes the current loop: finishing, the win. */
-  private endLoop(): void {
-    const rules = this.pack.rules;
-    for (const p of this.racing()) {
-      if (p.pos === this.board.length) {
-        p.finishedRank = ++this.finishedCount;
-        p.trapped = null;
-        this.emit({ type: 'finished', playerId: p.id, rank: p.finishedRank });
-      }
-    }
-    this.emit({ type: 'loopEnded' });
-    this.history.push(this.currentValue!);
-    this.currentValue = null;
-    this.rollsLeft = 0;
-
-    const win = rules.win;
-    const needed = win.type === 'first' ? 1 : Math.max(1, Math.ceil(win.value * this.players.length));
-    if (this.finishedCount >= needed) this.endMatch('win');
-    else if (this.racing().length === 0) this.endMatch('allFinished');
-  }
-
-  private endMatch(reason: 'win' | 'rounds' | 'allFinished'): void {
-    const first = this.pack.attributes[0]?.id;
-    const ranking = [...this.players].sort((a, b) =>
-      (a.finishedRank ?? Infinity) - (b.finishedRank ?? Infinity)
-      || b.pos - a.pos
-      || (first ? b.attrs.get(first) - a.attrs.get(first) : 0)).map(p => p.id);
-    this.rankingValue = ranking;
-    this.phaseValue = 'over';
-    this.schedule = [];
-    this.emit({ type: 'matchOver', reason, ranking });
-  }
-
-  private racing(): PlayerState[] {
-    return this.players.filter(p => p.finishedRank === null);
-  }
-
-  // ── Rolls, tiles and cards ────────────────────────────────────────────────────────
-
-  /** Rolls and resolves the landing. Returns true when a card now waits for the player. */
-  private doRoll(p: PlayerState): boolean {
-    this.rollsLeft--;
-    this.chain = 0;
+  private roll(run: Run): void {
+    const p = this.player(run.subject!);
+    run.rollsLeft--;
     const { count, faces } = this.pack.rules.dice;
-    const dice = Array.from({ length: count }, () => randInt(this.rng, 1, faces));
+    const dice = Array.from({ length: count }, () => 1 + Math.floor(this.rng() * faces));
     const total = dice.reduce((a, b) => a + b, 0);
-    this.lastRoll = total;
+    run.lastRoll = total;
     this.emit({ type: 'rolled', playerId: p.id, dice, total });
     this.moveBy(p, total, 'roll');
-    return this.land(p);
+    run.tasks.push({ k: 'land', pid: p.id, depth: 1, scope: null });
   }
 
-  /** Applies the tile under `p`. Returns true when a card now waits for the player. */
-  private land(p: PlayerState): boolean {
-    if (++this.chain > this.pack.rules.max_chain) {
-      this.emit({ type: 'chainStopped', playerId: p.id });
-      return false;
+  /** D4: a landing fires its tile unless the chain is past `max_chain`. */
+  private land(run: Run, t: Extract<Task, { k: 'land' }>): void {
+    const p = this.player(t.pid);
+    if (t.depth > this.pack.rules.max_chain) { this.emit({ type: 'chainStopped', playerId: p.id }); return; }
+    const tile = this.pack.board.tiles.get(p.pos);
+    this.emit({ type: 'landed', playerId: p.id, index: p.pos, tileType: tile?.type ?? null });
+    run.tasks.push(this.list(p.id, tile?.effects ?? [], { kind: 'tile', index: p.pos }, t.depth, t.scope));
+  }
+
+  private list(pid: string, effects: readonly Effect[], source: Source, depth: number, scope: Scope | null): Task {
+    return { k: 'list', pid, effects, i: 0, source, depth, scope, events: [] };
+  }
+
+  /** Rule 8: one effect at a time, each to the end (a move lands before the next effect). */
+  private step(run: Run, t: Extract<Task, { k: 'list' }>): void {
+    if (t.i >= t.effects.length) {
+      run.tasks.push({ k: 'boundary', pid: t.pid, source: t.source, events: t.events, scope: t.scope });
+      return;
     }
-    const tile = this.board.tileAt(p.pos);
-    if (!tile) return false;
-    this.emit({ type: 'tile', playerId: p.id, index: p.pos, tile });
-    switch (tile.type) {
-      case 'goose':
-        this.moveBy(p, this.lastRoll, 'goose');
-        return this.land(p);
-      case 'jump':
-        this.place(p, tile.to, 'jump');
-        return this.land(p);
+    const e = t.effects[t.i];
+    run.tasks.push({ ...t, i: t.i + 1 });
+    const p = this.player(t.pid);
+    const cause = t.source.kind === 'tile' ? `tile:${t.source.index}` : `event:${t.source.id}`;
+    const landNext = (): void => { run.tasks.push({ k: 'land', pid: p.id, depth: t.depth + 1, scope: t.scope }); };
+    switch (e.type) {
+      case 'attribute': {
+        const def = this.pack.attributes.get(e.attribute)!;
+        const old = p.attrs.get(e.attribute) ?? def.initial;
+        const bounds = { min: def.min, max: def.max };
+        const c = e.set !== undefined ? applySet(old, e.set, bounds)
+          : applyDelta(old, e.delta ?? randomDelta(e.min!, e.max!, this.rng()), bounds);
+        p.attrs.set(e.attribute, c.value);
+        this.emit({ type: 'attribute', entity: p.id, attribute: e.attribute, ...c, cause });
+        return;
+      }
       case 'move': {
-        const by = tile.by ?? randInt(this.rng, tile.min!, tile.max!);
-        this.moveBy(p, by, 'move');
-        return this.land(p);
+        const by = e.by ?? (e.min! + Math.floor(this.rng() * (e.max! - e.min! + 1)));
+        this.moveBy(p, by, cause);
+        return landNext();
+      }
+      case 'move_to':
+        this.placePawn(p, e.to, cause);
+        return landNext();
+      case 'move_again': {
+        const steps = this.turnOf(p.id)?.lastRoll ?? 0;
+        if (steps === 0) return;
+        this.moveBy(p, steps, cause);
+        return landNext();
       }
       case 'skip':
-        p.skip += tile.turns;
-        this.emit({ type: 'skipNext', playerId: p.id, turns: tile.turns });
-        return false;
+        p.skip += e.turns;
+        this.emit({ type: 'skipNext', playerId: p.id, turns: e.turns });
+        return;
       case 'trap':
         for (const q of this.players) {
-          if (q !== p && q.trapped === p.pos) {
-            q.trapped = null;
-            this.emit({ type: 'released', playerId: q.id, by: p.id });
-          }
+          if (q !== p && q.trapped === p.pos) { q.trapped = null; this.emit({ type: 'released', playerId: q.id, by: p.id }); }
         }
         p.trapped = p.pos;
         this.emit({ type: 'trapped', playerId: p.id, index: p.pos });
-        return false;
-      case 'reroll':
-        this.grantReroll(p);
-        return false;
-      case 'attribute':
-        this.changeAttribute(p, tile.attribute, tile.delta, 'tile');
-        return false;
-      case 'card':
-        return this.drawCard(p, pick(this.rng, this.pack.cards[tile.deck]));
+        return;
+      case 'reroll': {
+        const turn = this.turnOf(p.id);
+        if (!turn) return;
+        turn.rollsLeft++;
+        this.emit({ type: 'reroll', playerId: p.id });
+        return;
+      }
+      case 'event':
+        t.events.push(e.group);
+        return;
     }
   }
 
-  /** Shows a card to the current player. Returns true when it waits for a choice or an ack. */
-  private drawCard(p: PlayerState, card: CardDef): boolean {
-    const targets = card.target === 'all' ? this.racing() : [p];
-    this.emit({ type: 'card', playerId: p.id, card, targets: targets.map(t => t.id) });
-    if (card.target === 'all' && card.effects) {
-      for (const t of targets) if (t !== p) this.applyEffects(t, card.effects, false);
+  /** Rule 8, the end-of-list boundary: step 1 (the list's events), step 2 (tile rules, thresholds). */
+  private boundary(run: Run, t: Extract<Task, { k: 'boundary' }>): void {
+    if (t.scope) {
+      // Inside an `all` event: set aside what would play "now"; tile rules still fire on arrival.
+      for (const g of t.events) t.scope.deferredEvents.push({ group: g, subject: t.pid });
+      if (t.source.kind === 'tile') t.scope.deferredNow.push(...this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }));
+      return;
     }
-    this.pendingCardValue = card;
-    this.phaseValue = card.options ? 'awaitChoice' : 'awaitAck';
+    run.tasks.push({ k: 'step2', pid: t.pid, source: t.source });
+    for (const g of [...t.events].reverse()) run.tasks.push({ k: 'eventEffect', group: g, subject: t.pid });
+  }
+
+  /** The turn loop of a player on the stack (for `reroll` and `move_again` inside an event). */
+  private turnOf(pid: string): Run | undefined {
+    for (let i = this.stack.length - 1; i >= 0; i--) if (this.stack[i].kind === 'turn' && this.stack[i].subject === pid) return this.stack[i];
+    return undefined;
+  }
+
+  // ── Trigger rules (GDD 10) ───────────────────────────────────────────────────────
+
+  /**
+   * Evaluates the rules of one point in pack order and launches what fires. Returns
+   * the loops to play "now", in launch order; the others are already placed.
+   */
+  private evaluate(at: TriggerPoint, ctx: { ref: Ref; subject?: string | null; tile?: number; loopKind?: LoopKind }): Run[] {
+    const batch = this.newBatch();
+    const nows: Run[] = [];
+    this.pack.rules.triggers.forEach(rule => {
+      if (rule.at !== at || at === 'attribute_threshold') return;
+      let subjects: Array<string | null> = [ctx.subject ?? null];
+      if (at === 'match_start' || at === 'round_start' || at === 'round_end') {
+        const fe = rule.for_each ?? 'none';
+        subjects = fe === 'none' ? [null] : this.racing().map(p => p.id);
+        if (fe === 'random' && subjects.length > 0 && this.fixedConditions(rule, null, ctx)) subjects = [subjects[Math.floor(this.rng() * subjects.length)]];
+        else if (fe === 'random') subjects = [];
+      }
+      for (const s of subjects) {
+        const run = this.fire(rule, s, ctx, batch, rule.for_each === 'random');
+        if (run) nows.push(run);
+      }
+    });
+    return nows;
+  }
+
+  /** The `attribute_threshold` point at an end-of-list boundary (GDD 4, F4; rule 8 step 2). */
+  private thresholds(): Run[] {
+    const batch = this.newBatch();
+    const nows: Run[] = [];
+    this.pack.rules.triggers.forEach((rule, i) => {
+      if (rule.at !== 'attribute_threshold') return;
+      for (const [entity, attrs] of this.entities()) {
+        const w = this.watches.get(`${i}:${entity}`);
+        if (!w || (entity !== DIRECTOR_ENTITY && !this.isRacing(entity))) continue;
+        if (!w.evaluate(attrs.get(rule.attribute!)!)) continue;
+        const run = this.fire(rule, entity, { ref: 'current' }, batch, false);
+        if (run) nows.push(run);
+      }
+    });
+    return nows;
+  }
+
+  private fixedConditions(rule: TriggerRule, subject: string | null, ctx: { tile?: number; loopKind?: LoopKind }): boolean {
+    if (rule.round && !roundMatch(this.roundValue, rule.round)) return false;
+    if (rule.at === 'tile_landed') {
+      if (rule.tiles && !rule.tiles.includes(ctx.tile!)) return false;
+      if (rule.tile_types && !rule.tile_types.includes(this.pack.board.tiles.get(ctx.tile!)?.type ?? '')) return false;
+    }
+    if ((rule.at === 'loop_start' || rule.at === 'loop_end') && (rule.loop ?? 'turn') !== ctx.loopKind) return false;
+    if (rule.time_of_day && (this.timeOfDay === undefined || !rule.time_of_day.includes(this.timeOfDay))) return false;
+    if (rule.cooldown_rounds !== undefined) {
+      const last = this.lastFired.get(cooldownKey(rule, subject));
+      if (last !== undefined && this.roundValue < last + rule.cooldown_rounds) return false; // T3
+    }
     return true;
   }
 
-  /** A director event: applied at once, never waits. Movement does not trigger tiles. */
-  private applyDirectorCard(e: LoopEntry): void {
-    const card = e.card!;
-    const targets = card.target === 'all' ? this.racing() : [this.player(e.playerId)].filter(p => p.finishedRank === null);
-    this.emit({ type: 'card', playerId: e.playerId, card, targets: targets.map(t => t.id) });
-    for (const t of targets) this.applyEffects(t, card.effects ?? [], false);
-    this.checkThresholds();
+  /** T1: fixed conditions, then chance; on fire, logs `triggerFired` and launches. */
+  private fire(rule: TriggerRule, subject: string | null, ctx: { ref: Ref; tile?: number; loopKind?: LoopKind }, batch: number, fixedChecked: boolean): Run | null {
+    if (!fixedChecked && !this.fixedConditions(rule, subject, ctx)) return null;
+    const chance = rule.chance ?? 1;
+    if (chance === 0 || (chance < 1 && !(this.rng() < chance))) return null;
+    if (rule.cooldown_rounds !== undefined) this.lastFired.set(cooldownKey(rule, subject), this.roundValue);
+    const launch = rule.launch ?? 'next';
+    const run = this.newRun('event', subject, rule.group, batch);
+    this.emit({ type: 'triggerFired', rule: rule.id, at: rule.at, subject, group: rule.group, launch, launched: run.id });
+    // "now": the caller plays it (suspending, or at loop_end before the end check) or puts it at the head.
+    if (launch === 'now') return run;
+    this.place(run, launch, ctx.ref, true);
+    return null;
   }
 
-  /**
-   * Applies effects to `p`. With `landing`, a move lands on its tile (the current
-   * player); without, it only moves. Returns true when a card now waits.
-   */
-  private applyEffects(p: PlayerState, effects: Effect[], landing: boolean): boolean {
-    for (const e of effects) {
-      switch (e.type) {
-        case 'attribute': this.changeAttribute(p, e.attribute, e.delta, 'card'); break;
-        case 'skip':
-          p.skip += e.turns;
-          this.emit({ type: 'skipNext', playerId: p.id, turns: e.turns });
-          break;
-        case 'reroll': if (landing) this.grantReroll(p); break;
-        case 'move':
-        case 'move_to':
-          if (e.type === 'move') this.moveBy(p, e.by, 'card'); else this.place(p, e.to, 'card');
-          p.trapped = null;
-          if (landing && this.land(p)) return true;
-          break;
-      }
-    }
+  /** Rule 6 and D3: where a non-"now" launch enters. `lead` applies T4 (pack rules only). */
+  private place(run: Run, launch: Exclude<Launch, 'now'>, ref: Ref, lead: boolean): void {
+    if (typeof launch === 'object' && 'round' in launch) { this.headOfRound(Math.max(launch.round, this.roundValue + 1), run, false); return; }
+    if (typeof launch === 'object' && 'in_rounds' in launch) { this.headOfRound(this.roundValue + launch.in_rounds, run, false); return; }
+    let n = launch === 'next' ? 1 : launch.in_loops;
+    const g = this.racing().length;
+    if (lead && g > 0) n = Math.min(99, Math.max(n, (this.pack.rules.min_lead_loops ?? 1) * g)); // T4
+    if (ref === 'first' && this.queue.length === 0) ref = 'none';
+    if (ref === 'none') { this.projected.push({ run, rest: n }); return; }
+    const offset = ref === 'first' ? 1 : 0;
+    const planned = this.queue.length - offset;
+    if (n <= planned + 1) this.insertAt(this.queue, n - 1 + offset, run);
+    else this.projected.push({ run, rest: n - planned });
+  }
+
+  private headOfRound(round: number, run: Run, front: boolean): void {
+    const list = this.roundHead.get(round) ?? [];
+    if (front) this.insertAt(list, 0, run); else list.push(run);
+    this.roundHead.set(round, list);
+  }
+
+  /** Rule 6, parity: launches of the same point keep their order; a later launch goes before. */
+  private insertAt(list: Run[], index: number, run: Run): void {
+    let i = Math.min(index, list.length);
+    while (i < list.length && list[i].batch === run.batch && run.batch >= 0) i++;
+    list.splice(i, 0, run);
+  }
+
+  // ── The end (rule 14) ────────────────────────────────────────────────────────────
+
+  /** At `loop_end` only arrivals and `empty` end the match; `max_rounds` only before planning a round. */
+  private checkEnd(beforeRound: boolean): boolean {
+    const win = this.pack.rules.win;
+    const needed = win.type === 'first' ? 1 : Math.max(1, Math.ceil(win.value * this.players.length));
+    if (this.finishedCount >= needed) return this.endMatch('win');
+    if (this.racing().length === 0) return this.endMatch(this.finishedCount === 0 ? 'empty' : 'allFinished');
+    const max = this.pack.rules.max_rounds;
+    if (beforeRound && max !== null && this.roundValue >= max) return this.endMatch('rounds');
     return false;
   }
 
-  private grantReroll(p: PlayerState): void {
-    this.rollsLeft++;
-    this.emit({ type: 'reroll', playerId: p.id });
+  private endMatch(reason: EndReason): true {
+    const first = [...this.pack.attributes.values()].find(a => (a.entities ?? ['player']).includes('player'))?.id;
+    const value = (p: PlayerState): number => (first ? p.attrs.get(first) ?? 0 : 0);
+    this.rankingValue = [...this.players].sort((a, b) =>
+      Number(a.left) - Number(b.left)
+      || (a.finishedRank ?? Infinity) - (b.finishedRank ?? Infinity)
+      || b.pos - a.pos
+      || value(b) - value(a)).map(p => p.id);
+    const dropped = [
+      ...this.stack, ...this.queue, ...[...this.roundHead.values()].flat(), ...this.projected.map(p => p.run),
+    ].map(r => r.id).sort((a, b) => a - b);
+    this.over = true;
+    this.emit({ type: 'matchOver', reason, ranking: this.rankingValue, dropped });
+    return true;
   }
 
-  /** F1: a change within the pack's bounds; the log records what was asked and what happened. */
-  private changeAttribute(p: PlayerState, attribute: string, delta: number, cause: AttributeCause): void {
-    const c = applyDelta(p.attrs.get(attribute), delta, this.boundsOf(attribute));
-    p.attrs.set(attribute, c.value);
-    this.emit({ type: 'attribute', playerId: p.id, attribute, ...c, cause });
+  // ── Small helpers ────────────────────────────────────────────────────────────────
+
+  private get top(): Run | undefined { return this.stack[this.stack.length - 1]; }
+
+  private isRacing(id: string | null): boolean {
+    if (id === null) return false;
+    const p = this.players.find(q => q.id === id);
+    return !!p && p.finishedRank === null && !p.left;
   }
 
-  /** F3: sets a value within the pack's bounds. */
-  private setAttribute(p: PlayerState, attribute: string, value: number, cause: AttributeCause): void {
-    const c = applySet(p.attrs.get(attribute), value, this.boundsOf(attribute));
-    p.attrs.set(attribute, c.value);
-    this.emit({ type: 'attribute', playerId: p.id, attribute, ...c, cause });
+  private entities(): Array<[string, Map<string, number>]> {
+    return [...this.players.map(p => [p.id, p.attrs] as [string, Map<string, number>]), [DIRECTOR_ENTITY, this.directorAttrs]];
   }
 
-  private boundsOf(attribute: string): { min?: number; max?: number } {
-    const def = this.pack.attributes.find(a => a.id === attribute);
-    return { min: def?.min, max: def?.max };
+  private newBatch(): number { return this.nextBatch++; }
+
+  private newRun(kind: LoopKind, subject: string | null, group: string | undefined, batch: number, command?: Command): Run {
+    return {
+      id: this.nextId++, kind, round: this.roundValue, subject, group, batch, command,
+      tasks: [], wait: null, started: false, closing: false, rollsLeft: 0, lastRoll: 0,
+    };
   }
 
   private moveBy(p: PlayerState, steps: number, cause: string): void {
     const from = p.pos;
-    const w = this.board.walk(from, steps);
+    const w = walk(this.pack.board.length, this.pack.rules.exact_finish, from, steps);
     p.pos = w.to;
+    p.trapped = null;
     this.emit({ type: 'moved', playerId: p.id, from, to: w.to, path: w.path, bounced: w.bounced, cause });
   }
 
-  private place(p: PlayerState, to: number, cause: string): void {
+  private placePawn(p: PlayerState, to: number, cause: string): void {
     const from = p.pos;
     p.pos = to;
+    p.trapped = null;
     this.emit({ type: 'moved', playerId: p.id, from, to, path: [to], bounced: false, cause });
   }
 
-  private emit(e: NewEvent): void {
-    this.events.push({ ...e, seq: this.events.length, round: this.roundValue, loopId: this.currentValue?.id ?? null } as GameEvent);
+  private emit(body: LogBody): void {
+    this.log.push({ matchId: this.matchId, seq: this.log.length, round: this.roundValue, loopId: this.top?.id ?? null, ...body } as GameEvent);
   }
+}
+
+function info(r: Run): LoopInfo {
+  return { id: r.id, kind: r.kind, round: r.round, subject: r.subject, group: r.group, event: r.event };
+}
+
+/** T2: `from ≤ round ≤ to` and `(round − from) mod every = 0`. */
+export function roundMatch(round: number, f: { from?: number; to?: number; every?: number }): boolean {
+  const from = f.from ?? 1, every = f.every ?? 1;
+  return round >= from && (f.to === undefined || round <= f.to) && (round - from) % every === 0;
+}
+
+function cooldownKey(rule: TriggerRule, subject: string | null): string {
+  return rule.for_each === 'random' ? rule.id : `${rule.id}|${subject ?? ''}`;
 }

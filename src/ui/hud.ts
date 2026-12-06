@@ -5,7 +5,7 @@
 // one colour and icon per loop, a card when a loop is highlighted.
 
 import type { GameConfig } from '../config';
-import type { CardDef, PackDef } from '../game/pack';
+import type { EventDef, Pack, Text } from '../game/pack';
 import type { TimelineItem } from '../game/director';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
@@ -36,6 +36,14 @@ export interface HudCallbacks {
 /** How a card is shown: for the human to answer, or only to read. */
 export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string };
 
+/**
+ * Pack texts are plain text, never HTML (GDD 2, rule 3; AC-11): every pack string
+ * that goes into markup passes through here first.
+ */
+export function esc(s: string): string {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -58,6 +66,7 @@ export class Hud {
   private readonly focusBtn: HTMLButtonElement;
   private readonly screen: HTMLElement;
   private seats: SeatInfo[] = [];
+  private palette: { director: string; players: { color: string; dark: string }[] } | null = null;
   private items: TimelineItem[] = [];
   private rows: PlayerRow[] = [];
   /** Rows whose "+N" was opened: they show every visible attribute. */
@@ -66,12 +75,15 @@ export class Hud {
   private turboOn = false;
   private openKey: string | null = null;
   private toastTimer = 0;
+  private round = 0;
 
   constructor(
     host: HTMLElement,
     private readonly cfg: GameConfig,
-    private readonly pack: PackDef,
+    private readonly pack: Pack,
     private readonly tr: Translator,
+    /** A pack text in the player's language. */
+    private readonly read: (t: Text) => string,
     private readonly cb: HudCallbacks,
   ) {
     const style = el('style', '', document.head);
@@ -92,6 +104,11 @@ export class Hud {
     this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
     this.screen = el('div', 'screen hidden', this.root);
     this.detail.addEventListener('click', () => this.closeDetail());
+  }
+
+  /** The pack theme's colours: the director's grey and the players' colours (GDD 2, rule 9). */
+  setPalette(director: string, players: { color: string; dark: string }[]): void {
+    this.palette = { director, players };
   }
 
   /** Sets the seats of a new match and clears the table UI. */
@@ -153,11 +170,11 @@ export class Hud {
   /** The final ranking. */
   showResults(ranking: string[], rows: PlayerRow[]): void {
     const t = this.tr.t.bind(this.tr);
-    const attr = this.pack.attributes[0];
+    const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
       return `<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}</span>
-        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${attr.label.toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
+        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${esc(this.read(attr.label).toLowerCase())}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     }).join('');
     this.screen.innerHTML = `<div class="panel results"><h2>${t('results_title')}</h2><ol>${list}</ol>
       <button class="primary restart">${t('results_restart')}</button><p class="help">${t('results_hint')}</p></div>`;
@@ -179,8 +196,8 @@ export class Hud {
     this.players.innerHTML = rows.map(r => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
-      const { chips, more } = attributeChips(this.pack.attributes, r.attrs, { own: s.human, compact, max });
-      const attrs = chips.map(c => `<span class="attr${c.label ? ' long' : ''}">${c.label ? `<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`).join('')
+      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read);
+      const attrs = chips.map(c => `<span class="attr${c.label ? ' long' : ''}">${c.label ? `<span class="lb">${esc(c.label)}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`).join('')
         + (more > 0 ? `<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : '');
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
@@ -199,8 +216,9 @@ export class Hud {
   }
 
   /** Redraws the timeline. */
-  updateTimeline(items: TimelineItem[]): void {
+  updateTimeline(items: TimelineItem[], round: number): void {
     this.items = items;
+    this.round = round;
     this.timeline.innerHTML = '';
     const t = this.tr.t.bind(this.tr);
     const firstFuture = items.find(i => i.status === 'future' || i.status === 'projected');
@@ -232,7 +250,8 @@ export class Hud {
   }
 
   /** Shows a card: to answer (buttons) or to read. */
-  showCard(card: CardDef, mode: CardMode, color: string): void {
+  showCard(card: EventDef, mode: CardMode, color: string): void {
+    const read = (x: Text): string => esc(this.read(x));
     const t = this.tr.t.bind(this.tr);
     this.card.style.setProperty('--c', color);
     // A card to read advances on its own: a bar fills, "Avanti" skips, "Turbo" speeds up (systems-index, request 2).
@@ -241,12 +260,12 @@ export class Hud {
         + `<button class="turbo${this.turboOn ? ' on' : ''}" aria-pressed="${this.turboOn}"><kbd>${t('turbo_hint')}</kbd>${t('turbo')}</button></div>`
         + `<div class="bar"><span></span></div>`
       : '';
-    this.card.innerHTML = `<h3>${card.title}</h3><p>${card.text}</p><div class="opts">${buttons}</div>`;
+    this.card.innerHTML = `<h3>${read(card.title)}</h3><p>${read(card.text)}</p><div class="opts">${buttons}</div>`;
     this.clearAnswers();
     if (mode.kind === 'answer') {
       // The answers go to the action zone, where "Tira il dado" was: the first at the bottom (systems-index, request 1).
       const answers = card.options
-        ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${o.label}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
+        ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${read(o.label)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
         : [{ html: `<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }];
       answers.forEach((a, k) => {
         const b = el('button', `act ${a.cls}${k === 0 ? ' main' : ''}`, this.actions);
@@ -324,14 +343,15 @@ export class Hud {
     const { color, icon, label } = this.look(it);
     let body: string;
     if (it.kind === 'end') {
-      body = `<h3>${t('end_title')}</h3><p>${t('end_text', { round: it.round, left: it.attrs.roundsLeft ?? 0 })}</p>`;
-    } else if (it.kind === 'director') {
-      body = it.card ? `<h3>${it.card.title}</h3><p>${it.card.text}</p>`
-        : `<h3>${t('surprise')}</h3><p>${t('surprise_text', { name: this.seat(it.playerId!).name })}</p>`;
+      body = `<h3>${t('end_title')}</h3><p>${t('end_text', { round: it.round, left: Math.max(0, it.round - this.round) })}</p>`;
+    } else if (it.kind !== 'turn') {
+      const read = (x: Text): string => esc(this.read(x));
+      body = it.event ? `<h3>${read(it.event.title)}</h3><p>${read(it.event.text)}</p>`
+        : `<h3>${t('surprise')}</h3><p>${t('surprise_text', { name: it.subject ? this.seat(it.subject).name : t('everyone') })}</p>`;
     } else {
-      const r = this.rows.find(x => x.id === it.playerId);
+      const r = this.rows.find(x => x.id === it.subject);
       const state = it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
-      const attrs = r ? this.pack.attributes.map(a => `${attributeLabel(this.pack, a.id)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
+      const attrs = r ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${esc(attributeLabel(this.pack, a.id, this.read))} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
       body = `<h3>${t('turn_of', { name: label })}</h3>`
         + `<p>${t('event_round', { round: it.round })} · ${state}</p>`
         + (r ? `<p>${t('tile_label', { pos: r.pos })}${attrs ? ` · ${attrs}` : ''}</p>` : '');
@@ -352,8 +372,11 @@ export class Hud {
   private look(it: TimelineItem): { color: string; icon: string; label: string } {
     const t = this.tr.t.bind(this.tr);
     if (it.kind === 'end') return { color: this.cfg.endColor, icon: flagSvg(this.cfg.endColor), label: t('end') };
-    if (it.kind === 'director') return { color: this.cfg.directorColor, icon: starSvg(this.cfg.directorColor), label: t('director') };
-    const s = this.seat(it.playerId!);
+    if (it.kind !== 'turn') {
+      const grey = this.palette?.director ?? this.cfg.directorColor;
+      return { color: grey, icon: starSvg(grey), label: t('director') };
+    }
+    const s = this.seat(it.subject!);
     return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
   }
 
@@ -362,6 +385,6 @@ export class Hud {
   }
 
   private titleArt(): string {
-    return this.cfg.seats.slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark)).join('');
+    return (this.palette?.players ?? this.cfg.seats).slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark)).join('');
   }
 }

@@ -1,7 +1,7 @@
 // Which attributes a player's row shows, and in which form.
 // Implements design/gdd/attributes.md, UI Requirements 1–5 and rule 8.
 
-import type { AttributeDef } from '../game/pack';
+import type { Attribute, Text } from '../game/pack';
 
 /** One attribute as the row shows it; `label` only in the long form. */
 export interface AttributeChip {
@@ -25,11 +25,12 @@ export interface ChipRoom {
  * The chips of one row: visible attributes in pack order, long form only for the
  * own player on a large screen, at most `max` of them; `more` counts the rest.
  */
-export function attributeChips(defs: readonly AttributeDef[], values: Readonly<Record<string, number>>, room: ChipRoom): { chips: AttributeChip[]; more: number } {
-  const visible = defs.filter(d => d.visible !== false);
+export function attributeChips(defs: readonly Attribute[], values: Readonly<Record<string, number>>, room: ChipRoom, read: (t: Text) => string): { chips: AttributeChip[]; more: number } {
+  // Hidden attributes and those only the director has never reach a player's row (GDD 4, rule 8).
+  const visible = defs.filter(d => d.visible !== false && (!d.entities || d.entities.includes('player')));
   const long = room.own && !room.compact;
   const chips = visible.slice(0, Math.max(0, room.max)).map(d => ({
-    id: d.id, ...(long ? { label: d.label } : {}), value: values[d.id] ?? d.initial, icon: d.icon ?? 'coin',
+    id: d.id, ...(long ? { label: read(d.label) } : {}), value: values[d.id] ?? d.initial, icon: d.icon,
   }));
   return { chips, more: visible.length - chips.length };
 }
