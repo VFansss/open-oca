@@ -114,8 +114,10 @@ Esempio: gruppo `events` del pack openoca, `n = 16`, `r = 0,4` → indice 6
 `parole = parole di title + text + label`
 `lettura = parole / reading_words_per_second + reading_extra_seconds`
 `card = max(base, lettura)`, con `base = director_card_seconds` per un evento
-`all`, `card_seconds` per gli altri; una card dell'IA con scelte dura
-`ai_choice_seconds`.
+`all`, `card_seconds` per gli altri. Una card con scelte di un'IA resta
+`ai_choice_seconds` prima della scelta, poi ancora `max(card_seconds, lettura)`
+con la scelta evidenziata. Una card con scelte o "OK" di un umano non ha tempo:
+aspetta la risposta.
 
 | Variabile | Valore | Intervallo |
 |---|---|---|
