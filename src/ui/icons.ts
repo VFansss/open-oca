@@ -36,6 +36,12 @@ export function flagSvg(color: string): string {
     <path d="M10.5 5 H25 L21 10.5 L25 16 H10.5Z" fill="${color}"/></svg>`;
 }
 
+/** A no-entry sign: a turn its player will not play. */
+export function noEntrySvg(color: string): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="rgba(255,255,255,.55)" stroke="${color}" stroke-width="3.5"/>
+    <path d="M7.5 24.5 L24.5 7.5" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+
 /** An attribute's icon by name (`coin` for any name the engine does not draw). */
 export function attributeSvg(name: string): string {
   if (name === 'heart') {

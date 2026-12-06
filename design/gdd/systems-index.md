@@ -413,6 +413,7 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | 14 | Il popup ferma la partita per tutto il suo countdown: finché è aperto non succede altro a schermo, si chiude prima che gli effetti si vedano. Un popup a cui risponde un umano accetta la risposta subito. Tempi di lettura raddoppiati (`card_seconds` 2,8, `director_card_seconds` 4,4, `reading_words_per_second` 1,5, `reading_extra_seconds` 3) | 30, 21 | Fatta |
 | 15 | In turbo la partita aspetta che il dado finisca di rotolare (il dado mantiene il suo tempo, da umano e da IA); le pedine saltano alla velocità del turbo e la partita aspetta che atterrino, anche nei salti diretti | 30, 17 | Fatta |
 | 16 | Bug: un evento "tutti indietro" tirava fuori dal pozzo chi c'era dentro. Ora una pedina in trappola non viene mossa dagli effetti. Nuova regola: dal pozzo si esce anche con un numero pari (`trap.escape: even`), muovendosi del tiro | 1, 2, 7 | Fatta |
+| 17 | In timeline un turno che verrà saltato porta un segnale di divieto (anche i turni del round successivo, in anteprima tratteggiata). La timeline è un rullo: il turno corrente resta sempre al centro dello schermo (in orizzontale; in verticale su telefono) e il resto scorre a sinistra (in su) quando la partita avanza; senza animazione con `prefers-reduced-motion` | 20 | Fatta |
 
 ---
 

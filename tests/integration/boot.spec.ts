@@ -140,6 +140,55 @@ test('the timeline shows the current loop and the roll button appears on the hum
   await expect(page.locator('button.roll')).toBeVisible();
 });
 
+/** The current loop's centre and the window's centre, across (desktop) or down (phone). */
+async function centres(page: Page, axis: 'x' | 'y'): Promise<{ loop: number; screen: number }> {
+  const box = (await page.locator('.timeline .loop.current').boundingBox())!;
+  const view = page.viewportSize()!;
+  return axis === 'x' ? { loop: box.x + box.width / 2, screen: view.width / 2 } : { loop: box.y + box.height / 2, screen: view.height / 2 };
+}
+
+for (const [name, size, axis] of [['desktop', { width: 1280, height: 720 }, 'x'], ['phone', { width: 390, height: 844 }, 'y']] as const) {
+  test(`the current loop stays in the middle of the screen as the match goes on (${name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+    await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+    const keys = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      // Act: let the match move on by a few loops (AI turns play themselves).
+      await page.evaluate(() => {
+        const g = window.game!;
+        const first = document.querySelector<HTMLElement>('.timeline .loop.current')?.dataset.key;
+        for (let n = 0; n < 900 && document.querySelector<HTMLElement>('.timeline .loop.current')?.dataset.key === first; n++) {
+          g.press('Space'); g.press('Enter'); g.step(1, false);
+        }
+        g.step(1, true);
+      });
+      keys.add(await page.locator('.timeline .loop.current').getAttribute('data-key') ?? '');
+      // Assert: once the slide ends, the current loop is centred on the screen.
+      await expect.poll(async () => { const c = await centres(page, axis); return Math.abs(c.loop - c.screen); }, { timeout: 3000 }).toBeLessThan(3);
+    }
+    expect(keys.size).toBeGreaterThan(1);
+  });
+}
+
+test('a turn that will be skipped carries a no-entry sign on the timeline', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 60000 && g.scene === 'play'; n++) {
+      if (document.querySelector('.timeline .loop.skipped')) return true;
+      g.press('Space'); g.press('Digit1'); g.press('Enter'); g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  const skipped = page.locator('.timeline .loop.skipped').first();
+  await expect(skipped.locator('.no svg')).toHaveCount(1);
+  await expect(skipped).toHaveAttribute('title', /Turno saltato/);
+  await expect(page.locator('.timeline .loop:not(.skipped) .no')).toHaveCount(0);
+});
+
 test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   // Arrange: play the human's turns until a card waits for the human's answer.

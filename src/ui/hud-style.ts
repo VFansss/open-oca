@@ -32,9 +32,18 @@ export const HUD_CSS = `
 .player .attrs .more { pointer-events: auto; border: 0; border-radius: 999px; background: #efe5d3; color: #3f3647; font: 600 14px system-ui, sans-serif;
   min-width: 32px; min-height: 28px; padding: 0 8px; cursor: pointer; }
 
-.timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; align-items: flex-end;
-  max-width: calc(100vw - 24px); overflow-x: auto; padding: 6px 8px; background: rgba(255,251,243,.75); border-radius: 16px; pointer-events: auto; }
-.timeline { padding-top: 26px; }
+/* The timeline is a roller (systems-index, request 17): a fixed window centred on the
+   screen, and a track that slides so the current loop is always in the middle. */
+.timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(calc(100vw - 24px), 980px);
+  overflow: hidden; padding: 26px 0 6px; background: rgba(255,251,243,.75); border-radius: 16px; pointer-events: auto;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.timeline .track { position: relative; display: flex; gap: 6px; align-items: flex-end; width: max-content; will-change: transform; }
+.timeline .track.slide { transition: transform .45s cubic-bezier(.3,.7,.3,1); }
+@media (prefers-reduced-motion: reduce) { .timeline .track.slide { transition: none; } }
+.timeline .loop .no { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.timeline .loop .no svg { width: 34px; height: 34px; filter: drop-shadow(0 1px 1px rgba(255,255,255,.9)); }
+.timeline .loop.skipped .ic, .timeline .loop.skipped .lb { opacity: .45; }
 .timeline .loop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--c); background: #fffaf2;
   border-radius: 10px; padding: 4px 6px; min-width: 58px; color: #3f3647; }
 .timeline .loop .tag { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700;
@@ -141,7 +150,11 @@ export const HUD_CSS = `
   .player { min-width: 0; padding: 3px 8px 3px 4px; }
   .player .who small, .player.turn { transform: none; }
   .hud svg.pawn { width: 22px; height: 22px; }
-  .timeline { left: 4px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-height: 70vh; overflow-y: auto; padding: 4px; }
+  .timeline { left: 4px; top: 50%; bottom: auto; transform: translateY(-50%); width: auto; height: 70vh; padding: 0 4px;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 9%, #000 91%, transparent); }
+  .timeline .track { flex-direction: column; align-items: center; width: auto; }
+  .timeline .loop .no svg { width: 26px; height: 26px; }
   .timeline .loop { min-width: 0; padding: 3px; }
   .timeline .loop .lb { display: none; }
   /* In the vertical timeline the tag sits inside its box: above it would cover the item before. */

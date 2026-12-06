@@ -12,7 +12,7 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { attributeSvg, dieSvg, flagSvg, pawnSvg, starSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, noEntrySvg, pawnSvg, starSvg } from './icons';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
@@ -76,6 +76,8 @@ export class Hud {
   private readonly players: HTMLElement;
   private readonly turbo: HTMLButtonElement;
   private readonly timeline: HTMLElement;
+  /** The timeline's moving strip: it slides so the current loop stays centred. */
+  private readonly track: HTMLElement;
   private readonly detail: HTMLElement;
   private readonly die: HTMLElement;
   private readonly roll: HTMLButtonElement;
@@ -117,6 +119,9 @@ export class Hud {
     this.turbo.addEventListener('click', () => this.cb.onTurbo());
     this.setTurbo(false);
     this.timeline = el('div', 'timeline', this.root);
+    this.track = el('div', 'track', this.timeline);
+    // Shown again, resized or turned (phone): centre without sliding.
+    new ResizeObserver(() => this.centre(false)).observe(this.timeline);
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
     this.actions = el('div', 'actions', this.root);
@@ -252,23 +257,57 @@ export class Hud {
   updateTimeline(items: TimelineItem[], round: number): void {
     this.items = items;
     this.round = round;
-    this.timeline.innerHTML = '';
+    // Where the loops on screen are now, to slide from there to the new layout.
+    const before = new Map([...this.track.querySelectorAll<HTMLElement>('.loop')].map(b => [b.dataset.key!, b.getBoundingClientRect()]));
+    this.track.innerHTML = '';
     const t = this.tr.t.bind(this.tr);
     const firstFuture = items.find(i => i.status === 'future' || i.status === 'projected');
     for (const it of items) {
-      const b = el('button', `loop ${it.kind} ${it.status}`, this.timeline);
+      const b = el('button', `loop ${it.kind} ${it.status}${it.skipped ? ' skipped' : ''}`, this.track);
       const { color, icon, label } = this.look(it);
       b.style.setProperty('--c', color);
       // "ora" over the current loop, "futuro" over the first one to come (systems-index, request 3).
       const tag = it.status === 'current' ? t('timeline_now') : it === firstFuture ? t('timeline_future') : '';
-      b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${label}</span>`;
-      b.title = label;
+      // A turn its player will not play carries a no-entry sign (request 17).
+      const no = it.skipped ? `<span class="no" aria-hidden="true">${noEntrySvg(this.cfg.skipColor)}</span>` : '';
+      b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${label}</span>${no}`;
+      b.title = it.skipped ? `${label} — ${t('turn_skipped')}` : label;
       b.dataset.key = it.key;
       b.addEventListener('click', ev => { ev.stopPropagation(); this.toggleDetail(it.key); });
     }
     if (this.openKey) {
       if (items.some(i => i.key === this.openKey)) this.showDetail(this.openKey); else this.closeDetail();
     }
+    this.centre(true, before);
+  }
+
+  /**
+   * Moves the track so the current loop (or, without one, the next) sits in the middle
+   * of the timeline: across on a wide screen, down on a phone. With `slide`, the track
+   * first jumps back to where the loops were (`before`), then glides to the new place.
+   */
+  private centre(slide: boolean, before?: Map<string, DOMRect>): void {
+    const loops = [...this.track.querySelectorAll<HTMLElement>('.loop')];
+    const anchor = this.track.querySelector<HTMLElement>('.loop.current')
+      ?? this.track.querySelector<HTMLElement>('.loop.future, .loop.projected') ?? loops[loops.length - 1];
+    if (!anchor || this.timeline.clientWidth === 0) return;
+    const vertical = getComputedStyle(this.track).flexDirection === 'column';
+    const target = vertical
+      ? this.timeline.clientHeight / 2 - (anchor.offsetTop + anchor.offsetHeight / 2)
+      : this.timeline.clientWidth / 2 - (anchor.offsetLeft + anchor.offsetWidth / 2);
+    const at = (v: number): string => (vertical ? `translateY(${v}px)` : `translateX(${v}px)`);
+    this.track.classList.remove('slide');
+    this.track.style.transform = at(target);
+    // FLIP: a loop seen before and now is put back where it was, then slides.
+    const seen = slide && before ? [anchor, ...loops].find(b => before.has(b.dataset.key!)) : undefined;
+    if (!seen) return;
+    const was = before!.get(seen.dataset.key!)!, now = seen.getBoundingClientRect();
+    const delta = vertical ? was.top - now.top : was.left - now.left;
+    if (Math.abs(delta) < 0.5) return;
+    this.track.style.transform = at(target + delta);
+    void this.track.offsetWidth; // apply the start before the transition is switched on
+    this.track.classList.add('slide');
+    this.track.style.transform = at(target);
   }
 
   /** Shows the roll button when the human may roll. */
@@ -386,7 +425,7 @@ export class Hud {
         : `<h3>${t('surprise')}</h3><p>${t('surprise_text', { name: it.subject ? this.seat(it.subject).name : t('everyone') })}</p>`;
     } else {
       const r = this.rows.find(x => x.id === it.subject);
-      const state = it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
+      const state = it.skipped ? t('turn_skipped') : it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
       const attrs = r ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${esc(attributeLabel(this.pack, a.id, this.read))} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
       body = `<h3>${t('turn_of', { name: label })}</h3>`
         + `<p>${t('event_round', { round: it.round })} · ${state}</p>`
@@ -396,13 +435,13 @@ export class Hud {
     this.detail.innerHTML = `<span class="ic">${icon}</span>${body}`;
     this.detail.classList.remove('hidden');
     this.openKey = key;
-    this.timeline.querySelectorAll('.loop').forEach(b => b.classList.toggle('open', (b as HTMLElement).dataset.key === key));
+    this.track.querySelectorAll('.loop').forEach(b => b.classList.toggle('open', (b as HTMLElement).dataset.key === key));
   }
 
   private closeDetail(): void {
     this.openKey = null;
     this.detail.classList.add('hidden');
-    this.timeline.querySelectorAll('.loop.open').forEach(b => b.classList.remove('open'));
+    this.track.querySelectorAll('.loop.open').forEach(b => b.classList.remove('open'));
   }
 
   private look(it: TimelineItem): { color: string; icon: string; label: string } {

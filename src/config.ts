@@ -40,6 +40,8 @@ export interface GameConfig {
   seats: SeatStyle[];
   directorColor: string;
   endColor: string;
+  /** The no-entry sign over a turn that will be skipped (request 17). */
+  skipColor: string;
   ai: AiTuning;
   timing: Timing;
   layout: SpiralTuning;
@@ -65,6 +67,7 @@ export function mapConfig(r: Raw): GameConfig {
     seats: r.seats,
     directorColor: r.director_color,
     endColor: r.end_color,
+    skipColor: r.skip_color,
     ai: {
       tileWorth: r.ai.tile_worth.value, skipCost: r.ai.skip_cost.value,
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,

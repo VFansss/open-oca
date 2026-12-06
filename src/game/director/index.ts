@@ -182,6 +182,8 @@ export interface TimelineItem {
   /** An event loop's event, shown once the loop has started. */
   readonly event?: EventDef;
   readonly round: number;
+  /** A turn that is (or will be) skipped: its player does not play it (request 17). */
+  readonly skipped?: boolean;
 }
 
 /** What the director needs from outside: no clock and no randomness of its own (rule 1). */
@@ -378,9 +380,21 @@ export class Director {
    * shown as current and what came after it as future, with no event revealed.
    */
   timeline(pastCount = 3, futureCount = 8, view?: number): TimelineItem[] {
+    // A started turn is skipped when its loop logged `skipped`; a turn not started yet
+    // is skipped while its player still has turns to skip, in the order they come.
+    const skippedLoops = new Set(this.log.filter(e => e.type === 'skipped').map(e => e.loopId));
+    const toSkip = new Map(this.players.map(p => [p.id, p.skip]));
+    const willSkip = (r: Run): boolean => {
+      if (r.kind !== 'turn' || r.subject === null) return false;
+      if (r.started) return skippedLoops.has(r.id);
+      const left = toSkip.get(r.subject) ?? 0;
+      if (left > 0) toSkip.set(r.subject, left - 1);
+      return left > 0;
+    };
     const row = (r: Run, status: TimelineItem['status'], shown = r.started): TimelineItem => ({
       key: `l${r.id}`, kind: r.kind, status, loopId: r.id, subject: r.subject, group: r.group,
       event: shown ? r.event : undefined, round: r.round,
+      ...(willSkip(r) ? { skipped: true } : {}),
     });
     // The screen may lag behind the rules: loops it has not shown yet are still future.
     const k = view === undefined ? -1 : this.history.findIndex(r => r.id === view);
@@ -395,11 +409,24 @@ export class Director {
       if (this.top) items.push(row(this.top, 'current'));
       for (const r of this.stack.slice(0, -1).reverse()) items.push(row(r, 'suspended'));
     }
-    const future = [...this.queue, ...[...this.roundHead.entries()].sort(([a], [b]) => a - b).flatMap(([, list]) => list)]
-      .filter(r => r.kind !== 'turn' || this.isRacing(r.subject));
-    for (const r of future.slice(0, futureCount)) items.push(row(r, 'future'));
-    for (const p of this.projected.slice(0, Math.max(0, futureCount - future.length))) items.push(row(p.run, 'projected'));
     const max = this.pack.rules.max_rounds;
+    const heads = [...this.roundHead.entries()].sort(([a], [b]) => a - b);
+    const next = this.roundValue + 1;
+    const future: Array<Run | TimelineItem> = [...this.queue, ...heads.filter(([r]) => r <= next).flatMap(([, list]) => list)];
+    // The next round's turns are not planned yet: preview them in seat order, so a
+    // player sees their next turn (and its skip) before the round starts.
+    if (!this.over && (max === null || next <= max)) {
+      for (const p of this.racing()) future.push({ key: `r${next}:${p.id}`, kind: 'turn', status: 'projected', subject: p.id, round: next });
+    }
+    future.push(...heads.filter(([r]) => r > next).flatMap(([, list]) => list));
+    const shown = future.filter(r => r.kind !== 'turn' || this.isRacing(r.subject)).slice(0, futureCount);
+    for (const r of shown) {
+      if (!('key' in r)) { items.push(row(r, 'future')); continue; }
+      const left = toSkip.get(r.subject!) ?? 0;
+      if (left > 0) toSkip.set(r.subject!, left - 1);
+      items.push(left > 0 ? { ...r, skipped: true } : r);
+    }
+    for (const p of this.projected.slice(0, Math.max(0, futureCount - shown.length))) items.push(row(p.run, 'projected'));
     if (max !== null && !this.over) items.push({ key: 'end', kind: 'end', status: 'future', subject: null, round: max });
     return items;
   }

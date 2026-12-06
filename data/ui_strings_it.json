@@ -45,6 +45,7 @@
   "turbo": "Turbo",
   "turbo_hint": "T",
   "status_waiting": "In arrivo",
+  "turn_skipped": "Turno saltato",
   "status_playing": "Sta giocando",
   "status_played": "Ha giocato",
   "back_to_focus": "Torna al focus",
