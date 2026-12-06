@@ -10,6 +10,7 @@ import { makeRng } from '../../game/rng';
 import { createRenderer } from '../systems/renderer';
 import { makeMarker, makePawn, makeRock, makeTree, mat, tileColor } from './figures';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
+import { drawPill, pillLook, type PillIcon } from './pill';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
 export interface SeatView { id: string; styleIndex: number }
@@ -22,7 +23,8 @@ interface Pawn {
   hops: Hop[];
 }
 
-interface Floater { sprite: THREE.Sprite; t: number; life: number }
+/** A pill in the air: it rises for good news and sinks for bad (art bible, Section 3). */
+interface Floater { sprite: THREE.Sprite; t: number; life: number; dir: 1 | -1 }
 
 /** Options a check sets: draw cheaply so a software renderer keeps up. */
 export interface SceneOptions { cheap: boolean }
@@ -101,25 +103,37 @@ export class BoardScene {
   pulseTile(index: number): void { this.pulse = { tile: index, t: 0 }; }
 
   /** A short text rising over a pawn, like "+50". */
-  floatText(id: string, text: string, color: string): void {
+  /**
+   * The pill for an attribute change over a pawn: "+50 [coin]", "−30 [coin]".
+   * An applied change of 0 shows nothing (design/gdd/attributes.md, AC-09).
+   */
+  attributePill(id: string, applied: number, iconName: string): void {
     const p = this.pawns.get(id);
-    if (!p) return;
+    if (p) this.pill(p.group.position, applied, { kind: 'attribute', name: iconName });
+  }
+
+  /** The pill for a move, over the tile it arrives on: "−3 [tile]" (design/gdd/attributes.md, rule 7). */
+  movePill(from: number, to: number): void {
+    const len = this.pack.board.length;
+    const tile = this.pack.board.tiles[String(to)];
+    this.pill(this.tileCenter(to), to - from, { kind: 'tile', color: tileColor(tile, to, len), label: String(to) });
+  }
+
+  private pill(at: THREE.Vector3, applied: number, icon: PillIcon): void {
+    const look = pillLook(applied);
+    if (!look) return;
+    const f = this.cfg.feedback;
     const c = document.createElement('canvas');
     c.width = 256; c.height = 96;
-    const g = c.getContext('2d')!;
-    g.font = 'bold 64px system-ui, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 10; g.strokeStyle = 'rgba(40,35,50,0.75)';
-    g.strokeText(text, 128, 48);
-    g.fillStyle = color; g.fillText(text, 128, 48);
+    drawPill(c, look, icon, { good: f.goodColor, bad: f.badColor, cream: f.creamColor, ink: f.inkColor });
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    sprite.scale.set(1.2, 0.45, 1);
-    sprite.position.copy(p.group.position).add(new THREE.Vector3(0, 1.3, 0));
+    sprite.scale.set(1.5, 0.5625, 1);
+    sprite.position.copy(at).add(new THREE.Vector3(0, look.good ? 1.2 : 1.6, 0));
     sprite.renderOrder = 10;
     this.scene.add(sprite);
-    this.floaters.push({ sprite, t: 0, life: 1.2 });
+    this.floaters.push({ sprite, t: 0, life: f.pillSeconds, dir: look.good ? 1 : -1 });
   }
 
   /** True when the player has turned the camera away from the focus. */
@@ -146,7 +160,7 @@ export class BoardScene {
     for (let i = this.floaters.length - 1; i >= 0; i--) {
       const f = this.floaters[i];
       f.t += dt;
-      f.sprite.position.y += dt * 0.8;
+      f.sprite.position.y += f.dir * dt * this.cfg.feedback.pillDrift;
       (f.sprite.material as THREE.SpriteMaterial).opacity = 1 - Math.max(0, (f.t - f.life * 0.5) / (f.life * 0.5));
       if (f.t >= f.life) {
         this.scene.remove(f.sprite);

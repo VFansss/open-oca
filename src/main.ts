@@ -161,6 +161,7 @@ function show(e: GameEvent): void {
       break;
     case 'moved':
       b.movePawn(e.playerId, e.path, config.timing.hopSeconds, e.cause);
+      b.movePill(e.from, e.to);
       break;
     case 'tile':
       b.pulseTile(e.index);
@@ -179,7 +180,7 @@ function show(e: GameEvent): void {
         ?? findCard(e.cardId)?.options?.[e.option]?.label ?? '' }));
       break;
     case 'attribute':
-      if (e.applied !== 0) b.floatText(e.playerId, (e.applied > 0 ? '+' : '') + e.applied, e.applied > 0 ? '#ffe27a' : '#ff9b8f');
+      if (attributeDef(e.attribute)?.visible !== false) b.attributePill(e.playerId, e.applied, attributeDef(e.attribute)?.icon ?? 'coin');
       break;
     case 'finished':
       tone(784, 0.3);
@@ -190,6 +191,8 @@ function show(e: GameEvent): void {
   hud.updatePlayers(rows(), d.current && controller ? currentViewPlayer() : null);
   hud.updateTimeline(d.timeline(3, 8, controller?.viewLoopId));
 }
+
+const attributeDef = (id: string): PackDef['attributes'][number] | undefined => pack.attributes.find(a => a.id === id);
 
 function findCard(id: string): PackDef['cards'][string][number] | undefined {
   return Object.values(pack.cards).flat().find(c => c.id === id);

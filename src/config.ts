@@ -18,6 +18,11 @@ export interface CameraTuning {
   fov: number; distance: number; height: number; follow: number; dragSpeed: number; offFocus: number;
 }
 
+/** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
+export interface FeedbackTuning {
+  pillSeconds: number; pillDrift: number; goodColor: string; badColor: string; creamColor: string; inkColor: string;
+}
+
 /** Graphics settings. */
 export interface GraphicsTuning { shadows: boolean; shadowMapSize: number; maxPixelRatio: number }
 
@@ -33,6 +38,7 @@ export interface GameConfig {
   timing: Timing;
   layout: SpiralTuning;
   camera: CameraTuning;
+  feedback: FeedbackTuning;
   graphics: GraphicsTuning;
 }
 
@@ -62,6 +68,11 @@ export function mapConfig(r: Raw): GameConfig {
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,
+    },
+    feedback: {
+      pillSeconds: r.feedback.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
+      goodColor: r.feedback.good_color, badColor: r.feedback.bad_color,
+      creamColor: r.feedback.cream_color, inkColor: r.feedback.ink_color,
     },
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,
