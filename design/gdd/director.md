@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 1 "Un link, una partita", 2 "L'imprevisto fa la storia", 5 "Il motore serve ogni versione"
 
@@ -79,7 +79,10 @@ quel log, con un ritmo che decide il GDD 30.
    finito**, quindi il posto N è l'N-esimo loop del round successivo, e un
    "prossimo" senza anticipo è il primo loop di quel round (D3, proiezione;
    decisione 2026-12-05, cross-review 5). Lanciare a `round_end` dà quindi lo
-   stesso posto che lanciare al `loop_end` dell'ultimo loop. Un "subito"
+   stesso posto che lanciare al `loop_end` dell'ultimo loop, se N effettivo ≥ 2;
+   con N effettivo = 1 al `loop_end` dell'ultimo loop D3 inserisce l'evento
+   ancora nel round R, mentre a `round_end` va nel round R+1 (cross-review 6,
+   W6-1). Un "subito"
    in questi punti non sospende niente: va in testa alla coda, prima anche
    degli eventi in testa al round (GDD 10, Edge Cases). Così una
    sorpresa lanciata a `round_start` come "prossimo" con 4 giocatori e
@@ -116,9 +119,11 @@ quel log, con un ritmo che decide il GDD 30.
    **conferma di lettura**. `reroll` concede un altro tiro nello stesso turno.
    Un effetto `event` (GDD 2) lancia un loop evento "subito" a fine lista, con
    chi ha il turno come soggetto: l'evento si gioca dentro il turno, che
-   riprende dopo (*provvisorio* fino al GDD 9). Dentro un loop evento il
-   soggetto è il `current` di quel loop; in un evento `all` non c'è soggetto, e
-   un evento `current` estratto così cade (*provvisorio*, Open Question 6).
+   riprende dopo (GDD 9). Dentro un loop evento il soggetto è il `current` di
+   quel loop. In un evento `all` il soggetto è il **bersaglio** che ha
+   ricevuto l'effetto (o che è arrivato sulla casella): l'imprevisto messo da
+   parte (regola 8) si gioca dopo l'evento `all` con quel giocatore come
+   `current` (decisione 2026-12-06, GDD 9 regola 7; chiude W6-2 / H9).
 8. **Catene:** gli effetti di una lista si applicano **in ordine**, ognuno fino
    in fondo. Un effetto che sposta la pedina fa scattare la casella d'arrivo.
    Ogni turno o evento conta la profondità della catena: oltre `max_chain` la
@@ -131,6 +136,9 @@ quel log, con un ritmo che decide il GDD 30.
    entra a quel confine, sospendendo il loop corrente, che riprende dal passo
    dopo la lista. Se una lista ne fa scattare un'altra, si valuta alla fine di
    ciascuna, la più interna per prima, tranne dentro un evento `all` (sotto).
+   Con più entità oltre soglia nello stesso confine l'ordine è **regola per
+   regola** (ordine del pack), e per ogni regola i giocatori in ordine di posto,
+   poi il regista (decisione 2026-12-06, come il codice; chiude W5-2).
 
    **Evento `all`** (decisione 2026-12-05, cross-review 5): i bersagli
    ricevono la lista uno alla volta, nell'ordine dei posti. Ognuno riceve
@@ -471,6 +479,7 @@ Nessun ciclo.
 | 14 Map rotation | forte | `matchOver`, ora del giorno |
 | 29 Lancio eventi del master | forte | i quattro momenti di inserimento |
 | 20 Timeline, 21 HUD, 23 Audio, 30 Ritmo | forte | log e stato, in sola lettura |
+| 33 Ghost | forte | il record della partita e il replay (regola 17) |
 
 ## Visual/Audio Requirements
 
@@ -529,7 +538,7 @@ pack di prova e un seed fisso.
 - **AC-06** — **GIVEN** il round 2 in corso, **WHEN** si pianifica un evento
   "all'inizio del round 4", **THEN** è il primo loop del round 4; **WHEN** si
   chiede il round 2 o 1, **THEN** il lancio è rifiutato.
-- **AC-07** — **GIVEN** un evento "tra 3 loop" lanciato al `loop_end` di A,
+- **AC-07** — **GIVEN** `min_lead_loops 0` e un evento "tra 3 loop" lanciato al `loop_end` di A,
   ultimo loop del round, e un round dopo di 4 turni, **WHEN** si pianifica il
   round, **THEN** la coda è [T1, T2, evento, T3, T4]; **GIVEN** la coda [A, B, C, evento, D], **WHEN**
   B cade, **THEN** l'evento parte dopo C; **WHEN** il master inserisce un
@@ -632,7 +641,7 @@ pack di prova e un seed fisso.
   di una estrazione (D2) e, se l'evento estratto è `current`, il log ha
   `loopDropped`.
 
-- **AC-31 Coda vuota** (cross-review 5) — **GIVEN** 4 giocatori in gara e
+- **AC-31 Coda vuota** (cross-review 5) — **GIVEN** `min_lead_loops 0`, 4 giocatori in gara e
   un lancio a `round_end` con N = 4, **WHEN** si pianifica il round dopo,
   **THEN** la coda è [T1, T2, T3, evento, T4]; con N = 1 è [evento, T1, T2,
   T3, T4]; **GIVEN** lo stesso lancio a `match_start`, **THEN** il round 1 ha
@@ -643,6 +652,10 @@ pack di prova e un seed fisso.
   su X, **WHEN** si gioca l'evento, **THEN** P1, P2 e P3 ricevono −50 e si
   muovono, in quest'ordine, prima di qualunque altro loop; poi gioca il loop
   della regola su X e poi la bancarotta di P2.
+- **AC-33 Più soglie insieme** (cross-review 6, W5-2) — **GIVEN** due regole
+  `attribute_threshold` R1 e R2, in quest'ordine nel pack, ed entrambe le
+  soglie attraversate da P1 e P2 nello stesso evento `all`, **WHEN** l'evento
+  finisce, **THEN** i lanci sono R1·P1, R1·P2, R2·P1, R2·P2.
 
 **Non coperti qui:** il significato degli effetti (GDD 7, 8, 9) e la
 riconnessione in rete (GDD 6).
@@ -651,9 +664,9 @@ riconnessione in rete (GDD 6).
 
 | # | Domanda | Chi | Entro |
 |---|---|---|---|
-| 1 | Eventi con pesi diversi nell'estrazione? | GDD 9 | GDD 9 |
+| 1 | ~~Eventi con pesi diversi nell'estrazione?~~ Chiusa: pesca uniforme nell'MVP, pesi rimandati (GDD 9, Open Questions) | GDD 9 | ✅ 2026-12-06 |
 | 2 | Chi tiene l'orologio in P2P (`timeout`, AFK)? | GDD 6 | GDD 6 |
 | 3 | Ordine dei posti casuale a inizio partita? | GDD 31 | GDD 31 |
 | 4 | Regola di avanzamento dell'ora con il ciclo dinamico | GDD 14 / 19 | Vertical Slice |
 | 5 | Un limite agli annidamenti diverso da `max_chain`? | playtest | dopo la 0.1.0 |
-| 6 | Soggetto di un effetto `event` dentro un evento `all` (oggi: nessuno) e significato di `reroll` / `move_again` per un bersaglio fuori dal suo turno | GDD 8, 9 | GDD 9 |
+| 6 | ~~Soggetto di un effetto `event` dentro un evento `all` e `reroll` / `move_again` fuori dal turno~~ Chiusa: il soggetto è il bersaglio (regola 7); fuori dal turno non fanno nulla (GDD 8, regole 7–8) | GDD 8, 9 | ✅ 2026-12-06 |

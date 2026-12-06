@@ -338,3 +338,14 @@ I-new-1 attributes Cross-References table lacks director.md / event-triggers.md 
 | attributes.md | W5-2, I-new-1; H1, H2 | Consistency / Design | Warning |
 | pack-format.md | W12 | Consistency | Warning |
 | systems-index.md | I-4, I-new-2 | Consistency | Warning |
+
+## Sixth pass — fixes applied 2026-12-06 (after the MVP GDDs were written)
+
+- ✅ W6-1 — director rule 6: the `round_end` = last `loop_end` sentence holds for N effettivo ≥ 2; the N = 1 exception is stated.
+- ✅ W6-2 / H9 — director rule 7: in an `all` event the set-aside imprevisto keeps the target as `current` (as the code does: `deferredEvents` carry `subject`); Open Question 6 closed with GDD 8 rules 7–8 and GDD 9 rule 7.
+- ✅ W5-2 — director rule 8: thresholds rule by rule, then players in seat order, then the director (as `thresholds()` does); AC-33.
+- ✅ W5-4 — AC-07 and AC-31 pin `min_lead_loops 0`.
+- ✅ W12 — system 33 in the downstream tables of director.md and pack-format.md.
+- Director Open Question 1 closed by GDD 9 (uniform draw; weights deferred).
+
+Still open: W5-3 (`now` + `next` from the same point), I-items, H1, H2, H7, H10, H11.

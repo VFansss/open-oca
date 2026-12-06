@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-05 — Lean mode
@@ -530,10 +530,11 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
 | 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
 | 31 Lobby | debole | elenco dei temi, `preview.png` |
+| 33 Ghost | forte | id, versione e hash del pack nel record della partita |
 
 **Bidirezionalità:** 1, 4 e 10 (`director.md`, `attributes.md`,
-`event-triggers.md`) citano già questo documento; gli altri, quando verranno
-scritti, devono citarlo. Nell'indice dei sistemi il 2 è
+`event-triggers.md`) citano già questo documento, e dal 2026-12-06 anche 3,
+5, 7, 8, 9, 11, 13, 26, 32 (i GDD dell'MVP). Nell'indice dei sistemi il 2 è
 tra le dipendenze di 4, 8, 9 e 11 (decisione 2026-12-05, già registrata).
 
 ## Visual/Audio Requirements
