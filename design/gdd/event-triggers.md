@@ -14,7 +14,7 @@ casella, soglia di un attributo, ricarica) e in quale momento della timeline.
 Così un oca master fa bancarotta, sorprese rare del regista o eventi a orario
 senza codice, in modo deterministico e visibile in anticipo.
 
-> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Regista globale, Formato dei pack, Attributi ed entità, Imprevisti (provvisorio)`
+> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Regista globale, Formato dei pack, Attributi ed entità, Imprevisti`
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-05 — Lean mode
 
 ## Overview
@@ -207,7 +207,7 @@ L'armatura delle soglie è uno stato del GDD 4, non di questo sistema.
 | 2 Formato pack | — | schema di `rules.triggers` e `min_lead_loops` (da questo GDD), validatore |
 | 4 Attributi | — | attraversamenti di soglia (F4) |
 | 7 Tabellone | — | indice e tipo della casella d'arrivo |
-| 9 Imprevisti | gruppo e soggetto | contenuto degli eventi (*provvisorio*) |
+| 9 Imprevisti | gruppo e soggetto | contenuto degli eventi |
 | 19 Luci / 14 Ora | — | ora del giorno corrente (*provvisorio*) |
 | 20 Timeline | `triggerFired`, loop lanciati | (sola lettura) |
 | 29 Lancio del master | — | usa gli stessi valori di `launch` (regola 8) |
@@ -432,12 +432,13 @@ giocatori, ogni 48 a 12).
 | 1 Regista (`design/gdd/director.md`) | i 7 punti di innesco, i 4 momenti di inserimento, generatore casuale, D3 `scheduled_in_loops`, `max_chain` |
 | 2 Formato pack (`design/gdd/pack-format.md`) | il blocco `rules.triggers` (schema definito qui), `events.json`, il validatore |
 | 4 Attributi (`design/gdd/attributes.md`) | attraversamenti di soglia e armatura (F4) |
-| 9 Imprevisti | gruppi di eventi, significato di `current` / `all` (*provvisorio*: vale il contratto del GDD 2) |
+| 9 Imprevisti | gruppi di eventi, significato di `current` / `all` ([events-cards.md](events-cards.md)) |
 
 1, 2 e 4 citano già il 10 tra i sistemi a valle: il legame è bidirezionale.
 
-**Contratti deboli** (dati letti, GDD non ancora scritti): 7 Tabellone (indice
-e tipo della casella), 19 / 14 (ora del giorno), 13 (posti e chi è in gara).
+**Contratti deboli** (dati letti): 7 Tabellone (indice e tipo della casella,
+[board.md](board.md)), 13 (posti e chi è in gara, [players.md](players.md)),
+19 / 14 (ora del giorno: GDD non ancora scritti, Vertical Slice).
 
 **A valle:**
 

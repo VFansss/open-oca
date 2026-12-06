@@ -43,9 +43,11 @@ quel log, con un ritmo che decide il GDD 30.
 
 **Ingressi e uscite**
 
-1. **Riceve:** il pack valido (sola lettura); la configurazione della partita
-   dalla lobby (GDD 31: posti e controllori, ora del giorno, tema, seed,
-   `matchId`); un generatore casuale con seed. Non ha orologio, DOM né rete.
+1. **Riceve:** il pack valido (sola lettura); i giocatori dalla lobby (GDD 31:
+   posti e controllori); dal livello di gioco che avvia la partita
+   (`src/main.ts`) il **seed** (GDD 31 regola 10b: casuale, fisso solo nei
+   controlli), il `matchId` e l'ora del giorno (nell'MVP assente: le condizioni
+   `time_of_day` non sono mai vere); un generatore casuale con quel seed. Non ha orologio, DOM né rete.
 2. **Restituisce:** il **log**, lo **stato** leggibile (fase, loop corrente,
    timeline, giocatori e attributi) e **chi deve agire** con **quale azione**.
 
@@ -274,7 +276,7 @@ salva con il loop sospeso.
 | 31 Lobby | — | configurazione della partita |
 | 14 Map rotation, 19 Luci | ora del giorno, `matchOver` | regola di avanzamento dell'ora |
 
-*Provvisorio:* tranne il 2, il 4 e il 10, nessuno di questi GDD esiste ancora.
+I GDD dell'MVP in questa tabella esistono tutti (indice dei sistemi, 23/23); 6 Rete, 14 Map rotation, 19 Luci e 28 Ruoli sono del Vertical Slice e non sono ancora scritti.
 
 ## Formulas
 
@@ -291,7 +293,7 @@ restituisce un numero in [0, 1)
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| seed | int | 0 – 2³²−1 | data file (configurazione della lobby) | stato iniziale |
+| seed | int | 0 – 2³²−1 | avvio della partita (GDD 31 regola 10b: casuale; `?seed=` o `config.json` solo nei controlli) | stato iniziale |
 | r | float | [0, 1) | calculated | numero estratto |
 
 **Output Range:** [0, 1), uniforme.
@@ -443,8 +445,8 @@ emette `chainStopped`.
 
 **Determinismo**
 
-- **Se la lobby non fornisce un seed**: lo genera la lobby; il regista lo
-  scrive in `matchStarted`, e un replay usa sempre il seed registrato.
+- **Il seed** arriva sempre dall'avvio della partita (GDD 31 regola 10b); il
+  regista lo scrive in `matchStarted`, e un replay usa sempre il seed registrato.
 - **Se due dispositivi producono una `seq` diversa per la stessa azione**: è
   un disallineamento, che rileva e gestisce il GDD 6; il regista garantisce
   solo D1 e la regola 17.

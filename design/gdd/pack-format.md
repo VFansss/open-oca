@@ -281,9 +281,9 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 | 31 Lobby | elenco dei temi del pack | scelta del tema |
 | 32 Temi | controlli numerici sui colori | schema di `theme.json` |
 
-*Provvisorio:* tranne 1, 4 e 10 (`director.md`, `attributes.md`,
-`event-triggers.md`), nessuno di questi GDD esiste ancora; la colonna "Gli fornisce" è
-un'ipotesi da confermare quando verranno scritti.
+I GDD dell'MVP in questa tabella esistono tutti (indice dei sistemi, 23/23); i
+sistemi del Vertical Slice (rete, map rotation, luci, ruoli) non sono ancora
+scritti e per loro la colonna "Gli fornisce" resta un'ipotesi.
 
 ## Formulas
 
@@ -517,7 +517,7 @@ significato è del GDD indicato)
 significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 **completano** il formato senza bloccarlo:
 
-| Sistema | Cosa completa | Finché il suo GDD manca |
+| Sistema | Cosa completa | Dove è deciso |
 |---|---|---|
 | 5 Localizzazione | segnaposto ammessi nei testi | deciso in [localization.md](localization.md): nessuno nell'MVP, avviso `text_braces` |
 | 26 Pipeline asset | elenco dei formati e delle licenze | deciso in [asset-pipeline.md](asset-pipeline.md): glb, png, svg, woff2; in `openoca/` CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0 |

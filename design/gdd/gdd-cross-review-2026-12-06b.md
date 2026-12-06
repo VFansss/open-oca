@@ -217,3 +217,16 @@ The 8 prior warnings not re-checked (C-17, C-22…C-27, C-31) are unknown, not c
 1. Quick text fixes (minutes each): C2-1 + C2-2 (timeline "Sorpresa", "stella grigia"), C2-6 (`release` in ai.md), C2-9, C2-4/C2-7 dependency rows, C-18…C-21 stale "non ancora scritto".
 2. Decisions for the user: D2-1 (warn before an option that bankrupts?), S2-2 (reroll outside a turn: warn, score 0, or bank it?), S2-3 (does bankruptcy beat an arrival?), S2-1 (freed pawn moves in the same event?), D2-3 (AI levels), D2-4 (director surprise rate), D-4 (match length).
 3. Pack data tuning after a seeded headless simulation (D-3, D2-8, D2-2).
+
+---
+
+## Fixes applied 2026-12-06 (same session, user decisions)
+
+- ✅ S2-3 — user: "l'arrivo vale più della bancarotta". A pawn on `length` fires no threshold rule (victory Edge Case + AC-09, attributes rule 9; commit 9fecdb7).
+- ✅ S2-2 — user: a "tira ancora" reached outside your turn must give you another move after the current one. `reroll` outside the player's turn = an extra turn right after the current loop (does not use up a skip); `move_again` outside a turn repeats the walk that brought the pawn there. No director card gives a reroll, so none was removed (dice-movement rules 7–8 + AC-06; commit 09b3130).
+- ✅ D2-4 — user design: `rules.json` `director { presence {min, max} 0–100, every_loops, group }`; a whole percent drawn in the window every n player loops, the event planned after the next loop (visible in the timeline); openoca 20–40 every 4 (event-triggers rule 11, T6, AC-21; commit 9c8a6a7).
+- ✅ D2-1 — user: add the warning if cheap. A card option that would set off a threshold rule shows "⚠ <group>" (events-cards UI + AC-09; commit 3c1a0c6).
+- ✅ D-4 — user: target ~30 minutes with 2–4 players, longer with more; measured with people, not with automatic AI matches (game-concept, systems-index).
+- ✅ C2-1, C2-2 (timeline "Sorpresa", "stella grigia"), C2-4 (timeline upstream), C2-5 (core `event_groups` owned by GDD 20), C2-6 (`release` in ai.md), C2-9, C2-10 (seed, `matchId`, time of day source in director rule 1), C-18 … C-21 (stale "non ancora scritto" for GDDs that exist).
+- ➕ Main menu (user request, not from this review): screens rules 5–5c, lobby two columns (lobby AC-10); commit 368a454.
+- ℹ️ D2-3 answered in conversation (AI levels: hand estimate, not a test).

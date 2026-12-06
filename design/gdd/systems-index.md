@@ -182,7 +182,7 @@ narrativa emergente, e non c'è progressione tra partite in questa fase.
 
 | Tier | Definition | Target Milestone | Design Urgency |
 |------|------------|------------------|----------------|
-| **MVP** | Serve al ciclo di gioco: senza, non si verifica se gli imprevisti rendono divertente il dado per ~45 minuti | MVP (concept: 1-2 mesi, ipotesi) | Design FIRST |
+| **MVP** | Serve al ciclo di gioco: senza, non si verifica se gli imprevisti rendono divertente il dado per ~30 minuti (2–4 giocatori) | MVP (concept: 1-2 mesi, ipotesi) | Design FIRST |
 | **Vertical Slice** | Una partita completa e bella: rete P2P, luci, audio, map rotation, accessibilità | v1 del concept | Design SECOND |
 | **Alpha** | Tutte le funzioni presenti in forma grezza: ruoli, oca master live, spettatore | v1 completa | Design THIRD |
 | **Full Vision** | Contenuti e funzioni opzionali | Full Vision del concept | Design as needed |
@@ -331,7 +331,7 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
 | 1 Regista globale | Technical / Design | Collo di bottiglia: pila di loop, sospensione e ripresa, determinismo, headless | Progettarlo per primo dopo le fondamenta; i test unitari del prototipo (stesso seed, stessa partita) restano la rete di sicurezza |
 | 3 Caricamento pack | Technical (sicurezza) | Pack da URL sono contenuto ostile possibile: file enormi, testi con HTML, versioni incompatibili | Validazione stretta, limiti di dimensione, testi mai interpretati come HTML, versione dello schema obbligatoria |
 | 27 / 19 / 32 Prestazioni | Technical | 60 fps su telefono con luci dinamiche, temi e giorno/notte non è dimostrato | Budget scritto nel GDD 27 e misura su un telefono vero presto (`/perf-profile`) |
-| 30 Ritmo | Design | Tempi leggibili contro una partita di ~45 minuti | Formula con tempo per carattere tarabile; turbo; misura della durata nei playtest |
+| 30 Ritmo | Design | Tempi leggibili contro una partita di ~30 minuti (2–4 giocatori) | Formula con tempo per carattere tarabile; turbo; misura della durata nei playtest |
 | 26 Licenze Meshy | Scope (legale) | La licenza dei modelli generati potrebbe non permettere la ridistribuzione libera | Verificare prima di pubblicare qualunque asset in `assets/openoca/` |
 | Tutti | Scope | 33 sistemi per un primo gioco, motore e gioco insieme | MVP già in gran parte prototipato; Vertical Slice e oltre solo dopo l'MVP |
 

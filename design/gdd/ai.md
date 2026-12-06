@@ -43,7 +43,7 @@ giocatore, come quella di un umano (GDD 1, regola 10).
 
 **3. Punteggio di un'opzione.** La somma del valore dei suoi effetti, per il
 giocatore alla sua posizione attuale (Formulas). Gli effetti non elencati nelle
-Formulas (`trap`, `move_again`, `event`) valgono 0.
+Formulas (`trap`, `release`, `move_again`, `event`) valgono 0.
 
 **4. Livelli** (`aiLevel`, scelto in lobby per ogni posto, default `normal`):
 - `easy`: un'opzione a caso, uniforme.
@@ -102,8 +102,8 @@ arrivo `L`:
 | `move` con `min`/`max` | `(min + max) / 2 · tile_worth` |
 | `move_to` | `(min(to, L) − pos) · tile_worth` |
 | `skip` | `− turns · skip_cost` |
-| `reroll` | `reroll_worth` |
-| altri | 0 |
+| `reroll` | `reroll_worth` (nel turno un tiro in più; fuori dal turno un turno in più, GDD 8 regola 8) |
+| `release`, `trap`, `move_again`, `event` | 0 |
 
 | Variabile (`config.json`, `ai`) | Valore | Intervallo | Significato |
 |---|---|---|---|

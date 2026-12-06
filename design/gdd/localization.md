@@ -185,7 +185,7 @@ lingua solo quando le tabelle sono almeno due; nell'MVP la scelta non appare.
 | Regola 6 | [pack-format.md](pack-format.md), regola 3 "Testo" | tipo Testo, lingua di default, `blank_text` |
 | Regola 8 | [pack-format.md](pack-format.md), regola 10; ADR-0002 | `code`, `params`, limite di 80 caratteri |
 | Regola 1 | ADR-0003 | `game/` non legge il browser |
-| Dipendenze | GDD 30 (non ancora scritto) | tempo di lettura = parole del testo mostrato |
+| Dipendenze | GDD 30 ([presentation-pacing.md](presentation-pacing.md)) | tempo di lettura = parole del testo mostrato |
 
 ## Acceptance Criteria
 

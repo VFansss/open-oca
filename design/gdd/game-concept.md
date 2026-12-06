@@ -23,7 +23,7 @@
 | **Platform** | Web: browser desktop, tablet, mobile (UI ridotta su mobile) |
 | **Target Audience** | Gruppi di amici; vedi Target Player Profile |
 | **Player Count** | Single-player, vs AI, co-op e versus online (P2P); spettatori |
-| **Session Length** | ~45 minuti per partita; più partite in map rotation |
+| **Session Length** | ~30 minuti con 2–4 giocatori, di più con più giocatori (attese, più turni); più partite in map rotation (target rivisto dall'utente 2026-12-06: era ~45; da misurare con persone vere, non con le IA in automatico) |
 | **Monetization** | Nessuna; asset `openoca` con licenza libera |
 | **Estimated Scope** | Large (9–15 mesi per la visione completa, solo + assistenza AI) *(ipotesi)*; prototipo in giorni |
 | **Comparable Titles** | For the King (stile visivo); gioco dell'oca e Monopoli (regole); party game da browser — vendite e numeri: not researched |
@@ -105,7 +105,7 @@ Appeal aggiuntivo: **Creators** (Quantic Foundry) — chi costruisce pack e fa l
 - **Onboarding curve**: un'azione sola ("gira il dado") quando non c'è altro da fare; gli imprevisti si spiegano da soli nella loro card.
 - **Difficulty scaling**: non c'è difficoltà crescente; la varietà viene dagli imprevisti e dalle regole dell'oca master.
 - **Feedback clarity**: timeline che mostra cosa succede e cosa sta per succedere; card evidenziabili per ogni loop.
-- **Recovery from failure**: perdere una partita costa al massimo ~45 minuti, la map rotation riparte dopo 1 minuto.
+- **Recovery from failure**: perdere una partita costa circa mezz'ora, la map rotation riparte dopo 1 minuto.
 
 ---
 
@@ -125,7 +125,7 @@ compresi eventi futuri come il countdown di fine partita — e crea il "vediamo
 chi tocca dopo".
 
 ### Session-Level (30-120 minutes)
-Una partita da ~45 minuti finisce quando si raggiunge l'obiettivo impostato
+Una partita da ~30 minuti (2–4 giocatori) finisce quando si raggiunge l'obiettivo impostato
 dall'oca master (arrivare alla fine, una percentuale di giocatori arrivati, un
 countdown). Poi 1 minuto di pausa e il regista globale carica la mappa
 successiva della map rotation. Punto di stop naturale: la fine di ogni partita.
@@ -182,7 +182,7 @@ capacità del motore attivata dai dati.
 
 - **NOT script nei pack**: i pack contengono solo dati (testi, modelli, audio, configurazioni); un link malevolo non deve poter eseguire codice nel browser altrui.
 - **NOT un backend obbligatorio**: si gioca in P2P con un giocatore come regista a interim (coordina, non è fidato); un server dedicato headless (fidato) è opzionale.
-- **NOT simulazione complessa**: elementi GDR leggeri sì (attributi, scelte, imprevisti), regole pesanti no — una partita resta sui 45 minuti.
+- **NOT simulazione complessa**: elementi GDR leggeri sì (attributi, scelte, imprevisti), regole pesanti no — una partita resta sulla mezz'ora con pochi giocatori.
 - **NOT pay-to-win**: nessuna monetizzazione che tolga contenuti; gli asset `openoca` restano liberi.
 
 ---
@@ -256,7 +256,7 @@ altro contenuto sotto `assets/` resta locale e appartiene a versioni derivate.
 
 ### Design Risks
 - Il tiro di dado può essere noioso se gli imprevisti non sono abbastanza frequenti e vari.
-- 45 minuti sono tanti per un gioco a fortuna: serve che le scelte contino.
+- Mezz'ora è tanta per un gioco a fortuna: serve che le scelte contino. La durata crescerà con elementi più GDR (più caselle ed elementi, attributi diversi per personaggio): è voluto, dopo l'MVP.
 - Troppa configurabilità può rendere difficile creare un pack bello.
 
 ### Technical Risks
@@ -285,7 +285,7 @@ altro contenuto sotto `assets/` resta locale e appartiene a versioni derivate.
 ## MVP Definition
 
 **Core hypothesis**: Gli imprevisti con scelte e gli attributi rendono una
-partita al gioco dell'oca divertente per ~45 minuti tra 2-4 giocatori.
+partita al gioco dell'oca divertente per ~30 minuti tra 2-4 giocatori.
 
 **Required for MVP**:
 1. Regista globale e loop a eventi con timeline visibile.

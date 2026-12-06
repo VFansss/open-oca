@@ -50,8 +50,9 @@ sta mostrando (`view`, GDD 30): ciò che il regista ha già risolto ma lo scherm
 non ha ancora mostrato resta "futuro", senza evento rivelato.
 
 **3. Evento nascosto.** Un loop evento mostra il suo evento solo dopo che è
-iniziato (la pesca avviene all'inizio, GDD 9). Prima mostra "Sorpresa", per chi
-o per tutti.
+iniziato (la pesca avviene all'inizio, GDD 9). Prima mostra il suo **gruppo**
+(icona, colore e nome, regola 5) e per chi o per tutti; mai il titolo
+dell'evento.
 
 **4. Turni saltati.** Un turno ha `skipped` se il giocatore non lo giocherà: un
 turno già iniziato quando il log ha `skipped` per quel loop; un turno non
@@ -67,7 +68,9 @@ il titolo dice "— Turno saltato" (richiesta 17).
   rossa; colore mancante = grigio del regista del tema; nome dalle stringhe
   `group_<id>`, poi `group_default` "Evento"), e il tema del pack può
   sostituire o aggiungere ogni campo (GDD 32, regola 2b; decisione dell'utente
-  2026-12-06, cross-review C-3). Aperto, il dettaglio dice il nome del gruppo e
+  2026-12-06, cross-review C-3). I default del core (`config.json`
+  `event_groups`) sono di **questo GDD**; il GDD 32 possiede solo l'override del
+  tema. Aperto, il dettaglio dice il nome del gruppo e
   "che cosa sarà si scopre quando arriva";
 - comando del regista: una stella nel grigio del regista del tema, "Regista";
 - fine: una bandiera (`end_color`), "Fine".
@@ -87,7 +90,8 @@ chiude):
 - turno: "Turno di Bruna", round, stato (giocato, in corso, in attesa, turno
   saltato), casella e attributi visibili;
 - evento iniziato: titolo e testo;
-- evento non iniziato: "Sorpresa" e per chi;
+- evento non iniziato: il nome del gruppo (per esempio "Imprevisto") e "Per
+  Bruna: che cosa sarà si scopre quando arriva" (o "per tutti");
 - fine: "La partita termina dopo il round N. Round rimasti: M."
 La card aperta si aggiorna con la timeline; se il suo loop sparisce, si chiude.
 
@@ -130,14 +134,16 @@ turni non iniziati, in ordine di timeline, hanno il divieto.
 - **Se un giocatore arriva**: i suoi turni futuri spariscono.
 - **Se `max_rounds` è `null`**: nessuna bandiera.
 - **Se la partita è finita**: nessun turno previsto, nessuna bandiera.
-- **Se si apre la card di un evento futuro**: "Sorpresa", mai il contenuto.
+- **Se si apre la card di un evento futuro**: il nome del gruppo e "che cosa
+  sarà si scopre quando arriva", mai il contenuto.
 - **Se il telefono ha poco spazio** e la card centrale copre la timeline: è un
   problema noto (domanda aperta).
 
 ## Dependencies
 
-**A monte:** 1 Regista, 5 Localizzazione, 10 Regole di innesco, 30 Ritmo, 13
-Giocatori, 32 Temi.
+**A monte:** 1 Regista, 5 Localizzazione, 7 Tabellone (turni saltati, trappola),
+9 Imprevisti (gruppi, pesca all'inizio del loop), 10 Regole di innesco, 11
+Vittoria (`max_rounds`, la fine), 13 Giocatori, 30 Ritmo, 32 Temi.
 
 **A valle:** 21 HUD, 16 Spettatore (Alpha).
 
@@ -148,8 +154,8 @@ cerchio rosso barrato sopra l'icona, leggibile anche da daltonici per la forma.
 
 ## Game Feel
 
-Guardare la timeline deve dare un piccolo brivido: "una stella grigia tra me e
-Bruna: che cosa sarà?". Il rullo che scorre fa sentire il tempo che passa.
+Guardare la timeline deve dare un piccolo brivido: "un punto interrogativo viola
+tra me e Bruna: che imprevisto sarà?". Il rullo che scorre fa sentire il tempo che passa.
 
 ## UI Requirements
 
@@ -174,8 +180,9 @@ timeline, titolo al passaggio del mouse.
   centro verticale su telefono.
 - **AC-02** — **GIVEN** un giocatore con `skip 1`, **WHEN** si guarda la timeline,
   **THEN** il suo prossimo turno ha il divieto e il titolo "— Turno saltato".
-- **AC-03** — **GIVEN** un evento del regista in coda, **WHEN** si apre la sua
-  card prima che inizi, **THEN** mostra "Sorpresa" e non il titolo dell'evento.
+- **AC-03** — **GIVEN** un evento in coda, **WHEN** si apre la sua card prima
+  che inizi, **THEN** mostra il nome del gruppo e "che cosa sarà si scopre quando
+  arriva", e non il titolo dell'evento.
 - **AC-04** — **GIVEN** l'ultimo turno del round, **WHEN** si guarda la timeline,
   **THEN** compaiono i turni del round dopo in ordine di posto.
 - **AC-05** — **GIVEN** `max_rounds 10`, **WHEN** si guarda la timeline, **THEN**
