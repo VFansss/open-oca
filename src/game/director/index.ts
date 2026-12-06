@@ -126,11 +126,18 @@ export interface RecordedAction {
   readonly action: Action;
 }
 
+/** A pack named by id and version. */
+export interface PackRef {
+  readonly id: string;
+  readonly version: string;
+}
+
 /** All it takes to play a match again anywhere: replay, reconnection, ghost (ADR-0001). */
 export interface MatchRecord {
   readonly format: 1;
   readonly gameVersion: string;
-  readonly pack: { readonly id: string; readonly version: string; readonly hash: string };
+  /** The pack played, and the chain of bases it was merged over, nearest first (GDD 3, rule 9). */
+  readonly pack: { readonly id: string; readonly version: string; readonly hash: string; readonly bases?: readonly PackRef[] };
   readonly config: MatchConfig;
   readonly seed: number;
   readonly actions: readonly RecordedAction[];
@@ -482,11 +489,15 @@ export class Director {
   /** The chain hash of the last entry, or h(−1) before the first (ADR-0001). */
   get hash(): string { return this.chain; }
 
-  /** The match record: enough to replay this match anywhere (ADR-0001, Decision 1). */
-  record(gameVersion: string): MatchRecord {
+  /**
+   * The match record: enough to replay this match anywhere (ADR-0001, Decision 1).
+   * `bases` is the chain a derived pack was merged over (`loadPack`'s), named in the record.
+   */
+  record(gameVersion: string, bases: readonly PackRef[] = []): MatchRecord {
     const actions = this.log.flatMap(e => e.type === 'action' ? [{ atSeq: e.seq, action: e.action }] : []);
     const m = this.pack.manifest;
-    return { format: 1, gameVersion, pack: { id: m.id, version: m.version, hash: this.pack.hash }, config: this.config(), seed: this.seed, actions };
+    const pack = { id: m.id, version: m.version, hash: this.pack.hash, ...(bases.length ? { bases: bases.map(b => ({ id: b.id, version: b.version })) } : {}) };
+    return { format: 1, gameVersion, pack, config: this.config(), seed: this.seed, actions };
   }
 
   private config(): MatchConfig {
@@ -1158,7 +1169,9 @@ export function replay(pack: Pack, record: MatchRecord): Director {
   if (record.format !== 1) throw new Error(`replay: unknown record format ${String(record.format)}`);
   const m = pack.manifest;
   if (m.id !== record.pack.id || m.version !== record.pack.version || pack.hash !== record.pack.hash) {
-    throw new Error(`replay: the record needs pack ${record.pack.id} ${record.pack.version} (${record.pack.hash})`);
+    // GDD 3, rule 9: the message names both versions, and the bases a derived pack needs.
+    const over = record.pack.bases?.length ? ` (over ${record.pack.bases.map(b => `${b.id} ${b.version}`).join(', ')})` : '';
+    throw new Error(`replay: the record needs pack ${record.pack.id} ${record.pack.version}${over}, hash ${record.pack.hash}; this pack is ${m.id} ${m.version}, hash ${pack.hash}`);
   }
   const d = new Director({ pack, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay });
   d.start();

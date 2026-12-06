@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadPack, type PackFiles } from '../../../../src/game/pack';
 import { fixture, files, type FixtureDocs } from './fixture';
+import { Director, replay } from '../../../../src/game/director';
+import { seats } from '../fixtures';
 
 const OPTS = { gameVersion: '0.1.0', language: 'it' } as const;
 
@@ -102,5 +104,19 @@ describe('loadPack: derived packs', () => {
       expect(two.hash).toBe(one.hash);
       expect(three.hash).not.toBe(one.hash);
     }
+  });
+});
+
+describe('the match record names the derived pack and its bases (rule 9)', () => {
+  it('AC-10: a match on a derived pack replays on it, and the base alone is refused naming the derived pack and its version', () => {
+    const top = loadPack(derived({}), { ...OPTS, bases: available(base) });
+    const full = loadPack(base, OPTS);
+    if (!top.ok || !full.ok) throw new Error('fixture packs must load');
+    const d = new Director({ pack: top.pack, players: seats(2), seed: 7, matchId: 'm7' });
+    d.start();
+    const rec = d.record('0.1.0', top.bases);
+    expect(rec.pack).toEqual({ id: 'derivato', version: '1.0.0', hash: top.pack.hash, bases: [{ id: 'fixture', version: '1.0.0' }] });
+    expect(replay(top.pack, rec).hash).toBe(d.hash);
+    expect(() => replay(full.pack, rec)).toThrow(/derivato 1\.0\.0 \(over fixture 1\.0\.0\).*fixture 1\.0\.0/);
   });
 });
