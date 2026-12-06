@@ -71,7 +71,8 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
 }
 
 // ---- The match ---------------------------------------------------------------------------
-let scene: 'title' | 'play' | 'results' | 'error' = 'title';
+/** The screen on show (GDD 22): the main menu, the lobby, the credits, a match, its results, or an error. */
+let scene: 'menu' | 'lobby' | 'credits' | 'play' | 'results' | 'error' = 'menu';
 let director: Director | null = null;
 let controller: MatchController | null = null;
 let board: BoardScene | null = null;
@@ -89,12 +90,15 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onTheme: id => changeSetup({ ...setup, theme: id }),
-  onRestart: () => toTitle(),
+  onRestart: () => toLobby(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
   onPause: () => setPaused(true),
   onResume: () => setPaused(false),
-  onQuit: () => { setPaused(false); toTitle(); },
+  onQuit: () => { setPaused(false); toMenu(); },
+  onNewLocal: () => toLobby(),
+  onCredits: () => toCredits(),
+  onBack: () => toMenu(),
 });
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
@@ -106,7 +110,7 @@ function changeSetup(next: MatchSetup): void {
   setup = next;
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
-  if (scene === 'title') showLobby();
+  if (scene === 'lobby') showLobby();
 }
 
 function showLobby(): void {
@@ -226,12 +230,35 @@ function makeBoard(): BoardScene | null {
   }
 }
 
-function toTitle(): void {
-  scene = 'title';
+/** Leaves any match for a screen over the table. */
+function offTable(): void {
   hud.showTable(false);
   hud.hideCard();
+}
+
+/** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
+function toMenu(): void {
+  scene = 'menu';
+  offTable();
+  hud.showMainMenu();
+}
+
+/** The lobby of a new local match, with the setup kept from the last one (GDD 31, rule 11). */
+function toLobby(): void {
+  scene = 'lobby';
+  offTable();
   showLobby();
 }
+
+/** "Crediti & Readme". */
+function toCredits(): void {
+  scene = 'credits';
+  offTable();
+  hud.showCredits(read(pack.manifest.name));
+}
+
+/** True when a button has the keyboard focus: its own Enter clicks it, so the screen's Enter waits. */
+const buttonFocused = (): boolean => document.activeElement instanceof HTMLButtonElement;
 
 /** Log entries that belong to a card on screen; any other one closes it. */
 const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'triggerFired', 'launched', 'launchDemoted']);
@@ -331,10 +358,15 @@ function playInput(c: MatchController, d: Director): void {
 
 function step(): void {
   if (pressed('KeyM')) { muted = !muted; if (audio) audio.out.gain.value = muted ? 0 : config.volume; }
-  if (scene === 'title') {
-    if (pressed('Enter')) startMatch();
+  if (scene === 'menu') {
+    if (pressed('Enter') && !buttonFocused()) toLobby();
+  } else if (scene === 'credits') {
+    if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
+  } else if (scene === 'lobby') {
+    if (pressed('Escape')) toMenu();
+    else if (pressed('Enter') && !buttonFocused()) startMatch();
   } else if (scene === 'results') {
-    if (pressed('Enter')) toTitle();
+    if (pressed('Enter')) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
@@ -420,7 +452,8 @@ if (!checked.ok) {
   seats = makeSeats();
   board = makeBoard();
   if (board) {
-    toTitle();
+    // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
+    if (params.get('scene') === 'lobby') toLobby(); else toMenu();
     resizer.fit();
   }
 }

@@ -6,12 +6,12 @@ import { pathToFileURL } from 'node:url';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
-/** Opens the build and collects every page error and console error. */
+/** Opens the build and collects every page error and console error; in the lobby unless the query names a scene. */
 async function open(page: Page, query: string): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(build(query));
+  await page.goto(build(query.includes('scene=') ? query : `${query}&scene=lobby`));
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   return errors;
 }
@@ -27,7 +27,7 @@ interface MatchState {
 async function playMatch(page: Page): Promise<{ state: MatchState; events: number; steps: number }> {
   return page.evaluate(() => {
     const g = window.game!;
-    g.press('Enter'); g.step(1, false); // title → match
+    g.press('Enter'); g.step(1, false); // lobby → match
     let steps = 0;
     while (g.scene === 'play' && steps < 200000) {
       g.press('Space'); g.press('Digit1'); g.press('Enter');
@@ -38,14 +38,54 @@ async function playMatch(page: Page): Promise<{ state: MatchState; events: numbe
   });
 }
 
-test('boots to the title screen with no errors @boot', async ({ page }) => {
-  const errors = await open(page, 'manual=1&cheap=1');
-  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
+test('boots to the main menu with no errors @boot', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu');
+  expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
   await expect(page.locator('.hud .panel h1')).toHaveText('open-oca');
   const size = await page.locator('#game').boundingBox();
   expect(size && size.width > 0 && size.height > 0).toBe(true);
   expect(errors).toEqual([]);
 });
+
+// GDD 22, request of 2026-12-06: the game opens on a main menu; "Nuova partita locale" leads
+// to a two-column lobby (players left, options right, "Gioca" in a row under both); on a
+// phone the columns stack. "Crediti & Readme" links the source code.
+test('the main menu leads to the lobby and to the credits, and back', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&scene=menu');
+  await expect(page.locator('.mainmenu .newlocal')).toHaveText('Nuova partita locale');
+  await page.screenshot({ path: 'production/qa/evidence/main-menu-2026-12-06.png' });
+  await page.locator('.mainmenu .tocredits').click();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('credits');
+  await expect(page.locator('.creditspanel a.source')).toHaveAttribute('href', 'https://github.com/VFansss/open-oca');
+  await page.screenshot({ path: 'production/qa/evidence/credits-2026-12-06.png' });
+  await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
+  expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
+  expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
+  await page.locator('.lobby .back').click();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
+  await page.locator('.mainmenu .newlocal').click();
+  await expect(page.locator('.lobby')).toBeVisible();
+});
+
+for (const [name, size, sideBySide] of [['desktop', { width: 1280, height: 720 }, true], ['phone', { width: 390, height: 844 }, false]] as const) {
+  test(`the lobby has players and match options ${sideBySide ? 'side by side' : 'one under the other'}, "Gioca" under both (${name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1');
+    const players = (await page.locator('.lobby .players-col').boundingBox())!;
+    const options = (await page.locator('.lobby .options-col').boundingBox())!;
+    const start = (await page.locator('.lobby .startrow').boundingBox())!;
+    if (sideBySide) {
+      expect(options.x).toBeGreaterThanOrEqual(players.x + players.width);
+      expect(Math.abs(options.y - players.y)).toBeLessThan(4);
+    } else {
+      expect(options.y).toBeGreaterThanOrEqual(players.y + players.height);
+    }
+    expect(start.y).toBeGreaterThanOrEqual(Math.max(players.y + players.height, options.y + options.height));
+    await page.locator('.lobby').evaluate(e => { e.scrollTop = 0; });
+    await page.screenshot({ path: `production/qa/evidence/lobby-${name}-2026-12-06.png` });
+  });
+}
 
 test('without WebGL it shows a readable error screen instead of crashing', async ({ page }) => {
   // Arrange: a browser that refuses every WebGL context, as Firefox does in a VM without a GPU.
@@ -281,13 +321,13 @@ test('the pause button stops the whole match until Riprendi, and Esc does the sa
   await expect(page.locator('.menu')).toBeHidden();
 });
 
-test('Torna al menu principale leaves the match for the lobby', async ({ page }) => {
+test('Torna al menu principale leaves the match for the main menu', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
   await page.locator('.pausebtn').click();
   await page.locator('.menu .quit').click();
-  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
-  await expect(page.locator('.lobby')).toBeVisible();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
+  await expect(page.locator('.mainmenu')).toBeVisible();
   await expect(page.locator('.pausebtn')).toBeHidden();
   await expect(page.locator('.menu')).toBeHidden();
 });
@@ -423,7 +463,7 @@ test('the lobby will not start without a second player', async ({ page }) => {
   await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → empty
   await expect(page.locator('.lobby .start')).toBeDisabled();
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
-  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
+  expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
   await expect(page.locator('.lobby .help')).toContainText('almeno 2 giocatori');
 });
 

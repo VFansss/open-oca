@@ -46,8 +46,14 @@ export interface HudCallbacks {
   onPause(): void;
   /** Pause menu: back to the match. */
   onResume(): void;
-  /** Pause menu: leaves the match for the main menu (the lobby). */
+  /** Pause menu: leaves the match for the main menu. */
   onQuit(): void;
+  /** Main menu: "Nuova partita locale", to the lobby. */
+  onNewLocal(): void;
+  /** Main menu: "Crediti & Readme". */
+  onCredits(): void;
+  /** Lobby and credits: "Indietro", to the main menu. */
+  onBack(): void;
 }
 
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
@@ -204,8 +210,50 @@ export class Hud {
   // ── Screens ──────────────────────────────────────────────────────────────────────
 
   /**
-   * The lobby (system 31, first cut): the seats with name, kind and AI level, turbo
-   * and the theme; "Gioca" when the setup can start. Redrawn after each change.
+   * The main menu (GDD 22, request of 2026-12-06): the way into everything else. Today a new
+   * local match and the credits; later online matches, scores, packs loaded on the fly.
+   */
+  showMainMenu(): void {
+    const t = this.tr.t.bind(this.tr);
+    this.screen.innerHTML = `
+      <div class="panel title mainmenu">
+        <div class="logo">${this.titleArt()}</div>
+        <h1>open-oca</h1>
+        <p class="sub">${t('title_subtitle')}</p>
+        <nav class="entries">
+          <button class="primary newlocal">${t('menu_new_local')}</button>
+          <button class="entry tocredits">${t('menu_credits')}</button>
+        </nav>
+        <p class="help">${t('menu_help')}</p>
+        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+      </div>`;
+    this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
+    this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
+    this.screen.classList.remove('hidden');
+  }
+
+  /** "Crediti & Readme": what the game is, where its code lives, what it is made with. */
+  showCredits(packName: string): void {
+    const t = this.tr.t.bind(this.tr);
+    const url = esc(this.cfg.sourceUrl);
+    this.screen.innerHTML = `
+      <div class="panel creditspanel">
+        <h2>${t('credits_title')}</h2>
+        <p class="readme">${esc(t('credits_readme'))}</p>
+        <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
+        <p class="sub">${t('credits_made')}<br>${esc(t('credits_pack', { name: packName }))}</p>
+        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+        <button class="entry back">${t('back')}</button>
+        <p class="help">${t('credits_help')}</p>
+      </div>`;
+    this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
+    this.screen.classList.remove('hidden');
+  }
+
+  /**
+   * The lobby (system 31): two columns on a wide screen, the players on the left and the
+   * match options (turbo, theme) on the right, one under the other on a phone; "Gioca" in
+   * its own row at the bottom, under both. Redrawn after each change.
    */
   showLobby(setup: MatchSetup, view: LobbyView): void {
     const t = this.tr.t.bind(this.tr);
@@ -224,16 +272,24 @@ export class Hud {
       ? `<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => `<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${esc(th.name)}</option>`).join('')}</select></label>`
       : `<p class="row"><span>${t('lobby_theme')}</span><b>${esc(view.themes[0]?.name ?? '')}</b></p>`;
     this.screen.innerHTML = `
-      <div class="panel title lobby">
-        <div class="logo">${this.titleArt()}</div>
-        <h1>open-oca</h1>
-        <p class="sub">${t('title_subtitle')}</p>
-        <h2>${t('lobby_players')}</h2>
-        <ul class="seats">${rows}</ul>
-        <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
-          <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
-        ${themes}
-        <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
+      <div class="panel lobby">
+        <h1>${t('lobby_title')}</h1>
+        <div class="cols">
+          <section class="col players-col">
+            <h2>${t('lobby_players')}</h2>
+            <ul class="seats">${rows}</ul>
+          </section>
+          <section class="col options-col">
+            <h2>${t('lobby_options')}</h2>
+            <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
+              <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
+            ${themes}
+          </section>
+        </div>
+        <div class="startrow">
+          <button class="entry back">${t('back')}</button>
+          <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
+        </div>
         <p class="help">${view.canStart ? t('title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`;
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
@@ -244,6 +300,7 @@ export class Hud {
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
+    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
   }
 

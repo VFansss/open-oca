@@ -39,6 +39,8 @@ export interface GameConfig {
   seed: number;
   /** The game's version, checked against a pack's `game_version` (GDD 2, rule 2). */
   gameVersion: string;
+  /** Where the source code lives: the credits screen links it (GDD 22). */
+  sourceUrl: string;
   /** The bundled pack played when the page names none. */
   pack: string;
   volume: number;
@@ -72,6 +74,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
   return {
     seed: r.seed,
     gameVersion: r.game_version,
+    sourceUrl: r.source_url,
     pack: r.pack,
     volume: r.volume.value,
     aiCount: r.ai_count,

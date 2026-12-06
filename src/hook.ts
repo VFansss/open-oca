@@ -7,7 +7,7 @@
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
 //   ?manual=1           the loop does not run; only step() moves the game
-//   ?scene=<name>       start in that scene
+//   ?scene=lobby        start in the lobby instead of the main menu
 //   ?seed=<n>           the match seed; without it a manual check uses data/config.json's, a real match a random one
 //
 // Players never see any of it. window.game is set once the game can be driven; a library that

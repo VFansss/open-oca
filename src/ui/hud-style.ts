@@ -122,9 +122,25 @@ export const HUD_CSS = `
 .panel .sub { margin: 4px 0 18px; color: #7a6f7f; }
 .panel .logo svg { width: 48px; height: 48px; }
 .panel .help { font-size: 12px; color: #8a7f8f; margin: 14px 0 0; }
-.lobby { max-height: calc(100vh - 24px); overflow-y: auto; width: min(520px, calc(100vw - 24px)); }
+.lobby { max-height: calc(100vh - 24px); overflow-y: auto; width: min(880px, calc(100vw - 24px)); }
 .lobby { padding: 16px 24px; }
-.lobby h1 { font-size: 34px; }
+.lobby h1 { font-size: 28px; margin: 0 0 12px; }
+/* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
+.lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
+.lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
+.lobby .options-col .theme { width: 100%; }
+.lobby .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eadfcb; }
+.entry { min-height: 44px; border: 2px solid #d7c9ad; border-radius: 14px; background: #fff; color: #3f3647; font-size: 17px; font-weight: 700; padding: 8px 22px; cursor: pointer; }
+.entry:hover { background: #fdf3e2; }
+.mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
+.panel .version { font-size: 12px; color: #9a8f9f; margin: 8px 0 0; }
+.creditspanel { text-align: left; width: min(520px, calc(100vw - 32px)); }
+.creditspanel h2 { text-align: center; }
+.creditspanel .readme { line-height: 1.5; color: #3f3647; }
+.creditspanel a.source { font-weight: 700; color: #7a55c8; font-size: 17px; }
+.creditspanel small { color: #8a7f8f; word-break: break-all; }
+.creditspanel .back { display: block; margin: 14px auto 0; }
+.creditspanel .help { text-align: center; }
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }
 .lobby .help { margin-top: 8px; }
@@ -154,6 +170,7 @@ export const HUD_CSS = `
 
 @media (max-width: 700px) {
   .hud { font-size: 13px; }
+  .lobby .cols { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pausebtn { top: 6px; left: 6px; }
   .pausebtn kbd, .menu .help { display: none; }
   .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }

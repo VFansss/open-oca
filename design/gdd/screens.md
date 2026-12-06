@@ -9,9 +9,9 @@
 
 ## Summary
 
-Le schermate del gioco e come si passa dall'una all'altra: avvio, lobby,
-partita, menu di pausa, classifica, e le due schermate d'errore (pack non
-valido, grafica 3D che non parte). Ogni schermata ha i suoi tasti. La scena 3D
+Le schermate del gioco e come si passa dall'una all'altra: avvio, menu
+principale, lobby, crediti, partita, menu di pausa, classifica, e le due
+schermate d'errore (pack non valido, grafica 3D che non parte). Ogni schermata ha i suoi tasti. La scena 3D
 resta sempre dietro, tranne negli errori. Nell'MVP non c'è una schermata delle
 impostazioni separata: le poche impostazioni stanno nella lobby e in partita.
 
@@ -19,10 +19,13 @@ impostazioni separata: le poche impostazioni stanno nella lobby e in partita.
 
 ## Overview
 
-Pilastro 1: dal link al primo tiro con un tasto. Per questo il gioco non ha
-schermate di caricamento né menu principale separato: la lobby **è** il menu
-principale, già con il tabellone sullo sfondo. Le schermate sono pannelli HTML
-sopra la scena, tutti con lo stesso stile (art bible §7).
+Pilastro 1: dal link al primo tiro con pochi tasti (Invio sul menu, Invio sulla
+lobby). Il gioco si apre su un **menu principale** (richiesta dell'utente
+2026-12-06): oggi porta alla partita locale e ai crediti, domani è la tappa di
+passaggio verso i sistemi esterni (partite in rete, un backend di punteggi e
+pack, il caricamento di pack al volo). Il tabellone è già sullo sfondo. Le
+schermate sono pannelli HTML sopra la scena, tutti con lo stesso stile (art
+bible §7).
 
 ## Detailed Design
 
@@ -33,11 +36,12 @@ sopra la scena, tutti con lo stesso stile (art bible §7).
 ```
 avvio ─┬─ pack non valido ──▶ Errore del pack (fine)
        ├─ WebGL assente ────▶ Errore grafica (fine)
-       └─▶ Lobby ──Gioca──▶ Partita ──fine──▶ Classifica ──Nuova partita──▶ Lobby
-                              │  ▲
-                         Esc/P│  │Riprendi
-                              ▼  │
-                           Pausa ──Torna al menu principale──▶ Lobby
+       └─▶ Menu principale ─┬─ Nuova partita locale ─▶ Lobby ──Gioca──▶ Partita
+              ▲   ▲            └─ Crediti & Readme ───▶ Crediti     │  ▲  │
+              │   └──── Indietro / Esc ─────────────────────┘ (e Lobby)  │  │  fine
+              │                                          Esc/P│  │Riprendi ▼
+              └──── Torna al menu principale ───── Pausa ◀────┘  │   Classifica
+                                                                  Nuova partita ▶ Lobby
 ```
 
 **2. Avvio.** Carica la configurazione, la tabella delle stringhe e il pack
@@ -52,7 +56,25 @@ partita non parte (GDD 2, AC-20). Nessun pulsante: si corregge il pack.
 non parte" con cosa provare (Chrome o Edge, accelerazione hardware, VM). Mai una
 pagina vuota.
 
-**5. Lobby.** GDD 31. Tasto: Invio = Gioca (se avviabile).
+**5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
+sottotitolo, e le voci una sotto l'altra:
+- **Nuova partita locale** (pulsante principale) → lobby;
+- **Crediti & Readme** → crediti.
+Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
+Nuova partita locale (se nessun pulsante ha il fuoco: un pulsante con il fuoco
+risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
+pack, impostazioni) si aggiungono qui.
+
+**5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
+opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
+sua in fondo con "Indietro". Tasti: Invio = Gioca (se avviabile), `Esc` =
+menu principale.
+
+**5c. Crediti & Readme.** Che cos'è open-oca in tre righe, il link al codice
+sorgente (`config.json` `source_url`, oggi https://github.com/VFansss/open-oca,
+aperto in una nuova scheda), "Fatto con three.js e Vite", il pack in uso, la
+versione del gioco, "Indietro". Tasti: `Esc` o Invio = menu principale. Le
+licenze degli asset (GDD 26) si aggiungeranno qui.
 
 **6. Partita.** GDD 21 (HUD). Tasti: Spazio/Invio (tira, OK, Avanti), `1`/`2`
 (scelte), `T` (turbo), `M` (muto), `Esc`/`P` (pausa), trascinamento (vista).
@@ -60,29 +82,36 @@ pagina vuota.
 **7. Menu di pausa** (richiesta 19). Pulsante ⏸ in alto a sinistra, o
 `Esc`/`P`. Pannello "Pausa" con una riga di stato e due pulsanti:
 - **Riprendi** (con il fuoco all'apertura; anche `Esc`/`P`);
-- **Torna al menu principale**: chiude la partita e torna alla lobby, senza
-  conferma.
+- **Torna al menu principale**: chiude la partita e torna al menu principale,
+  senza conferma; la lobby tiene la configurazione di prima.
 Partita locale: "La partita è ferma." e tutto si ferma (GDD 30, regola 7). In
 rete (VS): "La partita continua per gli altri." e il gioco va avanti dietro.
 
-**8. Classifica.** GDD 11, regola 10. Tasto: Invio = Nuova partita.
+**8. Classifica.** GDD 11, regola 10. Tasto: Invio = Nuova partita (alla lobby,
+con la stessa configurazione).
 
 **9. Le lingue.** Ogni testo delle schermate viene dalla tabella delle stringhe
 (GDD 5); i nomi e i testi del pack sono testo semplice.
 
 **10. Le schermate dopo l'MVP.** Impostazioni (GDD 25: volume, lingua,
 interfaccia chiara/scura, modalità performance), scelta del pack, stanza di
-rete (VS), crediti con le licenze degli asset (GDD 26).
+rete (VS), le licenze degli asset nei crediti (GDD 26): tutte voci del menu
+principale.
 
 ### States and Transitions
 
 | Scena (`scene` in `main.ts`) | Entra | Esce |
 |---|---|---|
 | `error` | pack non valido o WebGL assente | — |
-| `title` (lobby) | avvio, "Nuova partita", "Torna al menu principale" | Gioca → `play` |
-| `play` | Gioca | fine → `results`; menu → `title` |
+| `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da lobby e crediti | Nuova partita locale → `lobby`; Crediti → `credits` |
+| `lobby` | Nuova partita locale, "Nuova partita" dalla classifica | Gioca → `play`; Indietro/`Esc` → `menu` |
+| `credits` | Crediti & Readme | Indietro/`Esc`/Invio → `menu` |
+| `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
 | `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play` |
-| `results` | `matchOver` mostrato | Invio / Nuova partita → `title` |
+| `results` | `matchOver` mostrato | Invio / Nuova partita → `lobby` |
+
+`?scene=lobby` nell'indirizzo apre direttamente la lobby (solo per i controlli
+automatici).
 
 ### Interactions with Other Systems
 
@@ -103,7 +132,8 @@ GDD 30 (`end_seconds` prima della classifica).
 
 ## Edge Cases
 
-- **Se si preme `Esc` nella lobby**: nulla (la pausa esiste solo in partita).
+- **Se si preme `Esc` nella lobby**: si torna al menu principale; la
+  configurazione resta.
 - **Se si preme "Torna al menu principale" durante la card di un evento**: la
   partita si chiude, la card sparisce; nessuna conferma (partita locale, si
   perde poco). In rete servirà una conferma (domanda aperta).
@@ -131,8 +161,9 @@ alla classifica.
 
 ## Game Feel
 
-Mai più di un tasto tra una partita e la successiva (Invio sulla classifica,
-Invio sulla lobby). La pausa si apre e si chiude con lo stesso tasto.
+Mai più di due tasti tra il link e il primo tiro (Invio sul menu, Invio sulla
+lobby), e uno tra una partita e la successiva (Invio sulla classifica porta alla
+lobby già pronta). La pausa si apre e si chiude con lo stesso tasto.
 
 ## UI Requirements
 
@@ -158,14 +189,19 @@ riprendere").
   lobby non compare.
 - **AC-02** — **GIVEN** un browser senza WebGL, **WHEN** si apre il gioco,
   **THEN** compare "La grafica 3D non parte".
-- **AC-03** — **GIVEN** la lobby, **WHEN** si preme Invio, **THEN** parte la
-  partita.
+- **AC-03** — **GIVEN** il menu principale, **WHEN** si preme Invio, **THEN**
+  compare la lobby; **WHEN** si preme Invio di nuovo, **THEN** parte la partita.
 - **AC-04** — **GIVEN** una partita, **WHEN** si preme `Esc`, **THEN** si apre la
   pausa con il fuoco su "Riprendi" e nulla si muove; `Esc` di nuovo la chiude.
 - **AC-05** — **GIVEN** la pausa, **WHEN** si preme "Torna al menu principale",
-  **THEN** compare la lobby con la configurazione di prima.
+  **THEN** compare il menu principale; "Nuova partita locale" riapre la lobby con
+  la configurazione di prima.
 - **AC-06** — **GIVEN** la classifica, **WHEN** si preme Invio, **THEN** compare
   la lobby.
+- **AC-07** — **GIVEN** il menu principale, **WHEN** si preme "Crediti &
+  Readme", **THEN** compare il link https://github.com/VFansss/open-oca; `Esc`
+  torna al menu (e2e "the main menu leads to the lobby and to the credits",
+  `production/qa/evidence/main-menu-2026-12-06.png`, `credits-2026-12-06.png`).
 
 ## Open Questions
 

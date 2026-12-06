@@ -9,7 +9,7 @@
 
 ## Summary
 
-La lobby è la prima schermata: si sceglie chi gioca (i posti), i nomi, il
+La lobby si apre dal menu principale con "Nuova partita locale" (GDD 22): si sceglie chi gioca (i posti), i nomi, il
 livello delle IA, il tema e il turbo, poi si preme "Gioca". Tutto ciò che decide
 va in un solo oggetto, `MatchSetup` (`src/play/match-setup.ts`), che la lobby
 disegna e i test controllano senza pagina. Dalla `MatchSetup` nascono i
@@ -21,7 +21,8 @@ stanza.
 ## Overview
 
 Pilastro 1: dal link alla partita in pochi secondi. La lobby parte già pronta
-(un umano e `ai_count` IA), quindi chi vuole giocare subito preme Invio. Chi
+(un umano e `ai_count` IA), quindi chi vuole giocare subito preme Invio sul menu
+e Invio sulla lobby. Chi
 vuole cambiare tocca un posto per farlo passare da umano a IA a vuoto, scrive
 un nome, sceglie un livello. Dietro la lobby si vede già il tabellone del pack
 (GDD 17), così la prima schermata mostra il gioco.
@@ -79,8 +80,10 @@ controllo manuale (`?manual=1`) senza `?seed=` usa quello di `config.json`
 cross-review D-2). Il seed è nello stato letto dai test e nel record della
 partita (ADR-0001), quindi una partita si può rigiocare.
 
-**11. Ritorno.** "Nuova partita" dai risultati e "Torna al menu principale"
-dalla pausa riportano alla lobby con la stessa configurazione.
+**11. Ritorno.** "Nuova partita" dai risultati riporta alla lobby con la stessa
+configurazione; "Torna al menu principale" dalla pausa e "Indietro" (o `Esc`)
+dalla lobby portano al menu principale, e la lobby riaperta ha la stessa
+configurazione (GDD 22).
 
 **12. In rete (Vertical Slice).** La lobby diventa la stanza: i posti umani sono
 occupati da chi entra con il link; solo l'oca master cambia posti, tema e regole
@@ -142,8 +145,11 @@ Alpha).
 
 ## Visual/Audio Requirements
 
-- Pannello centrale sopra il tabellone: logo, titolo, sottotitolo, la lista dei
-  posti, turbo, tema, "Gioca".
+- Pannello centrale sopra il tabellone, titolo "Nuova partita locale", **due
+  colonne** su schermo grande: a sinistra "Giocatori" (la lista dei posti), a
+  destra "Opzioni partita" (turbo, tema). Su telefono (≤ 700 px) le colonne
+  stanno una sotto l'altra. "Gioca" sta in una **riga sua in fondo**, sotto le
+  colonne, con "Indietro" accanto (richiesta dell'utente 2026-12-06).
 - Ogni posto: pedina nel colore del posto, campo nome, pulsante del tipo, menu
   del livello. Un posto vuoto è attenuato.
 
@@ -190,6 +196,11 @@ scorre dentro il pannello (GDD 22).
   è quello di `config.json`; **GIVEN** `?seed=9`, **THEN** è 9.
 - **AC-09** — **GIVEN** il posto 0 occupato, **WHEN** parte la partita, **THEN** il
   primo turno è del posto 0.
+- **AC-10** — **GIVEN** uno schermo 1280×720, **WHEN** si apre la lobby, **THEN**
+  "Opzioni partita" sta a destra di "Giocatori", alla stessa altezza, e "Gioca" sta
+  sotto entrambe; **GIVEN** 390×844, **THEN** le opzioni stanno sotto i giocatori
+  (e2e, `production/qa/evidence/lobby-desktop-2026-12-06.png`,
+  `lobby-phone-2026-12-06.png`).
 
 ## Open Questions
 
