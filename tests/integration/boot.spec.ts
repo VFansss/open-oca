@@ -116,6 +116,8 @@ test('a full match against one AI ends on the results screen with a ranking', as
   expect(state.match!.ranking).toHaveLength(2);
   expect(events).toBeGreaterThan(20);
   await expect(page.locator('.results li')).toHaveCount(2);
+  // GDD 11, AC-07: Enter on the results goes back to the lobby.
+  expect(await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); return g.scene; })).toBe('lobby');
   expect(errors).toEqual([]);
 });
 
@@ -446,6 +448,8 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
   await page.evaluate(() => window.game!.step(1, true));
 
   await expect(page.locator('.side .players .player .who > b')).toHaveText(['Tu', 'Zia Carla']);
+  // GDD 13, AC-03: with two humans on one device, nobody is "(tu)".
+  await expect(page.locator('.side .players .player .who i')).toHaveCount(0);
   await expect(page.locator('.side .turbo')).toHaveAttribute('aria-checked', 'true');
   const rollers = await page.evaluate(() => {
     const g = window.game!;
@@ -639,6 +643,8 @@ test('a player named <b>Ugo</b> reads as text in the message, the player row and
   await name0.press('Tab');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); g.press('Space'); for (let i = 0; i < 30; i++) g.step(1, false); g.step(1, true); });
   await expect(page.locator('.side .players .player .who > b').first()).toHaveText('<b>Ugo</b>');
+  // GDD 13, AC-04: the one human is "(tu)".
+  await expect(page.locator('.side .players .player .who i')).toHaveText(['(tu)']);
   await expect.poll(() => page.evaluate(() => {
     const g = window.game!;
     for (let i = 0; i < 20; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
