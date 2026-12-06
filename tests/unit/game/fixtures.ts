@@ -35,6 +35,8 @@ export interface PackOptions {
   events?: Record<string, EventDef[]>;
   /** Money's bounds (from 100). */
   money?: { initial?: number; min?: number; max?: number };
+  /** More attributes after money, as written in attributes.json. */
+  attributes?: Json[];
 }
 
 /** A small pack: a 10-tile board, money from 100, no triggers unless asked. */
@@ -45,6 +47,7 @@ export function makePack(o: PackOptions = {}): Pack {
   docs['attributes.json'] = [
     { id: 'position', label: 'Casella', icon: 'pawn' },
     { id: 'money', label: 'Soldi', initial: o.money?.initial ?? 100, ...(o.money?.min !== undefined ? { min: o.money.min } : {}), ...(o.money?.max !== undefined ? { max: o.money.max } : {}), icon: 'coin' },
+    ...(o.attributes ?? []),
   ];
   const types: Record<string, TileType> = {
     fx: { name: 'Effetto', effects: [], look: 'fx', relief: 'neutral' },
