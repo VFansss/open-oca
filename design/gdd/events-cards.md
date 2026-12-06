@@ -145,8 +145,11 @@ per `turbo_speed`.
   partita è già finita (GDD 11).
 - **Se un'opzione contiene `event`**: il nuovo loop parte dopo gli effetti
   dell'opzione, come per le caselle.
-- **Se un'opzione contiene `reroll` o `move_again` fuori da un turno** (evento del
-  regista): non fanno nulla (GDD 8, regole 7–8).
+- **Se un'opzione contiene `reroll` o `move_again` fuori dal turno del
+  giocatore**: `reroll` gli dà un turno in più subito dopo il loop corrente,
+  `move_again` ripete il cammino che l'ha portato lì (GDD 8, regole 7–8). Nessuna
+  carta del regista dà un "tira ancora": un tiro regalato a tutti non è
+  un'imprevisto, è un turno in più per tutti (decisione dell'utente 2026-12-06).
 - **Se un evento `all` fa arrivare qualcuno**: chi arriva esce dalla gara; gli
   effetti per chi segue continuano.
 - **Se un'IA e un umano hanno lo stesso evento con scelta**: l'IA non può scegliere

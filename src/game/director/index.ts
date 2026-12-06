@@ -243,6 +243,8 @@ interface Run {
   closing: boolean;
   rollsLeft: number;
   lastRoll: number;
+  /** An extra turn from a `reroll` outside the player's own turn: it does not use up a `skip` (GDD 8, rule 8). */
+  bonus?: boolean;
 }
 
 type Ref = 'current' | 'first' | 'none';
@@ -269,6 +271,10 @@ export class Director {
   private roundEndDone = false;
   private nextId = 0;
   private nextBatch = 0;
+  /** Extra turns already put after the current loop, so the next one goes after them (GDD 8, rule 8). */
+  private bonusQueued = 0;
+  /** The steps of each pawn's last walk, for `move_again` outside a turn (GDD 8, rule 7); 0 after a jump. */
+  private readonly lastSteps = new Map<string, number>();
   private finishedCount = 0;
   private rankingValue: string[] | null = null;
   /** Planned loops after the current one, in order: the timeline (rule 5). */
@@ -556,6 +562,7 @@ export class Director {
   /** Takes the next loop, ends the round, or plans the next round. Returns false when the match ended. */
   private nextLoop(): boolean {
     const next = this.queue.shift();
+    this.bonusQueued = 0;
     if (next) { this.stack.push(next); return true; }
     if (this.roundValue > 0 && !this.roundEndDone) {
       // Rule 14: round_end rules, then their "now" loops, then the end check.
@@ -732,7 +739,7 @@ export class Director {
       if (behind) { this.emit({ type: 'stuck', playerId: p.id, index: p.trapped }); return; }
       p.trapped = null;
       this.emit({ type: 'trapReleased', playerId: p.id, reason: 'unreachable' });
-    } else if (p.skip > 0) {
+    } else if (p.skip > 0 && !run.bonus) {
       p.skip--;
       this.emit({ type: 'skipped', playerId: p.id, left: p.skip });
       return;
@@ -810,7 +817,9 @@ export class Director {
         this.placePawn(p, e.to, cause);
         return landNext();
       case 'move_again': {
-        const steps = this.turnOf(p.id)?.lastRoll ?? 0;
+        // In a turn: the turn's roll. Outside one (a director move onto a goose): the walk that brought the pawn here.
+        const turn = this.turnOf(p.id);
+        const steps = turn ? turn.lastRoll : this.lastSteps.get(p.id) ?? 0;
         if (steps === 0 || this.holdsInTrap(p)) return;
         this.moveBy(p, steps, cause);
         return landNext();
@@ -833,8 +842,14 @@ export class Director {
         return;
       case 'reroll': {
         const turn = this.turnOf(p.id);
-        if (!turn) return;
-        turn.rollsLeft++;
+        if (turn) turn.rollsLeft++;
+        else {
+          // Outside the player's own turn (a director move onto "tira ancora"): an extra turn right after
+          // the current loop, after any extra turn already put there (user decision 2026-12-06, cross-review S2-2).
+          const extra = this.newRun('turn', p.id, undefined, -1);
+          extra.bonus = true;
+          this.queue.splice(this.bonusQueued++, 0, extra);
+        }
         this.emit({ type: 'reroll', playerId: p.id });
         return;
       }
@@ -1032,6 +1047,7 @@ export class Director {
     const from = p.pos;
     const w = walk(this.pack.board.length, this.pack.rules.exact_finish, from, steps);
     p.pos = w.to;
+    this.lastSteps.set(p.id, steps);
     p.trapped = null;
     this.emit({ type: 'moved', playerId: p.id, from, to: w.to, path: w.path, bounced: w.bounced, cause });
   }
@@ -1039,6 +1055,7 @@ export class Director {
   private placePawn(p: PlayerState, to: number, cause: string): void {
     const from = p.pos;
     p.pos = to;
+    this.lastSteps.set(p.id, 0);
     p.trapped = null;
     this.emit({ type: 'moved', playerId: p.id, from, to, path: [to], bounced: false, cause });
   }

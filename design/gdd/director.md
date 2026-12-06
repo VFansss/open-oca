@@ -669,4 +669,4 @@ riconnessione in rete (GDD 6).
 | 3 | ~~Ordine dei posti casuale a inizio partita?~~ Chiusa: no, il primo posto parte per primo; il seed invece è casuale per ogni partita (GDD 31, regole 10–10b) | utente | ✅ 2026-12-06 |
 | 4 | Regola di avanzamento dell'ora con il ciclo dinamico | GDD 14 / 19 | Vertical Slice |
 | 5 | Un limite agli annidamenti diverso da `max_chain`? | playtest | dopo la 0.1.0 |
-| 6 | ~~Soggetto di un effetto `event` dentro un evento `all` e `reroll` / `move_again` fuori dal turno~~ Chiusa: il soggetto è il bersaglio (regola 7); fuori dal turno non fanno nulla (GDD 8, regole 7–8) | GDD 8, 9 | ✅ 2026-12-06 |
+| 6 | ~~Soggetto di un effetto `event` dentro un evento `all` e `reroll` / `move_again` fuori dal turno~~ Chiusa: il soggetto è il bersaglio (regola 7); fuori dal turno `reroll` dà un turno in più dopo il loop corrente e `move_again` ripete l'ultimo cammino (GDD 8, regole 7–8, revisione S2-2) | GDD 8, 9 | ✅ 2026-12-06 |

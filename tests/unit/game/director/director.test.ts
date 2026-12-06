@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { aiAction } from '../../../../src/game/ai';
 import { Director, drawIndex, roundMatch, type Action, type GameEvent } from '../../../../src/game/director';
-import type { Pack, TriggerRule } from '../../../../src/game/pack';
+import type { Effect, Pack, TriggerRule } from '../../../../src/game/pack';
 import { makeRng, type Rng } from '../../../../src/game/rng';
 import { choiceEvent, classicPack, die, makePack, scriptedRng, seats, textEvent, typesFrom } from '../fixtures';
 
@@ -284,6 +284,29 @@ describe('hooks', () => {
     roll(d);
     expect(of(d, 'trapReleased')).toEqual([]);
     expect(d.player('a').pos).toBe(3);
+  });
+
+  // Cross-review S2-2 (user, 2026-12-06): a director move onto "tira ancora" must not be lost.
+  const wind = (tile2: Effect[]) => makePack({
+    length: 30, tiles: { 3: [{ type: 'event', group: 'wind' }], 2: tile2 },
+    events: { wind: [textEvent('wind', [{ type: 'move', by: 2 }], 'all')] },
+  });
+
+  it('S2-2: a reroll outside a turn of that player gives them an extra turn right after the current loop', () => {
+    const d = play(wind([{ type: 'reroll' }]), 3, scriptedRng([die(3), 0, die(2)]), x => { x.player('b').skip = 1; });
+    roll(d); // a → 3, wind: a → 5, b → 2 (reroll, not b's turn), c → 2 (same)
+    expect(of(d, 'reroll').map(e => e.playerId)).toEqual(['b', 'c']);
+    expect(d.planned.map(l => `${l.kind}:${l.subject}`)).toEqual(['turn:c', 'turn:b', 'turn:c']);
+    expect(d.actor!.id).toBe('b');
+    roll(d); // b's extra turn: it does not use up b's skip
+    expect(d.player('b').skip).toBe(1);
+    expect(d.actor!.id).toBe('c');
+  });
+
+  it('S2-2: move_again outside a turn repeats the move that brought the pawn there', () => {
+    const d = play(wind([{ type: 'move_again' }]), 2, scriptedRng([die(3), 0]));
+    roll(d); // a → 3, wind: a → 5, b → 2 (goose) → 4
+    expect(d.player('b').pos).toBe(4);
   });
 
   it('another player landing on the trap still frees the one inside', () => {

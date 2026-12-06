@@ -59,11 +59,20 @@ solo `to`, nessuna casella intermedia è toccata. Si usa per ponti, labirinti,
 scheletri.
 
 **7. `move_again`** (l'oca). Cammina ancora del **totale dell'ultimo tiro di questo
-turno**. Fuori da un turno (un evento senza turno) o se nel turno non si è ancora
-tirato, non fa nulla.
+turno**. Fuori dal turno del giocatore (una mossa del regista lo porta sull'oca)
+ripete **il cammino che ce l'ha portato**, con lo stesso segno: la carrozza +2
+sull'oca → altri +2; il vento −2 → altri −2. Dopo un salto (`move_to`) o se nel
+turno non si è ancora tirato, non fa nulla (decisione dell'utente 2026-12-06,
+cross-review S2-2).
 
-**8. `reroll`.** Aggiunge un tiro al turno in corso: dopo la lista di effetti il
-regista aspetta di nuovo `roll`. Fuori da un turno non fa nulla.
+**8. `reroll`.** Nel turno del giocatore aggiunge un tiro: dopo la lista di
+effetti il regista aspetta di nuovo `roll`. **Fuori dal suo turno** (una mossa
+del regista lo porta su "Tira ancora", o un imprevisto messo da parte) gli dà un
+**turno in più subito dopo il loop corrente**: la timeline lo mostra, e se più
+giocatori lo ricevono nello stesso loop giocano nell'ordine in cui l'hanno
+ricevuto. Il turno in più non consuma i turni da saltare (`skip`); trappola e
+arrivo valgono come in un turno normale (decisione dell'utente 2026-12-06,
+cross-review S2-2). Il log ha `reroll` in entrambi i casi.
 
 **9. Arrivo su una casella.** Ogni spostamento termina con l'arrivo sulla casella
 finale, che applica i propri effetti (GDD 7, regola 2) con la profondità di catena
@@ -208,8 +217,11 @@ casella 13".
   ferma, **THEN** `moved` ha `path [12]` e `cause tile:6`.
 - **AC-05** — **GIVEN** un tiro di 4 che porta su un'oca, **WHEN** si applica
   `move_again`, **THEN** la pedina cammina ancora di 4 con `cause tile:<oca>`.
-- **AC-06** — **GIVEN** un evento senza turno con `move_again`, **WHEN** si
-  applica, **THEN** nessuno si muove.
+- **AC-06** — **GIVEN** un evento `all` "+2" che porta B (fuori dal suo turno)
+  su un'oca, **WHEN** si applica, **THEN** B avanza di altri 2; **GIVEN** la
+  stessa mossa su "Tira ancora" con B che ha 1 turno da saltare, **THEN** il
+  prossimo loop è un turno in più di B, in cui B tira, e B ha ancora 1 turno da
+  saltare.
 - **AC-07** — **GIVEN** una casella con `reroll`, **WHEN** una pedina ci si ferma,
   **THEN** il log ha `reroll` e il regista aspetta un altro `roll` dallo stesso
   giocatore.
