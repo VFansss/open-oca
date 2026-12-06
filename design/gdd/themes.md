@@ -1,0 +1,197 @@
+# Temi e aspetto
+
+> **Status**: In Design
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-06
+> **Last Verified**: 2026-12-06
+> **Implements Pillar**: 3 "Le regole vivono nei pack"
+> **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
+
+## Summary
+
+Un tema è l'aspetto di un pack: colori dei giocatori e dei loro simboli, colori
+del tavolo, del tabellone, dell'interfaccia e del regista, e più avanti modelli,
+materiali e luci. Sta in `themes/<id>/theme.json` dentro il pack; un pack ne ha
+almeno uno, la lobby sceglie quale. Le regole non cambiano mai con il tema. Il
+validatore controlla i colori con i numeri dell'art bible, così ogni tema resta
+leggibile.
+
+> **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `2 Formato dei pack, 3 Caricamento pack, 25 Impostazioni, 26 Pipeline degli asset`
+
+## Overview
+
+L'art bible (§1, "Cosa può cambiare un tema") separa ciò che è identità del
+gioco (la cornice del diorama, la priorità di lettura, il grigio del regista,
+il contrasto minimo) da ciò che un tema può cambiare (palette, materiali,
+modelli, luce, ambiente). Questo GDD trasforma quella separazione in un file:
+ogni cosa che un tema può cambiare ha una chiave in `theme.json`, e ciò che non
+può cambiare non ha chiave.
+
+## Detailed Design
+
+### Core Rules
+
+**1. Dove sta.** `themes/<id>/theme.json`, con gli asset del tema nelle
+sottocartelle (`models/`, `textures/`, GDD 26). L'id è il nome della cartella.
+Il primo tema in ordine di id è il default della lobby.
+
+**2. Schema MVP.** `{ name, colors }`, con `name` testo del pack (GDD 5) e
+`colors`:
+
+| Chiave | Che cosa colora | openoca |
+|---|---|---|
+| `players` | 12 `{ color, symbol }`, uno per posto (GDD 13) | art bible §4c |
+| `variant_ink` | l'inchiostro della variante scura di ogni colore | `#2b2433` |
+| `table_frame` | il tavolo-cornice del diorama | `#2d1c12` |
+| `tile_plain` | tabellone e casella semplice | `#f3e7cf` |
+| `panel_light` | pannelli chiari dell'interfaccia | art bible §4e |
+| `background` | lo sfondo dietro il tavolo | art bible §4a |
+| `director` | il grigio del regista (timeline, card) | art bible §4b |
+| `forced_dark_sky` | il cielo di giorno con l'interfaccia scura forzata | art bible §4d |
+| `dark` | `true` per un tema scuro (caselle scure) | assente |
+
+Le chiavi sono quelle del GDD 2 (regola 9): questo GDD può aggiungerne, mai
+rinominarle.
+
+**3. Controlli.** Il validatore del pack (GDD 2, Formulas D2–D6) applica a ogni
+tema: luminosità e saturazione dei colori dei giocatori, distanza tra due
+colori dei giocatori, contrasto della variante scura con caselle e pannelli,
+contrasto del tavolo con tabellone e sfondo, il grigio del regista, la
+luminosità delle caselle (chiare ≥ 75 o scure ≤ 30), il tetto del cielo. Un
+tema che non passa è un errore del pack.
+
+**4. Simboli.** `symbol` è uno dei simboli di `PLAYER_SYMBOLS` (cuore, rombo,
+stella, …). La pedina e la sua icona 2D hanno la stessa sagoma (art bible §5).
+
+**5. Variante scura.** Ogni colore di giocatore ha una variante scura calcolata
+(GDD 2, D4), usata per testi e bordi su fondo chiaro. Non si scrive nel tema.
+
+**6. Che cosa usa il tema oggi.** L'MVP usa i colori e i simboli dei giocatori
+(lobby, pedine, timeline, HUD) e `director`. Tavolo, caselle, luci e
+interfaccia usano ancora i colori dell'art bible scritti nel codice: è il primo
+lavoro di questo sistema (Open Questions).
+
+**7. Cambio di tema.** In lobby cambia subito i colori dei posti (GDD 31). In
+partita il tema non cambia.
+
+**8. Interfaccia chiara e scura.** L'impostazione `ui_theme` (GDD 25) è `auto`,
+`light` o `dark`. `auto` segue l'ora della scena (art bible §2; nell'MVP, senza
+ciclo giorno/notte, segue `prefers-color-scheme`). Il passaggio dura almeno 400
+ms. Lo scuro forzato di giorno abbassa la luce fino a `forced_dark_sky`
+(Vertical Slice, GDD 19).
+
+**9. Che cosa un tema non può cambiare.** Le regole, i testi delle caselle e
+degli eventi, i tempi (GDD 30), la cornice del diorama su superficie opaca, la
+priorità di lettura (percorso, pedine, colori dei giocatori), il primo piano
+riservato agli eventi, il grigio del regista come solo colore neutro della
+timeline, il budget di prestazioni (GDD 27).
+
+**10. Dopo l'MVP.** Le chiavi per modelli del tabellone e del dado (richiesta 8:
+il dado si tematizza), materiali, preset di luce e ambiente si aggiungono a
+`theme.json` quando i GDD 17 e 19 le usano.
+
+### States and Transitions
+
+Nessuno: il tema è dati, scelto in lobby e fisso per la partita.
+
+### Interactions with Other Systems
+
+| Sistema | Riceve | Fornisce |
+|---|---|---|
+| 2 Formato | — | schema e controlli dei colori |
+| 3 Caricamento | — | i temi del pack e dei pack derivati |
+| 13 Giocatori | — | colore e simbolo per posto |
+| 17 Rendering | — | colori, più avanti modelli e luci |
+| 20, 21 Timeline e HUD | — | colori dei giocatori e del regista |
+| 25 Impostazioni | — | `ui_theme` |
+| 31 Lobby | il tema scelto | l'elenco dei temi |
+
+## Formulas
+
+I controlli numerici sono del GDD 2 (D2–D6) con le soglie di `COLOR_RULES` in
+`src/game/pack/color.ts`:
+
+| Controllo | Soglia |
+|---|---|
+| contrasto grafico (D2) | ≥ 3:1 |
+| luminosità L* di un colore di giocatore (D3) | 45–70 |
+| croma C* di un colore di giocatore (D3) | ≥ 35 |
+| croma del grigio del regista (D3) | ≤ 8 |
+| L* della casella semplice (D3) | ≥ 75 (chiaro), ≤ 30 (scuro) |
+| quota d'inchiostro della variante scura (D4) | 0,35 |
+| distanza ΔE tra due colori di giocatori (D5) | ≥ 20 |
+| luminanza del cielo scuro forzato (D6) | ≤ 0,35 |
+
+**Colore di un posto:** `colore(i) = players[i].color`; i posti sono al massimo
+6 (oggi), i colori 12, quindi non si ripetono.
+
+## Edge Cases
+
+- **Se un pack non ha temi**: errore del pack (un tema è obbligatorio).
+- **Se un tema ha 11 colori di giocatori**: errore (servono esattamente 12).
+- **Se due colori sono troppo vicini** (ΔE < 20): errore con i due simboli
+  nominati.
+- **Se un pack derivato aggiunge un tema**: compare in lobby accanto a quelli
+  del pack base (GDD 3, unione).
+- **Se un pack derivato cambia un colore del tema base**: il tema unito si
+  ricontrolla per intero.
+- **Se la lobby salvata nomina un tema che non c'è più**: si usa il primo (GDD
+  25).
+- **Se un tema scuro ha caselle chiare**: errore D3 (`color_tile_lightness`).
+
+## Dependencies
+
+**A monte:** 2 Formato dei pack, 3 Caricamento pack, 25 Impostazioni, 26
+Pipeline degli asset.
+
+**A valle:** 13 Giocatori, 17 Rendering, 19 Illuminazione (VS), 20 Timeline, 21
+HUD, 22 Schermate, 24 Accessibilità (VS), 31 Lobby.
+
+## Visual/Audio Requirements
+
+Tutte nell'art bible (§1, §2, §4). Questo GDD non aggiunge colori: li mette in
+un file.
+
+## Game Feel
+
+Cambiare tema deve sembrare cambiare scatola del gioco: stesso gioco, altro
+mondo. Nessun tema rende difficile riconoscere la propria pedina.
+
+## UI Requirements
+
+Menu "Tema" in lobby quando il pack ne ha più di uno (GDD 31); "Interfaccia:
+automatica / chiara / scura" nelle impostazioni (GDD 25).
+
+## Cross-References
+
+| Questo documento | Riferimento | Cosa si usa |
+|---|---|---|
+| Regola 2 | [pack-format.md](pack-format.md), regola 9 | chiavi colore |
+| Regola 3, Formulas | [pack-format.md](pack-format.md), D2–D6 | controlli |
+| Regole 4, 5 | art bible §4c, §5 | simboli, variante scura |
+| Regola 8 | [settings.md](settings.md), `ui_theme`; art bible §2 | chiaro e scuro |
+| Regola 9 | art bible §1 "Cosa può cambiare un tema" | limiti |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** il pack openoca, **WHEN** si valida, **THEN** il tema
+  `openoca` passa tutti i controlli D2–D6.
+- **AC-02** — **GIVEN** un tema con due colori a ΔE 10, **WHEN** si valida,
+  **THEN** c'è un errore che nomina i due simboli.
+- **AC-03** — **GIVEN** un pack con due temi, **WHEN** si sceglie il secondo in
+  lobby, **THEN** i colori dei posti sono quelli del secondo tema.
+- **AC-04** — **GIVEN** il tema scelto, **WHEN** parte la partita, **THEN** le
+  pedine, la timeline e la lista giocatori usano gli stessi colori.
+- **AC-05** — **GIVEN** `ui_theme: dark`, **WHEN** si apre il gioco, **THEN**
+  l'interfaccia è scura e ogni testo ha contrasto ≥ 4,5:1.
+- **AC-06** — **GIVEN** un tema che cambia `tile_plain`, **WHEN** si gioca,
+  **THEN** le caselle semplici hanno quel colore (oggi non passa: Open
+  Questions).
+
+## Open Questions
+
+| Domanda | Chi | Entro |
+|---|---|---|
+| Portare tavolo, caselle, sfondo e interfaccia sui colori del tema (oggi sono nel codice di `board-scene.ts`) | technical-artist | prima storia di questo sistema |
+| Chiavi per modelli (tabellone, dado), materiali, luci e ambiente | technical-artist, art-director | con il GDD 17 e il GDD 19 |
+| Interfaccia scura (`ui_theme`) non ancora fatta | ui-programmer | MVP, con il GDD 25 |

@@ -156,7 +156,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 29 | Lancio di eventi dell'oca master | Gameplay | Alpha | Not Started | — | 1, 10, 28 |
 | 30 | Ritmo di presentazione | UI | MVP | Designed | [presentation-pacing.md](presentation-pacing.md) | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
-| 32 | Temi e aspetto | UI | MVP | Not Started | — | 2, 3, 25, 26 |
+| 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
 
 ---
@@ -424,10 +424,10 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 17 |
+| Design docs started | 18 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 17/23 |
+| MVP systems designed | 18/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---
