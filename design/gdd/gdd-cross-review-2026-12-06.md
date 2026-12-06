@@ -158,3 +158,13 @@ pipeline.
 3. C-3: decide group look in the timeline (per-group look, or rewrite GDD 10 rule 7 / UI / AC-20).
 4. C-4: one rule for `move_to` onto its own tile — board.md and pack-format.md to match GDD 8 and the code (or the reverse).
 5. D-2: random seed per match and seat order policy in lobby.md (and director OQ 3).
+
+---
+
+## Fixes applied 2026-12-06 (same session, user decisions)
+
+- ✅ C-1 / D-6 — user: "vince chi arriva prima, i soldi sono solo un mezzo". victory rule 9: left last, arrival order, position, seat order; AC-05 rewritten; `endMatch` no longer reads attributes (commit 8319761, regression test watched failing).
+- ✅ D-2 — user: the first seat starts first; the seed is random except in tests. `matchSeed` (?seed=, config seed in a manual check, else crypto random); lobby rule 10b, AC-08, AC-09; director OQ 3 closed (commit 73c169f; unit and e2e tests watched failing). H10 / S-4 stay as designed: seat order breaks simultaneous arrivals.
+- ✅ C-2 — pack-format rule 9 lists `exact_finish` (owner GDD 8).
+- ✅ C-4 — board and pack-format Edge Cases now match GDD 8 and the code: `move_to` onto its own tile lands again (chain up to `max_chain`), validator warns `move_to_self`.
+- ⏸ C-3 — waiting for the user (explanation given in conversation).

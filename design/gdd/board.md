@@ -161,8 +161,10 @@ fermo sulla casella `c`:
 - **Se un tipo `trap` è sulla casella 0 o `length`**: impossibile, partenza e
   arrivo non hanno effetti (regola 1; il validatore rifiuta indici fuori da 1…
   `length − 1`).
-- **Se un `move_to` porta sulla casella stessa** (`t = i`): nessuno spostamento,
-  nessuna catena; rilievo `neutral`.
+- **Se un `move_to` porta sulla casella stessa** (`t = i`): `moved` con
+  `from = to`, la casella rifà scattare i suoi effetti (catena, fino a
+  `max_chain`; GDD 8, Edge Cases); rilievo `neutral`; il validatore avvisa
+  (`move_to_self`).
 - **Se un `move_to` porta su un'altra `move_to` che riporta indietro** (ciclo
   6→12→6): la catena si ferma a `max_chain` con `chainStopped` (GDD 1, D4).
 - **Se il giocatore ha turni da saltare e finisce in trappola**: al turno dopo vale

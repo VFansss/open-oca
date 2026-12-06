@@ -193,8 +193,9 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 
 **9. Regole e tema**
 
-- `rules.json` è una cornice: ogni blocco ha un GDD proprietario: `dice`
-  (GDD 8), `win` e `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers` e
+- `rules.json` è una cornice: ogni blocco ha un GDD proprietario: `dice` e
+  `exact_finish` (booleano, obbligatorio: rimbalzo sull'arrivo; GDD 8), `win` e
+  `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers` e
   `min_lead_loops` (GDD 10; `triggers` sostituisce il `director_event_chance`
   del prototipo). La
   bancarotta non è un blocco a sé: è una regola di `triggers` su una soglia di
@@ -454,7 +455,10 @@ The forced_dark_sky formula is defined as:
   cambia con gli effetti di movimento.
 - **Se una casella è definita all'indice 0 o a `length`**: errore; partenza e
   arrivo sono fissi.
-- **Se un `move_to` porta alla casella da cui parte**: avviso (non fa nulla).
+- **Se un `move_to` porta alla casella da cui parte**: avviso `move_to_self`;
+  in partita la pedina "arriva" di nuovo sulla stessa casella e i suoi effetti
+  rifanno scattare la catena, fino a `max_chain` (GDD 8, Edge Cases;
+  cross-review 2026-12-06 C-4).
 - **Se dei `move_to` formano un giro** (6 → 12 e 12 → 6): avviso; in partita il
   giro lo interrompe `max_chain` (GDD 1).
 - **Se un tipo di casella ha `by_destination` senza un `move_to`**: errore.
