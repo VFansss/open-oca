@@ -1,7 +1,7 @@
 # Story 002: Determinismo nel browser: vettori dell'Rng e hash del log (AC-18, AC-22)
 
 > **Epic**: Regista globale e loop a eventi
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Integration
 > **Estimate**: M

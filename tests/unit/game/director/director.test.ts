@@ -5,6 +5,7 @@ import { aiAction } from '../../../../src/game/ai';
 import { Director, drawIndex, roundMatch, type Action, type GameEvent } from '../../../../src/game/director';
 import type { Effect, Pack, TriggerRule } from '../../../../src/game/pack';
 import { makeRng, type Rng } from '../../../../src/game/rng';
+import { RNG_VECTORS } from '../../../shared/pinned';
 import { choiceEvent, classicPack, die, makePack, scriptedRng, seats, textEvent, typesFrom } from '../fixtures';
 
 /** A director with `n` seats; `setup` edits the players before the start. */
@@ -396,9 +397,8 @@ describe('formulas and determinism', () => {
 
   it('AC-22: mulberry32 matches the test vectors of D1', () => {
     const first3 = (seed: number) => { const r = makeRng(seed); return [r(), r(), r()].map(v => v.toFixed(10)); };
-    expect(first3(0)).toEqual(['0.2664292087', '0.0003297457', '0.2232720274']);
-    expect(first3(7)).toEqual(['0.0117047532', '0.0619582576', '0.9769076328']);
-    expect(first3(4294967295)).toEqual(['0.8964226141', '0.1894782567', '0.7156526782']);
+    for (const [seed, values] of Object.entries(RNG_VECTORS)) expect(first3(Number(seed))).toEqual(values);
+    expect(Object.keys(RNG_VECTORS)).toEqual(['0', '7', '4294967295']);
   });
 
   /** A whole AI match on the openoca pack, seed 7; returns the director. */
@@ -583,6 +583,22 @@ describe('queue and end decisions (2026-12-05)', () => {
       .map(e => (e.type === 'eventDrawn' ? e.group : e.type === 'attribute' ? `${e.entity}$` : `${(e as { playerId: string }).playerId}>`));
     expect(seq).toEqual(['storm', 'a$', 'a>', 'b$', 'b>', 'c$', 'c>', 'rx', 'bk']);
     expect(d.actor!.id).toBe('a');
+  });
+
+  it('AC-33: two threshold rules crossed by two players in one `all` event launch R1·P1, R1·P2, R2·P1, R2·P2, in pack order', () => {
+    const run = (order: readonly string[]): string[] => {
+      const rules = {
+        r1: rule({ id: 'r1', at: 'attribute_threshold', attribute: 'money', at_most: 50, group: 'g1', launch: 'next' }),
+        r2: rule({ id: 'r2', at: 'attribute_threshold', attribute: 'money', at_most: 10, group: 'g2', launch: 'next' }),
+      } as Record<string, TriggerRule>;
+      const hit = textEvent('hit', [{ type: 'attribute', attribute: 'money', delta: -95 }], 'all');
+      const pack = makePack({ length: 40, triggers: order.map(id => rules[id]), events: { hit: [hit], g1: [empty('g1')], g2: [empty('g2')] } });
+      const d = play(pack, 3, scriptedRng([0, 0, 0]), d => d.player('c').attrs.set('money', 200));
+      host(d, { kind: 'launch', group: 'hit', launch: 'now', subject: null });
+      return of(d, 'triggerFired').map(e => `${e.rule}·${e.subject}`);
+    };
+    expect(run(['r1', 'r2'])).toEqual(['r1·a', 'r1·b', 'r2·a', 'r2·b']);
+    expect(run(['r2', 'r1'])).toEqual(['r2·a', 'r2·b', 'r1·a', 'r1·b']);
   });
 });
 

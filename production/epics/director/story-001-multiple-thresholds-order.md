@@ -1,7 +1,7 @@
 # Story 001: Più soglie insieme: l'ordine dei lanci (AC-33)
 
 > **Epic**: Regista globale e loop a eventi
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: S

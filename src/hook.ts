@@ -24,6 +24,13 @@ export interface GameHook {
   hold(code: string, on: boolean): void;
   /** Runs n steps of the game, then draws unless draw is false. */
   step(n?: number, draw?: boolean): void;
+  /** Determinism checks (ADR-0001, GDD 1 AC-18 and AC-22): the same code paths as the Node tests. */
+  readonly check?: {
+    /** The first `n` values of the seeded generator, to 10 decimals. */
+    rng(seed: number, n: number): string[];
+    /** The final log hash of the check match on the bundled pack. */
+    matchHash(seed: number): string;
+  };
   /** The core loop's log: the loop() steps (act, result, reward). A check empties it after each step. */
   readonly events?: unknown[];
 }

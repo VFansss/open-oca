@@ -7,6 +7,8 @@ import { Director, replay, verify, type GameEvent, type MatchRecord } from '../.
 import { fnv64, canonical } from '../../../../src/game/hash';
 import { makeRng } from '../../../../src/game/rng';
 import { classicPack, makePack, seats } from '../fixtures';
+import { PINNED_SEED7_HASH } from '../../../shared/pinned';
+import { checkMatch } from '../../../../src/play/determinism-check';
 
 const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
 const GAME = '0.1.0';
@@ -87,6 +89,7 @@ describe('the sealed log (ADR-0001)', () => {
     // the engine's rules changes it: update it only
     // together with the game version (ADR-0001, Consequences).
     expect(aiMatch().hash).toBe(PINNED_SEED7_HASH);
+    expect(checkMatch(classicPack(), 7).hash).toBe(PINNED_SEED7_HASH); // the browser check's match is this one
   });
 
   it('the record holds only accepted actions, each at the seq of its log entry, and survives JSON', () => {
@@ -150,4 +153,3 @@ describe('the sealed log (ADR-0001)', () => {
   });
 });
 
-const PINNED_SEED7_HASH = 'e3c37e6592d34f5a';

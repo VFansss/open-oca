@@ -13,6 +13,7 @@ import { MatchController, type Hold } from './play/match-controller';
 import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
 import { drawDue, FrameWatch } from './play/frame-watch';
+import { checkMatch, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
@@ -558,6 +559,7 @@ install({
   hold(code, on) { if (on) hit.add(code); },
   step(n = 1, drawIt = true) { for (let i = 0; i < n; i++) step(); if (drawIt) draw(); },
   get events() { return director?.log ?? []; },
+  check: { rng: rngValues, matchHash: s => checkMatch(pack, s).hash },
 });
 
 // ---- Boot ----------------------------------------------------------------------------------
