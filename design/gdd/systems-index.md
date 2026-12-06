@@ -144,7 +144,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 17 | Rendering 3D e scenografia | Core | MVP | Designed | [rendering.md](rendering.md) | 4, 7, 13, 26, 30, 32 |
 | 18 | Telecamera | Core | MVP | Designed | [camera.md](camera.md) | 17, 30 |
 | 19 | Illuminazione e ciclo giorno/notte | Core | Vertical Slice | Not Started | — | 14, 17, 25 |
-| 20 | Timeline e card dei loop | UI | MVP | Not Started | — | 1, 5, 10, 30 |
+| 20 | Timeline e card dei loop | UI | MVP | Designed | [timeline.md](timeline.md) | 1, 5, 10, 30 |
 | 21 | HUD di partita (inferred) | UI | MVP | Not Started | — | 1, 4, 5, 13, 20, 30, 32 |
 | 22 | Schermate e menu (inferred) | UI | MVP | Not Started | — | 5, 11, 31 |
 | 23 | Audio e musica | Audio | Vertical Slice | Not Started | — | 1, 14 |
@@ -424,10 +424,10 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 20 |
+| Design docs started | 21 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 20/23 |
+| MVP systems designed | 21/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---
