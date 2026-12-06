@@ -597,10 +597,13 @@ export class Director {
     }
   }
 
-  /** Runs loops until someone must act, the match is paused, or it is over. */
+  /**
+   * Runs loops until someone must act, the match is paused, or it is over. In pause only
+   * a command's loop runs, with its loop_start / loop_end rules (GDD 10, Edge Cases).
+   */
   private run(): void {
     for (let guard = 0; guard < 1_000_000; guard++) {
-      if (this.over || this.paused) return;
+      if (this.over || (this.paused && this.top?.kind !== 'command')) return;
       const top = this.top;
       if (!top) { if (!this.nextLoop()) return; continue; }
       if (!top.started) { this.startLoop(top); continue; }
