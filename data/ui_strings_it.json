@@ -48,6 +48,8 @@
   "results_hint": "Invio per ricominciare",
   "mute": "Audio",
   "you": "tu",
+  "timeline_now": "ora",
+  "timeline_future": "futuro",
   "more_attributes": "Mostra altri {n} valori",
   "pack_error": "Il pack non è valido:",
   "webgl_error_title": "La grafica 3D non parte",

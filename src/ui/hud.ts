@@ -194,11 +194,15 @@ export class Hud {
   updateTimeline(items: TimelineItem[]): void {
     this.items = items;
     this.timeline.innerHTML = '';
+    const t = this.tr.t.bind(this.tr);
+    const firstFuture = items.find(i => i.status === 'future' || i.status === 'projected');
     for (const it of items) {
       const b = el('button', `loop ${it.kind} ${it.status}`, this.timeline);
       const { color, icon, label } = this.look(it);
       b.style.setProperty('--c', color);
-      b.innerHTML = `<span class="ic">${icon}</span><span class="lb">${label}</span>`;
+      // "ora" over the current loop, "futuro" over the first one to come (systems-index, request 3).
+      const tag = it.status === 'current' ? t('timeline_now') : it === firstFuture ? t('timeline_future') : '';
+      b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${label}</span>`;
       b.title = label;
       b.dataset.key = it.key;
       b.addEventListener('click', ev => { ev.stopPropagation(); this.toggleDetail(it.key); });

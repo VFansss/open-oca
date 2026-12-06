@@ -25,11 +25,15 @@ export const HUD_CSS = `
 
 .timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; align-items: flex-end;
   max-width: calc(100vw - 24px); overflow-x: auto; padding: 6px 8px; background: rgba(255,251,243,.75); border-radius: 16px; pointer-events: auto; }
-.timeline .loop { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--c); background: #fffaf2;
+.timeline { padding-top: 26px; }
+.timeline .loop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--c); background: #fffaf2;
   border-radius: 10px; padding: 4px 6px; min-width: 58px; color: #3f3647; }
+.timeline .loop .tag { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700;
+  font-variant: small-caps; letter-spacing: .5px; text-transform: lowercase; color: #4a4458; white-space: nowrap; }
 .timeline .loop .lb { font-size: 11px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .timeline .loop.past { opacity: .45; transform: scale(.9); }
-.timeline .loop.current { background: var(--c); transform: scale(1.15); margin: 0 8px; box-shadow: 0 3px 10px rgba(70,55,60,.3); }
+.timeline .loop.current { border-width: 4px; transform: scale(1.15); margin: 0 8px;
+  box-shadow: 0 0 0 2px #4a4458, 0 3px 10px rgba(70,55,60,.3); font-weight: 700; }
 .timeline .loop.projected { border-style: dashed; opacity: .7; }
 .timeline .loop.end { border-style: dotted; }
 .timeline .loop.open { outline: 3px solid #4a4458; }

@@ -133,6 +133,8 @@ test('the timeline shows the current loop and the roll button appears on the hum
     g.step(1, true);
   });
   await expect(page.locator('.timeline .loop.current')).toHaveCount(1);
+  await expect(page.locator('.timeline .loop.current .tag')).toHaveText('ora');
+  await expect(page.locator('.timeline .tag')).toHaveText(['ora', 'futuro']);
   await expect(page.locator('.timeline .loop')).toHaveCount(await page.locator('.timeline .loop').count());
   expect(await page.locator('.timeline .loop').count()).toBeGreaterThanOrEqual(4);
   await expect(page.locator('button.roll')).toBeVisible();
