@@ -7,10 +7,11 @@
 import type { GameConfig } from '../config';
 import type { CardDef, PackDef } from '../game/pack';
 import type { TimelineItem } from '../game/director';
+import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { dieSvg, flagSvg, pawnSvg, starSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, pawnSvg, starSvg } from './icons';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
@@ -53,6 +54,9 @@ export class Hud {
   private seats: SeatInfo[] = [];
   private items: TimelineItem[] = [];
   private rows: PlayerRow[] = [];
+  /** Rows whose "+N" was opened: they show every visible attribute. */
+  private readonly expanded = new Set<string>();
+  private turnId: string | null = null;
   private openKey: string | null = null;
   private toastTimer = 0;
 
@@ -161,10 +165,15 @@ export class Hud {
   /** Redraws the players panel; `turnId` is the player whose loop is on screen. */
   updatePlayers(rows: PlayerRow[], turnId: string | null): void {
     this.rows = rows;
+    this.turnId = turnId;
     const t = this.tr.t.bind(this.tr);
+    const compact = typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
     this.players.innerHTML = rows.map(r => {
       const s = this.seat(r.id);
-      const attrs = this.pack.attributes.map(a => `<span class="attr">${attributeLabel(this.pack, a.id)} <b>${r.attrs[a.id] ?? 0}</b></span>`).join('');
+      const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
+      const { chips, more } = attributeChips(this.pack.attributes, r.attrs, { own: s.human, compact, max });
+      const attrs = chips.map(c => `<span class="attr${c.label ? ' long' : ''}">${c.label ? `<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`).join('')
+        + (more > 0 ? `<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : '');
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return `<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
@@ -172,6 +181,13 @@ export class Hud {
         <div class="who"><b>${s.name}</b>${s.human ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>`;
     }).join('');
+    for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {
+      b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        this.expanded.add(b.dataset.id!);
+        this.updatePlayers(this.rows, this.turnId);
+      });
+    }
   }
 
   /** Redraws the timeline. */

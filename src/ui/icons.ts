@@ -36,6 +36,16 @@ export function flagSvg(color: string): string {
     <path d="M10.5 5 H25 L21 10.5 L25 16 H10.5Z" fill="${color}"/></svg>`;
 }
 
+/** An attribute's icon by name (`coin` for any name the engine does not draw). */
+export function attributeSvg(name: string): string {
+  if (name === 'heart') {
+    return `<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 27 C4 18 5 8 11 7 C14 6.5 15.5 8.5 16 10 C16.5 8.5 18 6.5 21 7 C27 8 28 18 16 27Z"
+      fill="#e0606e" stroke="#4a4458" stroke-width="1.5"/></svg>`;
+  }
+  return `<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#f2c94c" stroke="#b08a2e" stroke-width="2.5"/>
+    <circle cx="16" cy="16" r="7.5" fill="none" stroke="#d9ad3c" stroke-width="2"/></svg>`;
+}
+
 /** A die face with `face` pips (1-6). */
 export function dieSvg(face: number, pip: string): string {
   const spots: Record<number, [number, number][]> = {

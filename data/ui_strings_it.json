@@ -48,6 +48,7 @@
   "results_hint": "Invio per ricominciare",
   "mute": "Audio",
   "you": "tu",
+  "more_attributes": "Mostra altri {n} valori",
   "pack_error": "Il pack non è valido:",
   "webgl_error_title": "La grafica 3D non parte",
   "webgl_error_text": "Questo browser non riesce ad avviare la grafica 3D (WebGL). Prova con Chrome o Edge, oppure attiva l'accelerazione hardware nelle impostazioni del browser. Su una macchina virtuale, attiva l'accelerazione 3D della VM."

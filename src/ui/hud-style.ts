@@ -16,8 +16,12 @@ export const HUD_CSS = `
 .player .who { display: flex; flex-direction: column; flex: 1; }
 .player .who i { font-style: normal; color: #8a7f8f; font-size: 12px; }
 .player small { color: #7a6f7f; font-size: 12px; }
-.player .attrs { font-size: 12px; text-align: right; }
-.player .attrs b { font-size: 15px; color: #3f3647; }
+.player .attrs { font-size: 12px; text-align: right; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.player .attrs .attr { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.player .attrs b { font-size: 16px; color: #3f3647; }
+.player .attrs .aicon { width: 18px; height: 18px; }
+.player .attrs .more { pointer-events: auto; border: 0; border-radius: 999px; background: #efe5d3; color: #3f3647; font: 600 14px system-ui, sans-serif;
+  min-width: 32px; min-height: 28px; padding: 0 8px; cursor: pointer; }
 
 .timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; align-items: flex-end;
   max-width: calc(100vw - 24px); overflow-x: auto; padding: 6px 8px; background: rgba(255,251,243,.75); border-radius: 16px; pointer-events: auto; }
@@ -83,8 +87,6 @@ export const HUD_CSS = `
   .players { top: 6px; left: auto; right: 6px; gap: 3px; }
   .player { min-width: 0; padding: 3px 8px 3px 4px; }
   .player .who small, .player.turn { transform: none; }
-  .player .attrs .attr { font-size: 0; }
-  .player .attrs .attr b { font-size: 13px; }
   .hud svg.pawn { width: 22px; height: 22px; }
   .timeline { left: 4px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-height: 70vh; overflow-y: auto; padding: 4px; }
   .timeline .loop { min-width: 0; padding: 3px; }
