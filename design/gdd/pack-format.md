@@ -596,7 +596,7 @@ La schermata la disegna il GDD 22; qui sta cosa deve contenere.
 | `design/art/art-bible.md` Sezione 4 | soglie di colore e contrasto (Formulas D1–D6), variante scura |
 | `design/art/art-bible.md` Sezioni 7–8 | 16 px, formati e nomi degli asset, cartelle dei temi |
 | `design/gdd/director.md`, `attributes.md`, `event-triggers.md` | GDD 1, 4, 10: vedi Interactions e Dependencies |
-| GDD 3, 5, 7, 8, 9, 11, 13, 22, 26, 31, 32 | non ancora scritti: vedi Dependencies |
+| `pack-loading.md`, `localization.md`, `board.md`, `dice-movement.md`, `events-cards.md`, `victory.md`, `players.md`, `screens.md`, `asset-pipeline.md`, `lobby.md`, `themes.md` | GDD 3, 5, 7, 8, 9, 11, 13, 22, 26, 31, 32 (scritti il 2026-12-06): vedi Dependencies |
 
 ## Acceptance Criteria
 
