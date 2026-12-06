@@ -4,10 +4,9 @@
 
 ## Overview
 
-- **Target Date**: fine febbraio 2027 *(ipotesi: il concept stima 1–2 mesi per l'MVP)*
+- **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Prototype → MVP (prima del Vertical Slice)
-- **Duration**: ~12 settimane da oggi *(ipotesi)*
-- **Number of Sprints**: 4–6 *(ipotesi, sprint di 2 settimane)*
+- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
 
 ## Milestone Goal
 
@@ -85,10 +84,10 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 | Risk | Probability | Impact | Mitigation | Owner | Status |
 |------|------------|--------|-----------|-------|--------|
-| Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest presto (anche a metà milestone), tarare frequenza e varietà degli eventi nel pack | utente | aperto |
+| Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest appena una partita intera gira, tarare frequenza e varietà degli eventi nel pack | utente | aperto |
 | 60 fps su mobile non raggiunti | Media | Alto | misura sul Nord 2 già nei primi sprint; modalità performance | Claude | aperto |
 | Formalizzare il prototipo costa più del previsto (molto codice esiste già senza storie) | Alta | Medio | storie "colmare i buchi" come per pack-format, non riscritture | Claude | aperto |
-| Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se a metà milestone si è in ritardo | utente | aperto |
+| Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se il lavoro cresce oltre l'obiettivo | utente | aperto |
 
 ## Dependencies
 
@@ -108,9 +107,9 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 ## Review Schedule
 
-| Date | Review Type | Attendees |
+| Quando | Review Type | Attendees |
 |------|-----------|-----------|
 | fine sprint 1 | Controllo iniziale | utente, Claude |
-| metà milestone | Primo playtest e revisione dei tagli | utente, Claude |
-| penultimo sprint | Revisione pre-milestone | utente, Claude |
-| fine febbraio 2027 *(ipotesi)* | `/gate-check` e `/milestone-review` | utente, Claude |
+| quando una partita intera gira con i sistemi MVP | Primo playtest e revisione dei tagli | utente, Claude |
+| prima del gate-check | Revisione pre-milestone | utente, Claude |
+| alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |

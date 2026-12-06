@@ -4,10 +4,9 @@
 
 ## Overview
 
-- **Target Date**: giugno 2027 *(ipotesi: il concept stima 3–6 mesi per la v1)*
+- **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Vertical Slice
-- **Duration**: ~14 settimane dopo l'MVP *(ipotesi)*
-- **Number of Sprints**: 6–7 *(ipotesi)*
+- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
 
 ## Milestone Goal
 
@@ -97,8 +96,8 @@ mostrare il gioco a chiunque come "è questo".
 
 ## Review Schedule
 
-| Date | Review Type | Attendees |
+| Quando | Review Type | Attendees |
 |------|-----------|-----------|
 | fine del primo sprint del VS | Prima partita in rete tra due dispositivi | utente, Claude |
-| metà milestone | Playtest in rete | utente, Claude |
-| giugno 2027 *(ipotesi)* | `/gate-check` e `/milestone-review` | utente, Claude |
+| quando la rete regge una partita intera | Playtest in rete | utente, Claude |
+| alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |

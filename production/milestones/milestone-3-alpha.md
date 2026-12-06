@@ -4,10 +4,9 @@
 
 ## Overview
 
-- **Target Date**: settembre 2027 *(ipotesi)*
+- **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Alpha
-- **Duration**: ~12 settimane dopo il Vertical Slice *(ipotesi)*
-- **Number of Sprints**: 5–6 *(ipotesi)*
+- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
 
 ## Milestone Goal
 
@@ -82,7 +81,7 @@ non manca nessuna funzione: resta da lucidare.
 
 ## Review Schedule
 
-| Date | Review Type | Attendees |
+| Quando | Review Type | Attendees |
 |------|-----------|-----------|
-| metà milestone | Revisione di avanzamento | utente, Claude |
-| settembre 2027 *(ipotesi)* | `/gate-check` e `/milestone-review` | utente, Claude |
+| quando metà dei sistemi Alpha è completa | Revisione di avanzamento | utente, Claude |
+| alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |

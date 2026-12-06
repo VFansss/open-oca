@@ -4,10 +4,9 @@
 
 ## Overview
 
-- **Target Date**: primo trimestre 2028 *(ipotesi: il concept stima 9–15 mesi in tutto)*
+- **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Gold / Post-Launch
-- **Duration**: ~6 mesi dopo l'Alpha *(ipotesi)*
-- **Number of Sprints**: da decidere dopo l'Alpha
+- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
 
 ## Milestone Goal
 
@@ -74,7 +73,7 @@ per la community di creare e condividere pack. Alla fine si può pubblicare.
 
 ## Review Schedule
 
-| Date | Review Type | Attendees |
+| Quando | Review Type | Attendees |
 |------|-----------|-----------|
 | dopo l'Alpha | Ripianificazione della milestone | utente, Claude |
-| primo trimestre 2028 *(ipotesi)* | `/gate-check` e `/release-checklist` | utente, Claude |
+| alla chiusura | `/gate-check` e `/release-checklist` | utente, Claude |
