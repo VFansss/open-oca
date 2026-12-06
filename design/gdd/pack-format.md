@@ -122,7 +122,9 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
   lingua corrente si usa quella di default. Una traduzione può arrivare anche
   come pack derivato che sovrascrive solo i testi.
 - I testi sono **sempre testo semplice**: nessun motore li interpreta come
-  HTML. I segnaposto (`{name}`…) ammessi sono quelli definiti dal GDD 5.
+  HTML. I segnaposto (`{name}`…) ammessi sono quelli definiti dal GDD 5
+  ([localization.md](localization.md)): nell'MVP nessuno, e un `{parola}` dà
+  l'avviso `text_braces`.
 
 **4. Vocabolario degli effetti (chiuso, del motore)**
 
@@ -506,7 +508,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 
 | Sistema | Cosa completa | Finché il suo GDD manca |
 |---|---|---|
-| 5 Localizzazione | segnaposto ammessi nei testi | valgono quelli del prototipo |
+| 5 Localizzazione | segnaposto ammessi nei testi | deciso in [localization.md](localization.md): nessuno nell'MVP, avviso `text_braces` |
 | 26 Pipeline asset | elenco dei formati e delle licenze | glb, png, svg, woff2 (art bible, Sezione 8) |
 | 3 Caricamento e override | limiti di dimensione, fusione dei derivati | nessun limite; validazione pack per pack |
 

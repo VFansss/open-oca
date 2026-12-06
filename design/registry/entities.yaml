@@ -522,6 +522,16 @@ constants:
     unit: loops per player still racing (pack range 0-5)
     added: 2026-12-05
     revised: 2026-12-05  # was 3 loops (range 0-10)
+  - name: game_base_language
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/pack-format.md
+    value: it
+    unit: language code (the complete strings table; every other table falls back to it)
+    added: 2026-12-06
+    revised: ""
 
 # Example:
 #
