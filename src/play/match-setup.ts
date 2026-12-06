@@ -89,6 +89,31 @@ export function matchSeed(asked: number | null, manual: boolean, fixed: number, 
   return manual ? fixed >>> 0 : random() >>> 0;
 }
 
+const KINDS: readonly SeatKind[] = ['human', 'ai', 'empty'];
+const LEVELS: readonly AiLevel[] = ['easy', 'normal', 'hard'];
+
+/**
+ * The lobby saved in the settings (design/gdd/settings.md, Edge Cases), checked seat by
+ * seat against `base`: extra seats are dropped, missing ones and wrong fields take the
+ * base's, the first seat is never empty, and a theme the pack lacks becomes its first.
+ */
+export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[]): MatchSetup {
+  if (typeof saved !== 'object' || saved === null) return base;
+  const s = saved as { seats?: unknown; theme?: unknown };
+  const list = Array.isArray(s.seats) ? s.seats : [];
+  const seats = base.seats.map((def, i): SeatSetup => {
+    const x = list[i] as Partial<Record<keyof SeatSetup, unknown>> | undefined;
+    if (typeof x !== 'object' || x === null) return def;
+    let kind = KINDS.includes(x.kind as SeatKind) ? x.kind as SeatKind : def.kind;
+    if (i === 0 && kind === 'empty') kind = 'human';
+    const name = typeof x.name === 'string' ? x.name.trim().slice(0, 16) : '';
+    const aiLevel = LEVELS.includes(x.aiLevel as AiLevel) ? x.aiLevel as AiLevel : def.aiLevel;
+    return { kind, name: name || limits.names[i], aiLevel };
+  });
+  const theme = typeof s.theme === 'string' && themes.includes(s.theme) ? s.theme : (themes[0] ?? base.theme);
+  return { ...base, seats, theme };
+}
+
 function withSeat(s: MatchSetup, i: number, seat: SeatSetup): MatchSetup {
   return { ...s, seats: s.seats.map((x, k) => (k === i ? seat : x)) };
 }

@@ -9,7 +9,8 @@ import { bundledPackFiles } from './play/bundled-pack';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
-import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, setAiLevel, type SetupLimits } from './play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, type SetupLimits } from './play/match-setup';
+import { browserStore, SettingsStore } from './play/settings';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { Hud, type PlayerRow, type SeatInfo } from './ui/hud';
@@ -53,12 +54,17 @@ addEventListener('keydown', e => {
 });
 addEventListener('pointerup', () => startAudio());
 
+// ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
+const settings = new SettingsStore(browserStore(), { name: config.seats[0].name, volume: config.volume });
+
 // ---- Sound: short tones on the audio clock, started on the first gesture -----------------
-let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
+let audio: { ac: AudioContext; out: GainNode } | null = null, muted = settings.value.muted;
+/** The output gain: the saved volume, or 0 when muted. */
+const gain = (): number => (muted ? 0 : settings.value.volume);
 function startAudio(): void {
   if (!audio) {
     const ac = audioContext();
-    const out = ac.createGain(); out.gain.value = config.volume;
+    const out = ac.createGain(); out.gain.value = gain();
     out.connect(ac.destination); audio = { ac, out };
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
@@ -104,11 +110,18 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
 const limits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
-let setup: MatchSetup = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, checked.ok ? [...pack.themes.keys()][0] : '');
+const themeIds = checked.ok ? [...pack.themes.keys()] : [];
+/** The lobby: the one saved last time, checked against this pack (settings.md, Edge Cases), with the saved name and turbo. */
+let setup: MatchSetup = (() => {
+  const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '');
+  const s = restoreSetup(settings.value.lobby, base, limits, themeIds);
+  return { ...renameSeat(s, limits, 0, settings.value.name), turbo: settings.value.turbo };
+})();
 
 /** Applies a lobby change: the colours of the chosen theme, then the lobby again. */
 function changeSetup(next: MatchSetup): void {
   setup = next;
+  settings.set({ lobby: { seats: setup.seats, theme: setup.theme }, name: setup.seats[0].name, turbo: setup.turbo });
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
   if (scene === 'lobby') showLobby();
@@ -364,7 +377,7 @@ function playInput(c: MatchController, d: Director): void {
 }
 
 function step(): void {
-  if (pressed('KeyM')) { muted = !muted; if (audio) audio.out.gain.value = muted ? 0 : config.volume; }
+  if (pressed('KeyM')) { muted = !muted; settings.set({ muted }); if (audio) audio.out.gain.value = gain(); }
   if (scene === 'menu') {
     if (pressed('Enter') && !buttonFocused()) toLobby();
   } else if (scene === 'credits') {

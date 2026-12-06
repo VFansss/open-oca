@@ -1,0 +1,124 @@
+// The local profile (design/gdd/settings.md): one JSON value under one key, read once at
+// start and written whole on every change. Only this module touches the browser's
+// storage, and it gets it injected, so the tests run without a page (rule 5, ADR-0003).
+
+/** The key the whole object is saved under (rule 1). */
+export const SETTINGS_KEY = 'open-oca.settings';
+/** The object's version this game knows (rule 1). */
+const VERSION = 1;
+
+/** The interface's light: follow the hour, or always light or dark (GDD 32). */
+export type UiTheme = 'auto' | 'light' | 'dark';
+
+/** The saved settings, version 1 (rule 2). */
+export interface Settings {
+  readonly version: 1;
+  readonly name: string;
+  readonly language: string | null;
+  readonly volume: number;
+  readonly muted: boolean;
+  readonly turbo: boolean;
+  readonly ui_theme: UiTheme;
+  readonly wait_for_me: boolean;
+  readonly performance: boolean;
+  /** The last lobby, checked by `restoreSetup` when it is used. */
+  readonly lobby: unknown;
+}
+
+/** The defaults that come from config.json: the first seat's name and the volume. */
+export interface SettingsDefaults {
+  readonly name: string;
+  readonly volume: number;
+}
+
+/** The part of `localStorage` the settings use. */
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const UI_THEMES: readonly UiTheme[] = ['auto', 'light', 'dark'];
+const VOLUME_STEP = 0.05;
+const NAME_MAX = 16;
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const bool = (v: unknown): boolean => v === true;
+
+/** Every field from its default. */
+export function defaultSettings(d: SettingsDefaults): Settings {
+  return validateSettings({}, d);
+}
+
+/** Each field checked on its own: a wrong one takes its default, unknown ones are dropped (rule 3, Formulas). */
+export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaults): Settings {
+  const v = raw.volume;
+  const volume = typeof v === 'number' && Number.isFinite(v)
+    ? Math.round(Math.min(1, Math.max(0, v)) / VOLUME_STEP) * VOLUME_STEP
+    : d.volume;
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, NAME_MAX) : '';
+  return {
+    version: VERSION,
+    name: name || d.name,
+    language: typeof raw.language === 'string' && raw.language !== '' ? raw.language : null,
+    volume: Number(volume.toFixed(2)),
+    muted: bool(raw.muted),
+    turbo: bool(raw.turbo),
+    ui_theme: UI_THEMES.includes(raw.ui_theme as UiTheme) ? raw.ui_theme as UiTheme : 'auto',
+    wait_for_me: bool(raw.wait_for_me),
+    performance: bool(raw.performance),
+    lobby: isObject(raw.lobby) ? raw.lobby : null,
+  };
+}
+
+/**
+ * The settings of this visit. Reads the store once; every `set` writes the whole object.
+ * A store that is missing or throws leaves the values in memory, with no error (rule 4).
+ */
+export class SettingsStore {
+  #value: Settings;
+  #saved = false;
+
+  /** @param store the browser's storage, or null when it cannot be reached. */
+  constructor(private readonly store: KeyValueStore | null, private readonly defaults: SettingsDefaults) {
+    this.#value = this.#read();
+  }
+
+  /** The current settings. */
+  get value(): Settings { return this.#value; }
+
+  /** True when the last write reached the store ("Salvato"); false while only in memory. */
+  get saved(): boolean { return this.#saved; }
+
+  /** Changes some fields, checks them like a read, and saves the whole object. */
+  set(patch: Partial<Omit<Settings, 'version'>>): void {
+    this.#value = validateSettings({ ...this.#value, ...patch }, this.defaults);
+    try {
+      this.store?.setItem(SETTINGS_KEY, JSON.stringify(this.#value));
+      this.#saved = this.store !== null;
+    } catch {
+      this.#saved = false;
+    }
+  }
+
+  #read(): Settings {
+    let raw: unknown = null;
+    try {
+      const text = this.store?.getItem(SETTINGS_KEY) ?? null;
+      raw = text === null ? null : JSON.parse(text);
+    } catch {
+      raw = null;
+    }
+    // A newer version is not understood: defaults, and the saved value is not written over until a change.
+    if (!isObject(raw) || (typeof raw.version === 'number' && raw.version > VERSION)) return defaultSettings(this.defaults);
+    return validateSettings(raw, this.defaults);
+  }
+}
+
+/** The browser's storage, or null when reading it throws (blocked storage, sandboxed frame). */
+export function browserStore(): KeyValueStore | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}

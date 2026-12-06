@@ -1,0 +1,114 @@
+// design/gdd/settings.md — the local profile: one JSON value, every field checked on its own.
+import { describe, expect, it } from 'vitest';
+import { SETTINGS_KEY, SettingsStore, validateSettings, type KeyValueStore } from '../../../src/play/settings';
+import { restoreSetup, defaultSetup, type SetupLimits } from '../../../src/play/match-setup';
+
+const DEFAULTS = { name: 'Tu', volume: 0.5 } as const;
+
+/** A store kept in a map; `failWrites` makes every write throw, like private browsing. */
+function memoryStore(initial: string | null = null, failWrites = false): KeyValueStore & { saved: string | null; writes: number } {
+  return {
+    saved: initial,
+    writes: 0,
+    getItem(key) { return key === SETTINGS_KEY ? this.saved : null; },
+    setItem(key, value) {
+      if (failWrites) throw new Error('QuotaExceededError');
+      if (key === SETTINGS_KEY) { this.saved = value; this.writes++; }
+    },
+  };
+}
+
+describe('settings', () => {
+  it('AC-01: with nothing saved the defaults hold: the first name, turbo off, volume 0.5', () => {
+    const s = new SettingsStore(memoryStore(), DEFAULTS).value;
+    expect(s).toMatchObject({ version: 1, name: 'Tu', turbo: false, volume: 0.5, muted: false, ui_theme: 'auto', lobby: null, language: null });
+  });
+
+  it('AC-02: a renamed first seat and turbo on survive a reload', () => {
+    const store = memoryStore();
+    const a = new SettingsStore(store, DEFAULTS);
+    a.set({ name: 'Zia Carla' });
+    a.set({ turbo: true });
+    const b = new SettingsStore(store, DEFAULTS).value;
+    expect(b.name).toBe('Zia Carla');
+    expect(b.turbo).toBe(true);
+  });
+
+  it('AC-03: a wrong field takes its default, the others stay', () => {
+    const s = new SettingsStore(memoryStore('{"version":1,"volume":4,"turbo":"sì","name":"Ugo"}'), DEFAULTS).value;
+    expect(s.volume).toBe(1);
+    expect(s.turbo).toBe(false);
+    expect(s.name).toBe('Ugo');
+  });
+
+  it('AC-04: an unreadable value gives every default without an error', () => {
+    expect(new SettingsStore(memoryStore('{non json'), DEFAULTS).value.name).toBe('Tu');
+    expect(new SettingsStore(memoryStore('[1,2]'), DEFAULTS).value.volume).toBe(0.5);
+  });
+
+  it('AC-05: a value from a newer version is left untouched until the player changes something', () => {
+    const newer = '{"version":2,"name":"Futuro","volume":0.2}';
+    const store = memoryStore(newer);
+    const s = new SettingsStore(store, DEFAULTS);
+    expect(s.value.name).toBe('Tu');
+    expect(store.saved).toBe(newer);
+    s.set({ turbo: true });
+    expect(JSON.parse(store.saved!)).toMatchObject({ version: 1, turbo: true });
+  });
+
+  it('AC-06: a store that throws on every write keeps the value for this visit, silently', () => {
+    const s = new SettingsStore(memoryStore(null, true), DEFAULTS);
+    expect(() => s.set({ turbo: true })).not.toThrow();
+    expect(s.value.turbo).toBe(true);
+    expect(s.saved).toBe(false);
+  });
+
+  it('works with no store at all (storage blocked)', () => {
+    const s = new SettingsStore(null, DEFAULTS);
+    s.set({ volume: 0.3 });
+    expect(s.value.volume).toBe(0.3);
+  });
+
+  it('AC-09: validateSettings rounds the volume to the 0.05 step and clamps it', () => {
+    expect(validateSettings({ volume: 0.73 }, DEFAULTS).volume).toBe(0.75);
+    expect(validateSettings({ volume: -1 }, DEFAULTS).volume).toBe(0);
+    expect(validateSettings({ volume: 'forte' }, DEFAULTS).volume).toBe(0.5);
+    expect(validateSettings({ volume: Number.NaN }, DEFAULTS).volume).toBe(0.5);
+  });
+
+  it('a name is trimmed to 16 characters; a blank one goes back to the default; ui_theme only takes its three values', () => {
+    expect(validateSettings({ name: '   ' }, DEFAULTS).name).toBe('Tu');
+    expect(validateSettings({ name: '  Abcdefghijklmnopqrstu ' }, DEFAULTS).name).toBe('Abcdefghijklmnop');
+    expect(validateSettings({ ui_theme: 'dark' }, DEFAULTS).ui_theme).toBe('dark');
+    expect(validateSettings({ ui_theme: 'neon' }, DEFAULTS).ui_theme).toBe('auto');
+  });
+});
+
+describe('restoreSetup (the saved lobby)', () => {
+  const limits: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
+  const base = defaultSetup(limits, 1, 'openoca');
+
+  it('AC-08: a saved theme the pack no longer has falls back to the first one; the seats stay', () => {
+    const saved = { seats: [{ kind: 'human', name: 'Zia', aiLevel: 'hard' }, { kind: 'ai', name: 'Robo', aiLevel: 'easy' }], theme: 'notte' };
+    const s = restoreSetup(saved, base, limits, ['openoca', 'mare']);
+    expect(s.theme).toBe('openoca');
+    expect(s.seats[0]).toEqual({ kind: 'human', name: 'Zia', aiLevel: 'hard' });
+    expect(s.seats[1]).toEqual({ kind: 'ai', name: 'Robo', aiLevel: 'easy' });
+    expect(s.seats).toHaveLength(4);
+    expect(s.seats[2]).toEqual(base.seats[2]);
+  });
+
+  it('more saved seats than config has keep the first ones; the first seat is never empty; bad fields take the default', () => {
+    const many = Array.from({ length: 6 }, () => ({ kind: 'empty', name: 42, aiLevel: 'genius' }));
+    const s = restoreSetup({ seats: many, theme: 'mare' }, base, limits, ['openoca', 'mare']);
+    expect(s.seats).toHaveLength(4);
+    expect(s.seats[0].kind).toBe('human');
+    expect(s.seats[1]).toEqual({ kind: 'empty', name: 'Bruna', aiLevel: 'normal' });
+    expect(s.theme).toBe('mare');
+  });
+
+  it('anything that is not a saved lobby gives the base setup', () => {
+    expect(restoreSetup(null, base, limits, ['openoca'])).toBe(base);
+    expect(restoreSetup('x', base, limits, ['openoca'])).toBe(base);
+  });
+});

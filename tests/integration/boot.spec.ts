@@ -522,3 +522,20 @@ test('the coins in a player row change only when the screen shows the change', a
   expect(seen.changes).toBeGreaterThan(0);
   expect(seen.wrong).toEqual([]);
 });
+
+test('the lobby, the first name and turbo survive a reload; a fresh browser gets the defaults (GDD 25, AC-01, AC-02)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const name0 = page.locator('.lobby .seat .name[data-i="0"]');
+  await expect(name0).toHaveValue('Tu');
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'false');
+  await name0.fill('Zia Carla');
+  await name0.press('Tab');
+  await page.locator('.lobby .seat .kind[data-i="2"]').click(); // empty → human
+  await page.locator('.lobby .turbo').click();
+
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Umano');
+});
