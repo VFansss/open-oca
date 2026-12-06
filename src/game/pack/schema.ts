@@ -121,6 +121,12 @@ export const TileType = z.strictObject({
 });
 export type TileType = z.infer<typeof TileType>;
 
+/** `tile_types.json`: type id → type. */
+export const TileTypes = z.record(id, TileType);
+
+/** `attributes.json`: a list; each item is checked as `Attribute` or, for `position`, `PositionAttribute`. */
+export const AttributesFile = z.array(z.unknown());
+
 export const Board = z.strictObject({
   length: int(2, 9999),
   tiles: z.record(z.string().check(z.regex(/^\d{1,4}$/)), z.strictObject({
