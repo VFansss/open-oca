@@ -6,6 +6,7 @@ import { Fnv64 } from '../hash';
 import { COLOR_RULES, contrast, darkVariant, deltaE, lab, luminance } from './color';
 import { checkContainer, findRoot, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
+import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
   Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, PositionAttribute, Rules, Theme, TileType,
@@ -108,6 +109,8 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     const { value, problems: found } = readJson(root.get(path)!);
     for (const p of found) problems.error(path, p.path, p.code, p.params);
     if (value !== undefined && found.length === 0) docs.set(path, value);
+    // `remove` belongs to derived packs only (GDD 3, rule 8); a full pack, or a merge that left one, is wrong.
+    if (value !== undefined && path !== FILES.pack) for (const at of findRemoves(value)) problems.error(path, at, 'remove_in_full_pack');
   }
 
   // Stage 3: migrations from older formats.
@@ -607,14 +610,17 @@ function pair(problems: ProblemList, file: string, path: string, a: string, b: s
 
 // ---------------------------------------------------------------- versions, hash, freeze
 
-type Semver = readonly [number, number, number];
+/** A version as its three numbers. */
+export type Semver = readonly [number, number, number];
 
-function parseSemver(s: string): Semver | null {
+/** Parses `major.minor.patch`; null for anything else. */
+export function parseSemver(s: string): Semver | null {
   const m = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(s);
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
 
-function compareSemver(a: Semver, b: Semver): number {
+/** Negative, zero or positive as `a` is older, the same or newer than `b`. */
+export function compareSemver(a: Semver, b: Semver): number {
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 

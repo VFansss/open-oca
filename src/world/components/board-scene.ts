@@ -8,7 +8,7 @@ import type { GameConfig } from '../../config';
 import type { Pack } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { createRenderer } from '../systems/renderer';
-import { makeMarker, makePawn, makeRock, makeTree, mat, tileColor } from './figures';
+import { makeMarker, makePawn, makeRock, makeTree, mat, sharedMaterials, tileColor } from './figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon } from './pill';
@@ -152,6 +152,26 @@ export class BoardScene {
     sprite.renderOrder = 10;
     this.scene.add(sprite);
     this.floaters.push({ sprite, t: 0, life: f.pillSeconds, dir: look.good ? 1 : -1 });
+  }
+
+  /**
+   * Frees everything this table put on the GPU (GDD 27, rule 7): geometries, the baked
+   * materials and textures, the shadow map and the renderer. The shared one-colour
+   * materials of figures.ts stay, the next table uses them again.
+   */
+  dispose(): void {
+    const shared = new Set(sharedMaterials());
+    this.scene.traverse(o => {
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
+      o.geometry.dispose();
+      for (const m of ([] as THREE.Material[]).concat(o.material)) {
+        if (shared.has(m)) continue;
+        (m as THREE.MeshBasicMaterial).map?.dispose();
+        m.dispose();
+      }
+    });
+    this.sun.shadow.map?.dispose();
+    this.renderer.dispose();
   }
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */

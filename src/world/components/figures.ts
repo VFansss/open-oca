@@ -18,6 +18,11 @@ export function mat(color: string): THREE.MeshLambertMaterial {
   return m;
 }
 
+/** Every shared material made so far: a table being freed leaves them alone. */
+export function sharedMaterials(): Iterable<THREE.Material> {
+  return materials.values();
+}
+
 function mesh(geo: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat(color));
   m.position.set(x, y, z);

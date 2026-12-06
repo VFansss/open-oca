@@ -214,7 +214,7 @@ function startMatch(): void {
   seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
     () => crypto.getRandomValues(new Uint32Array(1))[0]);
   director = new Director({ pack, players, seed, rng: makeRng(seed), matchId: matchId() });
-  board?.renderer.dispose();
+  board?.dispose();
   board = makeBoard();
   if (!board) return;
   resizer.fit();

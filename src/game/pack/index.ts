@@ -12,3 +12,5 @@ export { textIn } from './text';
 export { PLAYER_SYMBOLS, packHash, reliefAt, validatePack } from './validate';
 export type { Pack, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
 export { darkVariant } from './color';
+export { loadPack, MAX_DERIVED_LEVELS } from './load';
+export type { BaseRef, LoadOptions, LoadResult } from './load';
