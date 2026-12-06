@@ -1,7 +1,7 @@
 # Story 003: Catena di migrazioni provabile
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S

@@ -243,7 +243,7 @@ assegna gli ID permanenti).
 | TR-pack-format-002 | Lettore JSON rigoroso | ADR-0002 | ✅ |
 | TR-pack-format-003 | Semver e migrazioni | ADR-0002 | ✅ |
 | TR-pack-format-004 | Pack completi e derivati, fusione | — | ❌ ADR-0005 |
-| TR-pack-format-005 | Vocabolario chiuso di 8 effetti | ADR-0002 | ✅ |
+| TR-pack-format-005 | Vocabolario chiuso di 9 effetti | ADR-0002 | ✅ |
 | TR-pack-format-006 | Lista completa dei problemi, messaggio da `code` | ADR-0002 | ✅ |
 | TR-pack-format-007 | Controlli colore D1–D6 | ADR-0002 | ✅ |
 | TR-pack-format-008 | Sola lettura, `id` e `version` registrati | ADR-0001, ADR-0002 | ✅ |

@@ -1,7 +1,7 @@
 # Story 001: Test dei controlli sul contenitore, percorsi e firme dei file
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M

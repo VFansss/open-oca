@@ -1,7 +1,7 @@
 # Story 004: Vocabolario chiuso degli effetti, nove e non otto
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S

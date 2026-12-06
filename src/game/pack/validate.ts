@@ -47,10 +47,18 @@ export type ValidationResult =
   | { readonly ok: true; readonly pack: Pack; readonly hash: string; readonly problems: readonly Problem[] }
   | { readonly ok: false; readonly problems: readonly Problem[] };
 
-/** Options: the running game's version and the player's language for messages. */
+/** A format migration: brings the read documents of a pack written before `to` up to `to`. */
+export interface Migration {
+  readonly to: string;
+  readonly migrate: (docs: Map<string, JsonValue>) => void;
+}
+
+/** Options: the running game's version, the player's language for messages, and (for tests) the migrations. */
 export interface ValidateOptions {
   readonly gameVersion: string;
   readonly language: string;
+  /** The format migrations; the game's own list when absent (rule 2, compatibility). */
+  readonly migrations?: readonly Migration[];
 }
 
 /** The 12 player symbols of the art bible (Section 3); a theme restyles them, never replaces them. */
@@ -67,7 +75,7 @@ export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
  * Format migrations, each tied to the game version that changed the format
  * (rule 2, compatibility). The format starts at 0.1.0, so the list is empty.
  */
-const MIGRATIONS: ReadonlyArray<{ readonly to: string; readonly migrate: (docs: Map<string, JsonValue>) => void }> = [];
+const MIGRATIONS: readonly Migration[] = [];
 
 const FILES = { pack: 'pack.json', rules: 'rules.json', attributes: 'attributes.json', tileTypes: 'tile_types.json', board: 'board.json', events: 'events.json' } as const;
 const THEME_FILE = /^themes\/([a-z0-9_-]+)\/theme\.json$/;
@@ -114,7 +122,9 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   }
 
   // Stage 3: migrations from older formats.
-  if (gameVersion) for (const m of MIGRATIONS) if (compareSemver(gameVersion, parseSemver(m.to)!) < 0) m.migrate(docs);
+  // Each migration newer than the pack's version runs, oldest first, on the read copies (never on the files).
+  const migrations = [...(opts.migrations ?? MIGRATIONS)].sort((a, b) => compareSemver(parseSemver(a.to)!, parseSemver(b.to)!));
+  if (gameVersion) for (const m of migrations) if (compareSemver(gameVersion, parseSemver(m.to)!) < 0) m.migrate(docs);
 
   // Stage 4: structure.
   const manifest = parse(Manifest, FILES.pack, docs, problems);

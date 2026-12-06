@@ -64,3 +64,43 @@ describe('svg allowlist', () => {
     expect(checkSvg(text('<svg xmlns="http://www.w3.org/2000/svg"><g>')).map(p => p.code)).toEqual(['svg_syntax']);
   });
 });
+
+/** A minimal GLB: header, a JSON chunk with `json`, the declared total length; `patch` changes one thing. */
+function glb(json: object, patch: { version?: number; length?: number } = {}): Uint8Array {
+  let body = new TextEncoder().encode(JSON.stringify(json));
+  const pad = (4 - (body.length % 4)) % 4;
+  body = new Uint8Array([...body, ...new Array(pad).fill(0x20)]);
+  const total = 12 + 8 + body.length;
+  const out = new Uint8Array(total);
+  const view = new DataView(out.buffer);
+  out.set([0x67, 0x6c, 0x54, 0x46], 0); // glTF
+  view.setUint32(4, patch.version ?? 2, true);
+  view.setUint32(8, patch.length ?? total, true);
+  view.setUint32(12, body.length, true);
+  out.set([0x4a, 0x53, 0x4f, 0x4e], 16); // JSON
+  out.set(body, 20);
+  return out;
+}
+
+describe('pack container: paths and signatures (story pack-format 001)', () => {
+  it('a backslash, a NUL, a name not in NFC and .. are each bad_path on that path', () => {
+    for (const path of ['models\\pozzo.glb', 'a' + String.fromCharCode(0) + '.json', 'caffe' + String.fromCharCode(0x301) + '.png', 'themes/../pack.json']) {
+      expect(codes({ [path]: PNG }), JSON.stringify(path)).toEqual([[path, 'bad_path']]);
+    }
+  });
+
+  it('a PNG without IHDR, a WOFF2 without wOF2 and a GLB with the wrong version or length are bad_signature', () => {
+    const noIhdr = PNG.slice(); noIhdr.set([0x49, 0x44, 0x41, 0x54], 12); // IDAT where IHDR must be
+    expect(codes({ 'a.png': noIhdr })).toEqual([['a.png', 'bad_signature']]);
+    expect(codes({ 'f.woff2': text('wOFF....') })).toEqual([['f.woff2', 'bad_signature']]);
+    expect(codes({ 'f.woff2': text('wOF2....') })).toEqual([]);
+    expect(codes({ 'v.glb': glb({ asset: { version: '2.0' } }, { version: 1 }) })).toEqual([['v.glb', 'bad_signature']]);
+    expect(codes({ 'l.glb': glb({ asset: { version: '2.0' } }, { length: 999 }) })).toEqual([['l.glb', 'bad_signature']]);
+  });
+
+  it('a GLB with a uri in buffers or images, data: too, is glb_external_uri; one all inside is fine', () => {
+    expect(codes({ 'b.glb': glb({ asset: { version: '2.0' }, buffers: [{ uri: 'x.bin', byteLength: 4 }] }) })).toEqual([['b.glb', 'glb_external_uri']]);
+    expect(codes({ 'i.glb': glb({ asset: { version: '2.0' }, images: [{ uri: 'data:image/png;base64,AAAA' }] }) })).toEqual([['i.glb', 'glb_external_uri']]);
+    expect(codes({ 'ok.glb': glb({ asset: { version: '2.0' }, buffers: [{ byteLength: 4 }] }) })).toEqual([]);
+  });
+});

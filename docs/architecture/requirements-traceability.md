@@ -27,7 +27,7 @@ ADR-0001 dà la cornice (regista puro, tutto nel log), l'algoritmo sta nel GDD.
 | TR-pack-format-002 | pack-format.md | Formato pack | Lettore JSON rigoroso | ADR-0002 | ✅ |
 | TR-pack-format-003 | pack-format.md | Formato pack | Semver e migrazioni | ADR-0002 | ✅ |
 | TR-pack-format-004 | pack-format.md | Formato pack | Pack completi e derivati, fusione | — | ❌ Gap |
-| TR-pack-format-005 | pack-format.md | Formato pack | Vocabolario chiuso di 8 effetti | ADR-0002 | ✅ |
+| TR-pack-format-005 | pack-format.md | Formato pack | Vocabolario chiuso di 9 effetti | ADR-0002 | ✅ |
 | TR-pack-format-006 | pack-format.md | Formato pack | Lista completa dei problemi, messaggio da `code` | ADR-0002 | ✅ |
 | TR-pack-format-007 | pack-format.md | Formato pack | Controlli colore D1–D6 | ADR-0002 | ✅ |
 | TR-pack-format-008 | pack-format.md | Formato pack | Sola lettura, `id` e `version` registrati | ADR-0001, ADR-0002 | ✅ |

@@ -5,6 +5,7 @@ import { textIn } from '../../../../src/game/pack/text';
 import { validatePack, type ValidationResult } from '../../../../src/game/pack/validate';
 import { files, fixture, OPENOCA_PLAYERS, type FixtureDocs } from './fixture';
 import { deltaE } from '../../../../src/game/pack/color';
+import { EFFECT_TYPES, Effect as EffectSchema } from '../../../../src/game/pack/schema';
 
 const OPTS = { gameVersion: '0.1.0', language: 'it' };
 
@@ -102,10 +103,24 @@ describe('JSON and texts', () => {
 });
 
 describe('effects, tiles, board, events, attributes', () => {
-  it('AC-12: an unknown effect type lists the 8 known effects', () => {
+  it('AC-12: an unknown effect type lists all nine known effects', () => {
     const r = check(edit<Json>(fixture(), 'tile_types.json', t => { t.goose.effects = [{ type: 'teleport' }]; }));
     expect(codes(errors(r))).toEqual(['bad_effect_type']);
-    for (const e of ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'reroll', 'event']) expect(errors(r)[0].message).toContain(e);
+    expect(EFFECT_TYPES).toHaveLength(9);
+    const listed = String(errors(r)[0].params.allowed).split(', ');
+    expect(listed).toEqual([...EFFECT_TYPES]);
+    for (const e of EFFECT_TYPES) expect(errors(r)[0].message).toContain(e);
+  });
+
+  it('the schema has one branch per effect of EFFECT_TYPES, and none for a type outside it', () => {
+    const samples: Record<string, object> = {
+      attribute: { type: 'attribute', attribute: 'money', delta: 1 }, move: { type: 'move', by: 2 }, move_to: { type: 'move_to', to: 3 },
+      move_again: { type: 'move_again' }, skip: { type: 'skip', turns: 1 }, trap: { type: 'trap' }, release: { type: 'release' },
+      reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' },
+    };
+    expect(Object.keys(samples).sort()).toEqual([...EFFECT_TYPES].sort());
+    for (const [type, sample] of Object.entries(samples)) expect(EffectSchema.safeParse(sample).success, type).toBe(true);
+    for (const type of ['teleport', 'swap', '']) expect(EffectSchema.safeParse({ type }).success, type).toBe(false);
   });
 
   it('AC-13: move by 0 and min 3 max 1 are errors, min 2 max 2 a warning', () => {

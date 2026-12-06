@@ -1,7 +1,7 @@
 # Story 002: Tetto dei problemi, troncamento dei testi ed errore interno
 
 > **Epic**: Formato dei pack e validazione
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M

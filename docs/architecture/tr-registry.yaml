@@ -140,7 +140,7 @@ requirements:
 - id: TR-pack-format-005
   system: pack-format
   gdd: design/gdd/pack-format.md
-  requirement: "Vocabolario chiuso di 8 effetti"
+  requirement: "Vocabolario chiuso di 9 effetti"
   created: 2026-12-05
   revised: ""
   status: active
