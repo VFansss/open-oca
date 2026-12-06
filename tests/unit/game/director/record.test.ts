@@ -83,7 +83,7 @@ describe('the sealed log (ADR-0001)', () => {
   it('the openoca match with seed 7 ends on a pinned hash (a rules change shows here first)', () => {
     // Pinned 2026-12-06, re-pinned the same day for the well's even escape and again for the
     // bankrupt event's `release` (the chain starts from the pack hash, so pack content moves it too), and for
-    // "tira ancora" / the goose outside a turn (S2-2). A change of
+    // "tira ancora" / the goose outside a turn (S2-2), and for the director presence window (D2-4). A change of
     // the engine's rules changes it: update it only
     // together with the game version (ADR-0001, Consequences).
     expect(aiMatch().hash).toBe(PINNED_SEED7_HASH);
@@ -150,4 +150,4 @@ describe('the sealed log (ADR-0001)', () => {
   });
 });
 
-const PINNED_SEED7_HASH = '8a4a563d4a3a9635';
+const PINNED_SEED7_HASH = 'e3c37e6592d34f5a';

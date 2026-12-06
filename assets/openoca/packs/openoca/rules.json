@@ -18,15 +18,14 @@
       "at_most": 0,
       "group": "bankruptcy",
       "launch": "now"
-    },
-    {
-      "id": "director_surprise",
-      "at": "round_start",
-      "round": {
-        "from": 2
-      },
-      "chance": 0.25,
-      "group": "director"
     }
-  ]
+  ],
+  "director": {
+    "presence": {
+      "min": 20,
+      "max": 40
+    },
+    "every_loops": 4,
+    "group": "director"
+  }
 }

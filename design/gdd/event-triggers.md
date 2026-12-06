@@ -151,14 +151,41 @@ sempre in inglese):
 "min_lead_loops": 1,
 "triggers": [
   { "id": "bankruptcy", "at": "attribute_threshold", "attribute": "money",
-    "at_most": 0, "group": "bankruptcy", "launch": "now" },
-  { "id": "director_surprise", "at": "round_start", "round": { "from": 2 },
-    "chance": 0.25, "group": "director" }
-]
+    "at_most": 0, "group": "bankruptcy", "launch": "now" }
+],
+"director": { "presence": { "min": 20, "max": 40 }, "every_loops": 4, "group": "director" }
 ```
 
-Gli eventi del gruppo `director` sono tutti `target: all`: rari, e quando
-arrivano toccano tutti.
+Gli eventi del gruppo `director` sono tutti `target: all`: quando arrivano
+toccano tutti.
+
+11. **Presenza del regista** (decisione dell'utente 2026-12-06, cross-review
+D2-4; sostituisce la regola `director_surprise` a `round_start` con `chance
+0.25`, che a 12 giocatori diventava un intervento ogni ~48 turni). Il blocco
+facoltativo `director` di `rules.json` dice quanto il regista è presente,
+**indipendentemente dal numero di giocatori**:
+
+| Chiave | Valore | Significato |
+|---|---|---|
+| `presence` | `{ min, max }`, interi 0–100, `min ≤ max` | la **finestra** della probabilità di intervento, in percentuale: 0 mai, 100 sicuro |
+| `every_loops` | intero 1–99 | ogni quanti **loop giocatore** (loop turno finiti, compresi i turni in più e quelli saltati) si estrae |
+| `group` | id di un gruppo di `events.json` | il gruppo da cui si pesca l'intervento |
+
+Ogni `every_loops` loop giocatore, alla fine del loop turno: (1) si estrae la
+presenza `P`, un intero uniforme in `[min, max]`; (2) si estrae `r ∈ [0, 1)`:
+se `100 · r < P` il regista interviene. L'intervento è un loop evento del
+gruppo, senza soggetto, messo **dopo il prossimo loop**: i giocatori lo vedono
+nella timeline un loop prima che arrivi. Se il round è finito (coda vuota), va
+dopo il primo loop del round dopo. Il log ha `directorPresence { presence,
+fired, launched }`; l'interfaccia, se interviene, dice "Il regista prepara
+qualcosa…".
+
+Chi fa il pack (e in futuro l'oca master, GDD 14, VS) governa così la
+narrativa: una finestra stretta è un governo forte (50–60 → spesso, sempre
+uguale), una larga è imprevedibile (20–80 → ora raro, ora fitto); `every_loops`
+dice ogni quanto si rimescola, e tiene la stessa esperienza a 2 come a 12
+giocatori. Il validatore: `min > max` errore `director_presence_range`, gruppo
+sconosciuto errore `unknown_group`, `max 0` avviso `director_never`.
 
 ### States and Transitions
 
@@ -279,12 +306,28 @@ The expected_fires formula is defined as:
 
 **Output Range:** 0 – (R − from + 1); con p = 1 scatta regolarmente ogni c
 round.
-**Example (pack openoca, `director_surprise`):** R = 20, from = 2, p = 0.25,
-c = 1 → E ≈ 19 × 0.25 ≈ **4,75 eventi a partita**, ognuno su tutti i
-giocatori. Il prototipo (25% per giocatore e per round, bersaglio singolo)
-ne faceva ~20 con 4 giocatori, ~5 a testa: ogni giocatore ne vive circa
-quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
-(2026-12-05): "deve essere una cosa rara", senza ricarica.
+**Example:** una regola `round_start` da round 2, p = 0.25, c = 1, R = 20 → E ≈
+19 × 0.25 ≈ 4,75 a partita (era la sorpresa del regista di openoca fino al
+2026-12-06, ora regola 14 e T6).
+
+### T6. Presenza del regista
+
+`P ~ U{min … max}` (intero), `intervento ⇔ 100 · r < P`, ogni `k = every_loops`
+loop giocatore.
+
+**Interventi attesi:** `E ≈ (L / k) × (min + max) / 200`, con `L` i loop
+giocatore della partita (≈ round × giocatori).
+
+| Variabile | Tipo | Intervallo | Fonte | Descrizione |
+|---|---|---|---|---|
+| min, max | int | 0–100 | `rules.json` `director.presence` | finestra della presenza |
+| k | int | 1–99 | `rules.json` `director.every_loops` | loop giocatore tra due estrazioni |
+| L | int | ~80 a 4 giocatori | stima: ~20 round × 4 | loop giocatore in una partita |
+
+**Example (openoca, 20–40, k = 4):** media 30% ogni 4 loop = 7,5% a loop
+giocatore; a 4 giocatori ~80 loop → **≈ 6 interventi a partita**, uno ogni ~13
+turni, **lo stesso ritmo a 2 o a 12 giocatori** (prima: uno ogni 16 turni a 4
+giocatori, ogni 48 a 12).
 
 ### Valori estremi e cicli
 
@@ -317,7 +360,8 @@ quanti prima, ma la partita si interrompe molto meno. Scelta dell'utente
   primo loop della coda; a `match_start` e `round_end`, con la coda vuota,
   contano come dal loop appena finito (il posto N è l'N-esimo loop del round
   dopo); a `loop_end` contano dal loop che sta finendo (GDD 1, regola 6, "Da
-  dove si conta"; D3). Il `director_surprise` di openoca entra quindi in fondo al round.
+  dove si conta"; D3). (La presenza del regista non usa questo meccanismo: va
+  sempre dopo il prossimo loop, regola 14.)
 - **Se l'anticipo minimo o `in_loops` portano l'evento oltre la fine del
   round**: il resto passa di round in round finché trova posto (GDD 1, D3).
 - **Se la partita finisce prima che un evento lanciato arrivi**: non parte
@@ -500,10 +544,16 @@ dei GDD 20 e 21.
 
 *Integrazione — simulazione headless*
 
-- **AC-19 T5** *(differito finché non esistono i GDD 8, 9, 11, 12, 13)* — **GIVEN** il pack openoca, 4 IA, 1 000 partite con seed
-  1–1 000, **THEN** `director_surprise` scatta in media tra 3,5 e 6,5 volte a
-  partita (obiettivo 4,75); la media di R si registra per verificare la stima
-  di 20 round.
+- **AC-19 T6** — **GIVEN** il pack openoca, 4 IA, 1 000 partite con seed
+  1–1 000, **THEN** il regista interviene in media 1 volta ogni 10–17 loop
+  giocatore (obiettivo 7,5%), e lo stesso con 12 IA.
+- **AC-21 Presenza** — **GIVEN** `presence 100–100`, `every_loops 1` e 3
+  giocatori, **WHEN** finisce il turno di A, **THEN** il log ha
+  `directorPresence { presence: 100, fired: true }` e la coda è [B, evento, C];
+  **GIVEN** `presence 0–0`, **THEN** non interviene mai; **GIVEN** `every_loops
+  2`, **THEN** si estrae solo alla fine del 2°, 4°, … loop giocatore; **GIVEN**
+  l'estrazione alla fine del round, **THEN** la timeline mostra l'evento dopo il
+  primo turno del round dopo.
 
 *UI — screenshot in `production/qa/evidence/`*
 

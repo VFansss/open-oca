@@ -82,6 +82,18 @@ export const TriggerRule = z.strictObject({
 });
 export type TriggerRule = z.infer<typeof TriggerRule>;
 
+/**
+ * How present the director is (GDD 10, "Presenza del regista"): every `every_loops` player
+ * loops it draws a chance inside `presence` (percent, 0 never … 100 sure) and, on a hit,
+ * plans an event of `group` right after the next loop.
+ */
+export const DirectorPresence = z.strictObject({
+  presence: z.strictObject({ min: int(0, 100), max: int(0, 100) }),
+  every_loops: int(1, 99),
+  group: id,
+});
+export type DirectorPresence = z.infer<typeof DirectorPresence>;
+
 export const Rules = z.strictObject({
   dice: z.strictObject({ count: int(1, 6), faces: int(2, 100) }),
   win: z.discriminatedUnion('type', [
@@ -93,6 +105,7 @@ export const Rules = z.strictObject({
   max_chain: int(1, 20),
   min_lead_loops: z.optional(int(0, 5)),
   triggers: z.array(TriggerRule),
+  director: z.optional(DirectorPresence),
 });
 export type Rules = z.infer<typeof Rules>;
 

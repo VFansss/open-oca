@@ -318,6 +318,14 @@ describe('rules and triggers', () => {
     expect(codes(warnings(r))).toEqual(['trigger_never', 'trigger_round_range', 'trigger_no_subject']);
   });
 
+  it('the director presence: min above max and an unknown group are errors, a window of 0 a warning', () => {
+    const bad = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 80, max: 50 }, every_loops: 4, group: 'nope' }; }));
+    expect(codes(errors(bad)).sort()).toEqual(['director_presence_range', 'unknown_group']);
+    const never = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 0, max: 0 }, every_loops: 4, group: 'director' }; }));
+    expect(never.ok).toBe(true);
+    expect(codes(warnings(never))).toEqual(['director_never']);
+  });
+
   it('a group nobody uses is a warning', () => {
     const r = check(edit<Json>(fixture(), 'events.json', e => { e.spare = [{ id: 'x', title: 'X', text: '', target: 'all', effects: [] }]; }));
     expect(codes(warnings(r))).toEqual(['unused_group']);

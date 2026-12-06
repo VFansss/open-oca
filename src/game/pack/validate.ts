@@ -498,6 +498,13 @@ function checkRules(ctx: Context, rules: Rules, types: Readonly<Record<string, T
   const file = FILES.rules;
   const { problems } = ctx;
   if (rules.max_chain < 3) problems.warn(file, 'max_chain', 'max_chain_low', { value: rules.max_chain });
+  const dir = rules.director;
+  if (dir) {
+    ctx.usedGroups.add(dir.group);
+    if (ctx.groups && !ctx.groups.has(dir.group)) problems.error(file, 'director.group', 'unknown_group', { id: dir.group });
+    if (dir.presence.min > dir.presence.max) problems.error(file, 'director.presence', 'director_presence_range', { min: dir.presence.min, max: dir.presence.max });
+    else if (dir.presence.max === 0) problems.warn(file, 'director.presence', 'director_never', {});
+  }
   const ids = new Set<string>();
   rules.triggers.forEach((t, i) => {
     const at = joinPath('triggers', i);

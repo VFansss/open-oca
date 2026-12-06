@@ -164,6 +164,8 @@ export type LogBody =
   | { type: 'stuck'; playerId: string; index: number; total?: number }
   | { type: 'trapEscaped'; playerId: string; index: number; total: number }
   | { type: 'reroll'; playerId: string }
+  /** GDD 10, presence of the director: the chance drawn in the window, and the event it planned. */
+  | { type: 'directorPresence'; presence: number; fired: boolean; launched: number | null }
   | { type: 'chainStopped'; playerId: string }
   | { type: 'finished'; playerId: string; rank: number }
   | { type: 'kicked'; playerId: string }
@@ -273,6 +275,8 @@ export class Director {
   private nextBatch = 0;
   /** Extra turns already put after the current loop, so the next one goes after them (GDD 8, rule 8). */
   private bonusQueued = 0;
+  /** Player loops ended since the match started, for the director's presence (GDD 10). */
+  private playerLoops = 0;
   /** The steps of each pawn's last walk, for `move_again` outside a turn (GDD 8, rule 7); 0 after a jump. */
   private readonly lastSteps = new Map<string, number>();
   private finishedCount = 0;
@@ -418,12 +422,17 @@ export class Director {
     const max = this.pack.rules.max_rounds;
     const heads = [...this.roundHead.entries()].sort(([a], [b]) => a - b);
     const next = this.roundValue + 1;
-    const future: Array<Run | TimelineItem> = [...this.queue, ...heads.filter(([r]) => r <= next).flatMap(([, list]) => list)];
+    const headsNext = heads.filter(([r]) => r <= next).flatMap(([, list]) => list);
+    const future: Array<Run | TimelineItem> = [...this.queue, ...headsNext];
     // The next round's turns are not planned yet: preview them in seat order, so a
     // player sees their next turn (and its skip) before the round starts.
     if (!this.over && (max === null || next <= max)) {
       for (const p of this.racing()) future.push({ key: `r${next}:${p.id}`, kind: 'turn', status: 'projected', subject: p.id, round: next });
     }
+    // A projected loop that lands inside the next round (startRound: index rest − 1 of its plan)
+    // is shown there, e.g. a director event planned after the next round's first turn (GDD 10).
+    const inNext = this.projected.filter(p => p.rest <= this.racing().length + headsNext.length + 1);
+    for (const p of [...inNext].reverse()) future.splice(Math.min(future.length, this.queue.length + headsNext.length + p.rest - 1), 0, p.run);
     future.push(...heads.filter(([r]) => r > next).flatMap(([, list]) => list));
     const shown = future.filter(r => r.kind !== 'turn' || this.isRacing(r.subject)).slice(0, futureCount);
     for (const r of shown) {
@@ -432,7 +441,7 @@ export class Director {
       if (left > 0) toSkip.set(r.subject!, left - 1);
       items.push(left > 0 ? { ...r, skipped: true } : r);
     }
-    for (const p of this.projected.slice(0, Math.max(0, futureCount - shown.length))) items.push(row(p.run, 'projected'));
+    for (const p of this.projected.filter(x => !inNext.includes(x)).slice(0, Math.max(0, futureCount - shown.length))) items.push(row(p.run, 'projected'));
     if (max !== null && !this.over) items.push({ key: 'end', kind: 'end', status: 'future', subject: null, round: max });
     return items;
   }
@@ -633,6 +642,7 @@ export class Director {
         }
       }
       this.emit({ type: 'loopEnded' });
+      if (run.kind === 'turn') this.presence();
       const subject = run.kind === 'turn' || run.kind === 'event' ? run.subject : null;
       const nows = this.evaluate('loop_end', { ref: 'current', subject, loopKind: run.kind });
       for (const l of [...nows].reverse()) run.tasks.push({ k: 'runLoop', run: l });
@@ -901,6 +911,27 @@ export class Director {
       }
     });
     return nows;
+  }
+
+  /**
+   * The director's presence (GDD 10, user decision 2026-12-06): every `every_loops` player loops,
+   * a chance drawn inside the pack's window; on a hit, an event of its group right after the
+   * next loop, so the timeline shows it one loop ahead.
+   */
+  private presence(): void {
+    const dir = this.pack.rules.director;
+    if (!dir || ++this.playerLoops % dir.every_loops !== 0) return;
+    const { min, max } = dir.presence;
+    const presence = min + Math.floor(this.rng() * (max - min + 1)); // a whole percent: the log hashes integers only
+    const fired = this.rng() * 100 < presence;
+    let launched: number | null = null;
+    if (fired) {
+      const run = this.newRun('event', null, dir.group, this.newBatch());
+      launched = run.id;
+      if (this.queue.length > 0) this.queue.splice(1, 0, run);
+      else this.projected.push({ run, rest: 2 });
+    }
+    this.emit({ type: 'directorPresence', presence, fired, launched });
   }
 
   /** The `attribute_threshold` point at an end-of-list boundary (GDD 4, F4; rule 8 step 2). */

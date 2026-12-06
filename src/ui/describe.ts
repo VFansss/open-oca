@@ -72,6 +72,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       : t('event_stuck', { name: name(e.playerId) });
     case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
+    case 'directorPresence': return e.fired ? t('event_director_plans') : null;
     case 'attribute':
       return e.applied === 0 ? null : t('event_attribute', {
         name: name(e.entity), delta: signed(e.applied), label: attributeLabel(pack, e.attribute, read).toLowerCase(),

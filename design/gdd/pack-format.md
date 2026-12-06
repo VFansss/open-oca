@@ -196,9 +196,10 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 
 - `rules.json` è una cornice: ogni blocco ha un GDD proprietario: `dice` e
   `exact_finish` (booleano, obbligatorio: rimbalzo sull'arrivo; GDD 8), `win` e
-  `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers` e
-  `min_lead_loops` (GDD 10; `triggers` sostituisce il `director_event_chance`
-  del prototipo). La
+  `max_rounds` (GDD 11), `max_chain` (GDD 1), `triggers`,
+  `min_lead_loops` e `director` (facoltativo: la presenza del regista,
+  `{ presence: { min, max }, every_loops, group }`) (GDD 10, regole 1–11;
+  `triggers` sostituisce il `director_event_chance` del prototipo). La
   bancarotta non è un blocco a sé: è una regola di `triggers` su una soglia di
   attributo che lancia un evento (GDD 4, revisione 2026-12-05).
 - `theme.json` può avere `event_groups` (facoltativo): l'aspetto dei gruppi di

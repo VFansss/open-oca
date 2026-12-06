@@ -32,6 +32,8 @@
     "unknown_attribute": "Attributo non definito: {id}.",
     "unknown_tile_type": "Tipo di casella non definito: {id}.",
     "unknown_group": "Gruppo di eventi non definito: {id}.",
+    "director_presence_range": "La presenza del regista va da {min} a {max}: il minimo non può superare il massimo.",
+    "director_never": "La presenza del regista è 0: il regista non interviene mai.",
     "duplicate_id": "Identificativo ripetuto: {id}.",
     "reserved_attribute": "L'attributo position appartiene al gioco: un pacchetto può dargli solo label e icon.",
     "attribute_bounds": "Limiti incoerenti: min {min} è maggiore di max {max}.",
