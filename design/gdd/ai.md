@@ -45,11 +45,19 @@ giocatore, come quella di un umano (GDD 1, regola 10).
 giocatore alla sua posizione attuale (Formulas). Gli effetti non elencati nelle
 Formulas (`trap`, `release`, `move_again`, `event`) valgono 0.
 
+**3b. Soglie in vista** (solo `normal` e `hard`). Se un'opzione farebbe
+scattare una regola a soglia (es. la bancarotta, GDD 10 — la stessa lettura che
+mostra l'avviso sulla card, `optionThresholds`), al suo punteggio si somma il
+valore del gruppo di eventi che la regola lancerebbe (Formulas, `W`). Così
+"−40 soldi, avanti 4" con 30 soldi in tasca non vale più 0 ma molto meno.
+
 **4. Livelli** (`aiLevel`, scelto in lobby per ogni posto, default `normal`):
-- `easy`: un'opzione a caso, uniforme.
-- `normal`: con probabilità `normal_mistake` un'opzione a caso, altrimenti la
-  migliore.
-- `hard`: sempre la migliore.
+- `easy`: un'opzione a caso, uniforme; non guarda le soglie (può mandarsi in
+  bancarotta da sola).
+- `normal`: con probabilità `normal_mistake` un'opzione a caso **tra quelle che
+  non fanno scattare una soglia negativa** (`W < 0`), altrimenti la migliore.
+  Se tutte la fanno scattare, sceglie a caso tra tutte.
+- `hard`: sempre la migliore, soglie comprese.
 
 **5. Pareggio.** A punteggio uguale vince la prima opzione (indice più basso).
 
@@ -117,6 +125,14 @@ Esempio, "Il mercante ambulante" (`money −40`, `move +4`) contro "No, grazie":
 "Il pozzo dei desideri" (`−10`, `+2`): `S₀ = −10 + 20 = 10 > 0` → lancia la moneta.
 La scommessa dell'oste (`−20`, `reroll`): `S₀ = −20 + 25 = 5 > 0` → accetta.
 
+**Valore di una soglia in vista** (regola 3b): per ogni gruppo `g` che
+un'opzione farebbe lanciare, `W(g) = media sugli eventi e di g di S(e)`, dove
+`S(e)` è il punteggio dei suoi effetti (o della sua opzione migliore, se ne ha).
+Il punteggio dell'opzione diventa `S + Σ W(g)`.
+Esempio, bancarotta (`release`, `move_to 0`, `money set 100`) alla casella 2:
+`W = (0 − 2) · 10 = −20`. "Mercante" con 30 soldi: `S₀ = 0 − 20 = −20 < S₁ = 0`
+→ rifiuta.
+
 **Probabilità di scegliere la migliore** con 2 opzioni:
 `normal = (1 − m) + m / 2`, con `m = normal_mistake`. Con 0,2 → 0,9.
 `easy = 0,5`, `hard = 1`.
@@ -126,9 +142,11 @@ La scommessa dell'oste (`−20`, `reroll`): `S₀ = −20 + 25 = 5 > 0` → acce
 - **Se le due opzioni hanno lo stesso punteggio**: la prima (regola 5); ma il
   livello normale può ancora sbagliare, quindi "sbagliare" può dare la stessa
   opzione.
-- **Se l'IA ha 5 soldi e l'opzione costa 40**: oggi non lo considera; il soldo
-  scende sotto zero e scatta la bancarotta (GDD 10). È voluto per ora (dramma
-  sopra equilibrio), ma è una domanda aperta per il livello difficile.
+- **Se l'IA ha 5 soldi e l'opzione costa 40**: `normal` e `hard` vedono la
+  bancarotta (regola 3b) e non la scelgono, nemmeno quando `normal` sbaglia;
+  `easy` può sceglierla (dramma sopra equilibrio). Decisione utente 2026-12-06.
+- **Se la soglia lancia un gruppo positivo** (es. un premio a 100 soldi): `W > 0`,
+  l'IA è attratta da quell'opzione; l'errore di `normal` può ancora sceglierla.
 - **Se `move_to` porta indietro** (labirinto): `to < pos` dà un punteggio
   negativo, l'IA lo evita.
 - **Se l'IA è in trappola**: tira comunque quando tocca a lei (il tiro decide
@@ -190,11 +208,15 @@ In lobby, per ogni posto IA, un menu con "Facile", "Normale", "Difficile" (GDD
   (il generatore dell'IA è separato).
 - **AC-06** — **GIVEN** un posto umano, **WHEN** il regista aspetta lui, **THEN**
   `aiAction` restituisce `null`.
+- **AC-07** — **GIVEN** 30 soldi, la bancarotta a `money ≤ 0` e la card
+  "−40 soldi, avanti 4" contro "niente", **WHEN** sceglie un'IA `hard` o
+  `normal` (anche nel suo errore), **THEN** sceglie "niente"; un'IA `easy` può
+  scegliere la prima.
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Il livello difficile considera i soldi disponibili (non scegliere ciò che porta in bancarotta)? | game-designer | Vertical Slice |
+| ~~Il livello difficile considera i soldi disponibili?~~ Chiusa 2026-12-06: sì, anche il normale (regola 3b) | utente | — |
 | Un peso per attributo, dichiarato dal pack (`ai_worth` in `attributes.json`)? | game-designer | quando un pack ha due attributi di valore |
 | Personalità per archetipo (prudente, avventuroso) invece dei soli livelli? | utente | dopo l'MVP |

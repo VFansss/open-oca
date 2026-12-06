@@ -3,7 +3,7 @@
 // three levels exist, only "normal" is required by the prototype).
 
 import type { Action, AiLevel, Director } from '../director';
-import type { Effect } from '../pack';
+import type { Effect, EventDef } from '../pack';
 import type { Rng } from '../rng';
 
 /** How the AI values an effect; from data/config.json's `ai` block. */
@@ -49,13 +49,33 @@ export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
   if (d.phase === 'await_roll') return { type: 'roll', by };
   if (d.phase === 'await_ack') return { type: 'ack', by };
   if (d.phase !== 'await_choice') return null;
-  const options = d.pendingEvent!.options!;
-  const best = bestOption(options.map(o => scoreEffects(o.effects, p.pos, d.boardLength, t)));
-  const random = (): number => Math.floor(rng() * options.length);
+  const ev = d.pendingEvent!;
+  const options = ev.options!;
   const level: AiLevel = p.aiLevel;
-  if (level === 'easy') return { type: 'choose', by, option: random() };
-  if (level === 'normal' && rng() < t.normalMistake) return { type: 'choose', by, option: random() };
-  return { type: 'choose', by, option: best };
+  if (level === 'easy') return { type: 'choose', by, option: Math.floor(rng() * options.length) };
+  // Normal and hard see the threshold rules an option sets off (bankruptcy) and add what that
+  // group's events are worth to them; a mistake never picks an option that sets off a loss
+  // (GDD 12; user request 2026-12-06: "difficile pensare che uno si fotta da solo così").
+  const ahead = d.optionThresholds(ev, by).map(groups => groups.reduce((sum, g) => sum + groupWorth(d.groupEvents(g), p.pos, d.boardLength, t), 0));
+  const scores = options.map((o, k) => scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k]);
+  if (level === 'normal' && rng() < t.normalMistake) {
+    const safe = options.map((_, k) => k).filter(k => ahead[k] >= 0);
+    const pool = safe.length > 0 ? safe : options.map((_, k) => k);
+    return { type: 'choose', by, option: pool[Math.floor(rng() * pool.length)] };
+  }
+  return { type: 'choose', by, option: bestOption(scores) };
+}
+
+/**
+ * What drawing from a group is worth to the player at `pos`: the mean of its events, each
+ * valued by its effects, or by its best option when it asks for a choice. 0 for an empty group.
+ */
+export function groupWorth(events: readonly EventDef[], pos: number, boardLength: number, t: AiTuning): number {
+  if (events.length === 0) return 0;
+  const worth = (e: EventDef): number => e.options
+    ? Math.max(...e.options.map(o => scoreEffects(o.effects, pos, boardLength, t)))
+    : scoreEffects(e.effects ?? [], pos, boardLength, t);
+  return events.reduce((sum, e) => sum + worth(e), 0) / events.length;
 }
 
 /** The index of the highest score; the first on a tie. */

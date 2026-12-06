@@ -388,6 +388,9 @@ export class Director {
     });
   }
 
+  /** The events of a group, as the pack lists them (for the AI's look ahead); empty for an unknown group. */
+  groupEvents(group: string): readonly EventDef[] { return this.pack.events.get(group) ?? []; }
+
   /** The event an event loop drew, by loop id (for the screen and the log reader). */
   eventOf(loopId: number | null): EventDef | undefined {
     if (loopId === null) return undefined;
