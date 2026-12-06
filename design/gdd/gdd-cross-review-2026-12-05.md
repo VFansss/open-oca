@@ -348,4 +348,6 @@ I-new-1 attributes Cross-References table lacks director.md / event-triggers.md 
 - ✅ W12 — system 33 in the downstream tables of director.md and pack-format.md.
 - Director Open Question 1 closed by GDD 9 (uniform draw; weights deferred).
 
-Still open: W5-3 (`now` + `next` from the same point), I-items, H1, H2, H7, H10, H11.
+- ✅ W5-3 — event-triggers rule 10: a `now` plays at the boundary, before every `next` / `in_loops` of the same point; launch order holds among launches going to the same place.
+
+Still open: I-items, H1, H2, H7, H10, H11.

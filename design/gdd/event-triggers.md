@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-06
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 2 L'imprevisto fa la storia · 3 Le regole vivono nei pack · 5 Il motore serve ogni versione
 
@@ -139,6 +139,10 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
 10. Se più regole scattano nello stesso punto, lanciano tutte, nell'ordine in
     cui sono scritte; due lanci nello stesso punto entrano e giocano in ordine
     di lancio, anche se puntano allo stesso posto (GDD 1, regola 6, parità).
+    L'ordine di lancio vale tra lanci che vanno nello stesso posto: un `now` si
+    gioca subito al confine, quindi viene prima di ogni `next` o `in_loops`
+    dello stesso punto, anche se la sua regola è scritta dopo (decisione
+    2026-12-06, come il codice; chiude W5-3).
 
 **Pack openoca** (frequenza scelta in Formulas, T5; id di regole e gruppi
 sempre in inglese):
