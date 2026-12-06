@@ -170,7 +170,7 @@ manifest), art bible §8 (formati, nomi, esportazione).
 **A valle:** 3 Caricamento e override, 17 Rendering, 23 Audio, 27 Prestazioni,
 32 Temi.
 
-**Interfaccia:** il test `tests/unit/assets/provenance.test.ts` (da scrivere) e il
+**Interfaccia:** il test `tests/unit/assets/provenance.test.ts` (con `pipeline.ts`) e il
 formato di `assets/provenance.yaml`.
 
 ## Cross-References
