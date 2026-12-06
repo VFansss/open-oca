@@ -37,6 +37,8 @@ export interface Pack {
   readonly board: { readonly length: number; readonly tiles: ReadonlyMap<number, PackTile> };
   readonly events: ReadonlyMap<string, readonly EventDef[]>;
   readonly themes: ReadonlyMap<string, Theme>;
+  /** D6: FNV-1a 64 of the pack's files; a match record names the pack by it (ADR-0001). */
+  readonly hash: string;
 }
 
 /** The validator's answer: a pack with its warnings, or the problems that stop it. */
@@ -169,8 +171,9 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     board: { length: board.length, tiles },
     events: new Map(Object.entries(events.entries)),
     themes,
+    hash: packHash(root),
   });
-  return { ok: true, pack, hash: packHash(root), problems: problems.list };
+  return { ok: true, pack, hash: pack.hash, problems: problems.list };
 }
 
 // ---------------------------------------------------------------- structure

@@ -22,6 +22,7 @@
 
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
+import { canonical, fnv64 } from '../hash';
 import type { Effect, EventDef, Launch, Pack, TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
@@ -105,10 +106,35 @@ export interface LogBase {
   readonly seq: number;
   readonly round: number;
   readonly loopId: number | null;
+  /** ADR-0001: the chain hash sealing this entry and everything before it. */
+  readonly h: string;
 }
 
 /** Every change, in order (rule 16). */
 export type GameEvent = LogBase & LogBody;
+
+/** What the record needs to set a match up again (ADR-0001, `MatchRecord.config`). */
+export interface MatchConfig {
+  readonly matchId: string;
+  readonly players: readonly PlayerSetup[];
+  readonly timeOfDay?: string;
+}
+
+/** An accepted action and the seq of its log entry. */
+export interface RecordedAction {
+  readonly atSeq: number;
+  readonly action: Action;
+}
+
+/** All it takes to play a match again anywhere: replay, reconnection, ghost (ADR-0001). */
+export interface MatchRecord {
+  readonly format: 1;
+  readonly gameVersion: string;
+  readonly pack: { readonly id: string; readonly version: string; readonly hash: string };
+  readonly config: MatchConfig;
+  readonly seed: number;
+  readonly actions: readonly RecordedAction[];
+}
 
 /** A log entry without the fields the director fills in. */
 export type LogBody =
@@ -230,6 +256,9 @@ export class Director {
   private readonly pack: Pack;
   private readonly rng: Rng;
   private readonly timeOfDay: string | undefined;
+  private readonly setups: readonly PlayerSetup[];
+  /** The last chain hash: h(−1) before the first entry (ADR-0001). */
+  private chain: string;
   private started = false;
   private over = false;
   private paused = false;
@@ -260,6 +289,8 @@ export class Director {
     this.seed = opts.seed >>> 0;
     this.rng = opts.rng ?? makeRng(this.seed);
     this.timeOfDay = opts.timeOfDay;
+    this.setups = opts.players.map(p => Object.freeze({ id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal' }));
+    this.chain = fnv64(canonical({ seed: this.seed, pack: this.pack.hash, config: this.config() }));
     const initial = (entity: 'player' | 'director'): Map<string, number> =>
       new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes(entity)).map(a => [a.id, a.initial]));
     this.players = opts.players.map(p => ({
@@ -367,6 +398,22 @@ export class Director {
     const max = this.pack.rules.max_rounds;
     if (max !== null && !this.over) items.push({ key: 'end', kind: 'end', status: 'future', subject: null, round: max });
     return items;
+  }
+
+  /** The chain hash of the last entry, or h(−1) before the first (ADR-0001). */
+  get hash(): string { return this.chain; }
+
+  /** The match record: enough to replay this match anywhere (ADR-0001, Decision 1). */
+  record(gameVersion: string): MatchRecord {
+    const actions = this.log.flatMap(e => e.type === 'action' ? [{ atSeq: e.seq, action: e.action }] : []);
+    const m = this.pack.manifest;
+    return { format: 1, gameVersion, pack: { id: m.id, version: m.version, hash: this.pack.hash }, config: this.config(), seed: this.seed, actions };
+  }
+
+  private config(): MatchConfig {
+    return this.timeOfDay === undefined
+      ? { matchId: this.matchId, players: this.setups }
+      : { matchId: this.matchId, players: this.setups, timeOfDay: this.timeOfDay };
   }
 
   /** A plain copy of the match, for the UI, the checks and AC-19. */
@@ -931,9 +978,68 @@ export class Director {
     this.emit({ type: 'moved', playerId: p.id, from, to, path: [to], bounced: false, cause });
   }
 
+  /** Appends a sealed, frozen entry: h(N) = fnv64(h(N−1) + canonical(entry without h)). */
   private emit(body: LogBody): void {
-    this.log.push({ matchId: this.matchId, seq: this.log.length, round: this.roundValue, loopId: this.top?.id ?? null, ...body } as GameEvent);
+    const entry = { matchId: this.matchId, seq: this.log.length, round: this.roundValue, loopId: this.top?.id ?? null, ...copy(body) };
+    this.chain = chainHash(this.chain, entry);
+    this.log.push(deepFreeze({ ...entry, h: this.chain }) as GameEvent);
   }
+}
+
+/** ADR-0001: the next link of the chain. */
+function chainHash(prev: string, entryWithoutH: object): string {
+  return fnv64(prev + canonical(entryWithoutH));
+}
+
+/** A plain-data copy, so a frozen log never freezes the caller's objects. */
+function copy<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
+}
+
+function deepFreeze<T>(v: T): T {
+  if (v && typeof v === 'object' && !Object.isFrozen(v)) {
+    for (const x of Object.values(v as object)) deepFreeze(x);
+    Object.freeze(v);
+  }
+  return v;
+}
+
+/**
+ * Plays a record again from zero (ADR-0001). Throws when the pack is not the
+ * recorded one or a recorded action is refused or comes at another seq.
+ */
+export function replay(pack: Pack, record: MatchRecord): Director {
+  if (record.format !== 1) throw new Error(`replay: unknown record format ${String(record.format)}`);
+  const m = pack.manifest;
+  if (m.id !== record.pack.id || m.version !== record.pack.version || pack.hash !== record.pack.hash) {
+    throw new Error(`replay: the record needs pack ${record.pack.id} ${record.pack.version} (${record.pack.hash})`);
+  }
+  const d = new Director({ pack, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay });
+  d.start();
+  for (const r of record.actions) {
+    if (d.log.length !== r.atSeq) throw new Error(`replay: action recorded at seq ${r.atSeq} comes at ${d.log.length}`);
+    if (!d.act(r.action)) throw new Error(`replay: action at seq ${r.atSeq} refused`);
+  }
+  return d;
+}
+
+/**
+ * Checks a received log against its record: each entry's own chain and the replayed
+ * one. Returns the first seq that differs, or ok (ADR-0001, Validation Criteria).
+ */
+export function verify(pack: Pack, record: MatchRecord, log: readonly GameEvent[]): { ok: true } | { ok: false; firstBadSeq: number } {
+  let truth: readonly GameEvent[];
+  try { truth = replay(pack, record).log; } catch { return { ok: false, firstBadSeq: 0 }; }
+  let prev = fnv64(canonical({ seed: record.seed >>> 0, pack: record.pack.hash, config: record.config }));
+  const n = Math.max(log.length, truth.length);
+  for (let i = 0; i < n; i++) {
+    const got = log[i], want = truth[i];
+    if (!got || !want || got.seq !== i) return { ok: false, firstBadSeq: i };
+    const { h, ...rest } = got;
+    prev = chainHash(prev, rest);
+    if (h !== prev || h !== want.h) return { ok: false, firstBadSeq: i };
+  }
+  return { ok: true };
 }
 
 function info(r: Run): LoopInfo {
