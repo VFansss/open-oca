@@ -51,6 +51,8 @@ export class Hud {
   private readonly detail: HTMLElement;
   private readonly die: HTMLElement;
   private readonly roll: HTMLButtonElement;
+  /** The action zone: the main button at the bottom, the others stacked above it. */
+  private readonly actions: HTMLElement;
   private readonly card: HTMLElement;
   private readonly toastEl: HTMLElement;
   private readonly focusBtn: HTMLButtonElement;
@@ -79,7 +81,8 @@ export class Hud {
     this.timeline = el('div', 'timeline', this.root);
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
-    this.roll = el('button', 'roll hidden', this.root);
+    this.actions = el('div', 'actions', this.root);
+    this.roll = el('button', 'roll hidden', this.actions);
     this.roll.innerHTML = `${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`;
     this.roll.addEventListener('click', () => this.cb.onRoll());
     this.card = el('div', 'card hidden', this.root);
@@ -104,7 +107,7 @@ export class Hud {
   /** Shows or hides the in-match parts (players, timeline). */
   showTable(on: boolean): void {
     for (const e of [this.players, this.timeline]) e.classList.toggle('hidden', !on);
-    if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); }
+    if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
   }
 
   // ── Screens ──────────────────────────────────────────────────────────────────────
@@ -237,13 +240,21 @@ export class Hud {
       ? `<p class="who">${mode.who}</p><div class="pace"><button class="skip"><kbd>${t('skip_hint')}</kbd>${t('skip')}</button>`
         + `<button class="turbo${this.turboOn ? ' on' : ''}" aria-pressed="${this.turboOn}"><kbd>${t('turbo_hint')}</kbd>${t('turbo')}</button></div>`
         + `<div class="bar"><span></span></div>`
-      : card.options
-        ? card.options.map((o, k) => `<button class="opt" data-k="${k}"><kbd>${k + 1}</kbd>${o.label}</button>`).join('')
-        : `<button class="opt ok"><kbd>${t('ok_hint')}</kbd>${t('ok')}</button>`;
+      : '';
     this.card.innerHTML = `<h3>${card.title}</h3><p>${card.text}</p><div class="opts">${buttons}</div>`;
-    this.card.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => b.addEventListener('click', () => {
-      if (b.classList.contains('ok')) this.cb.onAck(); else this.cb.onChoose(Number(b.dataset.k));
-    }));
+    this.clearAnswers();
+    if (mode.kind === 'answer') {
+      // The answers go to the action zone, where "Tira il dado" was: the first at the bottom (systems-index, request 1).
+      const answers = card.options
+        ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${o.label}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
+        : [{ html: `<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }];
+      answers.forEach((a, k) => {
+        const b = el('button', `act ${a.cls}${k === 0 ? ' main' : ''}`, this.actions);
+        b.style.setProperty('--c', color);
+        b.innerHTML = a.html;
+        b.addEventListener('click', a.act);
+      });
+    }
     this.card.querySelector('.skip')?.addEventListener('click', () => this.cb.onSkip());
     this.card.querySelector('.turbo')?.addEventListener('click', () => this.cb.onTurbo());
     this.card.classList.remove('hidden');
@@ -272,8 +283,12 @@ export class Hud {
   /** True when the card on screen is one to read, which advances on its own. */
   get readingCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
-  /** Hides the card. */
-  hideCard(): void { this.card.classList.add('hidden'); }
+  /** Hides the card and its answers. */
+  hideCard(): void { this.card.classList.add('hidden'); this.clearAnswers(); }
+
+  private clearAnswers(): void {
+    this.actions.querySelectorAll('.act').forEach(b => b.remove());
+  }
 
   /** True when a card is on screen. */
   get cardShown(): boolean { return !this.card.classList.contains('hidden'); }

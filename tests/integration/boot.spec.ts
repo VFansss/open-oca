@@ -139,3 +139,33 @@ test('the timeline shows the current loop and the roll button appears on the hum
   expect(await page.locator('.timeline .loop').count()).toBeGreaterThanOrEqual(4);
   await expect(page.locator('button.roll')).toBeVisible();
 });
+
+test('the answers to a card sit in the action zone, the main one at the bottom', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  // Arrange: play the human's turns until a card waits for the human's answer.
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000; n++) {
+      const s = g.state as { humanTurn: boolean; match: { phase: string } };
+      if (s.humanTurn && s.match.phase !== 'awaitRoll' && document.querySelector('.actions .act')) return true;
+      if (s.humanTurn && s.match.phase === 'awaitRoll') g.press('Space');
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  await page.evaluate(() => window.game!.step(1, true));
+
+  // Assert: no answer inside the card; the main answer is the lowest button of the zone.
+  await expect(page.locator('.card .opt')).toHaveCount(0);
+  const main = await page.locator('.actions .act.main').boundingBox();
+  for (const b of await page.locator('.actions .act').all()) {
+    expect((await b.boundingBox())!.y).toBeLessThanOrEqual(main!.y);
+  }
+
+  // Act: answering from the zone closes the card.
+  await page.locator('.actions .act.main').click();
+  await page.evaluate(() => window.game!.step(1, true));
+  await expect(page.locator('.actions .act')).toHaveCount(0);
+});
