@@ -50,11 +50,19 @@ export type WinRule =
   | { type: 'first' }
   | { type: 'percent'; value: number };
 
-/** An attribute the pack declares, with its label and starting value. */
+/** An attribute the pack declares (design/gdd/attributes.md, rule 2). */
 export interface AttributeDef {
   id: string;
   label: string;
   initial: number;
+  /** Lower bound; without it, -9 999. */
+  min?: number;
+  /** Upper bound; without it, 9 999. */
+  max?: number;
+  /** The icon its feedback shows, from the engine's icon set (`coin` by default). */
+  icon?: string;
+  /** False hides it from the screen; the log still has every change. Default true. */
+  visible?: boolean;
 }
 
 /** The match rules an oca master sets. */
@@ -67,8 +75,8 @@ export interface RulesDef {
   exact_finish: boolean;
   /** Chance, per player slot in a round, that the director inserts an event after it. */
   director_event_chance: number;
-  /** An attribute falling below `below` sends the player to `send_to` with the attribute reset. */
-  bankruptcy: { attribute: string; below: number; reset_to: number; send_to: number } | null;
+  /** When the attribute crosses down to `at_most` or less, the player goes to `send_to` with it set to `reset_to`. */
+  bankruptcy: { attribute: string; at_most: number; reset_to: number; send_to: number } | null;
   /** Deepest chain of tile effects resolved in one landing (a guard against loops). */
   max_chain: number;
 }

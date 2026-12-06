@@ -179,7 +179,7 @@ function show(e: GameEvent): void {
         ?? findCard(e.cardId)?.options?.[e.option]?.label ?? '' }));
       break;
     case 'attribute':
-      if (e.delta !== 0) b.floatText(e.playerId, (e.delta > 0 ? '+' : '') + e.delta, e.delta > 0 ? '#ffe27a' : '#ff9b8f');
+      if (e.applied !== 0) b.floatText(e.playerId, (e.applied > 0 ? '+' : '') + e.applied, e.applied > 0 ? '#ffe27a' : '#ff9b8f');
       break;
     case 'finished':
       tone(784, 0.3);

@@ -41,8 +41,8 @@ export function describe(e: GameEvent, name: NameOf, pack: PackDef, tr: Translat
     case 'stuck': return t('event_stuck', { name: name(e.playerId) });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
     case 'attribute':
-      return e.delta === 0 ? null : t('event_attribute', {
-        name: name(e.playerId), delta: signed(e.delta), label: attributeLabel(pack, e.attribute).toLowerCase(),
+      return e.applied === 0 ? null : t('event_attribute', {
+        name: name(e.playerId), delta: signed(e.applied), label: attributeLabel(pack, e.attribute).toLowerCase(),
       });
     case 'bankrupt': return t('event_bankrupt', { name: name(e.playerId) });
     case 'finished': return t('event_finished', { name: name(e.playerId), rank: e.rank });

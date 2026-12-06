@@ -19,7 +19,7 @@
 // Between waits the director runs loops on its own (skipped turns, players stuck
 // in a trap, director events), so each act() may emit many events.
 
-import { Attributes } from '../attributes';
+import { Attributes, ThresholdWatch, applyDelta, applySet } from '../attributes';
 import { Board } from '../board';
 import type { CardDef, Effect, PackDef, TileDef } from '../pack';
 import { pick, randInt, type Rng } from '../rng';
@@ -82,7 +82,7 @@ export type GameEvent = { seq: number; round: number; loopId: number | null } & 
   | { type: 'tile'; playerId: string; index: number; tile: TileDef }
   | { type: 'card'; playerId: string; card: CardDef; targets: string[] }
   | { type: 'chose'; playerId: string; cardId: string; option: number }
-  | { type: 'attribute'; playerId: string; attribute: string; delta: number; value: number }
+  | { type: 'attribute'; playerId: string; attribute: string; requested: number; applied: number; value: number; cause: AttributeCause }
   | { type: 'skipNext'; playerId: string; turns: number }
   | { type: 'skipped'; playerId: string; left: number }
   | { type: 'trapped'; playerId: string; index: number }
@@ -95,6 +95,9 @@ export type GameEvent = { seq: number; round: number; loopId: number | null } & 
   | { type: 'loopEnded' }
   | { type: 'matchOver'; reason: 'win' | 'rounds' | 'allFinished'; ranking: string[] }
 );
+
+/** What caused an attribute change: a tile, a card's effects, or the bankruptcy rule. */
+export type AttributeCause = 'tile' | 'card' | 'bankrupt';
 
 /** An event without the fields the director fills in. */
 type NewEvent = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, 'seq' | 'round' | 'loopId'> : never) : never;
@@ -143,6 +146,8 @@ export class Director {
   private pendingCardValue: CardDef | null = null;
   private finishedCount = 0;
   private rankingValue: string[] | null = null;
+  /** The bankruptcy threshold, one watch per player (design/gdd/attributes.md, F4). */
+  private readonly bankruptcyWatch = new Map<string, ThresholdWatch>();
 
   constructor(opts: DirectorOptions) {
     if (opts.players.length < 1) throw new Error('Director: at least one player');
@@ -155,6 +160,8 @@ export class Director {
       id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal',
       pos: 0, skip: 0, trapped: null, finishedRank: null, attrs: new Attributes(initial),
     }));
+    const b = opts.pack.rules.bankruptcy;
+    if (b) for (const p of this.players) this.bankruptcyWatch.set(p.id, new ThresholdWatch({ at_most: b.at_most }, p.attrs.get(b.attribute)));
   }
 
   /** What the director waits for. */
@@ -216,7 +223,10 @@ export class Director {
         waiting = this.applyEffects(p, card.effects, true);
       }
     }
-    if (!waiting) this.run(false);
+    if (!waiting) {
+      this.checkThresholds();
+      this.run(false);
+    }
   }
 
   /**
@@ -345,22 +355,27 @@ export class Director {
     return { id: this.nextLoopId++, kind, round: this.roundValue, playerId, card, attrs: new Attributes() };
   }
 
-  /** Closes the current loop: bankruptcy, finishing, the win. */
+  /**
+   * An evaluation point (design/gdd/attributes.md, rule 9): the end of an effect list
+   * that nothing waits on. The bankruptcy threshold fires for each player who crossed it,
+   * after every change of the list.
+   */
+  private checkThresholds(): void {
+    const b = this.pack.rules.bankruptcy;
+    if (!b) return;
+    for (const p of this.racing()) {
+      if (!this.bankruptcyWatch.get(p.id)!.evaluate(p.attrs.get(b.attribute))) continue;
+      this.emit({ type: 'bankrupt', playerId: p.id, attribute: b.attribute });
+      this.setAttribute(p, b.attribute, b.reset_to, 'bankrupt');
+      this.place(p, b.send_to, 'bankrupt');
+      p.trapped = null;
+      p.skip = 0;
+    }
+  }
+
+  /** Closes the current loop: finishing, the win. */
   private endLoop(): void {
     const rules = this.pack.rules;
-    if (rules.bankruptcy) {
-      const b = rules.bankruptcy;
-      for (const p of this.racing()) {
-        if (p.attrs.get(b.attribute) < b.below) {
-          this.emit({ type: 'bankrupt', playerId: p.id, attribute: b.attribute });
-          p.attrs.set(b.attribute, b.reset_to);
-          this.emit({ type: 'attribute', playerId: p.id, attribute: b.attribute, delta: 0, value: b.reset_to });
-          this.place(p, b.send_to, 'bankrupt');
-          p.trapped = null;
-          p.skip = 0;
-        }
-      }
-    }
     for (const p of this.racing()) {
       if (p.pos === this.board.length) {
         p.finishedRank = ++this.finishedCount;
@@ -449,7 +464,7 @@ export class Director {
         this.grantReroll(p);
         return false;
       case 'attribute':
-        this.changeAttribute(p, tile.attribute, tile.delta);
+        this.changeAttribute(p, tile.attribute, tile.delta, 'tile');
         return false;
       case 'card':
         return this.drawCard(p, pick(this.rng, this.pack.cards[tile.deck]));
@@ -474,6 +489,7 @@ export class Director {
     const targets = card.target === 'all' ? this.racing() : [this.player(e.playerId)].filter(p => p.finishedRank === null);
     this.emit({ type: 'card', playerId: e.playerId, card, targets: targets.map(t => t.id) });
     for (const t of targets) this.applyEffects(t, card.effects ?? [], false);
+    this.checkThresholds();
   }
 
   /**
@@ -483,7 +499,7 @@ export class Director {
   private applyEffects(p: PlayerState, effects: Effect[], landing: boolean): boolean {
     for (const e of effects) {
       switch (e.type) {
-        case 'attribute': this.changeAttribute(p, e.attribute, e.delta); break;
+        case 'attribute': this.changeAttribute(p, e.attribute, e.delta, 'card'); break;
         case 'skip':
           p.skip += e.turns;
           this.emit({ type: 'skipNext', playerId: p.id, turns: e.turns });
@@ -505,9 +521,23 @@ export class Director {
     this.emit({ type: 'reroll', playerId: p.id });
   }
 
-  private changeAttribute(p: PlayerState, attribute: string, delta: number): void {
-    const value = p.attrs.add(attribute, delta);
-    this.emit({ type: 'attribute', playerId: p.id, attribute, delta, value });
+  /** F1: a change within the pack's bounds; the log records what was asked and what happened. */
+  private changeAttribute(p: PlayerState, attribute: string, delta: number, cause: AttributeCause): void {
+    const c = applyDelta(p.attrs.get(attribute), delta, this.boundsOf(attribute));
+    p.attrs.set(attribute, c.value);
+    this.emit({ type: 'attribute', playerId: p.id, attribute, ...c, cause });
+  }
+
+  /** F3: sets a value within the pack's bounds. */
+  private setAttribute(p: PlayerState, attribute: string, value: number, cause: AttributeCause): void {
+    const c = applySet(p.attrs.get(attribute), value, this.boundsOf(attribute));
+    p.attrs.set(attribute, c.value);
+    this.emit({ type: 'attribute', playerId: p.id, attribute, ...c, cause });
+  }
+
+  private boundsOf(attribute: string): { min?: number; max?: number } {
+    const def = this.pack.attributes.find(a => a.id === attribute);
+    return { min: def?.min, max: def?.max };
   }
 
   private moveBy(p: PlayerState, steps: number, cause: string): void {

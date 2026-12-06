@@ -33,7 +33,7 @@ export function makePack(o: PackOptions = {}): PackDef {
     id: 'test', name: 'test', version: 1,
     rules: {
       dice: { count: 1, faces: 6 }, win: { type: 'first' }, max_rounds: null, exact_finish: true,
-      director_event_chance: 0, bankruptcy: { attribute: 'money', below: 0, reset_to: 100, send_to: 0 }, max_chain: 6,
+      director_event_chance: 0, bankruptcy: { attribute: 'money', at_most: 0, reset_to: 100, send_to: 0 }, max_chain: 6,
       ...o.rules,
     },
     attributes: [{ id: 'money', label: 'Soldi', initial: 100 }],

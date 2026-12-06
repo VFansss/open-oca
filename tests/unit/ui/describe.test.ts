@@ -14,12 +14,12 @@ suite('describe', () => {
   });
 
   it('shows an attribute change with its sign and the pack label', () => {
-    expect(describeEvent(ev({ type: 'attribute', playerId: 'b', attribute: 'money', delta: -30, value: 70 }), name, pack, i18n)).toBe('Bruno: -30 soldi');
+    expect(describeEvent(ev({ type: 'attribute', playerId: 'b', attribute: 'money', requested: -30, applied: -30, value: 70, cause: 'tile' }), name, pack, i18n)).toBe('Bruno: -30 soldi');
   });
 
   it('says nothing for a plain move or a reset with no change', () => {
     expect(describeEvent(ev({ type: 'moved', playerId: 'a', from: 0, to: 3, path: [1, 2, 3], bounced: false, cause: 'roll' }), name, pack, i18n)).toBeNull();
-    expect(describeEvent(ev({ type: 'attribute', playerId: 'a', attribute: 'money', delta: 0, value: 100 }), name, pack, i18n)).toBeNull();
+    expect(describeEvent(ev({ type: 'attribute', playerId: 'a', attribute: 'money', requested: 0, applied: 0, value: 100, cause: 'tile' }), name, pack, i18n)).toBeNull();
   });
 
   it('tells a bounce and a release by name', () => {
