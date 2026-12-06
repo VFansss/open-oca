@@ -131,7 +131,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 4 | Attributi ed entità | Economy | MVP | Needs Revision | [attributes.md](attributes.md) | 2 |
 | 5 | Localizzazione dei testi (inferred) | Core | MVP | Designed | [localization.md](localization.md) | 2, 25 |
 | 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | Not Started | — | 1, 13 |
-| 7 | Tabellone e caselle | Gameplay | MVP | Not Started | — | 2, 4 |
+| 7 | Tabellone e caselle | Gameplay | MVP | Designed | [board.md](board.md) | 2, 4 |
 | 8 | Dado e movimento | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 9 | Imprevisti e carte | Gameplay | MVP | Not Started | — | 1, 2, 4, 7 |
 | 10 | Regole di innesco degli eventi | Gameplay | MVP | Needs Revision | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
@@ -424,10 +424,10 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 9 |
+| Design docs started | 10 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 9/23 |
+| MVP systems designed | 10/23 |
 | Vertical Slice systems designed | 0/5 |
 
 ---
