@@ -230,3 +230,5 @@ The 8 prior warnings not re-checked (C-17, C-22…C-27, C-31) are unknown, not c
 - ✅ C2-1, C2-2 (timeline "Sorpresa", "stella grigia"), C2-4 (timeline upstream), C2-5 (core `event_groups` owned by GDD 20), C2-6 (`release` in ai.md), C2-9, C2-10 (seed, `matchId`, time of day source in director rule 1), C-18 … C-21 (stale "non ancora scritto" for GDDs that exist).
 - ➕ Main menu (user request, not from this review): screens rules 5–5c, lobby two columns (lobby AC-10); commit 368a454.
 - ℹ️ D2-3 answered in conversation (AI levels: hand estimate, not a test).
+- ✅ S2-1 (2026-12-07) — user: "sì", a pawn freed inside an `all` move makes that move in the same event, whatever the seat order (board rule 6 + Edge Case + AC-11, director rule 8).
+- ✅ D-3, D2-2, D2-8 (2026-12-07) — user: the money balance (faucets and sinks) is fine as it is; no data change.

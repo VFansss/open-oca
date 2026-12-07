@@ -218,7 +218,15 @@ export const DIRECTOR_ENTITY = 'director';
 
 // ── Internals ──────────────────────────────────────────────────────────────────────
 
-type Scope = { deferredEvents: Array<{ group: string; subject: string }>; deferredNow: Run[] };
+/**
+ * An `all` event's shared state. `held`: the moves a trap held back from its targets; a target
+ * freed later in the same event plays them at once (cross-review S2-1, user 2026-12-07).
+ */
+type Scope = {
+  deferredEvents: Array<{ group: string; subject: string }>;
+  deferredNow: Run[];
+  held: Array<{ pid: string; effect: Effect; source: Source; depth: number }>;
+};
 type Source = { kind: 'tile'; index: number } | { kind: 'event'; id: string };
 
 type Task =
@@ -779,7 +787,7 @@ export class Director {
       if (ev.target === 'all') {
         const targets = this.racing();
         this.emit({ type: 'eventShown', eventId: ev.id, targets: targets.map(p => p.id) });
-        const scope: Scope = { deferredEvents: [], deferredNow: [] };
+        const scope: Scope = { deferredEvents: [], deferredNow: [], held: [] };
         run.tasks.push({ k: 'allEnd', scope });
         for (const p of [...targets].reverse()) run.tasks.push(this.list(p.id, ev.effects ?? [], { kind: 'event', id: ev.id }, 0, scope));
         return;
@@ -852,6 +860,12 @@ export class Director {
     const p = this.player(t.pid);
     const cause = t.source.kind === 'tile' ? `tile:${t.source.index}` : `event:${t.source.id}`;
     const landNext = (): void => { run.tasks.push({ k: 'land', pid: p.id, depth: t.depth + 1, scope: t.scope }); };
+    // A move a trap holds back; in an `all` event's own list it waits for a release in that event.
+    const held = (effect: Effect): boolean => {
+      if (!this.holdsInTrap(p)) return false;
+      if (t.scope && t.source.kind === 'event') t.scope.held.push({ pid: p.id, effect, source: t.source, depth: t.depth });
+      return true;
+    };
     switch (e.type) {
       case 'attribute': {
         const def = this.pack.attributes.get(e.attribute)!;
@@ -865,19 +879,19 @@ export class Director {
       }
       case 'move': {
         const by = e.by ?? (e.min! + Math.floor(this.rng() * (e.max! - e.min! + 1)));
-        if (this.holdsInTrap(p)) return;
+        if (held({ type: 'move', by })) return; // the drawn number, not a new draw
         this.moveBy(p, by, cause);
         return landNext();
       }
       case 'move_to':
-        if (this.holdsInTrap(p)) return;
+        if (held(e)) return;
         this.placePawn(p, e.to, cause);
         return landNext();
       case 'move_again': {
         // In a turn: the turn's roll. Outside one (a director move onto a goose): the walk that brought the pawn here.
         const turn = this.turnOf(p.id);
         const steps = turn ? turn.lastRoll : this.lastSteps.get(p.id) ?? 0;
-        if (steps === 0 || this.holdsInTrap(p)) return;
+        if (steps === 0 || held(e)) return;
         this.moveBy(p, steps, cause);
         return landNext();
       }
@@ -887,7 +901,11 @@ export class Director {
         return;
       case 'trap':
         for (const q of this.players) {
-          if (q !== p && q.trapped === p.pos) { q.trapped = null; this.emit({ type: 'released', playerId: q.id, by: p.id }); }
+          if (q !== p && q.trapped === p.pos) {
+            q.trapped = null;
+            this.emit({ type: 'released', playerId: q.id, by: p.id });
+            this.playHeld(run, t.scope, q.id);
+          }
         }
         p.trapped = p.pos;
         this.emit({ type: 'trapped', playerId: p.id, index: p.pos });
@@ -1119,6 +1137,15 @@ export class Director {
     if (p.trapped === null) return false;
     this.emit({ type: 'stuck', playerId: p.id, index: p.trapped });
     return true;
+  }
+
+  /** A target freed inside an `all` event: the moves the trap held back from it play now (S2-1). */
+  private playHeld(run: Run, scope: Scope | null, pid: string): void {
+    if (!scope) return;
+    const mine = scope.held.filter(h => h.pid === pid);
+    if (mine.length === 0) return;
+    scope.held = scope.held.filter(h => h.pid !== pid);
+    for (const h of [...mine].reverse()) run.tasks.push(this.list(pid, [h.effect], h.source, h.depth, scope));
   }
 
   private moveBy(p: PlayerState, steps: number, cause: string): void {

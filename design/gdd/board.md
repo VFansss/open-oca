@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 2 "L'imprevisto fa la storia", 3 "Le regole vivono nei pack"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -67,7 +67,10 @@ che saranno saltati (richiesta 17).
 - **Liberazione da un altro giocatore:** quando un'altra pedina si ferma sulla
   stessa casella, chi era in trappola è liberato (`released`, con chi lo ha
   liberato) e il nuovo arrivato resta a sua volta in trappola. Al turno dopo il
-  liberato gioca normalmente.
+  liberato gioca normalmente. **Eccezione, un evento `all`** (decisione
+  dell'utente 2026-12-07, cross-review S2-1): se il liberato aveva ricevuto da
+  quello stesso evento un movimento che la trappola aveva fermato, lo fa subito,
+  appena liberato; così il risultato non dipende dall'ordine dei posti.
 - **Con `escape: even` o `odd`:** al suo turno il giocatore tira; se il numero ha
   la parità indicata esce (`trapEscaped`) e si muove del tiro, altrimenti resta
   (`stuck`, con il tiro). Il pozzo del pack openoca ha `escape: even`
@@ -161,6 +164,10 @@ fermo sulla casella `c`:
 - **Se due pedine arrivano sulla stessa trappola nello stesso effetto `all`**: i
   bersagli si muovono uno alla volta nell'ordine dei posti (GDD 1): il secondo
   libera il primo e resta in trappola.
+- **Se una pedina in trappola è liberata dentro un evento `all` che la muoveva**
+  (S2-1): il movimento che la trappola aveva fermato si gioca appena è liberata,
+  con lo stesso numero già estratto; se era il suo posto a venire dopo, si muove
+  normalmente. In entrambi i casi si muove una volta sola.
 - **Se chi libera arriva sulla trappola con un movimento che poi continua** (una
   catena): la liberazione avviene all'arrivo; se la catena lo porta via, la
   pedina non è in trappola (la trappola vale solo se ci si ferma).
@@ -248,6 +255,10 @@ GDD 21). Il messaggio d'arrivo e i messaggi di movimento dicono sempre la causa.
 - **AC-10** — **GIVEN** B nel pozzo e un evento `[release, move_to 0]`, **WHEN**
   l'evento si applica a B, **THEN** il log ha `trapReleased` (`effect`), B è sulla
   0 e non più in trappola; su una pedina libera `release` non scrive nulla.
+- **AC-11** (S2-1) — **GIVEN** B nel pozzo sulla 10, C sulla 8 e un evento `all`
+  `[move 2]`, **WHEN** l'evento si gioca (B prima di C o dopo), **THEN** C libera
+  B e resta nel pozzo, B finisce sulla 12 e si è mosso una volta sola
+  (`tests/unit/game/director/director.test.ts`, "S2-1").
 
 ## Open Questions
 

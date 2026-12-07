@@ -310,6 +310,35 @@ describe('hooks', () => {
     expect(d.player('b').pos).toBe(4);
   });
 
+  // Cross-review S2-1 (user, 2026-12-07): a pawn freed inside an `all` move moves in that same
+  // event, whatever the seat order: its held move plays as soon as it is freed.
+  const windWell = makePack({
+    length: 30, tileTypes: well, tiles: { 3: [{ type: 'event', group: 'wind' }], 10: 'well' },
+    events: { wind: [textEvent('wind', [{ type: 'move', by: 2 }], 'all')] },
+  });
+
+  it('S2-1: freed by a later seat in the same all move, the trapped pawn still makes that move', () => {
+    const d = play(windWell, 3, scriptedRng([die(3), 0]), x => {
+      Object.assign(x.player('b'), { pos: 10, trapped: 10 });
+      x.player('c').pos = 8;
+    });
+    roll(d); // a → 3, wind: a → 5; b held in the well; c → 10 frees b, b → 12
+    expect(of(d, 'released')).toMatchObject([{ playerId: 'b', by: 'c' }]);
+    expect([d.player('b').pos, d.player('b').trapped]).toEqual([12, null]);
+    expect([d.player('c').pos, d.player('c').trapped]).toEqual([10, 10]);
+  });
+
+  it('S2-1: freed by an earlier seat, the pawn makes the same move once: the seat order changes nothing', () => {
+    const d = play(windWell, 3, scriptedRng([die(3), 0]), x => {
+      x.player('b').pos = 8;
+      Object.assign(x.player('c'), { pos: 10, trapped: 10 });
+    });
+    roll(d); // a → 3, wind: a → 5; b → 10 frees c; c → 12
+    expect(of(d, 'released')).toMatchObject([{ playerId: 'c', by: 'b' }]);
+    expect([d.player('c').pos, d.player('c').trapped]).toEqual([12, null]);
+    expect(of(d, 'moved').filter(e => e.playerId === 'c')).toHaveLength(1);
+  });
+
   it('another player landing on the trap still frees the one inside', () => {
     const d = play(makePack({ length: 30, tileTypes: well, tiles: { 4: 'well' } }), 2, scriptedRng([die(4)]), x => Object.assign(x.player('b'), { pos: 4, trapped: 4 }));
     roll(d);

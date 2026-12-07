@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 1 "Un link, una partita", 2 "L'imprevisto fa la storia", 5 "Il motore serve ogni versione"
 
@@ -155,6 +155,9 @@ quel log, con un ritmo che decide il GDD 30.
    confine di fine lista, con l'ordine qui sotto: prima gli imprevisti messi
    da parte (passo 1), poi i lanci `now` messi da parte e le soglie (passo 2).
    Così nessuna conseguenza arriva prima che tutti abbiano ricevuto l'evento.
+   Un bersaglio in trappola non si muove, ma il movimento fermato resta in
+   attesa: se un altro bersaglio lo libera nello stesso evento, lo gioca subito
+   (decisione dell'utente 2026-12-07, cross-review S2-1; GDD 7 regola 6).
 
    **Ordine al confine di fine lista** (decisione 2026-12-05):
    1. prima si giocano gli imprevisti lanciati dagli effetti `event` della
