@@ -57,7 +57,8 @@ non parte" con cosa provare (Chrome o Edge, accelerazione hardware, VM). Mai una
 pagina vuota.
 
 **5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
-sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8), e le
+sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8) con
+accanto la nota della musica (GDD 23 regola 7), e le
 voci una sotto l'altra. **Il pack si sceglie qui**, prima della lobby (richiesta
 dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): sotto le
 voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack

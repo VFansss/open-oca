@@ -202,6 +202,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   },
   onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); },
 });
+// The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
+hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 
 /** "Opzioni" (GDD 23 rule 6): over the paused match from the pause menu, else from the main menu. */
 function openOptions(): void {

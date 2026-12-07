@@ -257,16 +257,16 @@ export const HUD_CSS = `
   .trackbanner.in { opacity: 1; transition: opacity var(--slide), visibility 0s; }
 }
 
-/* The pause menu's music button, left of the sun/moon switch, and its slider (GDD 23 rule 7). */
-.menu .musicbtn { position: absolute; top: 12px; right: 64px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line);
+/* The music button of the main and pause menus, left of the sun/moon switch, and its slider (GDD 23 rule 7). */
+.musicbtn { position: absolute; top: 12px; right: 64px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line);
   background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
-.menu .musicbtn svg { width: 100%; height: 100%; display: block; }
-.menu .musicbtn:hover { background: var(--hover); }
-.menu .musicbtn.off { opacity: .6; background: linear-gradient(135deg, transparent 46%, var(--ink2) 46%, var(--ink2) 54%, transparent 54%), var(--surface); }
-.menu .musicpop { position: absolute; top: 62px; right: 12px; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+.musicbtn svg { width: 100%; height: 100%; display: block; }
+.musicbtn:hover { background: var(--hover); }
+.musicbtn.off { opacity: .6; background: linear-gradient(135deg, transparent 46%, var(--ink2) 46%, var(--ink2) 54%, transparent 54%), var(--surface); }
+.musicpop { position: absolute; top: 62px; right: 12px; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
   background: var(--surface); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(70,55,60,.25); }
-.menu .musicpop input { width: 150px; accent-color: var(--accent-edge); }
-.menu .musicpop output { min-width: 7.5em; text-align: left; font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.musicpop input { width: 150px; accent-color: var(--accent-edge); }
+.musicpop output { min-width: 7.5em; text-align: left; font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
 
 /* "Opzioni" (GDD 23 rule 6): one row per volume, the mute under them. */
 .optionspanel { text-align: left; }

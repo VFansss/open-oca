@@ -83,9 +83,12 @@ riparte da lì. Le Opzioni si aprono da "Opzioni" nel menu principale (schermata
 `options`, Indietro/`Esc` → menu) e da "Opzioni" nel menu di pausa
 (Indietro/`Esc` → di nuovo il menu di pausa).
 
-**7. La nota in pausa.** In alto nel pannello di pausa, accanto al sole/luna, un
-pulsante con la nota apre un piccolo cursore della sola musica; a 0 dice
-"Musica spenta". Chiudere la pausa lo chiude.
+**7. La nota.** In alto nel menu principale e nel pannello di pausa, accanto al
+sole/luna, un pulsante con la nota apre un piccolo cursore della sola musica; a 0
+dice "Musica spenta" e la nota appare barrata. È la stessa impostazione
+(`music_volume`) delle Opzioni: i cursori mostrano sempre lo stesso valore.
+Chiudere la pausa chiude il cursore (richiesta dell'utente 2026-12-07: la nota
+anche nel menu principale, per coerenza).
 
 **8. Crediti.** "Crediti & Readme" elenca sotto "Colonna sonora" ogni traccia
 del pack: titolo, artista, album, licenza e il link alla pagina. Il repository
@@ -174,9 +177,10 @@ Prestazioni (peso della build).
 - **AC-06** — **GIVEN** le Opzioni dal menu, **WHEN** si muovono i cursori,
   **THEN** i valori sono salvati subito, musica a 0 ferma la musica, `Esc` torna
   al menu (`options-2026-12-07.png`).
-- **AC-07** — **GIVEN** la pausa, **WHEN** si preme la nota e si porta il
+- **AC-07** — **GIVEN** il menu principale o la pausa, **WHEN** si preme la nota e si porta il
   cursore a 0, **THEN** dice "Musica spenta" e la musica si ferma; "Opzioni"
-  dalla pausa torna alla pausa (`pause-music-2026-12-07.png`).
+  dalla pausa torna alla pausa; il valore scelto nel menu principale è quello
+della pausa (`pause-music-2026-12-07.png`, `main-menu-music-2026-12-07.png`).
 - **AC-08** — **GIVEN** "Crediti & Readme", **WHEN** si apre, **THEN** elenca le
   5 tracce con artista, licenza e link (`credits-music-2026-12-07.png`).
 

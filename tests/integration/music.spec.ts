@@ -150,6 +150,30 @@ test('the pause menu\'s note opens a music slider; 0 is "Musica spenta"; its "Op
   await expect(page.locator('.menu .resume')).toBeVisible();
 });
 
+test('the main menu has the same music note as the pause menu; its slider is the same setting (GDD 23 rule 7; AC-07)', async ({ page }) => {
+  await open(page, 'scene=menu');
+  await gesture(page);
+  const note = page.locator('.mainmenu .musicbtn'), pop = page.locator('.mainmenu .musicpop');
+  await expect(pop).toBeHidden();
+  await note.click();
+  await expect(note).toHaveAttribute('aria-expanded', 'true');
+  await expect(pop.locator('output')).toHaveText('60%');
+  await pop.locator('input').fill('20');
+  await expect(pop.locator('output')).toHaveText('20%');
+  expect(await saved(page)).toMatchObject({ music_volume: 0.2 });
+  await page.screenshot({ path: 'production/qa/evidence/main-menu-music-2026-12-07.png' });
+  await pop.locator('input').fill('0');
+  await expect(note).toHaveClass(/\boff\b/);
+  expect((await state(page)).music?.playing).toBe(false);
+
+  // The same value in the pause menu of the match that follows.
+  await page.locator('.mainmenu .newlocal').click();
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2); });
+  await page.locator('.pausebtn').click();
+  await page.locator('.menu .musicbtn').click();
+  await expect(page.locator('.menu .musicpop output')).toHaveText('Musica spenta');
+});
+
 test('the credits name every track with its author, licence and page (GDD 23 rule 8; AC-08)', async ({ page }) => {
   await open(page, 'scene=menu');
   await page.locator('.mainmenu .tocredits').click();

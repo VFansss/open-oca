@@ -180,7 +180,8 @@ export class Hud {
   private readonly banner: HTMLElement;
   private bannerTimer = 0;
   /** The pause menu's music button and its slider (GDD 23 rule 7). */
-  private readonly musicPop: HTMLElement;
+  /** The music volume the note buttons show (0–1). */
+  private musicLevel = 0;
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
 
@@ -243,27 +244,12 @@ export class Hud {
       <button class="primary resume">${tr.t('resume')}</button>
       <button class="options">${tr.t('pause_options')}</button>
       <button class="quit">${tr.t('quit_to_menu')}</button>
-      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}
-      <button class="musicbtn" aria-expanded="false" aria-label="${tr.t('music_quick')}" title="${tr.t('music_quick')}">${noteSvg()}</button>
-      <div class="musicpop hidden" role="group" aria-label="${tr.t('music_quick')}">
-        <input type="range" min="0" max="100" step="5" aria-label="${tr.t('options_music')}"><output></output>
-      </div></div>`;
+      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`;
     this.bindUiToggle(this.menu);
+    this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
     this.menu.querySelector('.options')!.addEventListener('click', () => this.cb.onOptions());
     this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
-    this.musicPop = this.menu.querySelector<HTMLElement>('.musicpop')!;
-    const musicBtn = this.menu.querySelector<HTMLButtonElement>('.musicbtn')!;
-    musicBtn.addEventListener('click', () => {
-      const open = this.musicPop.classList.toggle('hidden') === false;
-      musicBtn.setAttribute('aria-expanded', String(open));
-      if (open) this.musicPop.querySelector('input')!.focus();
-    });
-    this.musicPop.querySelector('input')!.addEventListener('input', e => {
-      const v = Number((e.target as HTMLInputElement).value) / 100;
-      this.paintMusicQuick(v);
-      this.cb.onVolume('music_volume', v);
-    });
     // The soundtrack banner: badge, title, artist, album (GDD 23 rule 5); last, so it is on top.
     this.banner = el('div', 'trackbanner', this.root);
     this.banner.setAttribute('role', 'status');
@@ -288,15 +274,41 @@ export class Hud {
   /** True while the soundtrack banner is in (or sliding in). */
   get trackShown(): boolean { return this.banner.classList.contains('in'); }
 
-  /** The pause menu's music slider at `v` (0–1): its value and its words. */
+  /** The music volume the note buttons (main menu, pause) show, `v` 0–1: their sliders and words. */
   setMusicQuick(v: number): void {
-    this.musicPop.querySelector<HTMLInputElement>('input')!.value = String(Math.round(v * 100));
-    this.paintMusicQuick(v);
+    this.musicLevel = v;
+    this.root.querySelectorAll<HTMLElement>('.musicbtn').forEach(b => this.paintMusicQuick(b.parentElement!));
   }
 
-  private paintMusicQuick(v: number): void {
-    this.musicPop.querySelector('output')!.textContent = v > 0 ? this.tr.t('options_percent', { value: Math.round(v * 100) }) : this.tr.t('music_off');
-    this.menu.querySelector('.musicbtn')!.classList.toggle('off', v === 0);
+  /** The note button and its music slider, left of the sun/moon switch (GDD 23 rule 7). */
+  private musicQuick(): string {
+    const t = this.tr.t.bind(this.tr);
+    return `<button class="musicbtn" aria-expanded="false" aria-label="${t('music_quick')}" title="${t('music_quick')}">${noteSvg()}</button>
+      <div class="musicpop hidden" role="group" aria-label="${t('music_quick')}">
+        <input type="range" min="0" max="100" step="5" aria-label="${t('options_music')}"><output></output>
+      </div>`;
+  }
+
+  private bindMusicQuick(parent: HTMLElement): void {
+    const btn = parent.querySelector<HTMLButtonElement>('.musicbtn')!, pop = parent.querySelector<HTMLElement>('.musicpop')!;
+    btn.addEventListener('click', () => {
+      const open = pop.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) pop.querySelector('input')!.focus();
+    });
+    pop.querySelector('input')!.addEventListener('input', e => {
+      const v = Number((e.target as HTMLInputElement).value) / 100;
+      this.setMusicQuick(v);
+      this.cb.onVolume('music_volume', v);
+    });
+    this.paintMusicQuick(parent);
+  }
+
+  private paintMusicQuick(parent: HTMLElement): void {
+    const v = this.musicLevel;
+    parent.querySelector<HTMLInputElement>('.musicpop input')!.value = String(Math.round(v * 100));
+    parent.querySelector('.musicpop output')!.textContent = v > 0 ? this.tr.t('options_percent', { value: Math.round(v * 100) }) : this.tr.t('music_off');
+    parent.querySelector('.musicbtn')!.classList.toggle('off', v === 0);
   }
 
   /**
@@ -348,7 +360,7 @@ export class Hud {
    */
   showPauseMenu(on: boolean, stopped = true, seconds = 0): void {
     this.menu.classList.toggle('hidden', !on);
-    this.musicPop.classList.add('hidden');
+    this.menu.querySelector('.musicpop')!.classList.add('hidden');
     this.menu.querySelector('.musicbtn')!.setAttribute('aria-expanded', 'false');
     if (!on && this.options === 'pause') this.closeOptions();
     this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(stopped ? 'pause_stopped' : 'pause_running') : '';
@@ -416,9 +428,10 @@ export class Hud {
         ${view.packProblems.length ? `<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
-        ${this.uiToggle()}
+        ${this.uiToggle()}${this.musicQuick()}
       </div>`;
     this.bindUiToggle(this.screen);
+    this.bindMusicQuick(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
