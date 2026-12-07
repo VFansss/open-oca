@@ -33,7 +33,10 @@ può cambiare non ha chiave.
 
 **1. Dove sta.** `themes/<id>/theme.json`, con gli asset del tema nelle
 sottocartelle (`models/`, `textures/`, GDD 26). L'id è il nome della cartella.
-Il primo tema in ordine di id è il default della lobby.
+Il default della lobby è il tema con lo stesso id del pack; se non c'è, il
+primo in ordine di id. In lobby il default viene primo, poi gli altri per id
+(`themeOrder`, `src/play/match-setup.ts`; decisione 2026-12-07: aggiungere temi
+non cambia il default).
 
 **2. Schema MVP.** `{ name, colors }`, con `name` testo del pack (GDD 5) e
 `colors`:
@@ -49,6 +52,8 @@ Il primo tema in ordine di id è il default della lobby.
 | `director` | il grigio del regista (timeline, card) | art bible §4b |
 | `forced_dark_sky` | il cielo di giorno con l'interfaccia scura forzata | art bible §4d |
 | `dark` | `true` per un tema scuro (caselle scure) | assente |
+| `ground` | il prato intorno al tavolo (facoltativo; assente = il prato dell'art bible `#b9d9a1`) | assente |
+| `table` | il tavolo sotto il tabellone (facoltativo; assente = il legno `#dccaa6`) | assente |
 
 Le chiavi sono quelle del GDD 2 (regola 9): questo GDD può aggiungerne, mai
 rinominarle.
@@ -96,7 +101,10 @@ partita il tema non cambia.
 **8. Interfaccia chiara e scura.** L'impostazione `ui_theme` (GDD 25) è `auto`,
 `light` o `dark`. `auto` segue l'ora della scena (art bible §2; nell'MVP, senza
 ciclo giorno/notte, segue `prefers-color-scheme`). Il passaggio dura almeno 400
-ms. Lo scuro forzato di giorno abbassa la luce fino a `forced_dark_sky`
+ms. Si sceglie con l'interruttore sole/luna nel menu principale e nel menu di
+pausa (richiesta dell'utente 2026-12-07; non in lobby): il sole dice chiaro, la
+luna scuro, e premerlo passa all'altro e lo salva. Finché non lo si preme vale
+`auto`. Lo scuro forzato di giorno abbassa la luce fino a `forced_dark_sky`
 (Vertical Slice, GDD 19).
 
 **9. Che cosa un tema non può cambiare.** Le regole, i testi delle caselle e
@@ -178,8 +186,8 @@ mondo. Nessun tema rende difficile riconoscere la propria pedina.
 
 ## UI Requirements
 
-Menu "Tema" in lobby quando il pack ne ha più di uno (GDD 31); "Interfaccia:
-automatica / chiara / scura" nelle impostazioni (GDD 25).
+Menu "Tema" in lobby quando il pack ne ha più di uno (GDD 31); l'interruttore
+sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 
 ## Cross-References
 
@@ -206,6 +214,13 @@ automatica / chiara / scura" nelle impostazioni (GDD 25).
 - **AC-06** — **GIVEN** un tema che cambia `tile_plain`, **WHEN** si gioca,
   **THEN** le caselle semplici hanno quel colore (`tests/unit/world/tile-color.test.ts`;
   anche `background` colora il cielo).
+- **AC-07** — **GIVEN** il pack openoca, **WHEN** si apre la lobby, **THEN** il
+  tema scelto è "Diorama pastello" (id `openoca`) e il menu offre anche
+  `cyberpunk`, `fantasy`, `giappone`, `spazio`, tutti validi D2–D6; su un tema
+  `dark` i numeri delle caselle sono chiari.
+- **AC-08** — **GIVEN** il menu principale o la pausa, **WHEN** si preme il
+  sole/luna, **THEN** l'interfaccia passa all'altra luce e la scelta resta dopo
+  un ricaricamento.
 
 ## Open Questions
 

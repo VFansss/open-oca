@@ -1,0 +1,65 @@
+{
+  "name": "Fantasy oscuro",
+  "colors": {
+    "players": [
+      {
+        "color": "#a75555",
+        "symbol": "heart"
+      },
+      {
+        "color": "#1a8f3a",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#077ce4",
+        "symbol": "star"
+      },
+      {
+        "color": "#9b7c06",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#af4fac",
+        "symbol": "moon"
+      },
+      {
+        "color": "#13907a",
+        "symbol": "circle"
+      },
+      {
+        "color": "#ca622c",
+        "symbol": "drop"
+      },
+      {
+        "color": "#db4a82",
+        "symbol": "flower"
+      },
+      {
+        "color": "#047cb1",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#677c3c",
+        "symbol": "square"
+      },
+      {
+        "color": "#8876b5",
+        "symbol": "bell"
+      },
+      {
+        "color": "#926333",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#6a6a8a",
+    "table_frame": "#ece4d4",
+    "tile_plain": "#241e22",
+    "panel_light": "#f1ebe0",
+    "background": "#100c10",
+    "director": "#6a6664",
+    "forced_dark_sky": "#2a2226",
+    "dark": true,
+    "ground": "#1c1814",
+    "table": "#3b2f26"
+  }
+}

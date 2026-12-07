@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { GameConfig } from '../../config';
 import type { Pack } from '../../game/pack';
 import { makeRng } from '../../game/rng';
+import { luminance } from '../../game/pack';
 import { createRenderer } from '../systems/renderer';
 import { makeMarker, makePawn, makeRock, makeTree, mat, sharedMaterials, tileColor } from './figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
@@ -32,7 +33,7 @@ interface Floater { sprite: THREE.Sprite; t: number; life: number; dir: 1 | -1 }
 export interface SceneOptions {
   cheap: boolean;
   /** The theme's plain tile and sky (GDD 32, rule 2); the art bible's when absent. */
-  look?: { tilePlain: string; background: string };
+  look?: { tilePlain: string; background: string; ground?: string; table?: string };
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
 }
@@ -46,6 +47,8 @@ export class BoardScene {
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
   private readonly lift = makePulse();
   private readonly tilePlain: string;
+  /** The theme's ground and table colours, when it has its own (GDD 32 rule 2). */
+  private readonly look: { ground?: string; table?: string };
   private readonly pawns = new Map<string, Pawn>();
   private readonly floaters: Floater[] = [];
   private readonly focus = new THREE.Vector3();
@@ -69,6 +72,7 @@ export class BoardScene {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.tilePlain = opts.look?.tilePlain ?? '#f3e7cf';
+    this.look = { ground: opts.look?.ground, table: opts.look?.table };
     const sky = opts.look?.background ?? '#cfe6f2';
     this.scene.background = new THREE.Color(sky);
 
@@ -265,11 +269,11 @@ export class BoardScene {
   }
 
   private addGround(still: THREE.Group, radius: number): void {
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(radius * 5, 40), mat('#b9d9a1'));
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(radius * 5, 40), mat(this.look.ground ?? '#b9d9a1'));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.12;
     still.add(ground);
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(radius + 1.1, radius + 1.3, 0.12, 48), mat('#dccaa6'));
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(radius + 1.1, radius + 1.3, 0.12, 48), mat(this.look.table ?? '#dccaa6'));
     table.position.y = -0.1;
     still.add(table);
   }
@@ -315,7 +319,7 @@ export class BoardScene {
     const perRow = Math.ceil(Math.sqrt(this.spots.length));
     const numbers = new THREE.Mesh(
       bakeLabels(labels, 0.62, perRow),
-      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow), transparent: true }), this.lift),
+      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(tileColor(this.pack.board.tiles.get(n), n, this.pack.board.length, this.tilePlain))), transparent: true }), this.lift),
     );
     this.scene.add(numbers);
     still.traverse(o => { if (o instanceof THREE.Mesh && o.geometry !== body.geometry) o.geometry.dispose(); });
@@ -412,15 +416,22 @@ export class BoardScene {
   }
 }
 
-/** Every tile number 0…count−1 painted in one texture, `perRow` cells of 64 px a row. */
-function numberAtlas(count: number, perRow: number): THREE.CanvasTexture {
+/** A tile number's ink: dark on a light tile, light on a dark theme's tile (GDD 32, `dark`). */
+export function numberInk(tile: string): string {
+  return luminance(tile) > 0.18 ? 'rgba(70,58,50,0.85)' : 'rgba(244,238,228,0.9)';
+}
+
+/** Every tile number 0…count−1 painted in one texture, `perRow` cells of 64 px a row, each in its tile's ink. */
+function numberAtlas(count: number, perRow: number, ink: (n: number) => string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = perRow * 64;
   const g = c.getContext('2d')!;
   g.font = 'bold 34px system-ui, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(70,58,50,0.85)';
-  for (let n = 0; n < count; n++) g.fillText(String(n), (n % perRow) * 64 + 32, Math.floor(n / perRow) * 64 + 34);
+  for (let n = 0; n < count; n++) {
+    g.fillStyle = ink(n);
+    g.fillText(String(n), (n % perRow) * 64 + 32, Math.floor(n / perRow) * 64 + 34);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

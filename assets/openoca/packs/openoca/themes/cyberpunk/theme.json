@@ -1,0 +1,65 @@
+{
+  "name": "Neon cyberpunk",
+  "colors": {
+    "players": [
+      {
+        "color": "#f5098d",
+        "symbol": "heart"
+      },
+      {
+        "color": "#028dde",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#e53bd2",
+        "symbol": "star"
+      },
+      {
+        "color": "#066afe",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#fc0753",
+        "symbol": "moon"
+      },
+      {
+        "color": "#029b68",
+        "symbol": "circle"
+      },
+      {
+        "color": "#ab8102",
+        "symbol": "drop"
+      },
+      {
+        "color": "#9659a7",
+        "symbol": "flower"
+      },
+      {
+        "color": "#f64918",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#079e03",
+        "symbol": "square"
+      },
+      {
+        "color": "#b9455e",
+        "symbol": "bell"
+      },
+      {
+        "color": "#5a7b19",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#6a5a8a",
+    "table_frame": "#f2f0ff",
+    "tile_plain": "#1a1426",
+    "panel_light": "#f4f0ff",
+    "background": "#0c0814",
+    "director": "#6c6a72",
+    "forced_dark_sky": "#241a38",
+    "dark": true,
+    "ground": "#150c22",
+    "table": "#2e1d40"
+  }
+}

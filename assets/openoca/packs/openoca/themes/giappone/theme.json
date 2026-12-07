@@ -1,0 +1,64 @@
+{
+  "name": "Carta di riso",
+  "colors": {
+    "players": [
+      {
+        "color": "#c8463c",
+        "symbol": "heart"
+      },
+      {
+        "color": "#09be81",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#5197fd",
+        "symbol": "star"
+      },
+      {
+        "color": "#9c8c18",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#f47ecc",
+        "symbol": "moon"
+      },
+      {
+        "color": "#07b3cd",
+        "symbol": "circle"
+      },
+      {
+        "color": "#51773d",
+        "symbol": "drop"
+      },
+      {
+        "color": "#d4956a",
+        "symbol": "flower"
+      },
+      {
+        "color": "#815f9f",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#af5a71",
+        "symbol": "square"
+      },
+      {
+        "color": "#7fb650",
+        "symbol": "bell"
+      },
+      {
+        "color": "#1577ae",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#2a1a1a",
+    "table_frame": "#2a1414",
+    "tile_plain": "#f4ecdc",
+    "panel_light": "#fbf6ec",
+    "background": "#e9d9c3",
+    "director": "#5f5f63",
+    "forced_dark_sky": "#8c8a96",
+    "ground": "#c7cfa4",
+    "table": "#a8473a"
+  }
+}

@@ -12,6 +12,6 @@ export { EFFECT_TYPES, FILE_SCHEMAS, TRIGGER_POINTS } from './schema';
 export { textIn } from './text';
 export { PLAYER_SYMBOLS, packHash, reliefAt, validatePack } from './validate';
 export type { Migration, Pack, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
-export { darkVariant } from './color';
+export { darkVariant, luminance } from './color';
 export { loadPack, MAX_DERIVED_LEVELS } from './load';
 export type { BaseRef, LoadOptions, LoadResult } from './load';

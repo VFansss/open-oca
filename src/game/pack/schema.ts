@@ -183,6 +183,9 @@ export const Theme = z.strictObject({
     director: hex,
     forced_dark_sky: hex,
     dark: z.optional(z.boolean()),
+    /** GDD 32 rule 2: the ground around the table and the table under the board; absent, the art bible's meadow and wood. */
+    ground: z.optional(hex),
+    table: z.optional(hex),
   }),
   /**
    * GDD 32 rule 2b: how the timeline shows an event group before its event is drawn.

@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, defaultSetup, matchSeed, playersOf, renameSeat, setAiLevel, type SetupLimits } from '../../../src/play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -77,5 +77,11 @@ describe('match seed (GDD 31, rule 10)', () => {
 
   it('is the fixed config seed in a manual check without ?seed=', () => {
     expect(matchSeed(null, true, 1, random)).toBe(1);
+  });
+
+  it('GDD 32 rule 1: the theme named like the pack comes first, as the default; the others by id', () => {
+    expect(themeOrder(['spazio', 'cyberpunk', 'openoca', 'giappone'], 'openoca')).toEqual(['openoca', 'cyberpunk', 'giappone', 'spazio']);
+    expect(themeOrder(['mare', 'bosco'], 'openoca')).toEqual(['bosco', 'mare']);
+    expect(themeOrder([], 'openoca')).toEqual([]);
   });
 });

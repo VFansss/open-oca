@@ -93,6 +93,15 @@ const KINDS: readonly SeatKind[] = ['human', 'ai', 'empty'];
 const LEVELS: readonly AiLevel[] = ['easy', 'normal', 'hard'];
 
 /**
+ * The pack's themes in lobby order: the one named like the pack first, as its default,
+ * then the others by id (GDD 32, rule 1).
+ */
+export function themeOrder(ids: Iterable<string>, packId: string): string[] {
+  const sorted = [...ids].sort();
+  return sorted.includes(packId) ? [packId, ...sorted.filter(id => id !== packId)] : sorted;
+}
+
+/**
  * The lobby saved in the settings (design/gdd/settings.md, Edge Cases), checked seat by
  * seat against `base`: extra seats are dropped, missing ones and wrong fields take the
  * base's, the first seat is never empty, and a theme the pack lacks becomes its first.

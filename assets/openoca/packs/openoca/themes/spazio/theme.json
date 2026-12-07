@@ -1,0 +1,65 @@
+{
+  "name": "Spazio profondo",
+  "colors": {
+    "players": [
+      {
+        "color": "#4f7cf0",
+        "symbol": "heart"
+      },
+      {
+        "color": "#748905",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#d03e5b",
+        "symbol": "star"
+      },
+      {
+        "color": "#1b947e",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#c16f1e",
+        "symbol": "moon"
+      },
+      {
+        "color": "#b44ba6",
+        "symbol": "circle"
+      },
+      {
+        "color": "#1c8cc0",
+        "symbol": "drop"
+      },
+      {
+        "color": "#088733",
+        "symbol": "flower"
+      },
+      {
+        "color": "#806ead",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#816b2d",
+        "symbol": "square"
+      },
+      {
+        "color": "#bc6f5c",
+        "symbol": "bell"
+      },
+      {
+        "color": "#bb6a8e",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#6a6a8a",
+    "table_frame": "#e8ecff",
+    "tile_plain": "#1c2038",
+    "panel_light": "#eef0fa",
+    "background": "#070b1e",
+    "director": "#6a6c78",
+    "forced_dark_sky": "#202848",
+    "dark": true,
+    "ground": "#141a33",
+    "table": "#2c3352"
+  }
+}
