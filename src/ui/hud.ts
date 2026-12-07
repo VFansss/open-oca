@@ -427,8 +427,8 @@ export class Hud {
     this.options = null;
     const title = view.presents
       ? `<p class="presents">${t('menu_presents')}</p><h1>${esc(view.packName)}</h1>`
-      : '<h1>open-oca</h1>';
-    // The title already names the pack ("open-oca", or the pack under "Open Oca presents"):
+      : '<h1>Open Oca</h1>';
+    // The title already names the pack ("Open Oca", or the pack under "Open Oca presents"):
     // a chooser shows only when there is more than one pack to choose from.
     const packs = view.packs.length > 1
       ? `<select class="pack" aria-label="${t('lobby_pack')}">${view.packs.map(p => `<option value="${esc(p.id)}"${p.id === view.packId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`

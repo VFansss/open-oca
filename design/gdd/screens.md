@@ -66,7 +66,7 @@ voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack
 "Carica un pack", largo come le voci; sotto, i problemi di un pack non
 valido. Con un pack diverso da quello del gioco
 (`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
-al posto di "open-oca", il nome del pack. Le voci:
+al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
 - **Nuova partita locale** (pulsante principale) → lobby;
 - **Opzioni** → opzioni (GDD 23, regola 6: volumi e muto);
 - **Crediti & Readme** → crediti.

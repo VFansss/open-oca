@@ -41,7 +41,8 @@ async function playMatch(page: Page): Promise<{ state: MatchState; events: numbe
 test('boots to the main menu with no errors @boot', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&scene=menu');
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
-  await expect(page.locator('.hud .panel h1')).toHaveText('open-oca');
+  await expect(page.locator('.hud .panel h1')).toHaveText('Open Oca');
+  await expect(page).toHaveTitle('Open Oca');
   const size = await page.locator('#game').boundingBox();
   expect(size && size.width > 0 && size.height > 0).toBe(true);
   expect(errors).toEqual([]);
@@ -622,7 +623,7 @@ test('a pack zip loaded in the main menu: an invalid one shows its problems and 
   await input.setInputFiles({ name: 'rotto.zip', mimeType: 'application/zip', buffer: Buffer.from(broken) });
   await expect(page.locator('.mainmenu .packproblems')).toBeVisible();
   await page.screenshot({ path: 'production/qa/evidence/menu-pack-problems-2026-12-07.png' });
-  await expect(page.locator('.mainmenu h1')).toHaveText('open-oca');
+  await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await expect(page.locator('.mainmenu .presents')).toHaveCount(0);
   await page.locator('.mainmenu .newlocal').click();
   await expect(page.locator('.lobby .packrow b')).toHaveText("Il gioco dell'oca classico");
@@ -643,7 +644,7 @@ test('a pack zip loaded in the main menu: an invalid one shows its problems and 
   await expect(page.locator('.mainmenu h1')).toHaveText('Oca corta');
   await page.screenshot({ path: 'production/qa/evidence/menu-presents-2026-12-07.png' });
   await page.locator('.mainmenu .pack').selectOption('openoca');
-  await expect(page.locator('.mainmenu h1')).toHaveText('open-oca');
+  await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await page.locator('.mainmenu .pack').selectOption('corto');
   await page.locator('.mainmenu .newlocal').click();
   await expect(page.locator('.lobby .packrow b')).toHaveText('Oca corta');
