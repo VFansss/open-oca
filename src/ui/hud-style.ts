@@ -138,9 +138,10 @@ export const HUD_CSS = `
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
 .mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
 .mainmenu .presents + h1 { font-size: 34px; margin-top: 0; }
-.mainmenu .packrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
-.mainmenu .packrow select { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--surface); font: 15px var(--font); color: var(--ink); }
-.mainmenu .loadpack { min-height: 36px; font-size: 14px; padding: 6px 14px; }
+/* The pack corner sits apart from the menu entries, at least one button's height below them. */
+.mainmenu .packarea { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 58px auto 0; width: min(300px, 100%); }
+.mainmenu .packarea select { min-height: 40px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); font: 15px var(--font); color: var(--ink); padding: 0 10px; }
+.mainmenu .loadpack { display: flex; align-items: center; justify-content: center; font: inherit; box-sizing: border-box; } /* like the buttons above (.hud button) */
 .mainmenu .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 10px 0 0; max-height: 140px; overflow: auto; }
 .panel h2 { margin: 0 0 12px; }
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }

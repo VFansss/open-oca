@@ -59,9 +59,11 @@ pagina vuota.
 **5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
 sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8), e le
 voci una sotto l'altra. **Il pack si sceglie qui**, prima della lobby (richiesta
-dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): la riga
-"Pack" con il menu dei pack disponibili e "Carica un pack", e sotto i problemi
-di un pack non valido. Con un pack diverso da quello del gioco
+dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): sotto le
+voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack
+(solo se ce n'è più di uno: il nome del pack è già nel titolo) e il pulsante
+"Carica un pack", largo come le voci; sotto, i problemi di un pack non
+valido. Con un pack diverso da quello del gioco
 (`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
 al posto di "open-oca", il nome del pack. Le voci:
 - **Nuova partita locale** (pulsante principale) → lobby;

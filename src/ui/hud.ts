@@ -265,9 +265,11 @@ export class Hud {
     const title = view.presents
       ? `<p class="presents">${t('menu_presents')}</p><h1>${esc(view.packName)}</h1>`
       : '<h1>open-oca</h1>';
+    // The title already names the pack ("open-oca", or the pack under "Open Oca presents"):
+    // a chooser shows only when there is more than one pack to choose from.
     const packs = view.packs.length > 1
       ? `<select class="pack" aria-label="${t('lobby_pack')}">${view.packs.map(p => `<option value="${esc(p.id)}"${p.id === view.packId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`
-      : `<b>${esc(view.packs[0]?.name ?? '')}</b>`;
+      : '';
     this.screen.innerHTML = `
       <div class="panel title mainmenu">
         <div class="logo">${this.titleArt()}</div>
@@ -277,7 +279,7 @@ export class Hud {
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
         </nav>
-        <div class="packrow"><span>${t('lobby_pack')}</span>${packs}
+        <div class="packarea">${packs}
           <label class="entry loadpack">${t('lobby_load_pack')}<input type="file" accept=".zip,application/zip" hidden></label></div>
         ${view.packProblems.length ? `<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
