@@ -880,7 +880,8 @@ test('the match duration counts played time only, and shows in the pause menu an
 });
 
 test('the sun/moon switch is in the main menu and the pause menu, not in the lobby, and the choice survives a reload (GDD 32 rule 8, AC-08)', async ({ page }) => {
-  await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
+  // Each test's browser context starts with empty storage; no clearing script, because one
+  // keyed on sessionStorage sometimes ran again on the reload and wiped the saved choice.
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
   const hud = page.locator('.hud');
