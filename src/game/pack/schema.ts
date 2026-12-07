@@ -243,6 +243,29 @@ export const ThemeTexts = z.strictObject({
 });
 export type ThemeTexts = z.infer<typeof ThemeTexts>;
 
+/** GDD 23 rule 3: how a theme's playlist goes on after a track: from the first in order, or at random. */
+export const MUSIC_ORDERS = ['sequence', 'shuffle'] as const;
+
+/** A name shown as it is (a track, an artist, an album): not translated. */
+const credit = z.string().check(z.minLength(1), z.maxLength(80));
+
+/** GDD 23 rule 2: a theme's soundtrack, each track with the credits the banner and the credits screen show. */
+export const ThemeMusic = z.strictObject({
+  order: z.optional(z.enum(MUSIC_ORDERS)),
+  tracks: z.array(z.strictObject({
+    /** The audio file, from the theme's folder (`music/town.mp3`). */
+    file: z.string().check(z.regex(/^[a-z0-9_\-./]{1,120}$/)),
+    title: credit,
+    artist: credit,
+    album: z.optional(credit),
+    /** The licence the author gave, as written (`CC0 1.0`). */
+    license: credit,
+    /** Where the track comes from, for the credits. */
+    source: z.optional(z.string().check(z.regex(/^https:\/\/[^\s]{1,300}$/))),
+  })).check(z.minLength(1), z.maxLength(32)),
+});
+export type ThemeMusic = z.infer<typeof ThemeMusic>;
+
 /** The colour keys the validator reads in `theme.json` (rule 9); GDD 32 may add keys, never rename these. */
 export const Theme = z.strictObject({
   name: Text,
@@ -263,6 +286,8 @@ export const Theme = z.strictObject({
   ui: z.optional(ThemeUi),
   /** GDD 32 rule 12: the theme's own words for events, tiles and attributes; never their rules. */
   texts: z.optional(ThemeTexts),
+  /** GDD 23: the theme's soundtrack. Absent: no music with this theme. */
+  music: z.optional(ThemeMusic),
   /**
    * GDD 32 rule 2b: how the timeline shows an event group before its event is drawn.
    * Each field overrides the engine's default look (data/config.json `event_groups`).

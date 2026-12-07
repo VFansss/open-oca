@@ -10,7 +10,10 @@ import { checkSvg } from './svg';
 export type PackFiles = ReadonlyMap<string, Uint8Array>;
 
 /** The extensions a pack may contain; the list grows only when a GDD adds a format. */
-export const ALLOWED_EXTENSIONS = ['.json', '.glb', '.png', '.svg', '.woff2'] as const;
+export const ALLOWED_EXTENSIONS = ['.json', '.glb', '.png', '.svg', '.woff2', '.mp3', '.ogg'] as const;
+
+/** The audio formats (GDD 23 rule 2): every browser plays both. */
+export const AUDIO_FILE = /\.(mp3|ogg)$/;
 
 const PATH_CHARS = /^[a-z0-9_\-./]+$/;
 
@@ -74,6 +77,11 @@ function checkSignature(ext: string, b: Uint8Array): string | null {
       return b.length >= 4 && ascii(0, 4) === 'wOF2' ? null : 'bad_signature';
     case '.glb':
       return checkGlb(b);
+    case '.ogg':
+      return b.length >= 4 && ascii(0, 4) === 'OggS' ? null : 'bad_signature';
+    case '.mp3':
+      // An ID3 tag first, or straight an MPEG audio frame (11 sync bits).
+      return b.length >= 3 && (ascii(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) ? null : 'bad_signature';
     default:
       return null;
   }

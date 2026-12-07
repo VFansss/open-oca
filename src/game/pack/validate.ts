@@ -4,13 +4,13 @@
 
 import { Fnv64 } from '../hash';
 import { COLOR_RULES, contrast, darkVariant, deltaE, lab, luminance } from './color';
-import { checkContainer, findRoot, type PackFiles } from './container';
+import { AUDIO_FILE, checkContainer, findRoot, pathIsSafe, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
   Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, PositionAttribute, Rules, Theme, TileType,
-  type Text, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
+  type Text, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
 
@@ -40,6 +40,8 @@ export interface Pack {
   readonly themes: ReadonlyMap<string, Theme>;
   /** D6: FNV-1a 64 of the pack's files; a match record names the pack by it (ADR-0001). */
   readonly hash: string;
+  /** The bytes of an audio file of the pack by its path (`themes/openoca/music/town.mp3`), for the music (GDD 23). */
+  readonly audio: (path: string) => Uint8Array | undefined;
 }
 
 /** The validator's answer: a pack with its warnings, or the problems that stop it. */
@@ -163,6 +165,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   // Stage 5: references and meaning.
   const groupIds = events?.complete ? new Set(Object.keys(events.entries)) : null;
   for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, groupIds);
+  for (const [name, theme] of themes) if (theme.music) checkThemeMusic(problems, name, theme.music, readable);
   for (const [name, theme] of themes) {
     if (theme.texts) checkThemeTexts(problems, `themes/${name}/theme.json`, theme.texts, lang, {
       events: events?.complete ? events.entries : null,
@@ -197,6 +200,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     events: new Map(Object.entries(events.entries)),
     themes,
     hash: packHash(root),
+    audio: audioOf(root, readable),
   });
   return { ok: true, pack, hash: pack.hash, problems: problems.list };
 }
@@ -718,6 +722,27 @@ function newerFormat(pack: Semver, game: Semver): boolean {
   return pack[0] > game[0] || (pack[0] === game[0] && pack[1] > game[1]);
 }
 
+/** GDD 23 rule 2: each track names an audio file of the pack, in the theme's folder. */
+function checkThemeMusic(problems: ProblemList, name: string, music: ThemeMusic, readable: ReadonlySet<string>): void {
+  const file = `themes/${name}/theme.json`;
+  music.tracks.forEach((t, i) => {
+    const path = musicPath(name, t.file);
+    if (!AUDIO_FILE.test(t.file)) problems.error(file, `music.tracks[${i}].file`, 'theme_music_format', { file: t.file });
+    else if (!pathIsSafe(path) || !readable.has(path)) problems.error(file, `music.tracks[${i}].file`, 'theme_music_missing', { file: t.file });
+  });
+}
+
+/** The pack path of a theme's track: the file is written from the theme's folder. */
+export function musicPath(theme: string, file: string): string {
+  return `themes/${theme}/${file}`;
+}
+
+/** The audio files of the pack, read by path; outside the frozen tables (a typed array cannot be frozen). */
+function audioOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>): (path: string) => Uint8Array | undefined {
+  const audio = new Map([...root].filter(([p]) => AUDIO_FILE.test(p) && readable.has(p)));
+  return path => audio.get(path);
+}
+
 function isKnownJson(path: string): boolean {
   return (Object.values(FILES) as string[]).includes(path) || THEME_FILE.test(path);
 }
@@ -726,13 +751,18 @@ const TEXT_FILES = /\.(json|svg)$/;
 const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: false });
 const encoder = new TextEncoder();
 
-/** ADR-0001: FNV-1a 64 over path and bytes in path order; text files NFC with LF line ends. */
+/**
+ * ADR-0001: FNV-1a 64 over path and bytes in path order; text files NFC with LF line ends.
+ * An audio file counts by its path and its length only (GDD 23 rule 2): music never changes
+ * a match, and reading megabytes of it would break the validation budget (GDD 27, AC-28).
+ */
 export function packHash(files: ReadonlyMap<string, Uint8Array>): string {
   const h = new Fnv64();
   for (const path of [...files.keys()].sort()) {
     const raw = files.get(path)!;
     h.text(path).bytes(new Uint8Array([0]));
-    h.bytes(TEXT_FILES.test(path) ? encoder.encode(decoder.decode(raw).replace(/\r\n?/g, '\n').normalize('NFC')) : raw);
+    if (AUDIO_FILE.test(path)) h.text(`audio:${raw.length}`);
+    else h.bytes(TEXT_FILES.test(path) ? encoder.encode(decoder.decode(raw).replace(/\r\n?/g, '\n').normalize('NFC')) : raw);
     h.bytes(new Uint8Array([0]));
   }
   return h.hex;

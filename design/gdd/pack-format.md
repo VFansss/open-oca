@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-05 — Lean mode
@@ -68,11 +68,13 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
 
 3. **Percorsi ammessi:** solo minuscole, cifre, `_`, `-`, `.` e `/`. Vietati
    `..`, percorsi assoluti, `\` e file nascosti.
-4. **Estensioni ammesse:** `.json`, `.glb`, `.png`, `.svg`, `.woff2`. L'elenco
-   cresce solo quando un GDD aggiunge un formato (per esempio l'audio, GDD 23).
+4. **Estensioni ammesse:** `.json`, `.glb`, `.png`, `.svg`, `.woff2`, `.mp3`,
+   `.ogg` (le ultime due per la musica dei temi, GDD 23, 2026-12-07). L'elenco
+   cresce solo quando un GDD aggiunge un formato.
    Qualunque altro file è un errore: niente `.js`, `.html`, `.wasm`.
 5. **Il contenuto deve corrispondere all'estensione:** un `.glb` inizia con la
-   firma glTF, un `.png` con la firma PNG; un `.svg` è XML senza `<script>`,
+   firma glTF, un `.png` con la firma PNG, un `.ogg` con `OggS`, un `.mp3` con
+   `ID3` o un sincronismo MPEG; un `.svg` è XML senza `<script>`,
    senza attributi `on*`, senza URL `javascript:`, senza `<foreignObject>` e
    senza riferimenti a risorse esterne.
 

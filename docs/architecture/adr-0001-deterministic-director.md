@@ -151,6 +151,10 @@ interi a 32 bit):
   riga LF (stesso hash tra Windows e Linux), i binari come byte grezzi. Non si
   ricanonicalizza il JSON: i pack contengono decimali (`chance`), che la forma
   canonica del log non ammette (correzione 2026-12-05, ADR-0002).
+  **Eccezione: l'audio** (`.mp3`, `.ogg`, GDD 23; aggiunta 2026-12-07) entra
+  con il percorso e la sola lunghezza (`audio:<byte>`), non con i byte: la
+  musica non cambia mai una partita, e leggere 9 MB di tracce a ogni
+  validazione costerebbe il budget di caricamento (GDD 27).
 - `seed` è un intero senza segno a 32 bit: all'ingresso si applica `>>> 0`.
 
 ### Implementation Guidelines

@@ -50,6 +50,8 @@
     "theme_missing": "Manca il tema: serve almeno themes/<tema>/theme.json.",
     "theme_players_count": "Il tema deve avere {needed} colori di giocatore, ne ha {count}.",
     "theme_symbol_duplicate": "Simbolo ripetuto tra i giocatori: {symbol}.",
+    "theme_music_format": "La traccia «{file}» non è un file audio: servono .mp3 o .ogg.",
+    "theme_music_missing": "La traccia «{file}» non c'è nella cartella del tema.",
     "theme_text_unknown": "Il tema rinomina {what} «{id}», che il pack non ha.",
     "theme_text_options": "Il tema dà {count} scelte all'evento {id}, che ne ha {needed}.",
     "color_contrast": "{a} contro {b}: contrasto {value}:1, serve {min}:1.",
