@@ -813,9 +813,10 @@ test('a second theme chosen in the lobby recolours the seats at once, and the ma
     window.GAME_PACK_PATCH = (files, id) => {
       if (id !== 'openoca') return files;
       const out = new Map(files);
-      const t = JSON.parse(new TextDecoder().decode(out.get('themes/openoca/theme.json')!)) as { name: unknown; colors: { players: unknown[] } };
+      const t = JSON.parse(new TextDecoder().decode(out.get('themes/openoca/theme.json')!)) as { name: unknown; colors: { players: unknown[] }; music?: unknown };
       t.name = 'Notte';
       t.colors.players.reverse();
+      delete t.music; // its track is a file of the openoca theme's folder, not of this copy (GDD 23 rule 1)
       out.set('themes/notte/theme.json', new TextEncoder().encode(JSON.stringify(t)));
       return out;
     };

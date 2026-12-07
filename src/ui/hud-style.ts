@@ -31,7 +31,7 @@ export const HUD_CSS = `
 .menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .menu .panel h2 { margin: 0; }
 .menu .panel .sub { margin: 0 0 4px; }
-.menu .quit { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.menu .quit, .menu .options { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
 .side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
 .side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid var(--line);
@@ -230,5 +230,67 @@ export const HUD_CSS = `
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
   .focus { top: auto; bottom: 14px; right: auto; left: 56px; }
+}
+
+/* The soundtrack banner (GDD 23 rule 5, after the "TRAX" banners): a round badge with the
+   theme's accent ring and a note, then title, artist and album. It slides in from the left
+   above the timeline, stays, and slides back out; on a phone it comes from the right under
+   the turbo switch, title only. Reduced motion: it fades instead. */
+.trackbanner { position: absolute; left: 16px; bottom: 132px; z-index: 6; display: flex; align-items: center; gap: 12px;
+  max-width: min(460px, calc(100vw - 32px)); padding: 6px 30px 6px 6px; border: 2px solid var(--accent); border-radius: 999px 14px 14px 999px;
+  background: linear-gradient(100deg, #17121d 0%, #2a2133 70%, #3a2e46 100%); color: #fbf6ff; box-shadow: 0 8px 24px rgba(20,14,28,.45);
+  transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform var(--slide) cubic-bezier(.2,.8,.25,1), visibility 0s linear var(--slide); }
+.trackbanner.in { transform: none; visibility: visible; transition: transform var(--slide) cubic-bezier(.2,.8,.25,1), visibility 0s; }
+.trackbanner .tb-badge { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+  border: 4px solid var(--accent); background: radial-gradient(circle at 35% 30%, #4a3d57, #120e17 70%); color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
+.trackbanner .tb-badge svg { width: 26px; height: 26px; }
+.trackbanner .tb-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.trackbanner .tb-text > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trackbanner .tb-title { font-size: 17px; font-style: italic; letter-spacing: .5px; }
+.trackbanner .tb-artist { font-size: 14px; font-style: italic; color: #e6dcef; }
+.trackbanner .tb-album { font-size: 12px; font-style: italic; color: #cbbfd6; }
+.trackbanner.noalbum .tb-album { display: none; }
+.trackbanner .tb-tag { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; font-size: 10px; font-weight: 800;
+  letter-spacing: 2px; padding: 5px 2px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .trackbanner, .trackbanner.in { transform: none; opacity: 0; transition: opacity var(--slide), visibility 0s linear var(--slide); }
+  .trackbanner.in { opacity: 1; transition: opacity var(--slide), visibility 0s; }
+}
+
+/* The pause menu's music button, left of the sun/moon switch, and its slider (GDD 23 rule 7). */
+.menu .musicbtn { position: absolute; top: 12px; right: 64px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line);
+  background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
+.menu .musicbtn svg { width: 100%; height: 100%; display: block; }
+.menu .musicbtn:hover { background: var(--hover); }
+.menu .musicbtn.off { opacity: .6; background: linear-gradient(135deg, transparent 46%, var(--ink2) 46%, var(--ink2) 54%, transparent 54%), var(--surface); }
+.menu .musicpop { position: absolute; top: 62px; right: 12px; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(70,55,60,.25); }
+.menu .musicpop input { width: 150px; accent-color: var(--accent-edge); }
+.menu .musicpop output { min-width: 7.5em; text-align: left; font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+/* "Opzioni" (GDD 23 rule 6): one row per volume, the mute under them. */
+.optionspanel { text-align: left; }
+.optionspanel h2 { text-align: center; }
+.optionspanel h3 { margin: 4px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.optionspanel .vol { display: grid; grid-template-columns: 9.5em 1fr 3.5em; align-items: center; gap: 10px; min-height: 44px; }
+.optionspanel .vol input { width: 100%; accent-color: var(--accent-edge); pointer-events: auto; }
+.optionspanel .vol output { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.optionspanel .mute { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 14px; }
+.optionspanel .mute input { width: 20px; height: 20px; accent-color: var(--accent-edge); }
+.optionspanel .mute kbd { margin-left: auto; }
+.optionspanel .back { display: block; margin: 0 auto; }
+.creditspanel h3 { margin: 12px 0 4px; font-size: 15px; }
+.creditspanel ul.music { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink2); }
+.creditspanel ul.music a { color: inherit; }
+
+@media (max-width: 700px) {
+  .trackbanner { left: auto; right: 0; bottom: auto; top: 160px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
+    max-width: calc(100vw - 72px); transform: translateX(calc(100% + 24px)); }
+  .trackbanner .tb-badge { width: 36px; height: 36px; border-width: 3px; }
+  .trackbanner .tb-badge svg { width: 18px; height: 18px; }
+  .trackbanner .tb-title { font-size: 14px; }
+  .trackbanner .tb-artist, .trackbanner .tb-album, .trackbanner .tb-tag { display: none; }
+  .optionspanel .vol { grid-template-columns: 1fr 3em; }
+  .optionspanel .vol span { grid-column: 1 / -1; }
 }
 `;

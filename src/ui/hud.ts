@@ -14,7 +14,8 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import type { TrackInfo } from '../play/music';
 import { formatDuration } from './duration';
 import { groupLook } from './group-look';
 
@@ -68,6 +69,31 @@ export interface HudCallbacks {
   onCredits(): void;
   /** Lobby and credits: "Indietro", to the main menu. */
   onBack(): void;
+  /** Main and pause menus: "Opzioni" (GDD 23 rule 6, GDD 22). */
+  onOptions(): void;
+  /** Options: "Indietro", to the menu it was opened from. */
+  onOptionsBack(): void;
+  /** Options and the pause menu's music button: a volume moved, 0–1. */
+  onVolume(kind: VolumeKind, value: number): void;
+  /** Options: all sound off or on (the same as the M key). */
+  onMute(on: boolean): void;
+}
+
+/** The three volumes the player sets (settings.md; GDD 23 rule 6). */
+export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
+
+/** What the options screen shows: the saved volumes and the mute. */
+export interface OptionsView {
+  readonly volume: number;
+  readonly music_volume: number;
+  readonly sfx_volume: number;
+  readonly muted: boolean;
+}
+
+/** A track as the credits screen lists it (GDD 23 rule 8). */
+export interface TrackCredit extends TrackInfo {
+  readonly license: string;
+  readonly source?: string;
 }
 
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
@@ -150,6 +176,13 @@ export class Hud {
   private openKey: string | null = null;
   private toastTimer = 0;
   private round = 0;
+  /** The soundtrack banner (GDD 23 rule 5), and how long it has left on screen. */
+  private readonly banner: HTMLElement;
+  private bannerTimer = 0;
+  /** The pause menu's music button and its slider (GDD 23 rule 7). */
+  private readonly musicPop: HTMLElement;
+  /** True while the options screen is open. */
+  private options: 'menu' | 'pause' | null = null;
 
   constructor(
     host: HTMLElement,
@@ -208,11 +241,105 @@ export class Hud {
       <p class="sub"></p>
       <p class="duration"></p>
       <button class="primary resume">${tr.t('resume')}</button>
+      <button class="options">${tr.t('pause_options')}</button>
       <button class="quit">${tr.t('quit_to_menu')}</button>
-      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}</div>`;
+      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}
+      <button class="musicbtn" aria-expanded="false" aria-label="${tr.t('music_quick')}" title="${tr.t('music_quick')}">${noteSvg()}</button>
+      <div class="musicpop hidden" role="group" aria-label="${tr.t('music_quick')}">
+        <input type="range" min="0" max="100" step="5" aria-label="${tr.t('options_music')}"><output></output>
+      </div></div>`;
     this.bindUiToggle(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
+    this.menu.querySelector('.options')!.addEventListener('click', () => this.cb.onOptions());
     this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
+    this.musicPop = this.menu.querySelector<HTMLElement>('.musicpop')!;
+    const musicBtn = this.menu.querySelector<HTMLButtonElement>('.musicbtn')!;
+    musicBtn.addEventListener('click', () => {
+      const open = this.musicPop.classList.toggle('hidden') === false;
+      musicBtn.setAttribute('aria-expanded', String(open));
+      if (open) this.musicPop.querySelector('input')!.focus();
+    });
+    this.musicPop.querySelector('input')!.addEventListener('input', e => {
+      const v = Number((e.target as HTMLInputElement).value) / 100;
+      this.paintMusicQuick(v);
+      this.cb.onVolume('music_volume', v);
+    });
+    // The soundtrack banner: badge, title, artist, album (GDD 23 rule 5); last, so it is on top.
+    this.banner = el('div', 'trackbanner', this.root);
+    this.banner.setAttribute('role', 'status');
+    this.banner.style.setProperty('--slide', `${cfg.screenTiming.trackBannerSlideSeconds}s`);
+    this.banner.innerHTML = `<span class="tb-badge">${noteSvg()}</span><span class="tb-text"><b class="tb-title"></b><span class="tb-artist"></span><span class="tb-album"></span></span><span class="tb-tag" aria-hidden="true">${tr.t('music_tag')}</span>`;
+  }
+
+  /**
+   * A new track starts (GDD 23 rule 5): the banner slides in, stays, and slides out the way
+   * it came. On a wide screen it shows title, artist and album; on a phone only the title.
+   */
+  showTrack(info: TrackInfo): void {
+    this.banner.querySelector('.tb-title')!.textContent = info.title;
+    this.banner.querySelector('.tb-artist')!.textContent = info.artist;
+    this.banner.querySelector('.tb-album')!.textContent = info.album ?? '';
+    this.banner.classList.toggle('noalbum', !info.album);
+    this.banner.classList.add('in');
+    const t = this.cfg.screenTiming;
+    this.bannerTimer = t.trackBannerSlideSeconds + t.trackBannerHoldSeconds;
+  }
+
+  /** True while the soundtrack banner is in (or sliding in). */
+  get trackShown(): boolean { return this.banner.classList.contains('in'); }
+
+  /** The pause menu's music slider at `v` (0–1): its value and its words. */
+  setMusicQuick(v: number): void {
+    this.musicPop.querySelector<HTMLInputElement>('input')!.value = String(Math.round(v * 100));
+    this.paintMusicQuick(v);
+  }
+
+  private paintMusicQuick(v: number): void {
+    this.musicPop.querySelector('output')!.textContent = v > 0 ? this.tr.t('options_percent', { value: Math.round(v * 100) }) : this.tr.t('music_off');
+    this.menu.querySelector('.musicbtn')!.classList.toggle('off', v === 0);
+  }
+
+  /**
+   * "Opzioni" (GDD 23 rule 6): the general, music and effects volumes and the mute, saved as
+   * they move. Opened from the main menu, or from the pause menu over the paused match.
+   */
+  showOptions(view: OptionsView, from: 'menu' | 'pause'): void {
+    const t = this.tr.t.bind(this.tr);
+    this.options = from;
+    if (from === 'pause') this.menu.classList.add('hidden');
+    const row = (kind: VolumeKind, label: string): string => {
+      const v = Math.round(view[kind] * 100);
+      return `<label class="vol"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${v}" data-kind="${kind}"><output>${t('options_percent', { value: v })}</output></label>`;
+    };
+    this.screen.innerHTML = `
+      <div class="panel optionspanel" role="dialog" aria-modal="true">
+        <h2>${t('options_title')}</h2>
+        <h3>${t('options_audio')}</h3>
+        ${row('volume', t('options_volume'))}
+        ${row('music_volume', t('options_music'))}
+        ${row('sfx_volume', t('options_sfx'))}
+        <label class="mute"><input type="checkbox"${view.muted ? ' checked' : ''}><span>${t('options_mute')}</span><kbd>${t('options_mute_hint')}</kbd></label>
+        <button class="entry back">${t('back')}</button>
+        <p class="help">${t('options_help')}</p>
+      </div>`;
+    this.screen.querySelectorAll<HTMLInputElement>('.vol input').forEach(input => input.addEventListener('input', () => {
+      const v = Number(input.value) / 100;
+      input.nextElementSibling!.textContent = t('options_percent', { value: Math.round(v * 100) });
+      this.cb.onVolume(input.dataset.kind as VolumeKind, v);
+    }));
+    this.screen.querySelector<HTMLInputElement>('.mute input')!.addEventListener('change', e => this.cb.onMute((e.target as HTMLInputElement).checked));
+    this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
+    this.screen.classList.remove('hidden');
+    this.screen.querySelector<HTMLInputElement>('.vol input')!.focus();
+  }
+
+  /** Where the open options screen came from, or null when it is closed. */
+  get optionsFrom(): 'menu' | 'pause' | null { return this.options; }
+
+  /** Closes the options screen opened over the pause menu, back to that menu. */
+  closeOptions(): void {
+    this.options = null;
+    this.hideScreen();
   }
 
   /**
@@ -221,6 +348,9 @@ export class Hud {
    */
   showPauseMenu(on: boolean, stopped = true, seconds = 0): void {
     this.menu.classList.toggle('hidden', !on);
+    this.musicPop.classList.add('hidden');
+    this.menu.querySelector('.musicbtn')!.setAttribute('aria-expanded', 'false');
+    if (!on && this.options === 'pause') this.closeOptions();
     this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(stopped ? 'pause_stopped' : 'pause_running') : '';
     this.menu.querySelector('.duration')!.textContent = on ? this.tr.t('match_duration', { time: formatDuration(seconds) }) : '';
     if (on) this.menu.querySelector<HTMLButtonElement>('.resume')!.focus();
@@ -262,6 +392,7 @@ export class Hud {
    */
   showMainMenu(view: MenuView): void {
     const t = this.tr.t.bind(this.tr);
+    this.options = null;
     const title = view.presents
       ? `<p class="presents">${t('menu_presents')}</p><h1>${esc(view.packName)}</h1>`
       : '<h1>open-oca</h1>';
@@ -277,6 +408,7 @@ export class Hud {
         <p class="sub">${t('title_subtitle')}</p>
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
+          <button class="entry tooptions">${t('menu_options')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
         </nav>
         <div class="packarea">${packs}
@@ -289,6 +421,7 @@ export class Hud {
     this.bindUiToggle(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
+    this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
     this.screen.querySelector<HTMLInputElement>('.mainmenu .loadpack input')!.addEventListener('change', e => {
       const f = (e.target as HTMLInputElement).files?.[0];
@@ -298,15 +431,22 @@ export class Hud {
   }
 
   /** "Crediti & Readme": what the game is, where its code lives, what it is made with. */
-  showCredits(packName: string): void {
+  showCredits(packName: string, music: readonly TrackCredit[] = []): void {
     const t = this.tr.t.bind(this.tr);
     const url = esc(this.cfg.sourceUrl);
+    // The soundtrack's authors, with the licence and the page each track comes from (GDD 23 rule 8).
+    const tracks = music.map(m => {
+      const line = esc(t('credits_track', { title: m.title, artist: m.artist, album: m.album ? t('credits_album', { album: m.album }) : '', license: m.license }));
+      const link = m.source ? ` <a href="${esc(m.source)}" target="_blank" rel="noopener noreferrer">${esc(m.source.replace(/^https:\/\//, ''))}</a>` : '';
+      return `<li>${line}${link}</li>`;
+    }).join('');
     this.screen.innerHTML = `
       <div class="panel creditspanel">
         <h2>${t('credits_title')}</h2>
         <p class="readme">${esc(t('credits_readme'))}</p>
         <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
         <p class="sub">${t('credits_made')}<br>${esc(t('credits_pack', { name: packName }))}</p>
+        ${tracks ? `<h3>${t('credits_music')}</h3><ul class="music">${tracks}</ul>` : ''}
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
@@ -613,6 +753,10 @@ export class Hud {
 
   /** Advances the HUD's own timers. */
   update(dt: number): void {
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0) this.banner.classList.remove('in');
+    }
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.toastEl.classList.add('hidden');

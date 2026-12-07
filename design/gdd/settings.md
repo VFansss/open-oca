@@ -42,7 +42,9 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `name` | testo, 1–16 caratteri dopo il trim | il primo nome di `config.json` `seats` ("Tu") | 31 Lobby (primo posto) |
 | `language` | codice di lingua o `null` | `null` (decide il GDD 5) | 5 Localizzazione |
 | `volume` | numero 0–1, passo 0,05 | `config.json` `volume` (0,5) | 23 Audio |
-| `muted` | sì/no | no | 23 Audio (tasto M) |
+| `music_volume` | numero 0–1, passo 0,05 | `config.json` `music_volume` (0,6) | 23 Audio (Opzioni, nota in pausa) |
+| `sfx_volume` | numero 0–1, passo 0,05 | `config.json` `sfx_volume` (1) | 23 Audio (Opzioni) |
+| `muted` | sì/no | no | 23 Audio (tasto M, Opzioni) |
 | `turbo` | sì/no | no | 30 Ritmo, 31 Lobby |
 | `ui_theme` | `auto` · `light` · `dark` | `auto` ("segue l'ora", art bible §2) | 32 Temi, 19 Illuminazione |
 | `wait_for_me` | sì/no | no | 30 Ritmo: spegne l'avanzamento automatico delle card |
@@ -95,7 +97,7 @@ del suo posto.
 | Sistema | Riceve | Fornisce |
 |---|---|---|
 | 5 Localizzazione | `language` | l'elenco delle lingue con una tabella |
-| 23 Audio | `volume`, `muted` | — |
+| 23 Audio | `volume`, `music_volume`, `sfx_volume`, `muted` | — |
 | 30 Ritmo di presentazione | `turbo`, `wait_for_me` | — |
 | 31 Lobby | `name`, `turbo`, `lobby` | la lobby a ogni modifica |
 | 32 Temi, 19 Illuminazione | `ui_theme` | — |
@@ -104,7 +106,7 @@ del suo posto.
 
 ## Formulas
 
-**Validazione di un numero.** Per `volume`:
+**Validazione di un numero.** Per `volume`, `music_volume` e `sfx_volume`:
 
 `volume = arrotonda(clamp(v, 0, 1) / 0,05) × 0,05`, se `v` è un numero finito;
 altrimenti il default.
@@ -203,6 +205,5 @@ La schermata delle impostazioni è del GDD 22. Il GDD 25 chiede solo che:
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Il menu di pausa deve avere "Impostazioni"? Oggi ha solo "Riprendi" e "Torna al menu principale" per scelta dell'utente (richiesta 19) | utente | al prossimo playtest |
 | Salvare anche il seed casuale o la storia delle partite (per i ghost, GDD 33)? | game-designer | Alpha |
 | Esportare e importare le impostazioni (cambio di dispositivo)? | ux-designer | dopo l'MVP |

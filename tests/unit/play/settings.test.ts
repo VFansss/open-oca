@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SETTINGS_KEY, SettingsStore, validateSettings, type KeyValueStore } from '../../../src/play/settings';
 import { restoreSetup, defaultSetup, type SetupLimits } from '../../../src/play/match-setup';
 
-const DEFAULTS = { name: 'Tu', volume: 0.5 } as const;
+const DEFAULTS = { name: 'Tu', volume: 0.5, musicVolume: 0.7, sfxVolume: 1 } as const;
 
 /** A store kept in a map; `failWrites` makes every write throw, like private browsing. */
 function memoryStore(initial: string | null = null, failWrites = false): KeyValueStore & { saved: string | null; writes: number } {
@@ -110,5 +110,24 @@ describe('restoreSetup (the saved lobby)', () => {
   it('anything that is not a saved lobby gives the base setup', () => {
     expect(restoreSetup(null, base, limits, ['openoca'])).toBe(base);
     expect(restoreSetup('x', base, limits, ['openoca'])).toBe(base);
+  });
+});
+
+describe('the music and effects volumes (GDD 23 rule 6, settings.md)', () => {
+  const D = { name: 'Tu', volume: 0.5, musicVolume: 0.7, sfxVolume: 1 } as const;
+
+  it('take their defaults from config.json when nothing is saved', () => {
+    expect(validateSettings({}, D)).toMatchObject({ volume: 0.5, music_volume: 0.7, sfx_volume: 1 });
+  });
+
+  it('are rounded to the 0.05 step and clamped like the volume; a wrong one takes its default', () => {
+    expect(validateSettings({ music_volume: 0.33, sfx_volume: 7 }, D)).toMatchObject({ music_volume: 0.35, sfx_volume: 1 });
+    expect(validateSettings({ music_volume: 'piano', sfx_volume: -2 }, D)).toMatchObject({ music_volume: 0.7, sfx_volume: 0 });
+  });
+
+  it('music at 0 is music off, and is kept', () => {
+    const s = new SettingsStore(memoryStore(null), D);
+    s.set({ music_volume: 0 });
+    expect(new SettingsStore(memoryStore(JSON.stringify(s.value)), D).value.music_volume).toBe(0);
   });
 });

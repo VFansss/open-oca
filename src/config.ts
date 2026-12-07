@@ -31,6 +31,9 @@ export interface ScreenTiming {
   toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; timelineSlideSeconds: number;
   /** The scene's fade between day and night. */
   nightFadeSeconds: number;
+  /** The soundtrack banner: how long it slides in (and out), how long it stays (GDD 23, rule 5). */
+  trackBannerSlideSeconds: number;
+  trackBannerHoldSeconds: number;
 }
 
 /** Frame budget on screen (design/gdd/performance.md, rules 5, 8 and 10). */
@@ -60,6 +63,9 @@ export interface GameConfig {
   /** The bundled pack played when the page names none. */
   pack: string;
   volume: number;
+  /** The music's and the effects' volumes when nothing is saved (GDD 23 rule 6). */
+  musicVolume: number;
+  sfxVolume: number;
   aiCount: Tunable;
   /** The fewest players the lobby lets a match start with. */
   minPlayers: number;
@@ -95,6 +101,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     sourceUrl: r.source_url,
     pack: r.pack,
     volume: r.volume.value,
+    musicVolume: r.music_volume.value,
+    sfxVolume: r.sfx_volume.value,
     aiCount: r.ai_count,
     minPlayers: r.min_players.value,
     seats: r.seats,
@@ -119,6 +127,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
       tilePulseSeconds: sc.tile_pulse_seconds.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
       nightFadeSeconds: sc.night_fade_seconds.value,
+      trackBannerSlideSeconds: sc.track_banner_slide_seconds.value, trackBannerHoldSeconds: sc.track_banner_hold_seconds.value,
     },
     layout: { spacing: r.layout.spacing.value, ringGap: r.layout.ring_gap.value, innerRadius: r.layout.inner_radius.value },
     camera: {

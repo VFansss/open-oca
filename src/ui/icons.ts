@@ -99,3 +99,8 @@ export function sunSvg(): string {
 export function moonSvg(): string {
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 4.5a11.5 11.5 0 1 0 7 19.6A9.5 9.5 0 0 1 20.5 4.5z" fill="currentColor"/></svg>`;
 }
+
+/** A pair of eighth notes: the music (the soundtrack banner and the pause menu's music button, GDD 23). */
+export function noteSvg(): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6l14-3v18.5a4 4 0 1 1-2.5-3.7V9.2L14.5 11v13.5a4 4 0 1 1-2.5-3.7z" fill="currentColor"/></svg>`;
+}

@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { darkVariant, loadPack, problemMessage, textIn, themedPack, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, loadPack, musicPath, problemMessage, textIn, themedPack, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -16,7 +16,8 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo } from './ui/hud';
+import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { MusicPlayer, type PlayableTrack } from './play/music';
 import { applyShown } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 
@@ -74,42 +75,93 @@ const hit = new Set<string>();
 const pressed = (code: string): boolean => hit.has(code);
 addEventListener('keydown', e => {
   startAudio();
-  // Typing a name in the lobby is not a game key.
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  // Typing a name in the lobby is not a game key; on a slider or a check box (the options)
+  // only Esc is, so it still closes them (GDD 23 rule 6).
+  const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+  const control = e.target instanceof HTMLInputElement && (e.target.type === 'range' || e.target.type === 'checkbox');
+  if (field && !(control && e.code === 'Escape')) return;
   if (!e.repeat) hit.add(e.code);
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('pointerup', () => startAudio());
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
-const settings = new SettingsStore(browserStore(), { name: config.seats[0].name, volume: config.volume });
+const settings = new SettingsStore(browserStore(), { name: config.seats[0].name, volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
 /** The language on screen (GDD 5, rule 1): saved, else the browser's, else Italian; only with a table. */
 const lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
 document.documentElement.lang = lang;
 
-// ---- Sound: short tones on the audio clock, started on the first gesture -----------------
-let audio: { ac: AudioContext; out: GainNode } | null = null, muted = settings.value.muted;
+// ---- Sound: short tones and the soundtrack, started on the first gesture (GDD 23) ----------
+// out: the general volume (0 when muted); under it the effects' gain and the music's.
+let audio: { ac: AudioContext; out: GainNode; sfx: GainNode } | null = null, muted = settings.value.muted;
 /** The output gain: the saved volume, or 0 when muted. */
 const gain = (): number => (muted ? 0 : settings.value.volume);
+/**
+ * Whether the soundtrack plays. A manual check (?manual=1) hears none unless it asks with
+ * ?music=1, so its screenshots stay as they were; ?music=0 turns it off anywhere (hook.ts).
+ */
+const musicOn = params.get('music') === '1' || (!manual && params.get('music') !== '0');
+const music = new MusicPlayer({
+  element: new Audio(),
+  rng: makeRng(crypto.getRandomValues(new Uint32Array(1))[0]),
+  onTrack: info => hud.showTrack(info),
+});
 function startAudio(): void {
   if (!audio) {
     const ac = audioContext();
-    const out = ac.createGain(); out.gain.value = gain();
-    out.connect(ac.destination); audio = { ac, out };
+    const out = ac.createGain(), sfx = ac.createGain();
+    out.connect(ac.destination); sfx.connect(out);
+    audio = { ac, out, sfx };
+    applyVolumes();
+    if (musicOn) music.connect(ac, out);
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
+}
+/** Puts the saved volumes on the gains (GDD 23 rule 6): general (or mute), effects, music. */
+function applyVolumes(): void {
+  if (audio) { audio.out.gain.value = gain(); audio.sfx.gain.value = settings.value.sfx_volume; }
+  music.setVolume(musicOn ? settings.value.music_volume : 0);
+}
+/** Blob URLs of the tracks already opened, by pack hash and path: made once each. */
+const trackUrls = new Map<string, string>();
+/** The soundtrack of the theme on screen (GDD 23 rule 3): from the pack's own audio files. */
+function themeMusic(): void {
+  const id = pack.themes.has(setup.theme) ? setup.theme : [...pack.themes.keys()][0];
+  const theme = pack.themes.get(id);
+  const tracks: PlayableTrack[] = [];
+  for (const t of theme?.music?.tracks ?? []) {
+    const path = musicPath(id, t.file), key = `${pack.hash}:${path}`;
+    if (!trackUrls.has(key)) {
+      const bytes = pack.audio(path);
+      if (!bytes) continue;
+      trackUrls.set(key, URL.createObjectURL(new Blob([bytes as BlobPart], { type: t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg' })));
+    }
+    tracks.push({ info: { title: t.title, artist: t.artist, album: t.album }, url: trackUrls.get(key)! });
+  }
+  music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
+}
+/** Every track of the pack, once each, for the credits screen (GDD 23 rule 8). */
+function musicCredits(): TrackCredit[] {
+  const seen = new Set<string>(), out: TrackCredit[] = [];
+  for (const [id, th] of pack.themes) for (const t of th.music?.tracks ?? []) {
+    const path = musicPath(id, t.file);
+    if (seen.has(path)) continue;
+    seen.add(path);
+    out.push({ title: t.title, artist: t.artist, album: t.album, license: t.license, source: t.source });
+  }
+  return out;
 }
 function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.25): void {
   if (!audio || muted) return;
   const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
   o.type = type; o.frequency.value = freq;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+  o.connect(g).connect(audio.sfx); o.start(t); o.stop(t + dur);
 }
 
 // ---- The match ---------------------------------------------------------------------------
 /** The screen on show (GDD 22): the main menu, the lobby, the credits, a match, its results, or an error. */
-let scene: 'menu' | 'lobby' | 'credits' | 'play' | 'results' | 'error' = 'menu';
+let scene: 'menu' | 'lobby' | 'credits' | 'options' | 'play' | 'results' | 'error' = 'menu';
 let director: Director | null = null;
 let controller: MatchController | null = null;
 let board: BoardScene | null = null;
@@ -141,7 +193,29 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onNewLocal: () => toLobby(),
   onCredits: () => toCredits(),
   onBack: () => toMenu(),
+  onOptions: () => openOptions(),
+  onOptionsBack: () => closeOptions(),
+  onVolume: (kind, v) => {
+    settings.set({ [kind]: v });
+    applyVolumes();
+    if (kind === 'music_volume') hud.setMusicQuick(v);
+  },
+  onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); },
 });
+
+/** "Opzioni" (GDD 23 rule 6): over the paused match from the pause menu, else from the main menu. */
+function openOptions(): void {
+  const from = scene === 'play' ? 'pause' : 'menu';
+  if (from === 'menu') { scene = 'options'; offTable(); }
+  hud.showOptions({ volume: settings.value.volume, music_volume: settings.value.music_volume, sfx_volume: settings.value.sfx_volume, muted }, from);
+}
+/** Back from the options to the menu they were opened from. */
+function closeOptions(): void {
+  if (hud.optionsFrom === 'pause') {
+    hud.closeOptions();
+    hud.showPauseMenu(true, pauseStopsMatch(), matchSeconds());
+  } else toMenu();
+}
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
 const limits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
@@ -170,6 +244,7 @@ function applyTheme(rebuild: boolean): void {
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
   hud.setTheme(currentTheme().ui);
+  themeMusic();
   if (rebuild) {
     board?.dispose();
     seats = makeSeats();
@@ -261,6 +336,7 @@ const pauseStopsMatch = (): boolean => true;
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
   hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds());
+  if (paused) hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
@@ -390,7 +466,7 @@ function toLobby(): void {
 function toCredits(): void {
   scene = 'credits';
   offTable();
-  hud.showCredits(read(pack.manifest.name));
+  hud.showCredits(read(pack.manifest.name), musicCredits());
 }
 
 /** True when a button has the keyboard focus: its own Enter clicks it, so the screen's Enter waits. */
@@ -496,11 +572,16 @@ function playInput(c: MatchController, d: Director): void {
 }
 
 function step(): void {
-  if (pressed('KeyM')) { muted = !muted; settings.set({ muted }); if (audio) audio.out.gain.value = gain(); }
+  if (pressed('KeyM')) {
+    muted = !muted; settings.set({ muted }); applyVolumes();
+    if (hud.optionsFrom) openOptions();
+  }
   if (scene === 'menu') {
     if (pressed('Enter') && !buttonFocused()) toLobby();
   } else if (scene === 'credits') {
     if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
+  } else if (scene === 'options') {
+    if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
     if (pressed('Escape')) toMenu();
     else if (pressed('Enter') && !buttonFocused()) startMatch();
@@ -508,7 +589,9 @@ function step(): void {
     if (pressed('Enter') && !buttonFocused()) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
-    if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
+    // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
+    if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
+    else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused) playInput(c, d);
     matchSteps++;
@@ -594,6 +677,7 @@ install({
       focus: board?.focusOnScreen() ?? null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
+      music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },
@@ -602,6 +686,7 @@ install({
   step(n = 1, drawIt = true) { for (let i = 0; i < n; i++) step(); if (drawIt) draw(); },
   get events() { return director?.log ?? []; },
   check: { rng: rngValues, matchHash: s => checkMatch(pack, s).hash },
+  music: { ended: () => music.ended() },
 });
 
 // ---- Boot ----------------------------------------------------------------------------------

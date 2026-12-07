@@ -10,6 +10,7 @@
 //   ?manual=1           the loop does not run; only step() moves the game
 //   ?scene=lobby        start in the lobby instead of the main menu
 //   ?seed=<n>           the match seed; without it a manual check uses data/config.json's, a real match a random one
+//   ?music=1 / ?music=0 the soundtrack on in a manual check (off by default there) / off anywhere
 //
 // Players never see any of it. window.game is set once the game can be driven; a library that
 // starts after the page loads (Phaser, PixiJS) sets it then, and until then window.game is the
@@ -34,6 +35,8 @@ export interface GameHook {
   };
   /** The core loop's log: the loop() steps (act, result, reward). A check empties it after each step. */
   readonly events?: unknown[];
+  /** The soundtrack (GDD 23): a check ends the playing track without waiting for it. */
+  readonly music?: { ended(): void };
 }
 
 /** A clock in seconds. */

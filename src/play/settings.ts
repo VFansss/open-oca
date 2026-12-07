@@ -15,7 +15,12 @@ export interface Settings {
   readonly version: 1;
   readonly name: string;
   readonly language: string | null;
+  /** The general volume: everything goes through it (GDD 23 rule 6). */
   readonly volume: number;
+  /** The music's volume, under the general one; 0 is music off. */
+  readonly music_volume: number;
+  /** The sound effects' volume, under the general one. */
+  readonly sfx_volume: number;
   readonly muted: boolean;
   readonly turbo: boolean;
   readonly ui_theme: UiTheme;
@@ -25,10 +30,12 @@ export interface Settings {
   readonly lobby: unknown;
 }
 
-/** The defaults that come from config.json: the first seat's name and the volume. */
+/** The defaults that come from config.json: the first seat's name and the three volumes. */
 export interface SettingsDefaults {
   readonly name: string;
   readonly volume: number;
+  readonly musicVolume: number;
+  readonly sfxVolume: number;
 }
 
 /** The part of `localStorage` the settings use. */
@@ -44,6 +51,12 @@ const NAME_MAX = 16;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const bool = (v: unknown): boolean => v === true;
 
+/** A volume: clamped to 0–1 and rounded to the 0.05 step; not a number gives the default (Formulas). */
+function level(v: unknown, fallback: number): number {
+  const x = typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) / VOLUME_STEP) * VOLUME_STEP : fallback;
+  return Number(x.toFixed(2));
+}
+
 /** Every field from its default. */
 export function defaultSettings(d: SettingsDefaults): Settings {
   return validateSettings({}, d);
@@ -51,16 +64,14 @@ export function defaultSettings(d: SettingsDefaults): Settings {
 
 /** Each field checked on its own: a wrong one takes its default, unknown ones are dropped (rule 3, Formulas). */
 export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaults): Settings {
-  const v = raw.volume;
-  const volume = typeof v === 'number' && Number.isFinite(v)
-    ? Math.round(Math.min(1, Math.max(0, v)) / VOLUME_STEP) * VOLUME_STEP
-    : d.volume;
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, NAME_MAX) : '';
   return {
     version: VERSION,
     name: name || d.name,
     language: typeof raw.language === 'string' && raw.language !== '' ? raw.language : null,
-    volume: Number(volume.toFixed(2)),
+    volume: level(raw.volume, d.volume),
+    music_volume: level(raw.music_volume, d.musicVolume),
+    sfx_volume: level(raw.sfx_volume, d.sfxVolume),
     muted: bool(raw.muted),
     turbo: bool(raw.turbo),
     ui_theme: UI_THEMES.includes(raw.ui_theme as UiTheme) ? raw.ui_theme as UiTheme : 'auto',

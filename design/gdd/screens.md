@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -67,11 +67,12 @@ valido. Con un pack diverso da quello del gioco
 (`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
 al posto di "open-oca", il nome del pack. Le voci:
 - **Nuova partita locale** (pulsante principale) → lobby;
+- **Opzioni** → opzioni (GDD 23, regola 6: volumi e muto);
 - **Crediti & Readme** → crediti.
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
 Nuova partita locale (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
-pack, impostazioni) si aggiungono qui.
+pack) si aggiungono qui.
 
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
@@ -81,17 +82,25 @@ menu principale.
 **5c. Crediti & Readme.** Che cos'è open-oca in tre righe, il link al codice
 sorgente (`config.json` `source_url`, oggi https://github.com/VFansss/open-oca,
 aperto in una nuova scheda), "Fatto con three.js e Vite", il pack in uso, la
-versione del gioco, "Indietro". Tasti: `Esc` o Invio = menu principale. Le
-licenze degli asset (GDD 26) si aggiungeranno qui.
+versione del gioco, "Colonna sonora" (ogni traccia del pack con artista,
+licenza e link, GDD 23 regola 8), "Indietro". Tasti: `Esc` o Invio = menu
+principale.
+
+**5d. Opzioni** (2026-12-07). Pannello "Opzioni" con la sezione "Audio": tre
+cursori (Volume generale, Musica, Effetti sonori, 0–100 % con il valore
+accanto) e "Audio disattivato" (`M`). Si salva subito; "Indietro" o `Esc`
+tornano da dove si è venuti (menu principale o pausa). GDD 23, regola 6.
 
 **6. Partita.** GDD 21 (HUD). Tasti: Spazio/Invio (tira, OK, Avanti), `1`/`2`
 (scelte), `T` (turbo), `M` (muto), `Esc`/`P` (pausa), trascinamento (vista).
 
 **7. Menu di pausa** (richiesta 19). Pulsante ⏸ in alto a sinistra, o
 `Esc`/`P`. Pannello "Pausa" con una riga di stato, la durata della partita
-("Durata: m:ss", regola 8b), l'interruttore sole/luna in alto a destra e due
-pulsanti:
+("Durata: m:ss", regola 8b), l'interruttore sole/luna in alto a destra, accanto
+la nota della musica (un cursore veloce della sola musica, GDD 23 regola 7) e
+tre pulsanti:
 - **Riprendi** (con il fuoco all'apertura; anche `Esc`/`P`);
+- **Opzioni**: le Opzioni (5d) sopra la pausa; Indietro/`Esc` tornano alla pausa;
 - **Torna al menu principale**: chiude la partita e torna al menu principale,
   senza conferma; la lobby tiene la configurazione di prima.
 Partita locale: "La partita è ferma." e tutto si ferma (GDD 30, regola 7). In
@@ -123,11 +132,12 @@ principale.
 | Scena (`scene` in `main.ts`) | Entra | Esce |
 |---|---|---|
 | `error` | pack non valido o WebGL assente | — |
-| `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da lobby e crediti | Nuova partita locale → `lobby`; Crediti → `credits` |
+| `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da lobby, crediti e opzioni | Nuova partita locale → `lobby`; Opzioni → `options`; Crediti → `credits` |
+| `options` | Opzioni | Indietro/`Esc` → `menu` |
 | `lobby` | Nuova partita locale, "Torna alla lobby" dalla classifica | Gioca → `play`; Indietro/`Esc` → `menu` |
 | `credits` | Crediti & Readme | Indietro/`Esc`/Invio → `menu` |
 | `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
-| `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play` |
+| `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play`; Opzioni → opzioni sopra la pausa, Indietro/`Esc` → pausa |
 | `results` | `matchOver` mostrato | Nuova partita → `play`; Invio / Torna alla lobby → `lobby` |
 
 `?scene=lobby` nell'indirizzo apre direttamente la lobby (solo per i controlli
@@ -238,6 +248,6 @@ riprendere").
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Schermata impostazioni (volume, lingua, chiaro/scuro, performance) | ux-designer | MVP, con l'implementazione del GDD 25 |
+| Opzioni oltre l'audio (lingua, chiaro/scuro, performance): oggi la schermata ha solo l'audio | ux-designer | quando servono |
 | Conferma prima di lasciare una partita in rete | ux-designer | Vertical Slice |
-| Crediti con le licenze degli asset (CC-BY richiede l'attribuzione) | producer | prima della pubblicazione |
+| Crediti con le licenze degli altri asset (CC-BY richiede l'attribuzione; la musica c'è già) | producer | prima della pubblicazione |

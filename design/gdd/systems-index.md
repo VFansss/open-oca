@@ -147,7 +147,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 20 | Timeline e card dei loop | UI | MVP | Designed | [timeline.md](timeline.md) | 1, 5, 10, 30 |
 | 21 | HUD di partita (inferred) | UI | MVP | Designed | [hud.md](hud.md) | 1, 4, 5, 13, 20, 30, 32 |
 | 22 | Schermate e menu (inferred) | UI | MVP | Designed | [screens.md](screens.md) | 5, 11, 31 |
-| 23 | Audio e musica | Audio | Vertical Slice | Not Started | — | 1, 14 |
+| 23 | Audio e musica | Audio | Vertical Slice | Designed | [audio.md](audio.md) | 1, 14 |
 | 24 | Accessibilità (inferred) | Meta | Vertical Slice | Not Started | — | 18, 21, 22, 30, 32 |
 | 25 | Impostazioni e profilo locale (inferred) | Persistence | MVP | Designed | [settings.md](settings.md) | — |
 | 26 | Pipeline degli asset e licenze | Meta | MVP | Designed | [asset-pipeline.md](asset-pipeline.md) | 2 |
