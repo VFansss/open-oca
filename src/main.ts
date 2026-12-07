@@ -12,6 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold } from './play/match-controller';
 import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
+import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
@@ -201,6 +202,11 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     if (kind === 'music_volume') hud.setMusicQuick(v);
   },
   onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); },
+  onGraphics: (kind, on) => {
+    settings.set({ [kind]: on });
+    if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
+    else hud.showFps(on ? fpsMeter.reading : null);
+  },
 });
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
@@ -209,7 +215,8 @@ hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 function openOptions(): void {
   const from = scene === 'play' ? 'pause' : 'menu';
   if (from === 'menu') { scene = 'options'; offTable(); }
-  hud.showOptions({ volume: settings.value.volume, music_volume: settings.value.music_volume, sfx_volume: settings.value.sfx_volume, muted }, from);
+  const s = settings.value;
+  hud.showOptions({ volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps }, from);
 }
 /** Back from the options to the menu they were opened from. */
 function closeOptions(): void {
@@ -627,6 +634,8 @@ function step(): void {
 /** The performance-mode hint (GDD 27, rule 10): once a visit, when a match's first seconds stutter. */
 const frameWatch = new FrameWatch({ windowSeconds: config.performance.hintWindowSeconds, p95Ms: config.performance.hintP95Ms });
 let sinceDraw = Infinity;
+/** The frame-rate display's meter (GDD 27 rule 12): it runs always, the display shows it when asked. */
+const fpsMeter = new FpsMeter(config.performance.fpsWindowSeconds);
 
 /** Turns the performance mode on, saved, and on the table now. */
 function performanceOn(): void {
@@ -644,7 +653,10 @@ function draw(dt = 0): void {
   if (scene === 'play' && !paused && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
   const idle = !board.busy && dieTimer <= 0 && dragX === null;
-  if (!drawDue(idle, sinceDraw, config.performance.idleFps)) return;
+  const due = drawDue(idle, sinceDraw, config.performance.idleFps);
+  const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
+  if (reading && settings.value.show_fps) hud.showFps(reading);
+  if (!due) return;
   sinceDraw = 0;
   board.render();
 }
@@ -674,8 +686,9 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
-      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame } : null,
+      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio() } : null,
       performance: settings.value.performance,
+      fps: hud.fpsShown ? fpsMeter.reading : null,
       focus: board?.focusOnScreen() ?? null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,

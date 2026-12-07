@@ -279,6 +279,15 @@ export const HUD_CSS = `
 .optionspanel .mute input { width: 20px; height: 20px; accent-color: var(--accent-edge); }
 .optionspanel .mute kbd { margin-left: auto; }
 .optionspanel .back { display: block; margin: 0 auto; }
+.optionspanel .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 6px; }
+.optionspanel .toggle input { flex: none; width: 20px; height: 20px; accent-color: var(--accent-edge); }
+.optionspanel .toggle small { display: block; font-size: 12px; color: var(--muted); }
+.optionspanel .toggle:last-of-type { margin-bottom: 14px; }
+
+/* The frame-rate display (GDD 27 rule 12): top right on a wide screen (nothing is there),
+   under the pause button on a phone; small, never in the way of a tap. */
+.fps { position: absolute; right: 10px; top: 10px; z-index: 7; pointer-events: none; padding: 3px 8px; border-radius: 8px;
+  background: rgba(20,16,26,.72); color: #f4f0fa; font: 600 12px/1.3 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
 .creditspanel h3 { margin: 12px 0 4px; font-size: 15px; }
 .creditspanel ul.music { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .creditspanel ul.music a { color: inherit; }
@@ -290,6 +299,7 @@ export const HUD_CSS = `
   .trackbanner .tb-badge svg { width: 18px; height: 18px; }
   .trackbanner .tb-title { font-size: 14px; }
   .trackbanner .tb-artist, .trackbanner .tb-album, .trackbanner .tb-tag { display: none; }
+  .fps { right: auto; left: 8px; top: 62px; font-size: 11px; }
   .optionspanel .vol { grid-template-columns: 1fr 3em; }
   .optionspanel .vol span { grid-column: 1 / -1; }
 }

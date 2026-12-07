@@ -48,7 +48,8 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `turbo` | sì/no | no | 30 Ritmo, 31 Lobby |
 | `ui_theme` | `auto` · `light` · `dark` | `auto` ("segue l'ora", art bible §2) | 32 Temi, 19 Illuminazione |
 | `wait_for_me` | sì/no | no | 30 Ritmo: spegne l'avanzamento automatico delle card |
-| `performance` | sì/no | no | 17 Rendering, 27 Prestazioni: solo ombre del sole e ombra di contatto finta |
+| `performance` | sì/no | no | 17 Rendering, 27 Prestazioni: solo ombre del sole e ombra di contatto finta (Opzioni, "Grafica") |
+| `show_fps` | sì/no | no | 27 Prestazioni, regola 12: l'etichetta degli FPS (Opzioni, "Grafica") |
 | `lobby` | l'ultima configurazione della lobby (posti, nomi, livelli IA, tema) o `null` | `null` | 31 Lobby |
 
 **3. Lettura all'avvio.** Si legge la chiave una volta, prima di creare la lobby:
@@ -101,7 +102,7 @@ del suo posto.
 | 30 Ritmo di presentazione | `turbo`, `wait_for_me` | — |
 | 31 Lobby | `name`, `turbo`, `lobby` | la lobby a ogni modifica |
 | 32 Temi, 19 Illuminazione | `ui_theme` | — |
-| 17 Rendering, 27 Prestazioni | `performance` | — |
+| 17 Rendering, 27 Prestazioni | `performance`, `show_fps` | — |
 | 22 Schermate e menu | tutti i campi, per mostrarli | i cambiamenti del giocatore |
 
 ## Formulas

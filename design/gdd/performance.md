@@ -107,7 +107,20 @@ da sviluppo: serve a verifiche, ghost (GDD 33) e server headless (GDD 6).
 **10. Suggerimento della modalità performance.** Se nei primi 10 s di partita il
 95° percentile del frame supera i 20 ms, il gioco mostra una volta per visita il
 messaggio "Il gioco va a scatti? Prova la modalità performance" con un pulsante
-che la accende. Non la accende da solo.
+che la accende. Non la accende da solo. La modalità si accende e si spegne
+anche dalle Opzioni ("Grafica", GDD 22 regola 5d), con effetto immediato
+sul tavolo: spenta, torna il pixel ratio e la mappa delle ombre della grafica
+normale.
+
+**12. Mostra FPS** (richiesta dell'utente 2026-12-07, per misurare sul
+telefono). Un interruttore nelle Opzioni ("Grafica"), salvato
+(`show_fps`, GDD 25), spento di default. Acceso, un'etichetta piccola dice
+"<n> FPS · max <ms> ms": i fotogrammi **disegnati** al secondo nell'ultima
+finestra (`fps_window_seconds`, 0,5 s) e il fotogramma più lungo. Se nella
+finestra il riposo della regola 8 ha saltato dei disegni aggiunge "· a
+riposo": il numero basso è voluto, non un rallentamento. Sta in alto a destra
+su schermo largo, sotto il pulsante di pausa sul telefono; non prende tocchi.
+La misura è di `src/play/fps-meter.ts` (pura, testata).
 
 **11. Come si misura.**
 - **Automatico (a ogni `npm test`)**: draw call e triangoli della vista di
@@ -224,6 +237,15 @@ oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
 - **AC-09** — **GIVEN** un frame forzato a 30 ms per 10 s in partita (test con
   ritardo iniettato), **WHEN** passano i 10 s, **THEN** compare una volta il
   suggerimento della modalità performance; nella stessa visita non ricompare.
+- **AC-10** — **GIVEN** le Opzioni, **WHEN** si accende "Mostra FPS", **THEN**
+  in alto a destra compare "<n> FPS · max <ms> ms", la scelta resta dopo un
+  ricaricamento e spegnerla lo toglie (`tests/integration/performance.spec.ts`;
+  `tests/unit/play/fps-meter.test.ts` per i numeri;
+  `production/qa/evidence/fps-display-2026-12-07.png`).
+- **AC-11** — **GIVEN** uno schermo a 2 pixel per punto, **WHEN** si accende
+  "Modalità performance" nelle Opzioni, **THEN** il pixel ratio passa subito a 1
+  e la scelta è salvata; spenta, torna a 2
+  (`production/qa/evidence/options-graphics-2026-12-07.png`).
 
 ## Open Questions
 

@@ -89,7 +89,9 @@ principale.
 
 **5d. Opzioni** (2026-12-07). Pannello "Opzioni" con la sezione "Audio": tre
 cursori (Volume generale, Musica, Effetti sonori, 0–100 % con il valore
-accanto) e "Audio disattivato" (`M`). Si salva subito; "Indietro" o `Esc`
+accanto) e "Audio disattivato" (`M`); la sezione "Grafica" con "Modalità
+performance" e "Mostra FPS" (GDD 27 regole 10, 12), ognuna con una riga che
+spiega. Si salva subito; "Indietro" o `Esc`
 tornano da dove si è venuti (menu principale o pausa). GDD 23, regola 6.
 
 **6. Partita.** GDD 21 (HUD). Tasti: Spazio/Invio (tira, OK, Avanti), `1`/`2`

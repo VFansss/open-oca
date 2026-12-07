@@ -1,4 +1,4 @@
-// design/gdd/performance.md: the budgets a browser check can measure (AC-01, AC-07, AC-09).
+// design/gdd/performance.md: the budgets a browser check can measure (AC-01, AC-07, AC-09, AC-10, AC-11).
 // Draw calls and triangles (AC-02, AC-03) are in boot.spec.ts; the headless match (AC-04)
 // is a unit test; the device budgets (AC-05, AC-06) are measured on the phone.
 import { expect, test, type Page } from '@playwright/test';
@@ -64,4 +64,52 @@ test('AC-09: a hint closed with ✕ does not come back in the same visit, not ev
   await expect.poll(async () => (await state(page)).scene).toBe('play');
   await page.waitForTimeout(7000);
   await expect(page.locator('.perfhint')).toBeHidden();
+});
+
+/** The options from the main menu, on the build as it is (no manual stepping unless asked). */
+async function openOptions(page: Page, query: string): Promise<void> {
+  await page.goto(`${pathToFileURL(BUILD).href}?${query}&scene=menu`);
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await page.locator('.mainmenu .tooptions').click();
+}
+const savedSettings = (page: Page): Promise<Record<string, unknown>> => page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings') ?? '{}'));
+
+test('AC-10: "Mostra FPS" in the options puts the frame rate in a corner, saved; off takes it away (rule 12)', async ({ page }) => {
+  await openOptions(page, 'cheap=1&seed=7&ai=1');
+  const fps = page.locator('.hud .fps');
+  await expect(fps).toBeHidden();
+  await page.locator('.optionspanel .toggle input[data-kind="show_fps"]').check();
+  expect(await savedSettings(page)).toMatchObject({ show_fps: true });
+  await expect(fps).toBeVisible();
+  await expect(fps).toHaveText(/^\d+ FPS · max \d+ ms( · a riposo)?$/);
+  const box = (await fps.boundingBox())!, view = page.viewportSize()!;
+  expect(box.x + box.width).toBeGreaterThan(view.width - 20); // top right
+  expect(box.y).toBeLessThan(20);
+  await page.locator('.optionspanel .back').click();
+  await page.screenshot({ path: 'production/qa/evidence/fps-display-2026-12-07.png' });
+  await page.reload(); // saved: it comes back on its own
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await expect(fps).toBeVisible();
+  await page.locator('.mainmenu .tooptions').click();
+  await page.locator('.optionspanel .toggle input[data-kind="show_fps"]').uncheck();
+  await expect(fps).toBeHidden();
+  expect(await savedSettings(page)).toMatchObject({ show_fps: false });
+});
+
+test.describe('on a screen with two pixels per point', () => {
+  test.use({ deviceScaleFactor: 2 });
+  test('AC-11: "Modalità performance" in the options lowers the pixel ratio at once and back, saved (rules 5, 12)', async ({ page }) => {
+    await openOptions(page, 'manual=1&seed=7&ai=1');
+    const ratio = async (): Promise<number> => ((await page.evaluate(() => window.game!.state)) as { render: { pixelRatio: number } }).render.pixelRatio;
+    expect(await ratio()).toBe(2);
+    const box = page.locator('.optionspanel .toggle input[data-kind="performance"]');
+    await expect(box).not.toBeChecked();
+    await box.check();
+    expect(await ratio()).toBe(1);
+    expect(await savedSettings(page)).toMatchObject({ performance: true });
+    await page.screenshot({ path: 'production/qa/evidence/options-graphics-2026-12-07.png' });
+    await box.uncheck();
+    expect(await ratio()).toBe(2);
+    expect((await state(page)).performance).toBe(false);
+  });
 });

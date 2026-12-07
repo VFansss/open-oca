@@ -131,3 +131,14 @@ describe('the music and effects volumes (GDD 23 rule 6, settings.md)', () => {
     expect(new SettingsStore(memoryStore(JSON.stringify(s.value)), D).value.music_volume).toBe(0);
   });
 });
+
+describe('the graphics switches (GDD 27 rules 10, 12, settings.md)', () => {
+  it('starts with the frame-rate display and the performance mode off', () => {
+    expect(validateSettings({}, DEFAULTS)).toMatchObject({ show_fps: false, performance: false });
+  });
+
+  it('keeps a saved true, and reads anything that is not true as off', () => {
+    expect(validateSettings({ show_fps: true, performance: true }, DEFAULTS)).toMatchObject({ show_fps: true, performance: true });
+    expect(validateSettings({ show_fps: 'sì', performance: 1 }, DEFAULTS)).toMatchObject({ show_fps: false, performance: false });
+  });
+});

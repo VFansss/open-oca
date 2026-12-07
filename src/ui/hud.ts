@@ -16,6 +16,7 @@ import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
+import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
 import { groupLook } from './group-look';
 
@@ -77,7 +78,12 @@ export interface HudCallbacks {
   onVolume(kind: VolumeKind, value: number): void;
   /** Options: all sound off or on (the same as the M key). */
   onMute(on: boolean): void;
+  /** Options, "Grafica": the performance mode or the frame-rate display, on or off (GDD 27). */
+  onGraphics(kind: GraphicsKind, on: boolean): void;
 }
+
+/** The two graphics switches of the options (settings.md; GDD 27 rules 5, 12). */
+export type GraphicsKind = 'performance' | 'show_fps';
 
 /** The three volumes the player sets (settings.md; GDD 23 rule 6). */
 export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
@@ -88,6 +94,8 @@ export interface OptionsView {
   readonly music_volume: number;
   readonly sfx_volume: number;
   readonly muted: boolean;
+  readonly performance: boolean;
+  readonly show_fps: boolean;
 }
 
 /** A track as the credits screen lists it (GDD 23 rule 8). */
@@ -160,6 +168,7 @@ export class Hud {
   private readonly card: HTMLElement;
   private readonly toastEl: HTMLElement;
   private readonly perfHint: HTMLElement;
+  private readonly fps: HTMLElement;
   private readonly focusBtn: HTMLButtonElement;
   private readonly screen: HTMLElement;
   /** Whether the interface is drawn dark (the sun/moon switches show it). */
@@ -224,6 +233,9 @@ export class Hud {
     this.perfHint.innerHTML = `<span>${tr.t('perf_hint')}</span><button class="on">${tr.t('perf_hint_on')}</button><button class="no" aria-label="${tr.t('perf_hint_close')}">✕</button>`;
     this.perfHint.querySelector('.on')!.addEventListener('click', () => { this.perfHint.classList.add('hidden'); this.cb.onPerformance(); });
     this.perfHint.querySelector('.no')!.addEventListener('click', () => this.perfHint.classList.add('hidden'));
+    // The frame-rate display (GDD 27 rule 12), bottom right, off unless the options turn it on.
+    this.fps = el('div', 'fps hidden', this.root);
+    this.fps.setAttribute('aria-hidden', 'true');
     this.focusBtn = el('button', 'focus hidden', this.root);
     this.focusBtn.textContent = tr.t('back_to_focus');
     this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
@@ -323,6 +335,8 @@ export class Hud {
       const v = Math.round(view[kind] * 100);
       return `<label class="vol"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${v}" data-kind="${kind}"><output>${t('options_percent', { value: v })}</output></label>`;
     };
+    const toggle = (kind: GraphicsKind, label: string, hint: string): string =>
+      `<label class="toggle"><input type="checkbox" data-kind="${kind}"${view[kind] ? ' checked' : ''}><span>${label}<small>${hint}</small></span></label>`;
     this.screen.innerHTML = `
       <div class="panel optionspanel" role="dialog" aria-modal="true">
         <h2>${t('options_title')}</h2>
@@ -331,6 +345,9 @@ export class Hud {
         ${row('music_volume', t('options_music'))}
         ${row('sfx_volume', t('options_sfx'))}
         <label class="mute"><input type="checkbox"${view.muted ? ' checked' : ''}><span>${t('options_mute')}</span><kbd>${t('options_mute_hint')}</kbd></label>
+        <h3>${t('options_graphics')}</h3>
+        ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
+        ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('options_help')}</p>
       </div>`;
@@ -340,6 +357,9 @@ export class Hud {
       this.cb.onVolume(input.dataset.kind as VolumeKind, v);
     }));
     this.screen.querySelector<HTMLInputElement>('.mute input')!.addEventListener('change', e => this.cb.onMute((e.target as HTMLInputElement).checked));
+    this.screen.querySelectorAll<HTMLInputElement>('.toggle input').forEach(input => input.addEventListener('change', () => {
+      this.cb.onGraphics(input.dataset.kind as GraphicsKind, input.checked);
+    }));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
     this.screen.classList.remove('hidden');
     this.screen.querySelector<HTMLInputElement>('.vol input')!.focus();
@@ -759,6 +779,20 @@ export class Hud {
   }
 
   /** Shows the "back to focus" button. */
+  /**
+   * The frame-rate display (GDD 27 rule 12): frames per second and the longest frame of the
+   * last window, "a riposo" when the idle cap held frames back. Null hides it.
+   */
+  showFps(reading: FpsReading | null): void {
+    this.fps.classList.toggle('hidden', reading === null);
+    if (!reading) return;
+    const text = this.tr.t('fps_readout', { fps: reading.fps, ms: reading.worstMs });
+    this.fps.textContent = reading.idle ? `${text} · ${this.tr.t('fps_idle')}` : text;
+  }
+
+  /** True while the frame-rate display is on screen. */
+  get fpsShown(): boolean { return !this.fps.classList.contains('hidden'); }
+
   /** Shows the hint that suggests the performance mode; it stays until answered. */
   showPerfHint(): void { this.perfHint.classList.remove('hidden'); }
 

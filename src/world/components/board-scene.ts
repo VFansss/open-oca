@@ -9,7 +9,7 @@ import type { Pack, SceneLight, Theme } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
-import { createRenderer } from '../systems/renderer';
+import { createRenderer, pixelRatio } from '../systems/renderer';
 import { makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
@@ -71,6 +71,8 @@ export class BoardScene {
   /** True while the camera still glides toward its target. */
   private gliding = true;
   private sun!: THREE.DirectionalLight;
+  /** A check's cheap table: its pixel ratio is the check's, not the performance mode's. */
+  private readonly cheap: boolean;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -81,6 +83,7 @@ export class BoardScene {
   ) {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
+    this.cheap = opts.cheap;
     const theme = opts.theme;
     this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
     this.look = theme?.scene ?? {};
@@ -209,10 +212,13 @@ export class BoardScene {
       || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
-  /** Turns the performance mode on for this table: a lower pixel ratio and a smaller shadow map. */
-  setPerformance(): void {
-    this.renderer.setPixelRatio(Math.min(this.renderer.getPixelRatio(), this.cfg.performance.modePixelRatio));
-    const s = Math.min(this.cfg.graphics.shadowMapSize, this.cfg.performance.modeShadowMapSize);
+  /**
+   * Turns the performance mode on or off for this table: on, a lower pixel ratio and a
+   * smaller shadow map; off, the graphics' own (GDD 27 rule 5). A cheap table stays cheap.
+   */
+  setPerformance(on = true): void {
+    if (!this.cheap) this.renderer.setPixelRatio(pixelRatio(this.cfg.graphics, on ? this.cfg.performance : undefined));
+    const s = Math.min(this.cfg.graphics.shadowMapSize, on ? this.cfg.performance.modeShadowMapSize : Infinity);
     this.sun.shadow.mapSize.set(s, s);
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;

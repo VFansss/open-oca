@@ -26,6 +26,8 @@ export interface Settings {
   readonly ui_theme: UiTheme;
   readonly wait_for_me: boolean;
   readonly performance: boolean;
+  /** The frame-rate display in a corner of the screen (GDD 27 rule 12). */
+  readonly show_fps: boolean;
   /** The last lobby, checked by `restoreSetup` when it is used. */
   readonly lobby: unknown;
 }
@@ -77,6 +79,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     ui_theme: UI_THEMES.includes(raw.ui_theme as UiTheme) ? raw.ui_theme as UiTheme : 'auto',
     wait_for_me: bool(raw.wait_for_me),
     performance: bool(raw.performance),
+    show_fps: bool(raw.show_fps),
     lobby: isObject(raw.lobby) ? raw.lobby : null,
   };
 }

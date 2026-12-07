@@ -39,6 +39,8 @@ export interface ScreenTiming {
 /** Frame budget on screen (design/gdd/performance.md, rules 5, 8 and 10). */
 export interface PerformanceTuning {
   hintWindowSeconds: number; hintP95Ms: number; idleFps: number;
+  /** How often the frame-rate display updates (rule 12). */
+  fpsWindowSeconds: number;
   /** The performance mode's pixel-ratio ceiling and shadow map. */
   modePixelRatio: number; modeShadowMapSize: number;
 }
@@ -150,7 +152,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     },
     performance: {
       hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,
-      idleFps: r.performance.idle_fps.value, modePixelRatio: r.performance.mode_pixel_ratio.value,
+      idleFps: r.performance.idle_fps.value, fpsWindowSeconds: r.performance.fps_window_seconds.value, modePixelRatio: r.performance.mode_pixel_ratio.value,
       modeShadowMapSize: r.performance.mode_shadow_map_size,
     },
   };
