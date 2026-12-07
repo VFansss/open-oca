@@ -166,6 +166,10 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   const groupIds = events?.complete ? new Set(Object.keys(events.entries)) : null;
   for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, groupIds);
   for (const [name, theme] of themes) if (theme.music) checkThemeMusic(problems, name, theme.music, readable);
+  // Edge Cases: an asset nobody names is a warning (the preview is the lobby's, GDD 31).
+  const cited = new Set(['preview.png']);
+  for (const [name, theme] of themes) for (const t of theme.music?.tracks ?? []) cited.add(musicPath(name, t.file));
+  for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
   for (const [name, theme] of themes) {
     if (theme.texts) checkThemeTexts(problems, `themes/${name}/theme.json`, theme.texts, lang, {
       events: events?.complete ? events.entries : null,
@@ -520,6 +524,8 @@ const ALLOWED_CONDITIONS: Readonly<Record<TriggerRule['at'], readonly string[]>>
 };
 const CONDITION_KEYS = ['for_each', 'round', 'tiles', 'tile_types', 'loop', 'attribute', 'at_most', 'at_least'] as const;
 const ROUND_POINTS = new Set(['match_start', 'round_start', 'round_end']);
+/** The hours a `time_of_day` condition may name: the game's day and night (GDD 10; provisional until GDD 19). */
+export const TIMES_OF_DAY = ['day', 'night'] as const;
 
 function checkRules(ctx: Context, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
   const file = FILES.rules;
@@ -560,6 +566,8 @@ function checkRules(ctx: Context, rules: Rules, types: Readonly<Record<string, T
     const r = t.round;
     if (r && r.from !== undefined && r.to !== undefined && r.to < r.from) problems.warn(file, joinPath(at, 'round'), 'trigger_round_range', { id: t.id, from: r.from, to: r.to });
     if (t.chance === 0) problems.warn(file, joinPath(at, 'chance'), 'trigger_never', { id: t.id });
+    const hours = (t.time_of_day ?? []).filter(h => !(TIMES_OF_DAY as readonly string[]).includes(h));
+    if (hours.length > 0) problems.error(file, joinPath(at, 'time_of_day'), 'trigger_time_of_day', { id: t.id, value: hours.join(', '), allowed: TIMES_OF_DAY.join(', ') });
     if (t.cooldown_rounds === 1 && ROUND_POINTS.has(t.at)) problems.warn(file, joinPath(at, 'cooldown_rounds'), 'trigger_cooldown_useless', { id: t.id, at: t.at });
     if ((t.at === 'loop_start' || t.at === 'loop_end') && t.loop === 'event' && t.cooldown_rounds === undefined && (t.chance ?? 1) === 1) {
       problems.warn(file, at, 'trigger_event_loop', { id: t.id });

@@ -95,7 +95,9 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
    - `tiles` (indici) e `tile_types` (id di tipo): solo con `tile_landed`.
    - `loop`: `turn` | `event` | `command`, solo con `loop_start` e
      `loop_end`; default `turn`.
-   - `time_of_day`: lista di ore del giorno (id del GDD 19, *provvisorio*).
+   - `time_of_day`: lista di ore del giorno: `day` e `night`, il giorno e la
+     notte che il gioco ha (2026-12-07; *provvisorio* finché il GDD 19 non ne
+     definisce altre). Un'ora diversa è l'errore `trigger_time_of_day`.
    - `attribute` + `at_most` **o** `at_least`: **obbligatori** con
      `attribute_threshold`, vietati altrove. Attraversamento e armatura sono
      del GDD 4 (F4).

@@ -45,6 +45,7 @@
     "event_effects_and_options": "Un evento deve avere o effects o options, non entrambi né nessuno.",
     "trigger_fields": "La regola {id} usa campi che non valgono per il momento {at}: {fields}.",
     "trigger_threshold": "La regola {id} sul momento attribute_threshold vuole attribute e una tra at_most e at_least.",
+    "trigger_time_of_day": "Nella regola {id} l'ora «{value}» non esiste: si può usare {allowed}.",
     "trigger_round_range": "Nella regola {id} il round from {from} viene dopo to {to}: non scatterà mai.",
     "missing_text": "Manca il testo nella lingua predefinita {language}.",
     "theme_missing": "Manca il tema: serve almeno themes/<tema>/theme.json.",

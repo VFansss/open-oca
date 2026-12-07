@@ -430,7 +430,9 @@ The forced_dark_sky formula is defined as:
 - **Se un nome di file ha maiuscole o spazi** (`Pozzo.glb`): errore sul
   percorso, con il nome corretto suggerito (`pozzo.glb`).
 - **Se un asset citato nei dati non esiste**: errore. **Se un asset esiste ma
-  nessuno lo usa**: avviso (`preview.png` escluso).
+  nessuno lo usa**: avviso `unused_asset` (`preview.png` escluso). Oggi i dati
+  citano solo le tracce dei temi (GDD 23): `icon` e `model` sono nomi che il
+  motore disegna, non file (`tests/unit/game/pack/asset-refs.test.ts`).
 - **Se lo stesso JSON contiene due volte la stessa chiave**: errore (un parser
   normale terrebbe l'ultima in silenzio).
 
