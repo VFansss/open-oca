@@ -1,6 +1,7 @@
 // Playwright runs tests/integration/ against dist-single/index.html, opened from
 // disk: no dev server and no port (npm run test:e2e builds it first).
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices, type Project } from '@playwright/test';
+import { firefox, webkit } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,16 +29,36 @@ function bash(): string {
   return found ?? 'bash';
 }
 
+// ADR-0001 "Verification Required": the same record gives the same hash in Firefox and
+// WebKit too. Those two run the determinism checks only, when Playwright's browsers are
+// installed (npx playwright install firefox webkit); a missing one is said, not skipped quietly.
+const crossBrowsers: Project[] = [];
+for (const [name, type, device] of [['firefox', firefox, 'Desktop Firefox'], ['webkit', webkit, 'Desktop Safari']] as const) {
+  if (existsSync(type.executablePath())) crossBrowsers.push({ name, testMatch: 'determinism.spec.ts', use: { ...devices[device] } });
+  else console.warn(`[playwright] ${name} not installed: the determinism check runs on Chromium only (npx playwright install ${name})`);
+}
+
+const chromium: Project['use'] = {
+  viewport: { width: 1280, height: 720 },
+  launchOptions: {
+    executablePath: checkBrowser(),
+    // WebGL in software (SwiftShader), the same flags page-shot.sh --software
+    // passes, so a check draws the same with a GPU or none. For checks only.
+    args: ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'],
+  },
+};
+
+// Timings (frames drawn, replay milliseconds) mean something only on a quiet machine: the
+// performance checks run last, after every other project, so no other worker shares the CPU.
+const PERFORMANCE = 'performance.spec.ts';
+
 export default defineConfig({
   testDir: 'tests/integration',
   forbidOnly: !!process.env.CI,
-  use: {
-    viewport: { width: 1280, height: 720 },
-    launchOptions: {
-      executablePath: checkBrowser(),
-      // WebGL in software (SwiftShader), the same flags page-shot.sh --software
-      // passes, so a check draws the same with a GPU or none. For checks only.
-      args: ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'],
-    },
-  },
+  use: { viewport: { width: 1280, height: 720 } },
+  projects: [
+    { name: 'chromium', testIgnore: PERFORMANCE, use: chromium },
+    ...crossBrowsers,
+    { name: 'performance', testMatch: PERFORMANCE, use: chromium, dependencies: ['chromium', ...crossBrowsers.map(p => p.name!)] },
+  ],
 });

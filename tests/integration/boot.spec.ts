@@ -123,6 +123,7 @@ test('a full match against one AI ends on the results screen with a ranking', as
 });
 
 test('the same seed plays the same match', async ({ page }) => {
+  test.setTimeout(90_000); // two whole matches: 18 s alone, past the default 30 s under a full run
   await open(page, 'manual=1&cheap=1&seed=11&ai=2');
   const first = await playMatch(page);
   await open(page, 'manual=1&cheap=1&seed=11&ai=2');
