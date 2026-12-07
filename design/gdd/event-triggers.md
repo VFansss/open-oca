@@ -1,6 +1,6 @@
 # Regole di innesco degli eventi
 
-> **Status**: In Design
+> **Status**: Designed
 > **Author**: user + Claude
 > **Last Updated**: 2026-12-06
 > **Last Verified**: 2026-12-05

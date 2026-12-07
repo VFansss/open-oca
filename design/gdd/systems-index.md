@@ -2,7 +2,7 @@
 
 > **Status**: Approved
 > **Created**: 2026-12-05
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-07
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -39,8 +39,8 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 3. **Caricamento pack e override** — Da dove arriva un pack (incluso nella
    build, file locale; poi URL) e come un pack derivato sovrascrive o estende un
    pack base. I pack da URL sono contenuto non fidato.
-4. **Attributi ed entità** — Valori con nome su ogni entità (soldi, vita,
-   fortuna…). Anche la **posizione sul tabellone è un attributo**. Ogni attributo
+4. **Attributi ed entità** — Valori con nome su ogni entità (nel pack openoca
+   soldi e posizione). Anche la **posizione sul tabellone è un attributo**. Ogni attributo
    ha una rappresentazione definita nel pack (icona, modellino, colore) usata
    dai feedback (es. "−3 [icona casella]"). Fornisce la soglia della bancarotta (la regola sta nelle regole di innesco, 10).
 5. **Localizzazione dei testi** *(inferito)* — Tutte le stringhe da tabelle
@@ -126,15 +126,15 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Regista globale e loop a eventi | Core | MVP | Approved | [director.md](director.md) | 2, 4 |
-| 2 | Formato dei pack e validazione | Core | MVP | Needs Revision | [pack-format.md](pack-format.md) | — |
+| 2 | Formato dei pack e validazione | Core | MVP | Designed | [pack-format.md](pack-format.md) | — |
 | 3 | Caricamento pack e override | Core | MVP | Designed | [pack-loading.md](pack-loading.md) | 2 |
-| 4 | Attributi ed entità | Economy | MVP | Needs Revision | [attributes.md](attributes.md) | 2 |
+| 4 | Attributi ed entità | Economy | MVP | Designed | [attributes.md](attributes.md) | 2 |
 | 5 | Localizzazione dei testi (inferred) | Core | MVP | Designed | [localization.md](localization.md) | 2, 25 |
 | 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | Not Started | — | 1, 13 |
 | 7 | Tabellone e caselle | Gameplay | MVP | Designed | [board.md](board.md) | 2, 4 |
 | 8 | Dado e movimento | Gameplay | MVP | Designed | [dice-movement.md](dice-movement.md) | 1, 2, 4, 7 |
 | 9 | Imprevisti e carte | Gameplay | MVP | Designed | [events-cards.md](events-cards.md) | 1, 2, 4, 7 |
-| 10 | Regole di innesco degli eventi | Gameplay | MVP | Needs Revision | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
+| 10 | Regole di innesco degli eventi | Gameplay | MVP | Designed | [event-triggers.md](event-triggers.md) | 1, 2, 4, 9 |
 | 11 | Vittoria e fine partita | Gameplay | MVP | Designed | [victory.md](victory.md) | 1, 2, 4, 7 |
 | 12 | IA avversaria | Gameplay | MVP | Designed | [ai.md](ai.md) | 1, 4, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Designed | [players.md](players.md) | 2, 4, 32 |
@@ -424,11 +424,11 @@ Richieste dopo aver giocato la versione col nuovo regista (2026-12-06):
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 33 |
-| Design docs started | 23 |
-| Design docs reviewed | 0 |
-| Design docs approved | 0 |
+| Design docs started | 24 |
+| Design docs reviewed | 24 (cross-review 2026-12-06b: nessun blocco, avvisi elencati lì) |
+| Design docs approved | 1 (1 Regista) |
 | MVP systems designed | 23/23 |
-| Vertical Slice systems designed | 0/5 |
+| Vertical Slice systems designed | 1/5 (23 Audio) |
 
 ---
 

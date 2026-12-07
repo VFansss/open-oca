@@ -1,6 +1,6 @@
 # Formato dei pack e validazione
 
-> **Status**: In Design
+> **Status**: Designed
 > **Author**: utente + Claude
 > **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-05
@@ -63,7 +63,7 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
    board.json                 tabellone
    events.json                gruppi di eventi (events, director, …)
    themes/<tema>/theme.json   un tema, con i suoi asset nelle sottocartelle
-                              (pawns, markers, props, dice, ui) — art bible, Sezione 8
+                              (`models/`, `textures/`, `music/`: GDD 32 regola 1, GDD 23)
    ```
 
 3. **Percorsi ammessi:** solo minuscole, cifre, `_`, `-`, `.` e `/`. Vietati

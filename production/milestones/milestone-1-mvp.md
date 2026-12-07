@@ -1,27 +1,27 @@
 # Milestone: 1 — MVP
 
-> **Stato**: BOZZA (2026-12-06) — da confermare con l'utente: date, criteri, cosa si taglia
+> **Stato**: Attiva (aggiornata 2026-12-07). Senza date (decisione 2026-12-06); niente epic, storie né sprint ("build over ceremony", decisione 2026-12-07): i buchi si trovano confrontando il codice con gli AC dei GDD e si costruiscono
 
 ## Overview
 
 - **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Prototype → MVP (prima del Vertical Slice)
-- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
+- **Lavoro**: un pezzo alla volta, dal confronto tra AC dei GDD e codice; ogni pezzo verificato e committato
 
 ## Milestone Goal
 
 Verificare l'ipotesi centrale del concept: gli imprevisti con scelte e gli
 attributi rendono una partita al gioco dell'oca divertente per circa 30 minuti
-tra 2–4 giocatori, sullo stesso dispositivo e contro le IA. Alla fine si può
+tra 2–4 giocatori (decisione D-4 2026-12-06), sullo stesso dispositivo e contro le IA. Alla fine si può
 far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 ## Success Criteria
 
-- [ ] I 23 sistemi MVP di `design/gdd/systems-index.md` hanno un epic, e ogni storia di quegli epic è `Complete`
+- [x] I 23 sistemi MVP di `design/gdd/systems-index.md` sono costruiti e giocabili in una partita intera (contro le IA e sullo stesso dispositivo); il criterio su epic e storie è tolto (decisione 2026-12-07)
 - [ ] Tutti i criteri di accettazione dei GDD MVP sono verificati (test automatico, screenshot o playtest), oppure tagliati con una decisione scritta
 - [ ] Almeno 3 playtest con persone vere (2–4 giocatori, una partita intera ciascuno), raccolti con `/playtest-report`; la durata media sta tra 20 e 40 minuti
 - [ ] Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
-- [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file
+- [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 10 MB gzip); manca il link pubblico (dove pubblicarla: decisione dell'utente)
 - [ ] Nessun bug S1 o S2 aperto
 - [ ] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2
 - [ ] `/gate-check` Production → (Vertical Slice) con esito PASS o CONCERNS accettati
@@ -30,36 +30,36 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 ### Must Ship (Milestone Fails Without These)
 
-| Feature | Design Doc | Owner | Sprint Target | Status |
+| Feature | Design Doc | Owner | Sprint Target | Status (2026-12-07) |
 |---------|-----------|-------|--------------|--------|
-| Regista globale e loop a eventi | director.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Formato dei pack e validazione | pack-format.md | utente + Claude | sprint 1 | 7 storie Ready |
-| Caricamento pack e override (solo pack locale) | pack-loading.md | utente + Claude | da pianificare | epic da creare |
-| Attributi ed entità | attributes.md | utente + Claude | sprint 1 | epic senza storie |
-| Localizzazione dei testi | localization.md | utente + Claude | da pianificare | epic da creare |
-| Tabellone e caselle | board.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Dado e movimento | dice-movement.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Imprevisti e carte | events-cards.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Regole di innesco degli eventi | event-triggers.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Vittoria e fine partita | victory.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| IA avversaria | ai.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Giocatori, posti e personaggi | players.md | utente + Claude | da pianificare | epic da creare |
-| Rendering 3D e scenografia | rendering.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Telecamera | camera.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Timeline e card dei loop | timeline.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| HUD di partita | hud.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Schermate e menu | screens.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Ritmo di presentazione | presentation-pacing.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Lobby e configurazione partita | lobby.md | utente + Claude | da pianificare | prototipo, epic da creare |
-| Temi e aspetto (pastello + variante scura) | themes.md | utente + Claude | da pianificare | epic da creare |
+| Regista globale e loop a eventi | director.md | utente + Claude | — | costruito |
+| Formato dei pack e validazione | pack-format.md | utente + Claude | — | costruito |
+| Caricamento pack e override (solo pack locale) | pack-loading.md | utente + Claude | — | costruito |
+| Attributi ed entità | attributes.md | utente + Claude | — | costruito |
+| Localizzazione dei testi | localization.md | utente + Claude | — | costruito |
+| Tabellone e caselle | board.md | utente + Claude | — | costruito |
+| Dado e movimento | dice-movement.md | utente + Claude | — | costruito |
+| Imprevisti e carte | events-cards.md | utente + Claude | — | costruito |
+| Regole di innesco degli eventi | event-triggers.md | utente + Claude | — | costruito |
+| Vittoria e fine partita | victory.md | utente + Claude | — | costruito |
+| IA avversaria | ai.md | utente + Claude | — | costruito |
+| Giocatori, posti e personaggi | players.md | utente + Claude | — | costruito |
+| Rendering 3D e scenografia | rendering.md | utente + Claude | — | costruito |
+| Telecamera | camera.md | utente + Claude | — | costruito |
+| Timeline e card dei loop | timeline.md | utente + Claude | — | costruito |
+| HUD di partita | hud.md | utente + Claude | — | costruito |
+| Schermate e menu | screens.md | utente + Claude | — | costruito |
+| Ritmo di presentazione | presentation-pacing.md | utente + Claude | — | costruito |
+| Lobby e configurazione partita | lobby.md | utente + Claude | — | costruito |
+| Temi e aspetto (pastello + variante scura) | themes.md | utente + Claude | — | costruito |
 
 ### Should Ship (Planned but Cuttable)
 
-| Feature | Design Doc | Owner | Sprint Target | Cut Impact | Status |
+| Feature | Design Doc | Owner | Sprint Target | Cut Impact | Status (2026-12-07) |
 |---------|-----------|-------|--------------|-----------|--------|
-| Impostazioni e profilo locale | settings.md | utente + Claude | da pianificare | si gioca con i valori di default | epic da creare |
-| Pipeline degli asset e licenze | asset-pipeline.md | utente + Claude | da pianificare | gli asset restano placeholder | epic da creare |
-| Prestazioni e budget mobile (misure e modalità performance) | performance.md | utente + Claude | da pianificare | i 60 fps sul telefono non sono dimostrati | epic da creare |
+| Impostazioni e profilo locale | settings.md | utente + Claude | — | si gioca con i valori di default | costruito |
+| Pipeline degli asset e licenze | asset-pipeline.md | utente + Claude | — | gli asset restano placeholder | costruito |
+| Prestazioni e budget mobile (misure e modalità performance) | performance.md | utente + Claude | — | i 60 fps sul telefono non sono dimostrati | costruito; misure sul Nord 2 da fare (utente) |
 
 ### Stretch Goals (Only if Ahead of Schedule)
 
@@ -74,11 +74,12 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 |------|-----------|-------------------|
 | Errori di pagina | 0 in 10 partite intere automatiche (seed diversi) | Playwright, test `nothing moves` e partite intere |
 | Frame rate | p95 del frame < 16,7 ms (60 fps) sul OnePlus Nord 2 | misura sul dispositivo (GDD 27, regola 1) |
-| Validazione del pack | < 100 ms sul OnePlus Nord 2 | pack-format storia 006 |
-| Peso della build | ≤ 3 MB gzip | `npm run build:single` |
+| Validazione del pack | < 100 ms sul OnePlus Nord 2 | misura sul dispositivo (GDD 27 regola 6) |
+| Replay di una partita lunga | < 100 ms con CPU ×4 (ADR-0001) | `performance.spec.ts`: 11–18 ms × 4 su desktop (2026-12-07) |
+| Peso della build | ≤ 10 MB gzip (le tracce della colonna sonora nel file, decisione 2026-12-07; multipack dopo l'MVP) | `npm run build:single`, `performance.spec.ts` AC-01 |
 | Critical bugs | 0 open S1 | `production/qa/` |
 | High-severity bugs | 0 open S2 | `production/qa/` |
-| Test | `npm test` e `npm run smoke` verdi; determinismo del seed 7 fissato | Vitest, Playwright |
+| Test | `npm test` e `npx playwright test` verdi; hash del seed 7 uguale in Node, Chromium, Firefox e WebKit | Vitest, Playwright |
 
 ## Risk Register
 
@@ -86,7 +87,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 |------|------------|--------|-----------|-------|--------|
 | Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest appena una partita intera gira, tarare frequenza e varietà degli eventi nel pack | utente | aperto |
 | 60 fps su mobile non raggiunti | Media | Alto | misura sul Nord 2 già nei primi sprint; modalità performance | Claude | aperto |
-| Formalizzare il prototipo costa più del previsto (molto codice esiste già senza storie) | Alta | Medio | storie "colmare i buchi" come per pack-format, non riscritture | Claude | aperto |
+| Formalizzare il prototipo costa più del previsto (molto codice esiste già senza storie) | Alta | Medio | niente storie: i buchi rispetto agli AC si costruiscono direttamente | Claude | chiuso (2026-12-07) |
 | Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se il lavoro cresce oltre l'obiettivo | utente | aperto |
 
 ## Dependencies
@@ -95,8 +96,8 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 | Feature | Depends On | Owner of Dependency | Status |
 |---------|-----------|-------------------|--------|
-| Tutti i sistemi | Formato dei pack (2), Regista (1) | Claude | in corso |
-| Lobby, Temi | Caricamento pack (3), Impostazioni (25) | Claude | da fare |
+| Tutti i sistemi | Formato dei pack (2), Regista (1) | Claude | fatto |
+| Lobby, Temi | Caricamento pack (3), Impostazioni (25) | Claude | fatto |
 
 ### External Dependencies
 
@@ -109,7 +110,6 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 | Quando | Review Type | Attendees |
 |------|-----------|-----------|
-| fine sprint 1 | Controllo iniziale | utente, Claude |
 | quando una partita intera gira con i sistemi MVP | Primo playtest e revisione dei tagli | utente, Claude |
 | prima del gate-check | Revisione pre-milestone | utente, Claude |
 | alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |

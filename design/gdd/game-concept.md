@@ -68,7 +68,7 @@ timeline di eventi visibile a tutti.
 
 - I giocatori commentano e ridono degli imprevisti degli altri.
 - I gruppi creano pack con i propri riferimenti e se li passano tramite link.
-- I giocatori soppesano rischio e premio nelle scelte degli imprevisti (soldi, vita, fortuna).
+- I giocatori soppesano rischio e premio nelle scelte degli imprevisti (nell'MVP i soldi; vita e fortuna dopo).
 - Gli spettatori seguono la timeline e "tifano".
 
 ### Core Mechanics (Systems we build)
@@ -290,7 +290,7 @@ partita al gioco dell'oca divertente per ~30 minuti tra 2-4 giocatori.
 **Required for MVP**:
 1. Regista globale e loop a eventi con timeline visibile.
 2. Tabellone 3D con dado configurabile e caselle avanza/retrocedi/ritira/attributo/imprevisto.
-3. Imprevisti con scelte e attributi (soldi, vita, fortuna).
+3. Imprevisti con scelte e attributi (nell'MVP soldi e posizione).
 4. Regole e contenuti caricati da un map pack locale (solo dati).
 5. Condizioni di vittoria configurabili (fine percorso, percentuale arrivati, countdown).
 6. Giocatori sullo stesso dispositivo + AI semplice; UI mobile ridotta.

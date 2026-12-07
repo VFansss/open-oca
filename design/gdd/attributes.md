@@ -1,6 +1,6 @@
 # Attributi ed entità
 
-> **Status**: In Design
+> **Status**: Designed
 > **Author**: utente + Claude
 > **Last Updated**: 2026-12-05
 > **Last Verified**: 2026-12-05
@@ -8,7 +8,7 @@
 
 ## Summary
 
-Gli attributi sono i valori interi con nome (soldi, vita, fortuna, posizione…)
+Gli attributi sono i valori interi con nome (nel pack openoca soldi e posizione; un pack ne aggiunge altri)
 che giocatori e regista portano con sé; caselle ed eventi li cambiano, entro
 limiti, e ogni cambio si vede come "+50 [moneta]". Per chi gioca sono il peso
 delle scelte: un imprevisto conta perché si sente cosa costa. Quando un
@@ -35,7 +35,7 @@ quando un attributo scende sotto una soglia scritta nel pack.
 
 Per chi gioca, gli attributi sono **il peso delle scelte**. Un imprevisto con
 due opzioni conta perché si sente cosa costa: rischiare 50 monete per avanzare
-di tre caselle, o perdere un punto di vita per salvare un turno. Senza attributi
+di tre caselle, o pagare per salvare un turno. Senza attributi
 il gioco dell'oca resta pura fortuna di dado. Con attributi leggeri, pochi e
 leggibili (anti-pilastro "niente simulazione complessa"), le scelte degli
 imprevisti diventano decisioni da raccontare (Pilastro 2).
@@ -448,4 +448,4 @@ del GDD 21; il modellino 3D di un attributo (`model`) del GDD 17.
 | 2 | Gli attributi nascosti si rivelano nella schermata dei risultati (colpo di scena)? Non contano per la classifica | GDD 11 / 22 | GDD 11 |
 | 3 | ~~Vittoria basata su un attributo?~~ **Risolta 2026-12-05:** no. Gli attributi, soldi compresi, non contano per vittoria e classifica: decide la posizione. Vincolo per il GDD 11 | utente | — |
 | 4 | Un suono diverso per ogni attributo? | GDD 23 | GDD 23 |
-| 5 | Che conseguenze hanno vita e fortuna? Oggi nessun effetto le legge e openoca non ha soglie su di loro. **Rimandata (decisione utente 2026-12-05):** restano nel pack per usi futuri; non blocca l'MVP | utente / GDD 9 | dopo l'MVP |
+| 5 | Che conseguenze hanno vita e fortuna? **Rimandata (decisione utente 2026-12-05):** non blocca l'MVP. Dal 2026-12-06 il pack openoca ha solo `position` e `money`: vita e fortuna torneranno quando un effetto le userà | utente / GDD 9 | dopo l'MVP |
