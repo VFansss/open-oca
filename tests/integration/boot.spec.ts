@@ -388,9 +388,10 @@ test('an invalid pack shows its problems and the game version, and no match star
   await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
 });
 
-// systems-index, request 2 (revised 2026-12-06): turbo is a switch under the player
-// list, on all through the match; the cards to read no longer carry it.
-test('turbo is a switch under the player list, and no card carries it', async ({ page }) => {
+// systems-index, request 2 (revised 2026-12-06): turbo is a button under the player
+// list, on all through the match; the cards to read no longer carry it. Decision 2026-12-07:
+// it has three states, "Turbo" (off, muted), "Turbo ⚡", "Turbo ⚡⚡" (hyperturbo).
+test('turbo is a three-state button under the player list, and no card carries it', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const found = await page.evaluate(() => {
     const g = window.game!;
@@ -405,16 +406,59 @@ test('turbo is a switch under the player list, and no card carries it', async ({
   });
   expect(found).toBe(true);
   await page.evaluate(() => window.game!.step(1, true));
-  const sw = page.locator('.side .turbo[role=switch]');
+  const sw = page.locator('.side .turbo');
   await expect(sw).toBeVisible();
   await expect(page.locator('.card .turbo')).toHaveCount(0);
   const list = (await page.locator('.side .players').boundingBox())!;
   expect((await sw.boundingBox())!.y).toBeGreaterThanOrEqual(list.y + list.height);
-  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(sw).toHaveAttribute('data-speed', 'off');
+  await expect(sw).toHaveText('TurboT');
+  await expect(sw.locator('.bolt')).toHaveCount(0);
+  expect(Number(await sw.evaluate(e => getComputedStyle(e).opacity))).toBeLessThan(1); // off reads as off
+  await expect(sw).toBeEnabled(); // but it is a button you can press
+  await sw.screenshot({ path: 'production/qa/evidence/turbo-off-2026-12-07.png' });
   await sw.click();
-  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(sw).toHaveAttribute('data-speed', 'turbo');
+  await expect(sw.locator('.bolt')).toHaveCount(1);
+  await sw.screenshot({ path: 'production/qa/evidence/turbo-on-2026-12-07.png' });
   await page.evaluate(() => { window.game!.press('KeyT'); window.game!.step(1, true); });
-  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(sw).toHaveAttribute('data-speed', 'hyper');
+  await expect(sw.locator('.bolt')).toHaveCount(2);
+  await page.screenshot({ path: 'production/qa/evidence/hyperturbo-button-2026-12-07.png' });
+  await sw.click();
+  await expect(sw).toHaveAttribute('data-speed', 'off');
+});
+
+// Decision 2026-12-07 (GDD 30 rule 5b): in hyperturbo the AIs' and the director's turns show
+// their moves only: no card to read, no "sta scegliendo"; the match ends sooner.
+test('hyperturbo hides the cards of the turns no human plays, and the match ends sooner than in turbo', async ({ page }) => {
+  const play = async (speed: 'turbo' | 'hyper'): Promise<{ frames: number; aiCards: number }> => {
+    await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+    // The turbo is saved between visits: press until the button shows the speed wanted.
+    for (let i = 0; i < 3 && await page.locator('.lobby .turbo').getAttribute('data-speed') !== speed; i++) await page.locator('.lobby .turbo').click();
+    await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', speed);
+    return page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      let frames = 0, aiCards = 0, wasOpen = false;
+      for (; frames < 60 * 60 * 30; frames++) {
+        const s = g.state as { humanTurn: boolean; cardShown: boolean; controller: string | null };
+        if (s.controller === 'done') break;
+        if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+        g.step(1, false);
+        const open = (g.state as { cardShown: boolean }).cardShown;
+        const who = document.querySelector('.card:not(.hidden) .who')?.textContent ?? '';
+        if (open && !wasOpen && (who.includes('sta scegliendo') || who.includes('Regista'))) aiCards++;
+        wasOpen = open;
+      }
+      return { frames, aiCards };
+    });
+  };
+  const turbo = await play('turbo');
+  const hyper = await play('hyper');
+  expect(turbo.aiCards).toBeGreaterThan(0); // the seed has AI and director cards to hide
+  expect(hyper.aiCards).toBe(0);
+  expect(hyper.frames).toBeLessThan(turbo.frames);
 });
 
 // Request of 2026-12-06: a card to read offers "Avanti" in the card and in the action
@@ -450,7 +494,7 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
   await page.locator('.lobby .seat .name[data-i="1"]').fill('Zia Carla');
   await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
   await page.locator('.lobby .turbo').click();
-  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'Umano', 'Vuoto', 'Vuoto', 'Vuoto', 'Vuoto']);
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, true));
@@ -458,7 +502,7 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
   await expect(page.locator('.side .players .player .who > b')).toHaveText(['Tu', 'Zia Carla']);
   // GDD 13, AC-03: with two humans on one device, nobody is "(tu)".
   await expect(page.locator('.side .players .player .who i')).toHaveCount(0);
-  await expect(page.locator('.side .turbo')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.side .turbo')).toHaveAttribute('data-speed', 'turbo');
   const rollers = await page.evaluate(() => {
     const g = window.game!;
     for (let n = 0; n < 4000; n++) {
@@ -539,7 +583,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');
   await expect(name0).toHaveValue('Tu');
-  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'off');
   await name0.fill('Zia Carla');
   await name0.press('Tab');
   await page.locator('.lobby .seat .kind[data-i="2"]').click(); // empty → human
@@ -548,7 +592,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
-  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Umano');
 });
 
@@ -851,7 +895,7 @@ test('"Torna alla lobby" after a finished match opens the lobby as it was; "Nuov
   await page.locator('.results .tolobby').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
   await expect(page.locator('.lobby .seat .kind')).toHaveText(before);
-  await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   // "Nuova partita": straight into a new match with the same players, from 0:00.
   await playMatch(page);
   await page.locator('.results .restart').click();

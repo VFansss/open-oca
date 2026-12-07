@@ -10,7 +10,7 @@ import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
-import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
@@ -323,10 +323,13 @@ async function loadPackFile(file: File): Promise<void> {
   usePack(r.pack);
 }
 
-/** Turbo mode: everything on this screen runs faster, for this match and the next; never the others' screens. */
+/**
+ * The turbo button: off → turbo → hyperturbo → off (GDD 30 rule 5). It speeds up this screen, for
+ * this match and the next; never the others' screens.
+ */
 function toggleTurbo(): void {
-  changeSetup({ ...setup, turbo: !setup.turbo });
-  if (controller) controller.turbo = setup.turbo;
+  changeSetup({ ...setup, turbo: nextSpeed(setup.turbo) });
+  if (controller) controller.speed = setup.turbo;
   hud.setTurbo(setup.turbo);
 }
 
@@ -399,7 +402,7 @@ function startMatch(): void {
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show });
-  controller.turbo = setup.turbo;
+  controller.speed = setup.turbo;
   hud.setTurbo(setup.turbo);
   hud.setSeats(seats);
   hud.hideScreen();
@@ -488,6 +491,8 @@ const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'even
 function show(e: GameEvent): void {
   const d = director!, b = board!;
   const line = describe(e, nameOf, played ?? pack, i18n, read);
+  // Hyperturbo (GDD 30 rule 5b): the turns no human here plays show their moves and tags only.
+  const quiet = controller?.quiet(e) ?? false;
   // A card stays up for its countdown only: when anything else comes on screen (its
   // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
   if (!CARD_EVENTS.has(e.type)) hud.hideCard();
@@ -505,7 +510,7 @@ function show(e: GameEvent): void {
       break;
     case 'moved':
       // In turbo the pawn hops as fast as the screen goes on, so it lands before the next event.
-      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (setup.turbo ? config.timing.turboSpeed : 1), e.cause);
+      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (setup.turbo !== 'off' ? config.timing.turboSpeed : 1), e.cause);
       b.movePill(e.from, e.to);
       break;
     case 'landed':
@@ -513,7 +518,7 @@ function show(e: GameEvent): void {
       break;
     case 'eventShown': {
       const ev = d.eventOf(e.loopId);
-      if (!ev) break;
+      if (!ev || quiet) break;
       const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && d.actor?.controller === 'human';
       const all = ev.target === 'all';
       const subject = all ? null : e.targets[0] ?? null;
@@ -524,6 +529,7 @@ function show(e: GameEvent): void {
       break;
     }
     case 'chose': {
+      if (quiet) break;
       const ev = d.eventOf(e.loopId);
       const label = ev?.options?.[e.option]?.label;
       hud.markChoice(e.option, i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' }));
@@ -541,8 +547,8 @@ function show(e: GameEvent): void {
       break;
   }
   applyShown(shownRows, e);
-  if (line && e.type !== 'rolled') hud.toast(line);
-  if (e.type === 'rolled' && line) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+  if (line && !quiet && e.type !== 'rolled') hud.toast(line);
+  if (e.type === 'rolled' && line && !quiet) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   hud.updatePlayers(shownRows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
 }

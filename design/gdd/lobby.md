@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -57,9 +57,9 @@ IA (GDD 12).
 **7. Tema.** Se il pack ha più temi, un menu; se ne ha uno, il suo nome. Cambiare
 tema cambia subito i colori dei posti nella lobby (GDD 32).
 
-**8. Turbo.** Un interruttore "Animazioni più veloci (solo sul tuo schermo)": è
-di chi guarda, non della partita (GDD 30). Lo stesso turbo si commuta in partita
-con `T`.
+**8. Turbo.** "Velocità (solo sul tuo schermo)": lo stesso pulsante a tre stati
+della partita (GDD 21 regola 8: spento, ⚡, ⚡⚡). È di chi guarda, non della
+partita (GDD 30). In partita si cambia anche con `T`.
 
 **9. Avvio.** "Gioca" (o Invio) è attivo solo se ci sono almeno `min_players`
 posti occupati (oggi 2) e almeno un umano (GDD 13, regola 2). Altrimenti il

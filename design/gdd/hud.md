@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -75,7 +75,15 @@ si evidenzia.
 della tabella (GDD 5). Dura `toast_seconds`; quello del tiro `roll_seconds +
 roll_toast_extra_seconds`.
 
-**8. Turbo.** Interruttore sotto la lista giocatori, con `T` (GDD 30).
+**8. Turbo.** Pulsante sotto la lista giocatori, con `T` (GDD 30). Ha tre stati
+(decisione 2026-12-07), un passo per pressione:
+- spento: "Turbo" attenuato, che resta un pulsante premibile;
+- turbo: "Turbo ⚡";
+- hyperturbo: "Turbo ⚡⚡", a colori pieni.
+
+Dopo l'hyperturbo si torna a spento. È uguale su desktop e telefono, e in lobby
+(GDD 31) (`turbo-off-2026-12-07.png`, `turbo-on-2026-12-07.png`,
+`hyperturbo-button-2026-12-07.png`).
 
 **9. Torna al focus.** Visibile solo quando la telecamera è girata (GDD 18).
 

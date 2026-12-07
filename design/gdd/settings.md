@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita", 4 (60 fps su telefono, tramite la modalità performance)
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -45,7 +45,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `music_volume` | numero 0–1, passo 0,05 | `config.json` `music_volume` (0,6) | 23 Audio (Opzioni, nota in pausa) |
 | `sfx_volume` | numero 0–1, passo 0,05 | `config.json` `sfx_volume` (1) | 23 Audio (Opzioni) |
 | `muted` | sì/no | no | 23 Audio (tasto M, Opzioni) |
-| `turbo` | sì/no | no | 30 Ritmo, 31 Lobby |
+| `turbo` | `off` / `turbo` / `hyper` (un vecchio `true` si legge `turbo`) | `off` | 30 Ritmo, 31 Lobby |
 | `ui_theme` | `auto` · `light` · `dark` | `auto` ("segue l'ora", art bible §2) | 32 Temi, 19 Illuminazione |
 | `wait_for_me` | sì/no | no | 30 Ritmo: spegne l'avanzamento automatico delle card |
 | `performance` | sì/no | no | 17 Rendering, 27 Prestazioni: solo ombre del sole e ombra di contatto finta (Opzioni, "Grafica") |

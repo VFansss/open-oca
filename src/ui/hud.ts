@@ -9,7 +9,7 @@ import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
 import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
-import type { MatchSetup } from '../play/match-setup';
+import type { MatchSetup, Speed } from '../play/match-setup';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
@@ -211,10 +211,8 @@ export class Hud {
     this.side = el('div', 'side', this.root);
     this.players = el('div', 'players', this.side);
     this.turbo = el('button', 'turbo', this.side);
-    this.turbo.setAttribute('role', 'switch');
-    this.turbo.innerHTML = `<span class="knob" aria-hidden="true"></span><span>${tr.t('turbo')}</span><kbd>${tr.t('turbo_hint')}</kbd>`;
     this.turbo.addEventListener('click', () => this.cb.onTurbo());
-    this.setTurbo(false);
+    this.setTurbo('off');
     this.timeline = el('div', 'timeline', this.root);
     this.track = el('div', 'track', this.timeline);
     this.track.style.setProperty('--slide', `${cfg.screenTiming.timelineSlideSeconds}s`);
@@ -520,8 +518,7 @@ export class Hud {
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${esc(view.packName)}</b></p>
-            <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
-              <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
+            <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t)}</div>
             ${themes}
           </section>
         </div>
@@ -752,10 +749,17 @@ export class Hud {
     if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100)}%`;
   }
 
-  /** Shows whether turbo mode is on, on the switch under the players. */
-  setTurbo(on: boolean): void {
-    this.turbo.classList.toggle('on', on);
-    this.turbo.setAttribute('aria-checked', String(on));
+  /** Shows the turbo's state on the button under the players: "Turbo", "Turbo ⚡" or "Turbo ⚡⚡". */
+  setTurbo(speed: Speed): void {
+    const b = turboButton(speed, k => this.tr.t(k), this.tr.t('turbo_hint'));
+    const tmp = document.createElement('div');
+    tmp.innerHTML = b;
+    const fresh = tmp.firstElementChild!;
+    this.turbo.className = fresh.className;
+    this.turbo.dataset.speed = speed;
+    this.turbo.title = fresh.getAttribute('title') ?? '';
+    this.turbo.setAttribute('aria-label', fresh.getAttribute('aria-label') ?? '');
+    this.turbo.innerHTML = fresh.innerHTML;
   }
 
   /** True when the card on screen is one to read, which advances on its own. */
@@ -878,4 +882,17 @@ export class Hud {
   private titleArt(): string {
     return (this.palette?.players ?? this.cfg.seats).slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark)).join('');
   }
+}
+
+const BOLT = '<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 0 1 9h4l-1 7 6-9H6z" fill="currentColor"/></svg>';
+
+/**
+ * The turbo button (GDD 30 rule 5, GDD 21 rule 8): "Turbo" when off, one bolt in turbo, two in
+ * hyperturbo; a press goes to the next state. `hint` is the key, shown on large screens.
+ */
+export function turboButton(speed: Speed, t: (key: string) => string, hint = ''): string {
+  const bolts = speed === 'hyper' ? BOLT + BOLT : speed === 'turbo' ? BOLT : '';
+  const label = t(`turbo_${speed}`);
+  return `<button class="turbo${speed === 'off' ? '' : ' on'}${speed === 'hyper' ? ' hyper' : ''}" data-speed="${speed}" aria-label="${label}" title="${label}">`
+    + `<span>${t('turbo')}</span>${bolts ? `<span class="bolts">${bolts}</span>` : ''}${hint ? `<kbd>${hint}</kbd>` : ''}</button>`;
 }

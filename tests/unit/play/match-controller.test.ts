@@ -138,7 +138,7 @@ describe('MatchController', () => {
 
     it('turbo runs the hold faster by the turbo speed', () => {
       const { c } = atCard();
-      c.turbo = true;
+      c.speed = 'turbo';
       const before = c.hold!.elapsed;
       c.step(1);
       expect(c.hold!.elapsed).toBeCloseTo(before + TIMING.turboSpeed);
@@ -209,7 +209,7 @@ describe('MatchController', () => {
       const d = new Director({ pack: makePack({ length: 30 }), players: seats(2).map(s => ({ ...s, controller: 'ai' as const })), seed: 1, rng: scriptedRng([die(3), die(3)]), matchId: 'm' });
       d.start();
       const { c } = setup(d);
-      c.turbo = true;
+      c.speed = 'turbo';
       for (let i = 0; i < 600 && c.hold?.event.type !== 'rolled'; i++) c.step(DT);
       expect(c.hold!.event.type).toBe('rolled');
       const before = c.hold!.elapsed;
@@ -221,7 +221,7 @@ describe('MatchController', () => {
       const d = new Director({ pack: makePack({ length: 30 }), players: seats(2).map(s => ({ ...s, controller: 'ai' as const })), seed: 1, rng: scriptedRng([die(3), die(3)]), matchId: 'm' });
       d.start();
       const { c } = setup(d);
-      c.turbo = true;
+      c.speed = 'turbo';
       for (let i = 0; i < 600 && c.hold?.event.type !== 'moved'; i++) c.step(DT);
       const before = c.hold!.elapsed;
       c.step(0.05);
@@ -249,6 +249,83 @@ describe('MatchController', () => {
       expect(c.duration(moved(6, 12, [12]))).toBeCloseTo(3 * TIMING.hopSeconds);
       expect(c.duration(moved(6, 7, [7]))).toBeCloseTo(TIMING.hopSeconds);
       expect(c.duration(moved(6, 9, [7, 8, 9]))).toBeCloseTo(3 * TIMING.hopSeconds);
+    });
+  });
+
+  // Hyperturbo (decision 2026-12-07, presentation-pacing rule 5b): in a local match the
+  // turns of the others show only their actions; no card, no pick, no tile text holds the screen.
+  describe('hyperturbo', () => {
+    const fork = {
+      id: 'fork', title: 'Il bivio', text: 'Destra o sinistra, decidi in fretta', target: 'current' as const,
+      options: [{ label: 'Destra', effects: [] }, { label: 'Sinistra', effects: [] }],
+    };
+    const forkPack = () => makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [fork] } });
+
+    it("an AI's card and its pick hold nothing, and are quiet", () => {
+      const d = new Director({ pack: forkPack(), players: seats(2).map(s => ({ ...s, controller: 'ai' })), seed: 1, rng: scriptedRng([die(2), 0, die(1), die(1)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.speed = 'hyper';
+      for (let i = 0; i < 600 && !d.log.some(e => e.type === 'chose'); i++) c.step(DT);
+      const shown = d.log.find(e => e.type === 'eventShown')!, chose = d.log.find(e => e.type === 'chose')!;
+      expect([c.quiet(shown), c.duration(shown)]).toEqual([true, 0]);
+      expect([c.quiet(chose), c.duration(chose)]).toEqual([true, 0]);
+    });
+
+    it('a card a human must answer still shows, in hyperturbo too', () => {
+      const d = new Director({ pack: forkPack(), players: seats(2), seed: 1, rng: scriptedRng([die(2), 0]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.speed = 'hyper';
+      for (let i = 0; i < 600 && !c.humanTurn; i++) c.step(DT);
+      d.act({ type: 'roll', by: 'a' });
+      for (let i = 0; i < 600 && !c.humanTurn; i++) c.step(DT);
+      const shown = d.log.find(e => e.type === 'eventShown')!;
+      expect(c.quiet(shown)).toBe(false);
+      expect(c.humanAct({ type: 'choose', by: 'a', option: 0 })).toBe(true);
+    });
+
+    it("a human's own turn is not quiet: its tile and cards show as in turbo", () => {
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [] } }), players: seats(2), seed: 1, rng: scriptedRng([die(2), die(1)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.speed = 'hyper';
+      for (let i = 0; i < 600 && !c.humanTurn; i++) c.step(DT);
+      d.act({ type: 'roll', by: 'a' });
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'landed'; i++) c.step(DT);
+      expect(c.quiet(c.hold!.event)).toBe(false);
+    });
+
+    it("an AI's special tile holds only the event time, not its reading time", () => {
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [] } }), players: seats(2).map(s => ({ ...s, controller: 'ai' })), seed: 1, rng: scriptedRng([die(2), die(1), die(1)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.speed = 'hyper';
+      for (let i = 0; i < 600 && !(c.hold?.event.type === 'landed' && d.tile((c.hold.event as { index: number }).index)); i++) c.step(DT);
+      expect(c.hold!.total).toBe(TIMING.eventSeconds);
+      expect(c.quiet(c.hold!.event)).toBe(true);
+    });
+
+    it('turbo is never quiet', () => {
+      const d = new Director({ pack: forkPack(), players: seats(2).map(s => ({ ...s, controller: 'ai' })), seed: 1, rng: scriptedRng([die(2), 0, die(1), die(1)]), matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.speed = 'turbo';
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'eventShown'; i++) c.step(DT);
+      expect(c.quiet(c.hold!.event)).toBe(false);
+    });
+
+    it('an all-AI match is over sooner in hyperturbo than in turbo', () => {
+      const time = (speed: 'turbo' | 'hyper'): number => {
+        const d = new Director({ pack: classicPack(), players: seats(3).map(s => ({ ...s, controller: 'ai' })), rng: makeRng(3), seed: 1, matchId: 'm' });
+        d.start();
+        const { c } = setup(d);
+        c.speed = speed;
+        let n = 0;
+        for (; n < 60 * 60 * 60 && c.state !== 'done'; n++) c.step(DT);
+        return n;
+      };
+      expect(time('hyper')).toBeLessThan(time('turbo'));
     });
   });
 });

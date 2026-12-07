@@ -15,6 +15,7 @@ import { aiAction, type AiTuning } from '../game/ai';
 import type { Action, Director, GameEvent } from '../game/director';
 import type { EventDef, Text } from '../game/pack';
 import type { Rng } from '../game/rng';
+import type { Speed } from './match-setup';
 
 /** Seconds each kind of event holds the screen; from data/config_timing.json's `match` block. */
 export interface Timing {
@@ -64,8 +65,12 @@ export class MatchController {
   private viewLoop: number | undefined;
   private holding: GameEvent | null = null;
   private holdTotal = 0;
-  /** Turbo mode: the screen and the AI run `turboSpeed` times faster (post-prototype request 2). */
-  turbo = false;
+  private viewSubject: string | null = null;
+  /**
+   * The screen's speed (presentation-pacing rule 5): in 'turbo' and 'hyper' the screen and the
+   * AI run `turboSpeed` times faster; 'hyper' also keeps quiet the turns no human here plays.
+   */
+  speed: Speed = 'off';
 
   constructor(
     readonly director: Director,
@@ -104,7 +109,7 @@ export class MatchController {
 
   /** Advances by `dt` seconds of game time (`turboSpeed` times more in turbo mode). */
   step(realDt: number): void {
-    const dt = this.turbo ? realDt * this.timing.turboSpeed : realDt;
+    const dt = this.speed !== 'off' ? realDt * this.timing.turboSpeed : realDt;
     if (this.busy > 0) {
       // The die tumbles at its own pace even in turbo: the game waits for it to stop (2026-12-06).
       this.busy = Math.max(0, this.busy - (this.holding?.type === 'rolled' ? realDt : dt));
@@ -112,7 +117,7 @@ export class MatchController {
     }
     while (this.busy === 0 && this.cursor < this.director.log.length) {
       const e = this.director.log[this.cursor++];
-      if (e.type === 'loopStarted') this.viewLoop = e.loopId ?? undefined;
+      if (e.type === 'loopStarted') { this.viewLoop = e.loopId ?? undefined; this.viewSubject = e.subject; }
       this.sink.show(e);
       this.busy = this.duration(e);
       this.holding = e;
@@ -153,9 +158,24 @@ export class MatchController {
     return !!ev && ev.target !== 'all' && this.director.player(e.targets[0]).controller === 'human';
   }
 
+  /**
+   * True when hyperturbo keeps `e` off the screen (rule 5b): it belongs to a turn no human here
+   * plays (an AI's or the director's) and no human must answer it. Its card, the pick and the
+   * toast are not shown; the pawns still move and their tags still rise.
+   */
+  quiet(e: GameEvent): boolean {
+    if (this.speed !== 'hyper' || this.humanAnswer(e)) return false;
+    const subject = e.type === 'loopStarted' ? e.subject : this.viewSubject;
+    return subject === null || this.director.player(subject).controller !== 'human';
+  }
+
   /** How long an event holds the screen, in seconds. */
   duration(e: GameEvent): number {
     const t = this.timing;
+    if (this.quiet(e)) {
+      if (e.type === 'eventShown' || e.type === 'chose') return 0;
+      if (e.type === 'landed') return this.director.tile(e.index) ? t.eventSeconds : 0;
+    }
     switch (e.type) {
       case 'moved': return hopCount(e) * t.hopSeconds;
       case 'rolled': return t.rollSeconds;

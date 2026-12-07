@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, defaultSetup, matchSeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -8,7 +8,11 @@ describe('match setup', () => {
   it('starts with one human, then the asked AIs, the other seats empty', () => {
     const s = defaultSetup(LIMITS, 2, 'openoca');
     expect(s.seats.map(x => x.kind)).toEqual(['human', 'ai', 'ai', 'empty']);
-    expect(s).toMatchObject({ turbo: false, theme: 'openoca' });
+    expect(s).toMatchObject({ turbo: 'off', theme: 'openoca' });
+  });
+
+  it('the turbo button goes off → turbo → hyperturbo → off (decision 2026-12-07)', () => {
+    expect([nextSpeed('off'), nextSpeed('turbo'), nextSpeed('hyper')]).toEqual(['turbo', 'hyper', 'off']);
   });
 
   it('never asks for more AIs than there are seats after the first', () => {

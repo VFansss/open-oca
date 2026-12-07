@@ -14,7 +14,6 @@ export const HUD_CSS = `
   --line: #5e5169; --line2: #4f4459; }
 .hud[data-ui="dark"] .turbo.on { border-color: var(--ink); }
 .hud[data-ui="dark"] .creditspanel a.source { color: #c3adf0; }
-.hud[data-ui="dark"] .turbo.on .knob { background: #a99bb8; }
 .hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
 
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
@@ -34,13 +33,16 @@ export const HUD_CSS = `
 .menu .quit, .menu .options { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
 .side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
-.side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid var(--line);
+.side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line);
   border-radius: 999px; background: var(--glass); color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
-.side .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; transition: background .15s; }
-.side .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-.side .turbo.on { border-color: var(--strong); }
-.side .turbo.on .knob { background: var(--strong); }
-.side .turbo.on .knob::after { left: 16px; }
+/* Off reads as off (muted, see-through) but stays a button you can press (decision 2026-12-07). */
+.side .turbo[data-speed="off"], .lobby .turbo[data-speed="off"] { color: var(--muted); opacity: .72; box-shadow: none; }
+.side .turbo[data-speed="off"]:hover, .lobby .turbo[data-speed="off"]:hover { opacity: 1; }
+.turbo .bolts { display: inline-flex; gap: 1px; color: var(--strong); }
+.turbo .bolt { width: 11px; height: 15px; }
+.side .turbo.on, .lobby .turbo.on { border-color: var(--strong); }
+.side .turbo.hyper, .lobby .turbo.hyper { background: var(--strong); color: #fff; }
+.turbo.hyper .bolts { color: #fff; }
 .side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 12px; padding: 5px 10px 5px 6px;
   border-left: 5px solid var(--c); box-shadow: 0 2px 6px rgba(70,55,60,.15); min-width: 190px; transition: transform .2s; }
@@ -190,12 +192,8 @@ export const HUD_CSS = `
 .lobby .loadpack { min-height: 36px; padding: 6px 12px; font-size: 14px; display: inline-flex; align-items: center; }
 .lobby .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-height: 140px; overflow: auto; }
 .lobby .packproblems ul { margin: 4px 0 0; padding-left: 18px; }
-.lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
-.lobby .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; }
-.lobby .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-.lobby .turbo.on { border-color: var(--strong); }
-.lobby .turbo.on .knob { background: var(--strong); }
-.lobby .turbo.on .knob::after { left: 16px; }
+.lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
+
 .primary:disabled { opacity: .45; cursor: not-allowed; }
 .primary { border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-size: 22px; font-weight: 700; padding: 12px 40px;
   box-shadow: 0 4px 0 var(--accent-edge); }

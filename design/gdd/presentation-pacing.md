@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 2 "L'imprevisto fa la storia"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -69,6 +69,22 @@ tiro e conferma, subito per una scelta (GDD 12). L'input di un umano prima di
 salti, card, pause dell'IA. Il dado no: rotola sempre `roll_seconds` in tempo
 reale, perché il suo risultato si legge (richiesta 15).
 
+Il turbo ha **tre stati** (decisione dell'utente 2026-12-07): spento → turbo →
+hyperturbo → spento, un passo per pressione (pulsante o `T`). Nelle partite che
+non sono online, l'hyperturbo è quello più veloce.
+
+**5b. Hyperturbo.** Va veloce come il turbo, e in più **i turni che nessun umano di
+questo schermo gioca** (quelli delle IA e del regista) mostrano solo le azioni:
+dado, salti, pedine e i tag sopra le pedine ("−3 [casella]", "+50 [moneta]").
+Non si vedono la card da leggere, la scelta dell'IA né il messaggio in alto. Il
+tempo di quegli eventi cambia così:
+- `eventShown` e `chose` valgono 0;
+- `landed` su una casella speciale vale `event_seconds`, non il tempo di lettura.
+
+Una card a cui deve rispondere un umano si vede sempre. I turni degli umani si
+vedono come in turbo. Nella partita online (VS) l'hyperturbo vale solo per il
+proprio schermo, come il turbo: la regola si rivedrà con il GDD 6.
+
 **6. Avanti.** Su una card da leggere (`eventShown` o `chose` con tempo), il
 pulsante "Avanti", Spazio o Invio chiudono subito l'attesa: si passa al
 prossimo evento. Non vale per le altre attese (salti, dado).
@@ -114,8 +130,9 @@ ritmo. `prefers-reduced-motion` toglie gli scorrimenti (timeline), non le attese
 
 ## Formulas
 
-**Tempo di gioco:** `dt_gioco = dt_reale · (turbo ? turbo_speed : 1)`; il dado
-consuma `dt_reale`.
+**Tempo di gioco:** `dt_gioco = dt_reale · (velocità ≠ spento ? turbo_speed : 1)`;
+il dado consuma `dt_reale`. In hyperturbo, un evento "zitto" (regola 5b) dura 0,
+oppure `event_seconds` se è l'atterraggio su una casella speciale.
 
 **Parole:** si contano i pezzi separati da spazi nel testo già tradotto nella
 lingua del giocatore (GDD 5).
@@ -174,7 +191,8 @@ Schermate (pausa), 24 Accessibilità (VS).
 ## Visual/Audio Requirements
 
 - La barra sotto una card da leggere si riempie con `hold.elapsed / hold.total`.
-- Il turbo si vede: icona accesa nella barra in alto.
+- Il turbo si vede: il pulsante sotto i giocatori dice "Turbo" attenuato (spento),
+  "Turbo ⚡" o "Turbo ⚡⚡" (GDD 21 regola 8).
 
 ## Game Feel
 
@@ -218,6 +236,14 @@ Pulsante turbo (`T`), "Avanti" su una card da leggere (Spazio/Invio), pausa
 - **AC-07** — **GIVEN** `config_timing.json`, **WHEN** il test della
   configurazione lo legge, **THEN** ogni tempo ha `value` tra `min` e `max` e una
   `note`.
+- **AC-08** — **GIVEN** l'hyperturbo, **WHEN** un'IA atterra su un imprevisto e
+  sceglie, **THEN** la card, la scelta e il messaggio non compaiono, `eventShown` e
+  `chose` durano 0, e una casella speciale dell'IA dura `event_seconds`. Una card a
+  cui risponde un umano si vede (`tests/unit/play/match-controller.test.ts`,
+  "hyperturbo"; e2e "hyperturbo hides the cards…").
+- **AC-09** — **GIVEN** la stessa partita di sole IA più un umano (seed 7), **WHEN**
+  si gioca in turbo e poi in hyperturbo, **THEN** in hyperturbo nessuna card di IA
+  o del regista si apre e la partita finisce prima (e2e).
 
 ## Open Questions
 

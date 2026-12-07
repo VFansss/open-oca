@@ -21,24 +21,30 @@ function memoryStore(initial: string | null = null, failWrites = false): KeyValu
 describe('settings', () => {
   it('AC-01: with nothing saved the defaults hold: the first name, turbo off, volume 0.5', () => {
     const s = new SettingsStore(memoryStore(), DEFAULTS).value;
-    expect(s).toMatchObject({ version: 1, name: 'Tu', turbo: false, volume: 0.5, muted: false, ui_theme: 'auto', lobby: null, language: null });
+    expect(s).toMatchObject({ version: 1, name: 'Tu', turbo: 'off', volume: 0.5, muted: false, ui_theme: 'auto', lobby: null, language: null });
   });
 
   it('AC-02: a renamed first seat and turbo on survive a reload', () => {
     const store = memoryStore();
     const a = new SettingsStore(store, DEFAULTS);
     a.set({ name: 'Zia Carla' });
-    a.set({ turbo: true });
+    a.set({ turbo: 'turbo' });
     const b = new SettingsStore(store, DEFAULTS).value;
     expect(b.name).toBe('Zia Carla');
-    expect(b.turbo).toBe(true);
+    expect(b.turbo).toBe('turbo');
   });
 
   it('AC-03: a wrong field takes its default, the others stay', () => {
     const s = new SettingsStore(memoryStore('{"version":1,"volume":4,"turbo":"sì","name":"Ugo"}'), DEFAULTS).value;
     expect(s.volume).toBe(1);
-    expect(s.turbo).toBe(false);
+    expect(s.turbo).toBe('off');
     expect(s.name).toBe('Ugo');
+  });
+
+  it('the turbo keeps its three states; the old switch saved as true reads as turbo (GDD 30 rule 5)', () => {
+    const read = (v: string): unknown => new SettingsStore(memoryStore(`{"version":1,"turbo":${v}}`), DEFAULTS).value.turbo;
+    expect([read('"off"'), read('"turbo"'), read('"hyper"'), read('true'), read('false'), read('"veloce"')])
+      .toEqual(['off', 'turbo', 'hyper', 'turbo', 'off', 'off']);
   });
 
   it('AC-04: an unreadable value gives every default without an error', () => {
@@ -52,14 +58,14 @@ describe('settings', () => {
     const s = new SettingsStore(store, DEFAULTS);
     expect(s.value.name).toBe('Tu');
     expect(store.saved).toBe(newer);
-    s.set({ turbo: true });
-    expect(JSON.parse(store.saved!)).toMatchObject({ version: 1, turbo: true });
+    s.set({ turbo: 'turbo' });
+    expect(JSON.parse(store.saved!)).toMatchObject({ version: 1, turbo: 'turbo' });
   });
 
   it('AC-06: a store that throws on every write keeps the value for this visit, silently', () => {
     const s = new SettingsStore(memoryStore(null, true), DEFAULTS);
-    expect(() => s.set({ turbo: true })).not.toThrow();
-    expect(s.value.turbo).toBe(true);
+    expect(() => s.set({ turbo: 'turbo' })).not.toThrow();
+    expect(s.value.turbo).toBe('turbo');
     expect(s.saved).toBe(false);
   });
 

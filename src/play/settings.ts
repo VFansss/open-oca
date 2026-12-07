@@ -2,6 +2,8 @@
 // start and written whole on every change. Only this module touches the browser's
 // storage, and it gets it injected, so the tests run without a page (rule 5, ADR-0003).
 
+import { SPEEDS, type Speed } from './match-setup';
+
 /** The key the whole object is saved under (rule 1). */
 export const SETTINGS_KEY = 'open-oca.settings';
 /** The object's version this game knows (rule 1). */
@@ -22,7 +24,8 @@ export interface Settings {
   /** The sound effects' volume, under the general one. */
   readonly sfx_volume: number;
   readonly muted: boolean;
-  readonly turbo: boolean;
+  /** The turbo button's state (GDD 30 rule 5); an older `true` reads as 'turbo'. */
+  readonly turbo: Speed;
   readonly ui_theme: UiTheme;
   readonly wait_for_me: boolean;
   readonly performance: boolean;
@@ -53,6 +56,12 @@ const NAME_MAX = 16;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const bool = (v: unknown): boolean => v === true;
 
+/** The turbo's state: one of the three speeds; the old switch's `true` is turbo, anything else off. */
+function speed(v: unknown): Speed {
+  if (v === true) return 'turbo';
+  return SPEEDS.includes(v as Speed) ? v as Speed : 'off';
+}
+
 /** A volume: clamped to 0–1 and rounded to the 0.05 step; not a number gives the default (Formulas). */
 function level(v: unknown, fallback: number): number {
   const x = typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) / VOLUME_STEP) * VOLUME_STEP : fallback;
@@ -75,7 +84,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     music_volume: level(raw.music_volume, d.musicVolume),
     sfx_volume: level(raw.sfx_volume, d.sfxVolume),
     muted: bool(raw.muted),
-    turbo: bool(raw.turbo),
+    turbo: speed(raw.turbo),
     ui_theme: UI_THEMES.includes(raw.ui_theme as UiTheme) ? raw.ui_theme as UiTheme : 'auto',
     wait_for_me: bool(raw.wait_for_me),
     performance: bool(raw.performance),

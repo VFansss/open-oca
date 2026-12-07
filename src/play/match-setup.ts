@@ -14,11 +14,25 @@ export interface SeatSetup {
   readonly aiLevel: AiLevel;
 }
 
+/**
+ * How fast this screen plays (presentation-pacing rule 5, decision 2026-12-07): off, turbo, or
+ * hyperturbo, which in a local match also keeps quiet the turns no human here plays.
+ */
+export type Speed = 'off' | 'turbo' | 'hyper';
+
+/** The speeds the turbo button cycles through, in order. */
+export const SPEEDS: readonly Speed[] = ['off', 'turbo', 'hyper'];
+
+/** The next speed of the turbo button: off → turbo → hyper → off. */
+export function nextSpeed(s: Speed): Speed {
+  return SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length];
+}
+
 /** Everything the lobby decides before a match. New options are added here. */
 export interface MatchSetup {
   readonly seats: readonly SeatSetup[];
   /** Turbo for this screen only: it never changes the match or the other players. */
-  readonly turbo: boolean;
+  readonly turbo: Speed;
   /** The pack theme's id. */
   readonly theme: string;
 }
@@ -39,7 +53,7 @@ export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string
   const ai = Math.max(0, Math.min(limits.names.length - 1, aiCount));
   return {
     seats: limits.names.map((name, i) => ({ kind: i === 0 ? 'human' : i <= ai ? 'ai' : 'empty', name, aiLevel: 'normal' })),
-    turbo: false,
+    turbo: 'off',
     theme,
   };
 }
