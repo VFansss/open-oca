@@ -74,29 +74,29 @@
   "scene": {
     "decor": "city",
     "decor_colors": [
-      "#1e1a2e",
-      "#2a2340",
+      "#28233e",
+      "#392f56",
       "#5a5470"
     ],
-    "ground": "#14101e",
-    "table": "#221a33",
+    "ground": "#1b1628",
+    "table": "#2e2345",
     "tiles": {
-      "start": "#2e2a4a",
-      "finish": "#5a2a4a",
-      "neutral": "#2a2540",
-      "bonus": "#1f3a3a",
-      "malus": "#3a1f2e",
-      "blocking": "#1f2a40",
-      "goose": "#24304a",
-      "chance": "#3a2458"
+      "start": "#3e3964",
+      "finish": "#7a3964",
+      "neutral": "#393256",
+      "bonus": "#2a4e4e",
+      "malus": "#4e2a3e",
+      "blocking": "#2a3956",
+      "goose": "#314164",
+      "chance": "#4e3177"
     },
     "day": {
-      "sky": "#3a3f6a",
-      "hemi_sky": "#b8a8ff",
-      "hemi_ground": "#2a1a3a",
-      "hemi": 1.3,
-      "sun": "#ffb0d8",
-      "sun_intensity": 1.7
+      "sky": "#4a5082",
+      "hemi_sky": "#c8bcff",
+      "hemi_ground": "#3a2a4c",
+      "hemi": 1.7,
+      "sun": "#ffc0e0",
+      "sun_intensity": 2.2
     },
     "night": {
       "sky": "#07040f",

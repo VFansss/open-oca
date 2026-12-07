@@ -74,21 +74,21 @@
   "scene": {
     "decor": "asteroids",
     "decor_colors": [
-      "#4a4a58",
-      "#6a6a80",
+      "#59596a",
+      "#7f7f9a",
       "#c87a4a"
     ],
-    "ground": "#1a1c26",
-    "table": "#2c3352",
+    "ground": "#1f222e",
+    "table": "#353d62",
     "tiles": {
-      "start": "#30365a",
-      "finish": "#5a4a1e",
-      "neutral": "#262c48",
-      "bonus": "#1e3a3a",
-      "malus": "#3a2030",
-      "blocking": "#1e2a4a",
-      "goose": "#2a3456",
-      "chance": "#352a56"
+      "start": "#3a416c",
+      "finish": "#6c5924",
+      "neutral": "#2e3556",
+      "bonus": "#244646",
+      "malus": "#46263a",
+      "blocking": "#243259",
+      "goose": "#323e67",
+      "chance": "#403267"
     },
     "day": {
       "sky": "#0a0e22",
@@ -99,12 +99,12 @@
       "sun_intensity": 2.4
     },
     "night": {
-      "sky": "#020308",
-      "hemi_sky": "#4a5288",
-      "hemi_ground": "#0a0a14",
-      "hemi": 0.4,
-      "sun": "#8a9ad8",
-      "sun_intensity": 0.5
+      "sky": "#04060e",
+      "hemi_sky": "#5a64a4",
+      "hemi_ground": "#141420",
+      "hemi": 0.6,
+      "sun": "#9aaae8",
+      "sun_intensity": 0.75
     },
     "neon": {
       "colors": [

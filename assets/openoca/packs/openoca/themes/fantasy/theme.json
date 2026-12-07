@@ -74,37 +74,37 @@
   "scene": {
     "decor": "deadwood",
     "decor_colors": [
-      "#3a3030",
-      "#5a5560",
+      "#635252",
+      "#9990a3",
       "#8a7a60"
     ],
-    "ground": "#1e1a1a",
-    "table": "#2e2622",
+    "ground": "#332c2c",
+    "table": "#4e413a",
     "tiles": {
-      "start": "#4a4038",
-      "finish": "#6a5a2a",
-      "neutral": "#3a3436",
-      "bonus": "#2e3a2e",
-      "malus": "#4a2a2a",
-      "blocking": "#2a3240",
-      "goose": "#3e3a44",
-      "chance": "#40304a"
+      "start": "#7e6d5f",
+      "finish": "#b49947",
+      "neutral": "#63585c",
+      "bonus": "#4e634e",
+      "malus": "#7e4747",
+      "blocking": "#47556d",
+      "goose": "#696374",
+      "chance": "#6d527e"
     },
     "day": {
-      "sky": "#6a6a78",
-      "hemi_sky": "#c8c0d0",
-      "hemi_ground": "#3a3030",
-      "hemi": 1.1,
-      "sun": "#d8c8b0",
-      "sun_intensity": 1.3
+      "sky": "#7c7c8a",
+      "hemi_sky": "#d8d0dc",
+      "hemi_ground": "#4a4040",
+      "hemi": 1.5,
+      "sun": "#e8d8c0",
+      "sun_intensity": 1.8
     },
     "night": {
-      "sky": "#0c0a12",
-      "hemi_sky": "#50508a",
-      "hemi_ground": "#1a1420",
-      "hemi": 0.75,
-      "sun": "#8a98d8",
-      "sun_intensity": 0.6
+      "sky": "#12101c",
+      "hemi_sky": "#6a6aac",
+      "hemi_ground": "#2a2432",
+      "hemi": 1.15,
+      "sun": "#9aa8e8",
+      "sun_intensity": 0.95
     },
     "neon": {
       "colors": [
