@@ -87,6 +87,18 @@ tema che non passa è un errore del pack.
 **4. Simboli.** `symbol` è uno dei simboli di `PLAYER_SYMBOLS` (cuore, rombo,
 stella, …). La pedina e la sua icona 2D hanno la stessa sagoma (art bible §5).
 
+**4b. Le pedine di openoca sono sempre le stesse** (decisione dell'utente
+2026-12-07). Nel pack `openoca` ogni tema ha i 12 colori, i 12 simboli e
+`variant_ink` del Diorama pastello, nello stesso ordine: Tu è sempre rossa
+col cuore, Bruna blu, Ottavio oliva, Gemma verde, e così via. Un personaggio
+si riconosce da una partita all'altra qualunque sia il tema. Il formato lo
+permette ancora a un pack custom (un tema può dare altri colori); quando i pack
+porteranno personaggi propri, il giocatore potrà scegliere il proprio colore
+(Open Questions). In un tema scuro (`dark: true`) il colore di ogni pedina si
+misura contro le caselle scure (`tile_plain`, ≥ 3:1), su cui la pedina sta; la
+cornice chiara e la variante scura contro le caselle si misurano solo nei temi
+chiari (GDD 2, D2).
+
 **5. Variante scura.** Ogni colore di giocatore ha una variante scura calcolata
 (GDD 2, D4), usata per testi e bordi su fondo chiaro. Non si scrive nel tema.
 
@@ -98,7 +110,9 @@ dei gruppi di eventi (regola 12, regola 2b). Non cambia le sagome delle pedine
 (GDD 13) né le regole. Senza `scene`, `ui` e `texts` un tema è il diorama
 pastello dell'art bible con i suoi colori dei giocatori.
 
-**7. Cambio di tema.** In lobby cambia subito i colori dei posti (GDD 31). In
+**7. Cambio di tema.** In lobby cambia subito il tavolo e l'interfaccia; i
+colori dei posti cambiano solo con un tema che ha colori propri (un pack custom:
+regola 4b; GDD 31). In
 partita il tema non cambia.
 
 **8. Interfaccia chiara e scura.** L'impostazione `ui_theme` (GDD 25) è `auto`,
@@ -265,11 +279,17 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   una scelta in meno, **WHEN** si valida, **THEN** errore `theme_text_unknown` o
   `theme_text_options`. Screenshot di giorno e di notte:
   `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png`.
+- **AC-12** — **GIVEN** il pack `openoca`, **WHEN** si confrontano i suoi temi,
+  **THEN** ognuno ha i colori, i simboli e `variant_ink` del Diorama pastello
+  nello stesso ordine; **GIVEN** un tema scuro con caselle `#3a3446`, **WHEN** si
+  valida, **THEN** errore `color_contrast` di ogni pedina troppo scura contro
+  `tile_plain` (`tests/unit/game/pack/theme-rich.test.ts`).
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
+| Scelta del proprio colore quando un pack porta personaggi propri (regola 4b) | utente | con i personaggi custom nei pack |
 | Portare tavolo, caselle, sfondo e interfaccia sui colori del tema (oggi sono nel codice di `board-scene.ts`) | technical-artist | prima storia di questo sistema |
 | Chiavi per modelli (tabellone, dado), materiali, luci e ambiente | technical-artist, art-director | con il GDD 17 e il GDD 19 |
 | Interfaccia scura (`ui_theme`) non ancora fatta | ui-programmer | MVP, con il GDD 25 |

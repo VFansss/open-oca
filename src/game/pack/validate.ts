@@ -597,9 +597,15 @@ function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: str
     const { min, max } = COLOR_RULES.playerLightness;
     if (m.L < min || m.L > max) err(`${at}.color`, 'color_lightness', { color: p.color, value: r1(m.L), min, max });
     if (m.C < COLOR_RULES.playerChroma) err(`${at}.color`, 'color_chroma_low', { color: p.color, value: r1(m.C), limit: COLOR_RULES.playerChroma });
-    pair(problems, file, `${at}.color`, p.color, c.table_frame, `${p.symbol}`, 'table_frame');
     const dark = darkVariant(p.color, c.variant_ink);
-    pair(problems, file, `${at}.color`, dark, c.tile_plain, `${p.symbol} (variante scura)`, 'tile_plain');
+    if (c.dark) {
+      // A dark board (GDD 32 rule 4b): the pawn stands out by its colour against the dark tiles;
+      // its dark parts (hat, base) sit on that colour, and the light frame is never behind it.
+      pair(problems, file, `${at}.color`, p.color, c.tile_plain, `${p.symbol}`, 'tile_plain');
+    } else {
+      pair(problems, file, `${at}.color`, p.color, c.table_frame, `${p.symbol}`, 'table_frame');
+      pair(problems, file, `${at}.color`, dark, c.tile_plain, `${p.symbol} (variante scura)`, 'tile_plain');
+    }
     pair(problems, file, `${at}.color`, dark, c.panel_light, `${p.symbol} (variante scura)`, 'panel_light');
   });
   for (let i = 0; i < c.players.length; i++) {

@@ -3,55 +3,55 @@
   "colors": {
     "players": [
       {
-        "color": "#f5098d",
+        "color": "#e06070",
         "symbol": "heart"
       },
       {
-        "color": "#028dde",
+        "color": "#5a8ad8",
         "symbol": "diamond"
       },
       {
-        "color": "#e53bd2",
+        "color": "#b0a010",
         "symbol": "star"
       },
       {
-        "color": "#066afe",
+        "color": "#5cb874",
         "symbol": "triangle"
       },
       {
-        "color": "#fc0753",
+        "color": "#9470d4",
         "symbol": "moon"
       },
       {
-        "color": "#029b68",
+        "color": "#f09050",
         "symbol": "circle"
       },
       {
-        "color": "#ab8102",
+        "color": "#009cc4",
         "symbol": "drop"
       },
       {
-        "color": "#9659a7",
+        "color": "#e080b0",
         "symbol": "flower"
       },
       {
-        "color": "#f64918",
+        "color": "#7fa83a",
         "symbol": "mushroom"
       },
       {
-        "color": "#079e03",
+        "color": "#b07a50",
         "symbol": "square"
       },
       {
-        "color": "#b9455e",
+        "color": "#b04c70",
         "symbol": "bell"
       },
       {
-        "color": "#5a7b19",
+        "color": "#3fa88a",
         "symbol": "cloud"
       }
     ],
-    "variant_ink": "#6a5a8a",
+    "variant_ink": "#2b2433",
     "table_frame": "#f2f0ff",
     "tile_plain": "#1a1426",
     "panel_light": "#f4f0ff",

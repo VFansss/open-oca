@@ -824,7 +824,7 @@ test('a second theme chosen in the lobby recolours the seats at once, and the ma
   const seatColor = (i: number) => page.locator('.lobby .seat').nth(i).evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
   const first = await seatColor(0);
   const select = page.locator('.lobby select.theme');
-  const other = (await select.locator('option:not(:checked)').first().getAttribute('value'))!;
+  const other = 'notte'; // the openoca themes share the Diorama pawns (GDD 32 rule 4b): only the patched one recolours
   await select.selectOption(other);
   await expect(page.locator('.lobby select.theme')).toHaveValue(other);
   const second = await seatColor(0);

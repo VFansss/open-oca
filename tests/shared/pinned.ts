@@ -16,4 +16,4 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * chain starts from the pack hash). A change of the engine's rules changes it: update it only together with
  * the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '0647c4133d651d5d';
+export const PINNED_SEED7_HASH = 'b594e75ec5af9346';

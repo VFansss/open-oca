@@ -327,9 +327,11 @@ la divisione per zero.
 **Soglie (art bible, Sezione 4):**
 - testo dell'interfaccia ≥ 4,5; grafica dell'interfaccia ≥ 3 (le coppie da
   controllare le definisce lo schema del GDD 32);
-- variante scura di ogni giocatore (D4) ≥ 3 contro la casella semplice e contro
-  il pannello chiaro del tema;
-- ogni colore pieno di giocatore ≥ 3 contro la cornice-tavolo;
+- variante scura di ogni giocatore (D4) ≥ 3 contro il pannello chiaro del tema,
+  e in un tema chiaro anche contro la casella semplice;
+- ogni colore pieno di giocatore ≥ 3 contro la cornice-tavolo in un tema chiaro,
+  contro la casella semplice in un tema scuro (`dark: true`: la pedina sta sulle
+  caselle scure e la cornice chiara non le è mai dietro; GDD 32 regola 4b);
 - cornice-tavolo ≥ 3 contro il tabellone e contro lo sfondo.
 
 ### D3. L\* e C\* (CIELAB, D65)

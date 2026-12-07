@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { validatePack, type ValidationResult } from '../../../../src/game/pack/validate';
 import { themedPack } from '../../../../src/game/pack/themed';
 import { files, fixture, type FixtureDocs } from './fixture';
+import { classicPack } from '../fixtures';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const OPTS = { gameVersion: '0.1.0', language: 'it' };
@@ -102,5 +103,31 @@ describe('themedPack (GDD 32 rule 12)', () => {
   it('a theme without texts gives the pack itself', () => {
     const p = pack(() => {});
     expect(themedPack(p, p.themes.get('classic'))).toBe(p);
+  });
+});
+
+describe('the pawns are the same in every openoca theme (GDD 32 rule 4b)', () => {
+  it('each openoca theme has the Diorama pastello colours, symbols and dark ink, in the same order', () => {
+    const themes = classicPack().themes;
+    const diorama = themes.get('openoca')!.colors;
+    const look = (c: typeof diorama) => ({ players: c.players.map(p => [p.color, p.symbol]), ink: c.variant_ink });
+    expect(themes.size).toBeGreaterThan(1);
+    for (const [id, t] of themes) expect([id, look(t.colors)]).toEqual([id, look(diorama)]);
+  });
+});
+
+describe('a dark theme measures the pawns against its tiles (GDD 32 rule 4b, pack-format D2)', () => {
+  const dark = (tile: string): FixtureDocs => withTheme(t => {
+    Object.assign(t.colors, { dark: true, tile_plain: tile, table_frame: '#f2f0ff', background: '#0c0814', forced_dark_sky: '#241a38', panel_light: '#f4f0ff' });
+  });
+
+  it('the Diorama colours on a near-black board pass', () => {
+    expect(errors(check(dark('#1a1426')))).toEqual([]);
+  });
+
+  it('a board too light for the darkest pawns names each pawn against tile_plain', () => {
+    const found = check(dark('#3a3446')).problems.filter(p => p.code === 'color_contrast');
+    expect(found.length).toBeGreaterThan(0);
+    for (const p of found) expect(p.params).toMatchObject({ b: 'tile_plain' });
   });
 });
