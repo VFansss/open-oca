@@ -104,6 +104,8 @@
   "timeline_now": "ora",
   "timeline_future": "futuro",
   "more_attributes": "Mostra altri {n} valori",
+  "players_hidden": "+{n}",
+  "players_hidden_label": "Altri {n} giocatori non mostrati",
   "pack_error_title": "Il pack «{pack}» non è valido",
   "game_version": "Versione del gioco: {version}",
   "webgl_error_title": "La grafica 3D non parte",

@@ -47,6 +47,17 @@ nome, "(tu)" se c'è un solo umano (GDD 13), casella, stato ("1° arrivato", "in
 trappola", "salta il turno") e gli attributi. Chi ha il loop a schermo è
 evidenziato. Si aggiorna quando lo schermo mostra l'evento (GDD 30, regola 8).
 
+**2b. Lista stretta** (decisione 2026-12-07, dal playtest sul Nord 2). Se i
+giocatori sono più di quanti ne entrano (`players_visible_phone` 3 su telefono,
+`players_visible_desktop` 8 su desktop), la lista mostra in quest'ordine: chi ha
+il loop a schermo (prima del primo loop, il primo di turno); il primo in
+classifica (gli arrivati per piazzamento, poi la casella più avanti, a parità
+l'ordine di turno; se è già nella prima riga, il secondo); un segnaposto "⋮ +K"
+che dice quanti giocatori non si vedono; poi i prossimi di turno dopo quello a
+schermo, quanti ne stanno nei `limite − 2` posti liberi (chi gioca ancora prima
+degli arrivati). Le prime due righe si vedono sempre. Se tutti entrano, la
+lista resta in ordine di posto, senza segnaposto.
+
 **3. Attributi nella lista.** Gli attributi visibili per i giocatori, in ordine
 di pack, al massimo `hud.attributes_shown` (3); un "+N" apre gli altri. Per il
 proprio giocatore su schermo largo anche l'etichetta ("Monete 120"); per gli
@@ -124,10 +135,18 @@ roll_toast_extra_seconds` (0,7 + 1 = 1,7).
 **Attributi mostrati per riga:** `min(visibili, attributes_shown)`, con
 `attributes_shown` in `config.json` `hud` (3, intervallo 1–8).
 
+**Righe della lista stretta:** con `N` giocatori e limite `L`
+(`players_visible_phone` 3 o `players_visible_desktop` 8, intervallo 2–8): se
+`N ≤ L`, `N` righe; altrimenti `2 + min(N − 2, max(0, L − 2))` righe e
+`K = N − righe` nascosti. Esempio: 6 giocatori su telefono → 3 righe, "+3".
+
 ## Edge Cases
 
-- **Se 6 giocatori su telefono**: la lista compatta mostra tutti; ogni riga una
-  sola linea (domanda aperta sulla misura).
+- **Se 6 giocatori su telefono**: 3 righe (a schermo, in testa, il prossimo) e
+  "⋮ +3" tra la seconda e la terza (regola 2b).
+- **Se chi è a schermo è anche in testa**: la seconda riga è il secondo in
+  classifica.
+- **Se il prossimo di turno è già arrivato**: passa dietro a chi gioca ancora.
 - **Se un pack ha 6 attributi visibili**: 3 più "+3"; il clic apre gli altri per
   quella riga.
 - **Se l'umano preme `1` senza card**: nulla.
@@ -192,6 +211,11 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
 - **AC-08** — **GIVEN** un evento che toglie 25 monete, **WHEN** il dado è tirato
   e la card non è ancora comparsa, **THEN** la riga mostra ancora le monete di
   prima; cambiano quando lo schermo mostra l'effetto (bug del 2026-12-06).
+- **AC-09** — **GIVEN** 6 giocatori su telefono (390 × 844), **WHEN** la partita
+  è avviata, **THEN** la lista ha 3 righe e "⋮ +3" tra la seconda e la terza; su
+  desktop le 6 righe senza segnaposto (`crampedRows` in
+  `tests/unit/ui/cramped-rows.test.ts`; e2e e screenshot
+  `players-cramped-*-2026-12-07.png`).
 
 ## Open Questions
 

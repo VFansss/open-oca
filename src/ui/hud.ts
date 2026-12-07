@@ -10,6 +10,7 @@ import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
 import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
 import type { MatchSetup, Speed } from '../play/match-setup';
+import { crampedRows } from './cramped-rows';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
@@ -606,7 +607,12 @@ export class Hud {
     const t = this.tr.t.bind(this.tr);
     const compact = compactScreen();
     const humans = this.seats.filter(x => x.human).length;
-    this.players.innerHTML = rows.map(r => {
+    // Too many players for the screen: the one on screen, the leader, then the next in turn (GDD 21, rule 2b).
+    const limit = compact ? this.cfg.hud.playersVisiblePhone : this.cfg.hud.playersVisibleDesktop;
+    const pick = crampedRows(rows, turnId, limit);
+    const shown = pick.ids.map(id => rows.find(r => r.id === id)!);
+    const gap = `<div class="playersgap" role="note" aria-label="${t('players_hidden_label', { n: pick.hidden })}"><span aria-hidden="true">⋮</span> ${t('players_hidden', { n: pick.hidden })}</div>`;
+    this.players.innerHTML = shown.map((r, k) => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
       const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read);
@@ -617,7 +623,7 @@ export class Hud {
       return `<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
         <div class="who"><b>${esc(s.name)}</b>${s.human && humans === 1 ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
-        <div class="attrs">${attrs}</div></div>`;
+        <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
     }).join('');
     for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {
       b.addEventListener('click', ev => {

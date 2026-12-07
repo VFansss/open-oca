@@ -85,7 +85,7 @@ export interface GameConfig {
   camera: CameraTuning;
   feedback: FeedbackTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
-  hud: { attributesShown: number };
+  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number };
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
   packLimits: PackLimits;
@@ -136,7 +136,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,
     },
-    hud: { attributesShown: r.hud.attributes_shown.value },
+    hud: {
+      attributesShown: r.hud.attributes_shown.value,
+      playersVisiblePhone: r.hud.players_visible_phone.value, playersVisibleDesktop: r.hud.players_visible_desktop.value,
+    },
     feedback: {
       pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
       goodColor: r.feedback.good_color, badColor: r.feedback.bad_color,

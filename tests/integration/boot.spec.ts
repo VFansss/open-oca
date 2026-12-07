@@ -206,6 +206,36 @@ async function centres(page: Page, axis: 'x' | 'y'): Promise<{ loop: number; scr
   return axis === 'x' ? { loop: box.x + box.width / 2, screen: view.width / 2 } : { loop: box.y + box.height / 2, screen: view.height / 2 };
 }
 
+// GDD 21 rule 2b (decision 2026-12-07): with more players than the screen holds (phone 3, desktop 8)
+// the panel shows the player on screen, the leader, a "+K" marker, then the next in turn.
+for (const [name, size, rows] of [['phone', { width: 390, height: 844 }, 3], ['desktop', { width: 1280, height: 720 }, 6]] as const) {
+  test(`six players fit the players panel as ${rows} rows (${name})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const errors = await open(page, 'manual=1&cheap=1&seed=5&ai=5');
+    // Act: start and let a few loops play, so the turn is not the first player's.
+    await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      for (let n = 0; n < 600; n++) { g.press('Space'); g.press('Enter'); g.step(1, false); }
+      g.step(1, true);
+    });
+    const players = page.locator('.side .players .player');
+    await expect(players).toHaveCount(rows);
+    if (rows < 6) {
+      await expect(page.locator('.side .players .playersgap')).toHaveText(/\+3/);
+      // The marker sits between the second row (the leader) and the third (the next in turn).
+      const order = await page.locator('.side .players > *').evaluateAll(es => es.map(e => e.className.split(' ')[0]));
+      expect(order).toEqual(['player', 'player', 'playersgap', 'player']);
+      const turn = await page.locator('.side .players .player.turn').count();
+      if (turn) await expect(players.first()).toHaveClass(/turn/);
+    } else {
+      await expect(page.locator('.side .players .playersgap')).toHaveCount(0);
+    }
+    await page.screenshot({ path: `production/qa/evidence/players-cramped-${name}-2026-12-07.png` });
+    expect(errors).toEqual([]);
+  });
+}
+
 for (const [name, size, axis] of [['desktop', { width: 1280, height: 720 }, 'x'], ['phone', { width: 390, height: 844 }, 'y']] as const) {
   test(`the current loop stays in the middle of the screen as the match goes on (${name})`, async ({ page }) => {
     await page.setViewportSize(size);
