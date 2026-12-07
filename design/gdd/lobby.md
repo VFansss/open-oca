@@ -69,8 +69,10 @@ almeno un umano".
 **10. Dalla lobby alla partita.** All'avvio `playersOf(setup)` dà i giocatori
 del regista: id `p` + posto, in ordine di posto, i vuoti esclusi. **L'ordine
 dei posti è l'ordine di gioco**: il primo posto parte per primo, sempre (decisione
-dell'utente 2026-12-06; niente posti mescolati). Il pack è quello già caricato
-(GDD 3).
+dell'utente 2026-12-06; niente posti mescolati). Il pack è quello scelto nel
+menu principale (GDD 22, regola 5; GDD 3): la lobby lo mostra senza poterlo
+cambiare. I temi del pack si scelgono qui (regola 7), e cambiare tema cambia
+subito anche il tavolo dietro la lobby e l'interfaccia (GDD 32).
 
 **10b. Il seed.** Ogni partita ha un seed **nuovo e casuale** (32 bit dal
 generatore crittografico del browser), così due partite non hanno mai gli stessi
@@ -207,6 +209,5 @@ scorre dentro il pannello (GDD 22).
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Scelta del pack in lobby (oggi il pack è uno) | utente | con il caricamento da zip (GDD 3) |
 | Regole della partita modificabili in lobby (`max_rounds`, `win`) | utente, game-designer | Vertical Slice (oca master, GDD 14) |
 | Mostrare il seed a schermo per rigiocare una partita | utente | dopo l'MVP |

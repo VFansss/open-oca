@@ -38,9 +38,9 @@ qualunque altro.
 
 | Sorgente | Fase | Come si sceglie |
 |---|---|---|
-| **Inclusa** nella build (`assets/openoca/packs/<id>/`) | MVP | lobby, oppure `?pack=<id>` nel link |
-| **File locale**: uno zip o una cartella scelti dal giocatore (selettore o trascinamento) | MVP | pulsante "Carica un pack" nella lobby |
-| **URL**: uno zip scaricato da un indirizzo `https://` | Vertical Slice | `?pack=https://…` nel link, oppure incollato in lobby |
+| **Inclusa** nella build (`assets/openoca/packs/<id>/`) | MVP | menu principale, oppure `?pack=<id>` nel link |
+| **File locale**: uno zip o una cartella scelti dal giocatore (selettore o trascinamento) | MVP | pulsante "Carica un pack" nel menu principale |
+| **URL**: uno zip scaricato da un indirizzo `https://` | Vertical Slice | `?pack=https://…` nel link, oppure incollato nel menu principale |
 
 I pack inclusi sono fidati (passano dai test del repository); file e URL no.
 
@@ -123,12 +123,15 @@ mai a un indirizzo scritto nel pack.
 **11. URL** (Vertical Slice). Solo `https://`; il download si interrompe a 16 MB o
 dopo 15 s; il tipo dichiarato dal server si ignora (conta la firma dello zip); il
 server deve permettere CORS, altrimenti errore `url_blocked` con una frase che
-spiega cosa fare. Prima di giocare un pack da URL la lobby mostra il dominio
+spiega cosa fare. Prima di giocare un pack da URL il menu principale mostra il dominio
 ("Pack da esempio.it") e il giocatore conferma.
 
 **12. Errori senza fermare il gioco.** Un pack caricato dal giocatore che non è
-valido mostra i problemi nella lobby (con lo stesso testo della schermata
-d'errore del GDD 2) e il gioco resta sulla lobby con il pack precedente. Solo il
+valido mostra i problemi nel menu principale (con lo stesso testo della
+schermata d'errore del GDD 2) e il gioco resta con il pack precedente. **Il pack
+si sceglie e si carica solo nel menu principale** (richiesta dell'utente
+2026-12-07: il pack viene "prima" della partita); la lobby lo mostra senza
+cambiarlo e sceglie solo tra i suoi temi. Solo il
 pack incluso di default, se non è valido, ferma il gioco sulla schermata
 d'errore (AC-20 del GDD 2, già in gioco).
 
@@ -156,7 +159,8 @@ Questi stati precedono quelli del GDD 2 ("Ricevuto" e successivi).
 | 5 Localizzazione | la fusione dei Testi per lingua (regola 7) | — |
 | 6 Rete | il pack e il suo hash da mandare ai peer | — |
 | 26 Pipeline asset | — | i pack inclusi, già controllati |
-| 31 Lobby | l'elenco dei pack disponibili, i problemi di un pack | la scelta del giocatore, il pulsante "Carica un pack" |
+| 22 Schermate (menu principale) | l'elenco dei pack disponibili, i problemi di un pack | la scelta del giocatore, il pulsante "Carica un pack" |
+| 31 Lobby | il pack scelto e i suoi temi | — |
 | 27 Prestazioni | — | il peso massimo della pagina (il pack base) |
 
 ## Formulas
@@ -185,7 +189,7 @@ Un JSON molto ripetitivo arriva di solito a 10–20:1.
 - **Se lo zip dichiara 10 KB ma ne produce 50 MB** (zip bomb): ci si ferma a 8 MB
   per quel file, errore `file_too_big`; nessuna memoria in più viene usata.
 - **Se due pack caricati hanno lo stesso `id`**: l'ultimo sostituisce il
-  precedente nella lobby; un pack incluso non si sostituisce mai (il caricato
+  precedente nel menu; un pack incluso non si sostituisce mai (il caricato
   prende un errore `id_taken`).
 - **Se un derivato nomina un base che è a sua volta non valido**: il primo errore
   riportato è quello del base, con il suo nome.
@@ -217,7 +221,7 @@ regole sono un pack derivato), 31 Lobby, 33 Ghost.
 
 ## UI Requirements
 
-La lobby (GDD 31) mostra l'elenco dei pack disponibili con nome, versione,
+Il menu principale (GDD 22) mostra l'elenco dei pack disponibili con nome, versione,
 autori, licenza e `preview.png`; il pulsante "Carica un pack"; i problemi di un
 pack non valido in un pannello leggibile. Per un pack da URL, il dominio e la
 conferma prima di giocare.
@@ -257,14 +261,14 @@ conferma prima di giocare.
   **THEN** errore `base_chain`.
 - **AC-08** — **GIVEN** un pack completo con un `remove`, **WHEN** si valida,
   **THEN** errore `remove_in_full_pack`.
-- **AC-09** — **GIVEN** la lobby con `openoca` scelto, **WHEN** il giocatore carica
-  uno zip non valido, **THEN** la lobby mostra i problemi e resta su `openoca`;
+- **AC-09** — **GIVEN** il menu principale con `openoca` scelto, **WHEN** il giocatore carica
+  uno zip non valido, **THEN** il menu mostra i problemi e resta su `openoca`;
   "Gioca" avvia `openoca`.
 - **AC-10** — **GIVEN** una partita registrata con un derivato, **WHEN** si fa il
   replay con il base soltanto, **THEN** il replay rifiuta e nomina il derivato
   con la sua versione.
 - **AC-11** *(Vertical Slice)* — **GIVEN** `?pack=https://esempio.it/p.zip`, **WHEN**
-  si apre il link, **THEN** la lobby mostra "Pack da esempio.it" e chiede conferma
+  si apre il link, **THEN** il menu principale mostra "Pack da esempio.it" e chiede conferma
   prima di giocare.
 
 ## Open Questions

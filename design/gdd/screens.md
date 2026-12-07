@@ -58,7 +58,12 @@ pagina vuota.
 
 **5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
 sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8), e le
-voci una sotto l'altra:
+voci una sotto l'altra. **Il pack si sceglie qui**, prima della lobby (richiesta
+dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): la riga
+"Pack" con il menu dei pack disponibili e "Carica un pack", e sotto i problemi
+di un pack non valido. Con un pack diverso da quello del gioco
+(`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
+al posto di "open-oca", il nome del pack. Le voci:
 - **Nuova partita locale** (pulsante principale) → lobby;
 - **Crediti & Readme** → crediti.
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
@@ -218,6 +223,10 @@ riprendere").
 - **AC-08** — **GIVEN** la classifica, **WHEN** si preme "Nuova partita",
   **THEN** parte subito una partita con gli stessi giocatori; **WHEN** si preme
   "Torna alla lobby", **THEN** compare la lobby con la stessa configurazione.
+- **AC-10** — **GIVEN** il menu principale, **WHEN** si carica un pack derivato
+  "Oca corta", **THEN** il titolo è "Open Oca presents" sopra "Oca corta"; la
+  lobby mostra il pack senza poterlo cambiare (e2e "a pack zip loaded in the
+  main menu…", `production/qa/evidence/menu-presents-2026-12-07.png`).
 - **AC-09** — **GIVEN** una partita giocata per 90 s di simulazione e 30 s di
   pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il

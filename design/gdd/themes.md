@@ -90,10 +90,13 @@ stella, …). La pedina e la sua icona 2D hanno la stessa sagoma (art bible §5)
 **5. Variante scura.** Ogni colore di giocatore ha una variante scura calcolata
 (GDD 2, D4), usata per testi e bordi su fondo chiaro. Non si scrive nel tema.
 
-**6. Che cosa usa il tema oggi.** L'MVP usa i colori e i simboli dei giocatori
-(lobby, pedine, timeline, HUD) e `director`. Tavolo, caselle, luci e
-interfaccia usano ancora i colori dell'art bible scritti nel codice: è il primo
-lavoro di questo sistema (Open Questions).
+**6. Un tema cambia tutto tranne i personaggi** (richiesta dell'utente
+2026-12-07: "deve sembrare quasi un gioco nuovo"). Cambia il paesaggio, il
+tavolo e le caselle, le luci di giorno e di notte, i bagliori (regola 10),
+l'interfaccia (regola 11) e le parole del gioco: eventi, caselle, valuta, nomi
+dei gruppi di eventi (regola 12, regola 2b). Non cambia le sagome delle pedine
+(GDD 13) né le regole. Senza `scene`, `ui` e `texts` un tema è il diorama
+pastello dell'art bible con i suoi colori dei giocatori.
 
 **7. Cambio di tema.** In lobby cambia subito i colori dei posti (GDD 31). In
 partita il tema non cambia.
@@ -104,18 +107,47 @@ ciclo giorno/notte, segue `prefers-color-scheme`). Il passaggio dura almeno 400
 ms. Si sceglie con l'interruttore sole/luna nel menu principale e nel menu di
 pausa (richiesta dell'utente 2026-12-07; non in lobby): il sole dice chiaro, la
 luna scuro, e premerlo passa all'altro e lo salva. Finché non lo si preme vale
-`auto`. Lo scuro forzato di giorno abbassa la luce fino a `forced_dark_sky`
-(Vertical Slice, GDD 19).
+`auto`. **La luna porta la scena alla notte** (decisione 2026-12-07): cielo,
+nebbia, luci e bagliori passano alla `scene.night` del tema in
+`night_fade_seconds` (0,6 s; `config_timing.json`), subito con
+`prefers-reduced-motion`. Un tema senza `night` ha una notte di luna con il
+cielo `forced_dark_sky`.
 
-**9. Che cosa un tema non può cambiare.** Le regole, i testi delle caselle e
-degli eventi, i tempi (GDD 30), la cornice del diorama su superficie opaca, la
+**9. Che cosa un tema non può cambiare.** Le regole e gli effetti (un testo
+cambia le parole, mai i numeri: chi scrive il tema tiene gli stessi numeri del
+pack), le sagome delle pedine, i tempi (GDD 30), la cornice del diorama su superficie opaca, la
 priorità di lettura (percorso, pedine, colori dei giocatori), il primo piano
 riservato agli eventi, il grigio del regista come solo colore neutro della
 timeline, il budget di prestazioni (GDD 27).
 
-**10. Dopo l'MVP.** Le chiavi per modelli del tabellone e del dado (richiesta 8:
-il dado si tematizza), materiali, preset di luce e ambiente si aggiungono a
-`theme.json` quando i GDD 17 e 19 le usano.
+**10. Scena** (`scene`, facoltativa). `decor`: il paesaggio, un nome del
+catalogo del motore (`meadow` prato, `city` città al neon, `deadwood` bosco
+morto, `sakura` ciliegi e lanterne, `asteroids` campo di asteroidi con stelle e
+pianeta), mai modelli del pack; `decor_colors`: tre colori (principale,
+secondo, accento); `ground` e `table`; `tiles`: colori delle caselle per
+`start`, `finish`, aspetto (`goose`, `well`, …), `aspetto_rilievo` o rilievo;
+`day` e `night`: cielo (anche nebbia), luce del cielo e del suolo con
+intensità, sole con intensità; `neon`: colori (1–6), opacità degli aloni di
+giorno e di notte, luci colorate (0–6, nessuna con `?cheap=1`), contorni
+luminosi delle caselle (`tile_rims`), anello del tavolo (`table_rim`, acceso se
+non `false`). I numeri delle caselle diventano chiari sulle caselle scure.
+I modelli del tabellone e del dado (richiesta 8) restano per il Vertical Slice.
+
+**11. Interfaccia** (`ui`, facoltativa). `font`: una pila di font di sistema
+(`rounded`, `serif`, `mincho`, `mono`, `condensed`; nulla si scarica); `light` e
+`dark`: la palette dell'interfaccia chiara e scura (`panel`, `surface`, `ink`,
+`muted`, `line`, `accent` con `accent_ink`, `roll` con `roll_ink`, `veil`). Il
+validatore chiede 4,5:1 a ogni coppia di testo (`ink` e `muted` su `panel` e
+`surface`, `accent_ink` su `accent`, `roll_ink` su `roll`). Le sfumature
+intermedie si mescolano dalla palette (`src/ui/theme-css.ts`).
+
+**12. Parole** (`texts`, facoltativa). `events.<id>`: `title`, `text`, `options`
+(tante quante le scelte dell'evento); `tile_types.<id>` e `tiles.<indice>`:
+`name`, `text`; `attributes.<id>`: `label` (anche `position`). Un id che il pack
+non ha è un errore `theme_text_unknown`; un numero di scelte diverso,
+`theme_text_options`. La partita gioca il pack "raccontato" dal tema
+(`themedPack`): stessi effetti, id e hash, quindi lo stesso seed dà la stessa
+partita con ogni tema.
 
 ### States and Transitions
 
@@ -219,8 +251,20 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   `cyberpunk`, `fantasy`, `giappone`, `spazio`, tutti validi D2–D6; su un tema
   `dark` i numeri delle caselle sono chiari.
 - **AC-08** — **GIVEN** il menu principale o la pausa, **WHEN** si preme il
-  sole/luna, **THEN** l'interfaccia passa all'altra luce e la scelta resta dopo
-  un ricaricamento.
+  sole/luna, **THEN** l'interfaccia passa all'altra luce, la scena va alla notte
+  (`night` 1) e la scelta resta dopo un ricaricamento.
+- **AC-09** — **GIVEN** il tema `cyberpunk`, **WHEN** si gioca, **THEN** la riga
+  del giocatore dice "Crediti" e l'evento `lost-purse` si chiama "Chiavetta
+  smarrita", con gli stessi effetti e lo stesso hash del pack
+  (`tests/unit/game/pack/theme-rich.test.ts`; e2e per ogni tema).
+- **AC-10** — **GIVEN** una palette `ui` con `muted` sotto 4,5:1 su `panel`,
+  **WHEN** si valida, **THEN** errore `color_contrast` su `ui.<modo>.muted`; con
+  ognuno dei quattro temi, di giorno e di notte, ogni testo a schermo ha
+  contrasto ≥ 4,5:1 (e2e).
+- **AC-11** — **GIVEN** un tema che rinomina un evento che il pack non ha, o dà
+  una scelta in meno, **WHEN** si valida, **THEN** errore `theme_text_unknown` o
+  `theme_text_options`. Screenshot di giorno e di notte:
+  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png`.
 
 ## Open Questions
 
