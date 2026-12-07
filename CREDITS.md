@@ -8,7 +8,8 @@ in gioco, in "Crediti & Readme", e per ogni file in
 
 Tutte le tracce sono in pubblico dominio (CC0 1.0): si possono usare senza
 obblighi. Le accreditiamo lo stesso, perché è giusto. I file sono nel pack
-`openoca` così come gli autori li hanno pubblicati.
+`openoca` così come gli autori li hanno pubblicati, tranne Town Theme RPG:
+abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più forte delle altre.
 
 | Tema | Traccia | Artista | Album | Licenza | Pagina | Download originale |
 |---|---|---|---|---|---|---|
