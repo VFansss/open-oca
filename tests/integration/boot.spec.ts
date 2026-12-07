@@ -587,10 +587,11 @@ for (const ui of ['light', 'dark'] as const) {
     await page.addInitScript(v => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: v })), ui);
     await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
     await expect(page.locator('.hud')).toHaveAttribute('data-ui', ui);
+    await expect(page.locator('.mainmenu .uitoggle')).toHaveAttribute('aria-pressed', String(ui === 'dark'));
     expect(await lowContrast(page)).toEqual([]);
     await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
     await expect(page.locator('.lobby')).toBeVisible();
-    await expect(page.locator('.lobby .ui')).toHaveValue(ui);
+    await expect(page.locator('.lobby .ui')).toHaveCount(0); // the light is set in the menus now (GDD 32 rule 8)
     expect(await lowContrast(page)).toEqual([]);
     await page.evaluate(() => { const g = window.game!; g.press('Enter'); for (let i = 0; i < 400; i++) g.step(1, false); g.step(1, true); });
     expect(await lowContrast(page)).toEqual([]);
@@ -824,12 +825,85 @@ test('a second theme chosen in the lobby recolours the seats at once, and the ma
   expect([row.trim().toLowerCase(), loop.trim().toLowerCase()]).toEqual([second.trim().toLowerCase(), second.trim().toLowerCase()]);
 });
 
-test('"Nuova partita" after a finished match opens the lobby as it was (GDD 31, AC-07)', async ({ page }) => {
+test('"Torna alla lobby" after a finished match opens the lobby as it was; "Nuova partita" plays again at once (GDD 31 AC-07, GDD 22 AC-08)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   await page.locator('.lobby .turbo').click();
   const before = await page.locator('.lobby .seat .kind').allTextContents();
   await playMatch(page);
-  expect(await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); return g.scene; })).toBe('lobby');
+  await expect(page.locator('.results .tolobby')).toHaveText('Torna alla lobby');
+  await expect(page.locator('.results .restart')).toHaveText('Nuova partita');
+  await page.screenshot({ path: 'production/qa/evidence/results-buttons-2026-12-07.png' });
+  await page.locator('.results .tolobby').click();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
   await expect(page.locator('.lobby .seat .kind')).toHaveText(before);
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('aria-checked', 'true');
+  // "Nuova partita": straight into a new match with the same players, from 0:00.
+  await playMatch(page);
+  await page.locator('.results .restart').click();
+  const s = await page.evaluate(() => window.game!.state as { scene: string; seconds: number; match: { players: unknown[] } });
+  expect(s.scene).toBe('play');
+  expect(s.match.players).toHaveLength(2);
+  expect(s.seconds).toBe(0);
+  await expect(page.locator('.results')).toHaveCount(0);
+});
+
+test('the match duration counts played time only, and shows in the pause menu and on the results (GDD 22, rule 8b, AC-09)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const seconds = (): Promise<number> => page.evaluate(() => (window.game!.state as { seconds: number }).seconds);
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  await page.evaluate(() => window.game!.step(5400, false)); // 90 s at 60 steps a second
+  const played = await seconds();
+  expect(played).toBe(90);
+  await page.locator('.pausebtn').click();
+  await expect(page.locator('.menu .duration')).toHaveText('Durata: 1:30');
+  await page.screenshot({ path: 'production/qa/evidence/pause-duration-2026-12-07.png' });
+  await page.evaluate(() => window.game!.step(1800, true)); // 30 s in pause
+  expect(await seconds()).toBe(played);
+  await page.locator('.menu .resume').click();
+  const { state } = await playMatch(page);
+  expect(state.scene).toBe('results');
+  const total = await seconds();
+  const m = Math.floor(total / 60), sec = String(Math.floor(total % 60)).padStart(2, '0');
+  await expect(page.locator('.results .duration')).toHaveText(`Durata: ${m}:${sec}`);
+});
+
+test('the sun/moon switch is in the main menu and the pause menu, not in the lobby, and the choice survives a reload (GDD 32 rule 8, AC-08)', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  const hud = page.locator('.hud');
+  await expect(hud).toHaveAttribute('data-ui', 'light'); // auto: the system's light
+  const toggle = page.locator('.mainmenu .uitoggle');
+  await expect(toggle).toHaveAttribute('aria-label', "Passa all'interfaccia scura");
+  await toggle.click();
+  await expect(hud).toHaveAttribute('data-ui', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(600); // the 400 ms change of light (GDD 32 rule 8)
+  await page.screenshot({ path: 'production/qa/evidence/main-menu-moon-2026-12-07.png' });
+  await page.reload();
+  await page.waitForFunction(() => window.game !== undefined);
+  await expect(hud).toHaveAttribute('data-ui', 'dark');
+  await page.locator('.mainmenu .newlocal').click();
+  await expect(page.locator('.lobby .uitoggle')).toHaveCount(0);
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
+  await page.locator('.pausebtn').click();
+  await page.locator('.menu .uitoggle').click();
+  await expect(hud).toHaveAttribute('data-ui', 'light');
+  await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the openoca lobby opens on Diorama pastello and offers the four other themes; a dark one draws (GDD 32 rule 1, AC-07)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.clear());
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  const select = page.locator('.lobby select.theme');
+  await expect(select).toHaveValue('openoca');
+  await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo']);
+  for (const id of ['cyberpunk', 'fantasy', 'giappone', 'spazio']) {
+    await select.selectOption(id);
+    await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(240, true); });
+    await page.screenshot({ path: `production/qa/evidence/theme-${id}-2026-12-07.png` });
+    await page.locator('.pausebtn').click();
+    await page.locator('.menu .quit').click();
+    await page.locator('.mainmenu .newlocal').click();
+  }
 });

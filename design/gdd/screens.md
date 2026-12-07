@@ -41,7 +41,7 @@ avvio ─┬─ pack non valido ──▶ Errore del pack (fine)
               │   └──── Indietro / Esc ─────────────────────┘ (e Lobby)  │  │  fine
               │                                          Esc/P│  │Riprendi ▼
               └──── Torna al menu principale ───── Pausa ◀────┘  │   Classifica
-                                                                  Nuova partita ▶ Lobby
+                                       Nuova partita ▶ Partita · Torna alla lobby ▶ Lobby
 ```
 
 **2. Avvio.** Carica la configurazione, la tabella delle stringhe e il pack
@@ -57,7 +57,8 @@ non parte" con cosa provare (Chrome o Edge, accelerazione hardware, VM). Mai una
 pagina vuota.
 
 **5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
-sottotitolo, e le voci una sotto l'altra:
+sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8), e le
+voci una sotto l'altra:
 - **Nuova partita locale** (pulsante principale) → lobby;
 - **Crediti & Readme** → crediti.
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
@@ -80,15 +81,27 @@ licenze degli asset (GDD 26) si aggiungeranno qui.
 (scelte), `T` (turbo), `M` (muto), `Esc`/`P` (pausa), trascinamento (vista).
 
 **7. Menu di pausa** (richiesta 19). Pulsante ⏸ in alto a sinistra, o
-`Esc`/`P`. Pannello "Pausa" con una riga di stato e due pulsanti:
+`Esc`/`P`. Pannello "Pausa" con una riga di stato, la durata della partita
+("Durata: m:ss", regola 8b), l'interruttore sole/luna in alto a destra e due
+pulsanti:
 - **Riprendi** (con il fuoco all'apertura; anche `Esc`/`P`);
 - **Torna al menu principale**: chiude la partita e torna al menu principale,
   senza conferma; la lobby tiene la configurazione di prima.
 Partita locale: "La partita è ferma." e tutto si ferma (GDD 30, regola 7). In
 rete (VS): "La partita continua per gli altri." e il gioco va avanti dietro.
 
-**8. Classifica.** GDD 11, regola 10. Tasto: Invio = Nuova partita (alla lobby,
-con la stessa configurazione).
+**8. Classifica.** GDD 11, regola 10, con la durata della partita sopra
+l'elenco e due pulsanti (richiesta dell'utente 2026-12-07):
+- **Nuova partita** (pulsante principale): una nuova partita subito, con la
+  stessa configurazione della lobby e un seed nuovo;
+- **Torna alla lobby**: la lobby con la stessa configurazione.
+Tasto: Invio = Torna alla lobby (se nessun pulsante ha il fuoco).
+
+**8b. Durata della partita** (richiesta dell'utente 2026-12-07). Il tempo
+giocato, contato a passi fissi della simulazione (non dall'orologio): parte da 0
+a "Gioca", non avanza in pausa, si ferma alla classifica. Si scrive `m:ss`, o
+`h:mm:ss` da un'ora in su (`src/ui/duration.ts`). Non è a schermo durante il
+gioco: si legge nel menu di pausa e nella classifica.
 
 **9. Le lingue.** Ogni testo delle schermate viene dalla tabella delle stringhe
 (GDD 5); i nomi e i testi del pack sono testo semplice.
@@ -104,11 +117,11 @@ principale.
 |---|---|---|
 | `error` | pack non valido o WebGL assente | — |
 | `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da lobby e crediti | Nuova partita locale → `lobby`; Crediti → `credits` |
-| `lobby` | Nuova partita locale, "Nuova partita" dalla classifica | Gioca → `play`; Indietro/`Esc` → `menu` |
+| `lobby` | Nuova partita locale, "Torna alla lobby" dalla classifica | Gioca → `play`; Indietro/`Esc` → `menu` |
 | `credits` | Crediti & Readme | Indietro/`Esc`/Invio → `menu` |
 | `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
 | `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play` |
-| `results` | `matchOver` mostrato | Invio / Nuova partita → `lobby` |
+| `results` | `matchOver` mostrato | Nuova partita → `play`; Invio / Torna alla lobby → `lobby` |
 
 `?scene=lobby` nell'indirizzo apre direttamente la lobby (solo per i controlli
 automatici).
@@ -202,6 +215,13 @@ riprendere").
   Readme", **THEN** compare il link https://github.com/VFansss/open-oca; `Esc`
   torna al menu (e2e "the main menu leads to the lobby and to the credits",
   `production/qa/evidence/main-menu-2026-12-06.png`, `credits-2026-12-06.png`).
+- **AC-08** — **GIVEN** la classifica, **WHEN** si preme "Nuova partita",
+  **THEN** parte subito una partita con gli stessi giocatori; **WHEN** si preme
+  "Torna alla lobby", **THEN** compare la lobby con la stessa configurazione.
+- **AC-09** — **GIVEN** una partita giocata per 90 s di simulazione e 30 s di
+  pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
+  classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il
+  formato).
 
 ## Open Questions
 

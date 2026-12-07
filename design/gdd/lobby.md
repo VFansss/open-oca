@@ -80,8 +80,9 @@ controllo manuale (`?manual=1`) senza `?seed=` usa quello di `config.json`
 cross-review D-2). Il seed è nello stato letto dai test e nel record della
 partita (ADR-0001), quindi una partita si può rigiocare.
 
-**11. Ritorno.** "Nuova partita" dai risultati riporta alla lobby con la stessa
-configurazione; "Torna al menu principale" dalla pausa e "Indietro" (o `Esc`)
+**11. Ritorno.** "Torna alla lobby" dai risultati riporta alla lobby con la
+stessa configurazione, "Nuova partita" ne gioca subito un'altra con quella
+configurazione (GDD 22, regola 8); "Torna al menu principale" dalla pausa e "Indietro" (o `Esc`)
 dalla lobby portano al menu principale, e la lobby riaperta ha la stessa
 configurazione (GDD 22).
 
@@ -189,8 +190,8 @@ scorre dentro il pannello (GDD 22).
   **THEN** le pedine della lobby cambiano colore subito.
 - **AC-06** — **GIVEN** il turbo acceso in lobby, **WHEN** parte la partita,
   **THEN** il controller è in turbo.
-- **AC-07** — **GIVEN** una partita finita, **WHEN** si preme "Nuova partita",
-  **THEN** la lobby ha la stessa configurazione di prima.
+- **AC-07** — **GIVEN** una partita finita, **WHEN** si preme "Torna alla
+  lobby", **THEN** la lobby ha la stessa configurazione di prima.
 - **AC-08** — **GIVEN** due partite avviate senza `?seed=`, **WHEN** si confrontano,
   **THEN** i seed sono diversi; **GIVEN** `?manual=1` senza `?seed=`, **THEN** il seed
   è quello di `config.json`; **GIVEN** `?seed=9`, **THEN** è 9.

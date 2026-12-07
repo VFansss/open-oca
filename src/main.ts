@@ -10,7 +10,7 @@ import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold } from './play/match-controller';
-import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, type SetupLimits } from './play/match-setup';
+import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, rngValues } from './play/determinism-check';
@@ -128,7 +128,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onPack: id => { const p = packs.get(id); if (p) { packProblems = []; usePack(p); } },
   onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
-  onRestart: () => toLobby(),
+  onRestart: () => startMatch(),
+  onToLobby: () => toLobby(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
   onPause: () => setPaused(true),
@@ -142,7 +143,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
 const limits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
-let themeIds = checked.ok ? [...pack.themes.keys()] : [];
+let themeIds = checked.ok ? themeOrder(pack.themes.keys(), pack.manifest.id) : [];
 /** The lobby: the one saved last time, checked against this pack (settings.md, Edge Cases), with the saved name and turbo. */
 let setup: MatchSetup = (() => {
   const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '');
@@ -161,9 +162,9 @@ function changeSetup(next: MatchSetup): void {
 
 function showLobby(): void {
   hud.showLobby(setup, {
-    themes: [...pack.themes.entries()].map(([id, th]) => ({ id, name: read(th.name) })),
+    themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name) })),
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
-    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers, uiTheme: settings.value.ui_theme,
+    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
   });
 }
 
@@ -181,7 +182,7 @@ applyUiTheme();
 function usePack(p: Pack): void {
   pack = p;
   hud.setPack(p);
-  themeIds = [...p.themes.keys()];
+  themeIds = themeOrder(p.themes.keys(), p.manifest.id);
   setup = restoreSetup({ seats: setup.seats, theme: setup.theme }, setup, limits, themeIds);
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
@@ -222,6 +223,9 @@ function toggleTurbo(): void {
 
 // ---- Pause menu (request 19) ---------------------------------------------------------------
 let paused = false;
+/** The fixed steps the match on the table has run, never in pause: its duration is `matchSteps · STEP` (GDD 22, rule 8b). */
+let matchSteps = 0;
+const matchSeconds = (): number => matchSteps * STEP;
 /**
  * Whether the pause menu stops the match. Every player plays on this device today, so it
  * does; in a match over the network the menu opens and the match goes on for the others.
@@ -231,7 +235,7 @@ const pauseStopsMatch = (): boolean => true;
 /** Opens or closes the pause menu, in a match only. */
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
-  hud.showPauseMenu(paused, pauseStopsMatch());
+  hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds());
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
@@ -291,6 +295,7 @@ function startMatch(): void {
   shownRows = rows();
   frameWatch.restart();
   sinceDraw = Infinity;
+  matchSteps = 0;
   director.start();
   hud.updatePlayers(shownRows, null);
   updateTimeline();
@@ -323,7 +328,7 @@ function showFatal(title: string, lines: string[]): void {
 function makeBoard(): BoardScene | null {
   try {
     return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
-      cheap, performance: settings.value.performance, look: { tilePlain: themeColors().tile_plain, background: themeColors().background },
+      cheap, performance: settings.value.performance, look: { tilePlain: themeColors().tile_plain, background: themeColors().background, ground: themeColors().ground, table: themeColors().table },
     });
   } catch (err) {
     console.warn(err);
@@ -471,12 +476,13 @@ function step(): void {
     if (pressed('Escape')) toMenu();
     else if (pressed('Enter') && !buttonFocused()) startMatch();
   } else if (scene === 'results') {
-    if (pressed('Enter')) toLobby();
+    if (pressed('Enter') && !buttonFocused()) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused) playInput(c, d);
+    matchSteps++;
     c.step(STEP);
     const hold = c.hold;
     // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
@@ -496,7 +502,7 @@ function step(): void {
       setPaused(false);
       hud.showTable(false);
       hud.hideCard();
-      hud.showResults(d.ranking!, rows());
+      hud.showResults(d.ranking!, rows(), matchSeconds());
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
@@ -557,6 +563,7 @@ install({
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame } : null,
       performance: settings.value.performance,
       focus: board?.focusOnScreen() ?? null,
+      seconds: matchSeconds(),
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },

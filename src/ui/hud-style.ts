@@ -145,7 +145,14 @@ export const HUD_CSS = `
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
 .lobby .options-col .theme { width: 100%; }
-.lobby .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
+.lobby .startrow, .results .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
+/* The sun/moon switch, top right of the main and pause menus (GDD 32 rule 8). */
+.panel { position: relative; }
+.uitoggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
+.uitoggle:hover { background: var(--hover); }
+.uitoggle svg { width: 100%; height: 100%; display: block; }
+.panel .duration { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.menu .panel .duration { margin: 0; }
 .entry { min-height: 44px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 700; padding: 8px 22px; cursor: pointer; }
 .entry:hover { background: var(--hover); }
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
@@ -168,7 +175,7 @@ export const HUD_CSS = `
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
 .lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
-.lobby .seat .level, .lobby .theme, .lobby .ui, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
+.lobby .seat .level, .lobby .theme, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
 .lobby .loadpack { min-height: 36px; padding: 6px 12px; font-size: 14px; display: inline-flex; align-items: center; }

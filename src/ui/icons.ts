@@ -88,3 +88,14 @@ export function dieSvg(face: number, pip: string): string {
   const dots = (spots[face] ?? spots[1]).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${pip}"/>`).join('');
   return `<svg viewBox="0 0 32 32" class="dice" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fffaf0" stroke="#d7c9ad" stroke-width="1.5"/>${dots}</svg>`;
 }
+
+/** A sun: the light interface (the sun/moon switch, GDD 32 rule 8). */
+export function sunSvg(): string {
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<rect x="15" y="2" width="2" height="5" rx="1" fill="currentColor" transform="rotate(${a} 16 16)"/>`).join('');
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="currentColor"/>${rays}</svg>`;
+}
+
+/** A crescent moon: the dark interface (the sun/moon switch, GDD 32 rule 8). */
+export function moonSvg(): string {
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 4.5a11.5 11.5 0 1 0 7 19.6A9.5 9.5 0 0 1 20.5 4.5z" fill="currentColor"/></svg>`;
+}

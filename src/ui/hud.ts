@@ -13,7 +13,8 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { attributeSvg, dieSvg, flagSvg, groupSvg, noEntrySvg, pauseSvg, pawnSvg, starSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { formatDuration } from './duration';
 import { groupLook } from './group-look';
 
 /** A seat as the HUD shows it. */
@@ -42,9 +43,12 @@ export interface HudCallbacks {
   onPack(id: string): void;
   /** Lobby: a pack zip the player picked from disk (GDD 3, rule 1). */
   onLoadPack(file: File): void;
-  /** Lobby: the interface's light, automatic, light or dark (GDD 25, GDD 32 rule 8). */
+  /** The sun/moon switch of the main and pause menus: the interface light or dark (GDD 25, GDD 32 rule 8). */
   onUiTheme(ui: UiTheme): void;
+  /** Results: a new match with the same lobby. */
   onRestart(): void;
+  /** Results: back to the lobby. */
+  onToLobby(): void;
   /** Ends the wait of a card shown to read. */
   onSkip(): void;
   /** Turns turbo mode on or off. */
@@ -71,8 +75,6 @@ export interface LobbyView {
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
   readonly canStart: boolean;
   readonly minPlayers: number;
-  /** The saved interface light. */
-  readonly uiTheme: UiTheme;
   /** The packs to choose from, the chosen one, and the problems of the last one that failed to load. */
   readonly packs: readonly { readonly id: string; readonly name: string }[];
   readonly packId: string;
@@ -123,6 +125,8 @@ export class Hud {
   private readonly perfHint: HTMLElement;
   private readonly focusBtn: HTMLButtonElement;
   private readonly screen: HTMLElement;
+  /** Whether the interface is drawn dark (the sun/moon switches show it). */
+  private dark = false;
   private seats: SeatInfo[] = [];
   private palette: { director: string; players: { color: string; dark: string }[]; groups?: Theme['event_groups'] } | null = null;
   private items: TimelineItem[] = [];
@@ -188,9 +192,11 @@ export class Hud {
     this.menu.setAttribute('aria-modal', 'true');
     this.menu.innerHTML = `<div class="panel"><h2>${tr.t('pause_title')}</h2>
       <p class="sub"></p>
+      <p class="duration"></p>
       <button class="primary resume">${tr.t('resume')}</button>
       <button class="quit">${tr.t('quit_to_menu')}</button>
-      <p class="help">${tr.t('pause_help')}</p></div>`;
+      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}</div>`;
+    this.bindUiToggle(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
     this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
   }
@@ -199,9 +205,10 @@ export class Hud {
    * Shows or hides the pause menu. `stopped` says whether the match stands still
    * behind it (every player on this device) or goes on (a match over the network).
    */
-  showPauseMenu(on: boolean, stopped = true): void {
+  showPauseMenu(on: boolean, stopped = true, seconds = 0): void {
     this.menu.classList.toggle('hidden', !on);
     this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(stopped ? 'pause_stopped' : 'pause_running') : '';
+    this.menu.querySelector('.duration')!.textContent = on ? this.tr.t('match_duration', { time: formatDuration(seconds) }) : '';
     if (on) this.menu.querySelector<HTMLButtonElement>('.resume')!.focus();
   }
 
@@ -252,7 +259,9 @@ export class Hud {
         </nav>
         <p class="help">${t('menu_help')}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+        ${this.uiToggle()}
       </div>`;
+    this.bindUiToggle(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.classList.remove('hidden');
@@ -284,7 +293,6 @@ export class Hud {
   showLobby(setup: MatchSetup, view: LobbyView): void {
     const t = this.tr.t.bind(this.tr);
     const levels: AiLevel[] = ['easy', 'normal', 'hard'];
-    const uiThemes: UiTheme[] = ['auto', 'light', 'dark'];
     const rows = setup.seats.map((x, i) => {
       const c = view.colors[i % view.colors.length];
       const level = x.kind === 'ai'
@@ -316,7 +324,6 @@ export class Hud {
             <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
               <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
             ${themes}
-            <label class="row"><span>${t('lobby_ui')}</span><select class="ui">${uiThemes.map(u => `<option value="${u}"${u === view.uiTheme ? ' selected' : ''}>${t(`ui_${u}`)}</option>`).join('')}</select></label>
           </section>
         </div>
         <div class="startrow">
@@ -336,7 +343,6 @@ export class Hud {
       const f = (e.target as HTMLInputElement).files?.[0];
       if (f) this.cb.onLoadPack(f);
     });
-    this.screen.querySelector<HTMLSelectElement>('.lobby .ui')!.addEventListener('change', e => this.cb.onUiTheme((e.target as HTMLSelectElement).value as UiTheme));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
@@ -346,13 +352,32 @@ export class Hud {
   /** Switches to another pack: its attributes and texts from now on. */
   setPack(pack: Pack): void { this.pack = pack; }
 
-  /** Draws the interface light or dark (GDD 32, rule 8). */
+  /** Draws the interface light or dark (GDD 32, rule 8), and turns the sun/moon switches to match. */
   setDark(dark: boolean): void {
+    this.dark = dark;
     this.root.dataset.ui = dark ? 'dark' : 'light';
+    this.root.querySelectorAll<HTMLButtonElement>('.uitoggle').forEach(b => this.paintUiToggle(b));
+  }
+
+  /** The sun/moon switch: shows the light in use; a press asks for the other one. */
+  private uiToggle(): string { return '<button class="uitoggle"></button>'; }
+
+  private bindUiToggle(parent: HTMLElement): void {
+    const b = parent.querySelector<HTMLButtonElement>('.uitoggle')!;
+    this.paintUiToggle(b);
+    b.addEventListener('click', () => this.cb.onUiTheme(this.dark ? 'light' : 'dark'));
+  }
+
+  private paintUiToggle(b: HTMLButtonElement): void {
+    const label = this.tr.t(this.dark ? 'ui_to_light' : 'ui_to_dark');
+    b.innerHTML = this.dark ? moonSvg() : sunSvg();
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.setAttribute('aria-pressed', String(this.dark));
   }
 
   /** The final ranking. */
-  showResults(ranking: string[], rows: PlayerRow[]): void {
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
@@ -360,9 +385,12 @@ export class Hud {
       return `<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${esc(s.name)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${esc(this.read(attr.label).toLowerCase())}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     }).join('');
-    this.screen.innerHTML = `<div class="panel results"><h2>${t('results_title')}</h2><ol>${list}</ol>
-      <button class="primary restart">${t('results_restart')}</button><p class="help">${t('results_hint')}</p></div>`;
+    this.screen.innerHTML = `<div class="panel results"><h2>${t('results_title')}</h2>
+      <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p><ol>${list}</ol>
+      <div class="startrow"><button class="entry tolobby">${t('results_lobby')}</button>
+      <button class="primary restart">${t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`;
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
+    this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
     this.screen.classList.remove('hidden');
   }
 

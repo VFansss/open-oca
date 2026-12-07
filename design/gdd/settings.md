@@ -60,7 +60,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
   altri restano. I campi sconosciuti si ignorano.
 
 **4. Scrittura.** Ogni cambiamento di un campo salva subito l'intero oggetto. Il
-tasto M (muto), l'interruttore turbo, la lobby (a ogni modifica) e il nome del
+tasto M (muto), l'interruttore turbo, il sole/luna (`ui_theme`), la lobby (a ogni modifica) e il nome del
 primo posto scrivono qui. Se la scrittura fallisce (spazio esaurito, navigazione
 privata, archiviazione bloccata) il valore resta in memoria per questa visita e
 non compare nessun errore.
