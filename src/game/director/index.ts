@@ -22,7 +22,7 @@
 
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
-import { canonical, fnv64 } from '../hash';
+import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
 import type { Effect, EventDef, Launch, Pack, PackTile, TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
@@ -1167,29 +1167,38 @@ export class Director {
 
   /** Appends a sealed, frozen entry: h(N) = fnv64(h(N−1) + canonical(entry without h)). */
   private emit(body: LogBody): void {
-    const entry = { matchId: this.matchId, seq: this.log.length, round: this.roundValue, loopId: this.top?.id ?? null, ...copy(body) };
+    // One object per entry (ADR-0001's replay budget): built, hashed, then sealed with h last.
+    const entry: Record<string, unknown> = { matchId: this.matchId, seq: this.log.length, round: this.roundValue, loopId: this.top?.id ?? null };
+    for (const k of Object.keys(body)) {
+      const x = (body as Record<string, unknown>)[k];
+      if (x !== undefined) entry[k] = frozenCopy(x);
+    }
     this.chain = chainHash(this.chain, entry);
-    this.log.push(deepFreeze({ ...entry, h: this.chain }) as GameEvent);
+    entry.h = this.chain;
+    this.log.push(Object.freeze(entry) as unknown as GameEvent);
   }
 }
 
 /** ADR-0001: the next link of the chain. */
 function chainHash(prev: string, entryWithoutH: object): string {
-  return fnv64(prev + canonical(entryWithoutH));
+  return hashCanonical(new Fnv64().text(prev), entryWithoutH).hex;
 }
 
-/** A plain-data copy, so a frozen log never freezes the caller's objects. */
-function copy<T>(v: T): T {
-  return JSON.parse(JSON.stringify(v)) as T;
-}
-
-function deepFreeze<T>(v: T): T {
-  if (v && typeof v === 'object' && !Object.isFrozen(v)) {
-    for (const x of Object.values(v as object)) deepFreeze(x);
-    Object.freeze(v);
+/**
+ * A frozen plain-data copy, so a frozen log never freezes the caller's objects: what a
+ * JSON round trip gives (undefined keys dropped, undefined in an array as null), in one pass.
+ */
+function frozenCopy<T>(v: T): T {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return Object.freeze(v.map(x => (x === undefined ? null : frozenCopy(x)))) as T;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(v)) {
+    const x = (v as Record<string, unknown>)[k];
+    if (x !== undefined) out[k] = frozenCopy(x);
   }
-  return v;
+  return Object.freeze(out) as T;
 }
+
 
 /**
  * Plays a record again from zero (ADR-0001). Throws when the pack is not the

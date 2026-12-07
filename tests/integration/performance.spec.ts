@@ -113,3 +113,29 @@ test.describe('on a screen with two pixels per point', () => {
     expect((await state(page)).performance).toBe(false);
   });
 });
+
+// ADR-0001, Validation Criteria: the replay of a long match under 100 ms on a CPU four times
+// slower. Chrome's CDP throttle (Emulation.setCPUThrottlingRate) pauses the page in slices, and on
+// this machine the same code read anywhere from 63 to 1150 ms under it (2026-12-07). So the
+// budget is checked as 4 × the unthrottled median; the throttled runs are only logged. The
+// real check is on the phone (design/gdd/performance.md).
+test('ADR-0001: the longest check match of seeds 1-100 replays from its record in under 100 ms on a CPU four times slower', async ({ page }) => {
+  test.setTimeout(120_000);
+  const SLOWDOWN = 4, BUDGET_MS = 100;
+  await page.goto(`${pathToFileURL(BUILD).href}?manual=1&cheap=1&scene=lobby`);
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  const longest = await page.evaluate(() => window.game!.check!.longest(1, 100));
+  const play = () => page.evaluate(s => window.game!.check!.replayMs(s), longest.seed);
+  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+  for (let i = 0; i < 2; i++) await play(); // the record is made and cached, the code compiled
+  const runs: number[] = [];
+  for (let i = 0; i < 9; i++) runs.push(await play());
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
+  const throttled: number[] = [];
+  for (let i = 0; i < 5; i++) throttled.push(await play());
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const fmt = (xs: number[]) => xs.map(r => r.toFixed(1)).join(', ');
+  console.log(`replay of seed ${longest.seed} (${longest.entries} log entries): ${fmt(runs)} ms, median ${median(runs).toFixed(1)} ms, ×${SLOWDOWN} = ${(SLOWDOWN * median(runs)).toFixed(1)} ms; CDP ×${SLOWDOWN} (logged only): ${fmt(throttled)} ms`);
+  expect(SLOWDOWN * median(runs)).toBeLessThan(BUDGET_MS);
+});

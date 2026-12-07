@@ -2,7 +2,7 @@
 // AC-22): the same in Node tests and in the browser, so the two can be compared.
 
 import { aiAction } from '../game/ai';
-import { Director, type PlayerSetup } from '../game/director';
+import { Director, replay, type MatchRecord, type PlayerSetup } from '../game/director';
 import type { Pack } from '../game/pack';
 import { makeRng } from '../game/rng';
 
@@ -26,6 +26,31 @@ export function checkMatch(pack: Pack, seed: number, stopAt = Infinity): Directo
     if (!a || !d.act(a)) throw new Error(`stuck in ${d.phase}`);
   }
   return d;
+}
+
+/** Of the check matches with seeds `from`…`to`, the one with the longest log (ADR-0001's "partita lunga"). */
+export function longestCheck(pack: Pack, from: number, to: number): { seed: number; entries: number } {
+  let best = { seed: from, entries: -1 };
+  for (let seed = from; seed <= to; seed++) {
+    const entries = checkMatch(pack, seed).log.length;
+    if (entries > best.entries) best = { seed, entries };
+  }
+  return best;
+}
+
+const records = new Map<number, MatchRecord>();
+
+/**
+ * How long replaying the check match with `seed` from its record takes, in milliseconds
+ * (ADR-0001: a long match in ≤ 100 ms). The record is made first; only the replay is timed.
+ * @param now the clock, in milliseconds (the page's `performance.now`).
+ */
+export function replayMs(pack: Pack, seed: number, now: () => number): number {
+  const record = records.get(seed) ?? checkMatch(pack, seed).record('check');
+  records.set(seed, record); // made once per seed: its garbage stays out of the timed replays
+  const t0 = now();
+  replay(pack, record);
+  return now() - t0;
 }
 
 /** The first `n` values of the seeded generator, to 10 decimals (D1 test vectors). */

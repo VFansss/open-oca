@@ -32,6 +32,10 @@ export interface GameHook {
     rng(seed: number, n: number): string[];
     /** The final log hash of the check match on the bundled pack. */
     matchHash(seed: number): string;
+    /** Of the check matches with seeds from…to, the longest: its seed and its log entries. */
+    longest(from: number, to: number): { seed: number; entries: number };
+    /** Milliseconds to replay the check match with `seed` from its record (ADR-0001). */
+    replayMs(seed: number): number;
   };
   /** The core loop's log: the loop() steps (act, result, reward). A check empties it after each step. */
   readonly events?: unknown[];

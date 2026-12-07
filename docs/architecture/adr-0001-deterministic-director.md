@@ -267,8 +267,9 @@ interi a 32 bit):
 | pack-format.md | Pack in sola lettura, versioni semver | `pack.hash` e `gameVersion` nel record |
 
 ## Performance Implications
-- **CPU**: un hash FNV per voce (costo da misurare); replay di una partita (~5 000
-  voci, ~500 azioni) stimato sotto i 100 ms su telefono medio, da misurare.
+- **CPU**: un hash FNV per voce, calcolato sui byte della forma canonica senza
+  costruirne la stringa; replay della partita più lunga dei seed 1–100 (4095 voci)
+  in 11–18 ms su desktop (Validation Criteria); sul telefono medio, da misurare.
 - **Memory**: il log intero in memoria, ~1–2 MB per partita.
 - **Load Time**: nessuno.
 - **Network**: si trasmettono azioni e hash, non stati (GDD 6).
@@ -286,7 +287,13 @@ Ogni passo con i test di `tests/unit/game/` verdi.
 - Cambiare un solo campo di una voce fa fallire `verify()` con quella `seq`.
 - Un'azione rifiutata non cambia né il log né il prossimo numero casuale.
 - Replay di una partita lunga simulata (seed 1–100) sotto i 100 ms in Chromium
-  con CPU rallentata ×4.
+  con CPU rallentata ×4. **Come si misura** (2026-12-07): la mediana di 9 replay
+  senza limitazione, ×4 (`tests/integration/performance.spec.ts`). La limitazione
+  CDP ×4 di Chrome ferma la pagina a intervalli e, sulla stessa macchina e con lo
+  stesso codice, ha dato da 27 a 1150 ms: il test la registra soltanto. Misura del
+  2026-12-07: seed 28, 4095 voci, 11–18 ms (×4 = 45–70 ms; prima delle
+  ottimizzazioni dell'hash, 68 ms). La prova vera resta sul telefono di
+  riferimento (GDD 27).
 
 ## Related
 - `design/gdd/director.md`, `design/gdd/event-triggers.md`,

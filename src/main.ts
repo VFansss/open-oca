@@ -14,7 +14,7 @@ import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, playersO
 import { browserStore, SettingsStore } from './play/settings';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
-import { checkMatch, rngValues } from './play/determinism-check';
+import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
@@ -700,7 +700,11 @@ install({
   hold(code, on) { if (on) hit.add(code); },
   step(n = 1, drawIt = true) { for (let i = 0; i < n; i++) step(); if (drawIt) draw(); },
   get events() { return director?.log ?? []; },
-  check: { rng: rngValues, matchHash: s => checkMatch(pack, s).hash },
+  check: {
+    rng: rngValues, matchHash: s => checkMatch(pack, s).hash,
+    longest: (from, to) => longestCheck(pack, from, to),
+    replayMs: s => replayMs(pack, s, () => performance.now()),
+  },
   music: { ended: () => music.ended() },
 });
 
