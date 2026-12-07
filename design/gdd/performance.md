@@ -78,9 +78,16 @@ passaggio delle ombre compreso).
 
 **6. Peso e avvio.**
 - La pagina (build in un file, asset del pack base inclusi) pesa al massimo
-  **3 MB compressa con gzip**. Oggi pesa 0,19 MB.
+  **10 MB compressa con gzip**. Oggi pesa 9,1 MB: 0,2 MB di gioco e il resto
+  la colonna sonora (5 tracce, GDD 23), che gli MP3 e gli OGG non lasciano
+  comprimere. Era 3 MB prima della musica; l'utente ha accettato il limite più
+  alto il 2026-12-07 ("per ora è un limite accettabile"): dopo l'MVP un
+  sistema "multipack" caricherà la musica e i pack opzionali a parte, in modo
+  asincrono, e il limite tornerà a 3 MB (Open Questions).
 - Dall'apertura del link alla lobby utilizzabile: al massimo **3 s** sul telefono
-  di riferimento con una connessione da 10 Mbit/s.
+  di riferimento con una connessione da 10 Mbit/s, **senza la musica**; con la
+  pagina da 9 MB a 10 Mbit/s il download da solo vuole circa 8 s, ed è il
+  prezzo accettato fino al multipack.
 - La validazione del pack base: meno di **100 ms** sul telefono di riferimento
   (GDD 2, AC-28; registro `pack_validation_budget_ms`).
 
@@ -148,7 +155,7 @@ base, modalità performance spenta; si misura il p95 su 5 minuti e si ripete con
 la modalità accesa. Il risultato passa se p95 ≤ 16,7 ms (o ≤ 20 ms in via
 provvisoria).
 
-**Peso.** `peso = dimensione(gzip(dist-single/index.html))` ≤ 3 MB.
+**Peso.** `peso = dimensione(gzip(dist-single/index.html))` ≤ 10 MB (3 MB senza la colonna sonora: regola 6).
 
 ## Edge Cases
 
@@ -194,7 +201,7 @@ oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
 ## Acceptance Criteria
 
 - **AC-01** — **GIVEN** la build in un file, **WHEN** si comprime con gzip,
-  **THEN** pesa al massimo 3 MB (test automatico).
+  **THEN** pesa al massimo 10 MB (test automatico; regola 6).
 - **AC-02** — **GIVEN** una partita a 4 IA sulla vista di partita con `cheap=1`,
   **WHEN** il test legge `renderer.info.render.calls` dopo 10 s, **THEN** sono al
   massimo 200 (regola 3; prima del batch statico 465, dopo 49 con le ombre: e2e "a 4-AI match draws in at most 200 calls").
@@ -222,6 +229,7 @@ oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
 
 | Domanda | Chi | Entro |
 |---|---|---|
+| "Multipack": musica e pack opzionali caricati a parte e in modo asincrono, per tornare a 3 MB di pagina (regola 6) | utente + technical-director | dopo l'MVP |
 | Primo benchmark sui due dispositivi: confermare o rivedere i numeri delle regole 1–7 | utente + performance-analyst | prima della Vertical Slice |
 | Il disegno in istanza non è nel riferimento del motore (`docs/engine-reference/web/`): verificare l'API di `InstancedMesh` in r186 | engine-programmer | prima dei modelli Meshy |
 | La regola 8 (riposo a 30 fps) vale anche per la lobby? | ux-designer | con il GDD 22 |

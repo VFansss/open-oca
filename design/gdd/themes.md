@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-07
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -163,6 +163,12 @@ non ha è un errore `theme_text_unknown`; un numero di scelte diverso,
 (`themedPack`): stessi effetti, id e hash, quindi lo stesso seed dà la stessa
 partita con ogni tema.
 
+**13. Musica** (`music`, facoltativa, 2026-12-07). La colonna sonora del tema:
+tracce in `themes/<id>/music/`, ordine `sequence` o `shuffle`, e i crediti di
+ogni traccia. Schema, controlli (`theme_music_missing`, `theme_music_format`) e
+comportamento nel GDD 23 ([audio.md](audio.md)). Nel pack openoca ogni tema ha
+una traccia CC0 (`CREDITS.md`).
+
 ### States and Transitions
 
 Nessuno: il tema è dati, scelto in lobby e fisso per la partita.
@@ -218,7 +224,7 @@ I controlli numerici sono del GDD 2 (D2–D6) con le soglie di `COLOR_RULES` in
 Pipeline degli asset.
 
 **A valle:** 13 Giocatori, 17 Rendering, 19 Illuminazione (VS), 20 Timeline, 21
-HUD, 22 Schermate, 24 Accessibilità (VS), 31 Lobby.
+HUD, 22 Schermate, 23 Audio (la musica del tema), 24 Accessibilità (VS), 31 Lobby.
 
 ## Visual/Audio Requirements
 

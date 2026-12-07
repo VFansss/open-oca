@@ -9,9 +9,26 @@ describe('bundled packs', () => {
     expect(bundledPackIds()).toContain('openoca');
     expect([...bundledPackFiles('openoca').keys()].sort()).toEqual([
       'attributes.json', 'board.json', 'events.json', 'pack.json', 'rules.json',
-      'themes/cyberpunk/theme.json', 'themes/fantasy/theme.json', 'themes/giappone/theme.json', 'themes/openoca/theme.json', 'themes/spazio/theme.json',
+      'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.json',
+      'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.json',
+      'themes/giappone/music/orient-peace-valley.ogg', 'themes/giappone/theme.json',
+      'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.json',
+      'themes/spazio/music/weltherrscher-theme-1.ogg', 'themes/spazio/theme.json',
       'tile_types.json',
     ]);
+  });
+
+  it('GDD 23 AC-01: each openoca theme has its soundtrack, the bytes of the file in the repository', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
+    if (!r.ok) throw new Error('openoca does not validate');
+    for (const [id, theme] of r.pack.themes) {
+      expect(theme.music?.tracks.length, id).toBe(1);
+      const t = theme.music!.tracks[0];
+      expect(t.license, id).toBe('CC0 1.0');
+      const bytes = r.pack.audio(`themes/${id}/${t.file}`)!;
+      expect(bytes.length, id).toBeGreaterThan(500_000);
+      expect(String.fromCharCode(...bytes.subarray(0, 3)), id).toMatch(/^(ID3|Ogg|ÿ)/);
+    }
   });
 
   it('the openoca pack is valid with no warnings, and carries the GDD 10 triggers and director presence', () => {

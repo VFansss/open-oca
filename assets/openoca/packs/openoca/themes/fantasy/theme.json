@@ -373,5 +373,18 @@
         "label": "Passo"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/dark-forest-theme.mp3",
+        "title": "Dark Forest Theme",
+        "artist": "cynicmusic (The Cynic Project)",
+        "album": "Pixelsphere OST",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/dark-forest-theme"
+      }
+    ]
   }
 }

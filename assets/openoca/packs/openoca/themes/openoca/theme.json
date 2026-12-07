@@ -58,5 +58,18 @@
     "background": "#cfe6f2",
     "director": "#60636c",
     "forced_dark_sky": "#90a0a9"
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/town-theme-rpg.mp3",
+        "title": "Town Theme RPG",
+        "artist": "cynicmusic (The Cynic Project)",
+        "album": "Pixelsphere OST",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/town-theme-rpg"
+      }
+    ]
   }
 }

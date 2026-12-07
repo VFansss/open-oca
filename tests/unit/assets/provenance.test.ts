@@ -42,20 +42,25 @@ describe('the asset pipeline (GDD 26, rule 8)', () => {
 
   it('AC-04: openoca with license proprietary fails; the same pack under assets/privato/ is not checked', () => {
     const r = repo();
-    expect(checkPipeline({ ...r, packs: new Map([...r.packs, [PACK, 'proprietary']]) })).toEqual([`${PACK}pack.json: licence proprietary is not one of CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0`]);
+    // Every file the pack ships then fits no licence either: today the soundtrack (GDD 23).
+    const shipped = r.files.filter(f => f.startsWith(PACK) && !f.endsWith('.json'));
+    expect(checkPipeline({ ...r, packs: new Map([...r.packs, [PACK, 'proprietary']]) })).toEqual([
+      `${PACK}pack.json: licence proprietary is not one of CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0`,
+      ...shipped.map(f => `${f}: licence CC0-1.0 does not fit the pack's proprietary`),
+    ]);
     const priv = 'assets/privato/packs/openoca/';
     expect(checkPipeline({ ...r, packs: new Map([...r.packs, [priv, 'proprietary']]), files: [...r.files, `${priv}themes/x/ui/icon_coin.svg`] })).toEqual([]);
   });
 
   it('AC-05: a CC0-1.0 pack with a CC-BY-4.0 file fails, naming both licences', () => {
     const r = repo();
-    const out = checkPipeline({ packs: new Map([[PACK, 'CC0-1.0']]), files: [...r.files, COIN], provenance: [entry(COIN)] });
+    const out = checkPipeline({ packs: new Map([[PACK, 'CC0-1.0']]), files: [...r.files, COIN], provenance: [...r.provenance, entry(COIN)] });
     expect(out).toEqual([`${COIN}: licence CC-BY-4.0 does not fit the pack's CC0-1.0`]);
   });
 
   it('AC-06: an entry with origin ai and no model fails', () => {
     const r = repo();
-    const out = checkPipeline({ ...r, files: [...r.files, COIN], provenance: [entry(COIN, { origin: 'ai', tool: 'Meshy' })] });
+    const out = checkPipeline({ ...r, files: [...r.files, COIN], provenance: [...r.provenance, entry(COIN, { origin: 'ai', tool: 'Meshy' })] });
     expect(out).toEqual([`${COIN}: origin ai needs tool and model`]);
   });
 
@@ -68,9 +73,9 @@ describe('the asset pipeline (GDD 26, rule 8)', () => {
 
   it('an entry for a deleted file fails, naming the entry; a placeholder with an unknown licence outside any pack may stay while it does not ship', () => {
     const r = repo();
-    expect(checkPipeline({ ...r, provenance: [entry(COIN)] })).toEqual([`${COIN}: the entry points to a file that does not exist`]);
+    expect(checkPipeline({ ...r, provenance: [...r.provenance, entry(COIN)] })).toEqual([`${COIN}: the entry points to a file that does not exist`]);
     const draft = 'assets/openoca/drafts/rock_ph.glb';
-    expect(checkPipeline({ ...r, files: [...r.files, draft], provenance: [entry(draft, { licence: 'unknown', ships: false, placeholder: true })] })).toEqual([]);
+    expect(checkPipeline({ ...r, files: [...r.files, draft], provenance: [...r.provenance, entry(draft, { licence: 'unknown', ships: false, placeholder: true })] })).toEqual([]);
   });
 
   it('reads the provenance format of the file head: flat fields, booleans and one-line maps', () => {

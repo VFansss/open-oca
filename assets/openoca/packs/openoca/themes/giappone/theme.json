@@ -370,5 +370,17 @@
         "label": "Tappa"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/orient-peace-valley.ogg",
+        "title": "Orient Peace Valley",
+        "artist": "Tozan",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/orient-peace-valley"
+      }
+    ]
   }
 }

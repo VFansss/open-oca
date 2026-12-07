@@ -10,3 +10,41 @@
 #   date: 2026-01-31
 #   ships: true               # false for a file only the build uses
 #   placeholder: true         # until it is replaced, with _ph before the extension; leave the line out otherwise
+
+# The soundtrack (design/gdd/audio.md): five CC0 tracks from OpenGameArt, unchanged (tags kept, as
+# tebruno99 asks for The Rush). Licence read on each page on 2026-12-07; credits in CREDITS.md.
+- path: assets/openoca/packs/openoca/themes/openoca/music/town-theme-rpg.mp3
+  origin: cc0
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/TownTheme.mp3"
+  source: {vendor: "cynicmusic (The Cynic Project)", product: "Town Theme RPG", url: "https://opengameart.org/content/town-theme-rpg"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-07
+  ships: true
+- path: assets/openoca/packs/openoca/themes/cyberpunk/music/the-rush.mp3
+  origin: cc0
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/The%20Rush_2.mp3"
+  source: {vendor: "Thomas Bruno (tebruno99)", product: "The Rush", url: "https://opengameart.org/content/the-rush"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-07
+  ships: true
+- path: assets/openoca/packs/openoca/themes/fantasy/music/dark-forest-theme.mp3
+  origin: cc0
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/GameMusic_ForestTheme_24_0.mp3"
+  source: {vendor: "cynicmusic (The Cynic Project)", product: "Dark Forest Theme", url: "https://opengameart.org/content/dark-forest-theme"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-07
+  ships: true
+- path: assets/openoca/packs/openoca/themes/giappone/music/orient-peace-valley.ogg
+  origin: cc0
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/orien1_0.ogg"
+  source: {vendor: "Tozan", product: "Orient Peace Valley", url: "https://opengameart.org/content/orient-peace-valley"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-07
+  ships: true
+- path: assets/openoca/packs/openoca/themes/spazio/music/weltherrscher-theme-1.ogg
+  origin: cc0
+  tool: "the .ogg of https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip (the LMMS project left out)"
+  source: {vendor: "yd (YD)", product: "Weltherrscher Theme 1", url: "https://opengameart.org/content/weltherrscher"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-07
+  ships: true

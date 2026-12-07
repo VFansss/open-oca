@@ -374,5 +374,18 @@
         "label": "Nodo"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/the-rush.mp3",
+        "title": "The Rush",
+        "artist": "Thomas Bruno",
+        "album": "NaveOSS: Untitled",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/the-rush"
+      }
+    ]
   }
 }

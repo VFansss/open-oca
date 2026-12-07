@@ -373,5 +373,17 @@
         "label": "Settore"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/weltherrscher-theme-1.ogg",
+        "title": "Weltherrscher Theme 1",
+        "artist": "YD",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/weltherrscher"
+      }
+    ]
   }
 }

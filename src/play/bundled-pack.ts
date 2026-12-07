@@ -4,10 +4,18 @@
 
 const encoder = new TextEncoder();
 
-// Every text file of the bundled packs; binary assets join when a pack ships one.
+// Every text file of the bundled packs.
 const TEXT_FILES = import.meta.glob('../../assets/openoca/packs/*/**/*.{json,svg}', {
   query: '?raw', import: 'default', eager: true,
 }) as Record<string, string>;
+
+// The soundtracks (design/gdd/audio.md, rule 2): inlined as data URLs in every build, so the
+// one-file build plays them from disk too (decision 2026-12-07: one file for now; GDD 27).
+const AUDIO_FILES = import.meta.glob('../../assets/openoca/packs/*/**/*.{mp3,ogg}', {
+  query: '?inline', import: 'default', eager: true,
+}) as Record<string, string>;
+/** Each track's bytes, decoded once on first use: a pack is validated more than once. */
+const audioBytes = new Map<string, Uint8Array>();
 
 /** The ids of the packs shipped with the game (their folder names). */
 export function bundledPackIds(): string[] {
@@ -21,7 +29,21 @@ export function bundledPackFiles(id: string): Map<string, Uint8Array> {
     const [pack, inner] = folderOf(path);
     if (pack === id) files.set(inner, encoder.encode(text));
   }
+  for (const [path, url] of Object.entries(AUDIO_FILES)) {
+    const [pack, inner] = folderOf(path);
+    if (pack !== id) continue;
+    if (!audioBytes.has(path)) audioBytes.set(path, dataUrlBytes(url));
+    files.set(inner, audioBytes.get(path)!);
+  }
   return files;
+}
+
+/** The bytes of a base64 data URL. */
+function dataUrlBytes(url: string): Uint8Array {
+  const text = atob(url.slice(url.indexOf(',') + 1));
+  const out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+  return out;
 }
 
 function folderOf(globPath: string): [string, string] {

@@ -8,7 +8,8 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const BUILD = resolve('dist-single/index.html');
-const MAX_GZIP_BYTES = 3 * 1024 * 1024;
+// 3 MB before the soundtrack; 10 MB with it inlined (user decision 2026-12-07, GDD 27 rule 6).
+const MAX_GZIP_BYTES = 10 * 1024 * 1024;
 
 /** Opens the real-time build (no manual stepping) in the lobby. */
 async function openLive(page: Page, query: string): Promise<void> {
@@ -19,7 +20,7 @@ async function openLive(page: Page, query: string): Promise<void> {
 interface LiveState { scene: string; humanTurn: boolean; performance: boolean; render: { frames: number } | null }
 const state = (page: Page): Promise<LiveState> => page.evaluate(() => window.game!.state as LiveState);
 
-test('AC-01: the single-file build weighs at most 3 MB with gzip', () => {
+test('AC-01: the single-file build weighs at most 10 MB with gzip', () => {
   expect(gzipSync(readFileSync(BUILD)).length).toBeLessThanOrEqual(MAX_GZIP_BYTES);
 });
 
