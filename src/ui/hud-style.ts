@@ -36,8 +36,8 @@ export const HUD_CSS = `
 .side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line);
   border-radius: 999px; background: var(--glass); color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
 /* Off reads as off (muted, see-through) but stays a button you can press (decision 2026-12-07). */
-.side .turbo[data-speed="off"], .lobby .turbo[data-speed="off"] { color: var(--muted); opacity: .72; box-shadow: none; }
-.side .turbo[data-speed="off"]:hover, .lobby .turbo[data-speed="off"]:hover { opacity: 1; }
+.side .turbo[data-speed="off"] { color: var(--muted); opacity: .72; box-shadow: none; }
+.side .turbo[data-speed="off"]:hover { opacity: 1; }
 .turbo .bolts { display: inline-flex; gap: 1px; color: var(--strong); }
 .turbo .bolt { width: 11px; height: 15px; }
 .side .turbo.on, .lobby .turbo.on { border-color: var(--strong); }

@@ -58,8 +58,10 @@ IA (GDD 12).
 tema cambia subito i colori dei posti nella lobby (GDD 32).
 
 **8. Turbo.** "Velocità (solo sul tuo schermo)": lo stesso pulsante a tre stati
-della partita (GDD 21 regola 8: spento, ⚡, ⚡⚡). È di chi guarda, non della
-partita (GDD 30). In partita si cambia anche con `T`.
+della partita (GDD 21 regola 8: spento, ⚡, ⚡⚡). Nella lobby lo stato spento
+si legge "Normale", a piena opacità: è una velocità da scegliere, non un tasto
+spento (decisione 2026-12-07); gli altri due restano "Turbo ⚡" e "Turbo ⚡⚡".
+È di chi guarda, non della partita (GDD 30). In partita si cambia anche con `T`.
 
 **9. Avvio.** "Gioca" (o Invio) è attivo solo se ci sono almeno `min_players`
 posti occupati (oggi 2) e almeno un umano (GDD 13, regola 2). Altrimenti il

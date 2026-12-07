@@ -584,6 +584,8 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');
   await expect(name0).toHaveValue('Tu');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'off');
+  await expect(page.locator('.lobby .turbo')).toHaveText('Normale'); // GDD 31 rule 8: the lobby says "Normale", not "Turbo"
+  await page.screenshot({ path: 'production/qa/evidence/lobby-speed-normal-2026-12-07.png' });
   await name0.fill('Zia Carla');
   await name0.press('Tab');
   await page.locator('.lobby .seat .kind[data-i="2"]').click(); // empty → human
@@ -593,6 +595,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
+  await expect(page.locator('.lobby .turbo')).toHaveText('Turbo');
   await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Umano');
 });
 

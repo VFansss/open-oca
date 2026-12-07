@@ -518,7 +518,7 @@ export class Hud {
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${esc(view.packName)}</b></p>
-            <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t)}</div>
+            <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
             ${themes}
           </section>
         </div>
@@ -888,11 +888,12 @@ const BOLT = '<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="
 
 /**
  * The turbo button (GDD 30 rule 5, GDD 21 rule 8): "Turbo" when off, one bolt in turbo, two in
- * hyperturbo; a press goes to the next state. `hint` is the key, shown on large screens.
+ * hyperturbo; a press goes to the next state. `hint` is the key, shown on large screens. `offKey`
+ * names the off state's text: the lobby reads "Normale" there (decision 2026-12-07).
  */
-export function turboButton(speed: Speed, t: (key: string) => string, hint = ''): string {
+export function turboButton(speed: Speed, t: (key: string) => string, hint = '', offKey = 'turbo'): string {
   const bolts = speed === 'hyper' ? BOLT + BOLT : speed === 'turbo' ? BOLT : '';
   const label = t(`turbo_${speed}`);
   return `<button class="turbo${speed === 'off' ? '' : ' on'}${speed === 'hyper' ? ' hyper' : ''}" data-speed="${speed}" aria-label="${label}" title="${label}">`
-    + `<span>${t('turbo')}</span>${bolts ? `<span class="bolts">${bolts}</span>` : ''}${hint ? `<kbd>${hint}</kbd>` : ''}</button>`;
+    + `<span>${t(speed === 'off' ? offKey : 'turbo')}</span>${bolts ? `<span class="bolts">${bolts}</span>` : ''}${hint ? `<kbd>${hint}</kbd>` : ''}</button>`;
 }
