@@ -6,7 +6,9 @@ export const HUD_CSS = `
 /* The interface's light (GDD 32, rule 8): light by default, dark with ui_theme dark or auto at night. */
 .hud { --ink: #3f3647; --ink2: #4a4458; --muted: #6f6474; --faint: #766b7b; --kbd-ink: #6b5844;
   --panel: #fffaf2; --surface: #fff; --field: #fffdf8; --hover: #fdf3e2; --chip: #efe5d3; --kbd: #f1e7d6; --glass: rgba(255,251,243,.92);
-  --line: #d7c9ad; --line2: #e3d8c3; }
+  --line: #d7c9ad; --line2: #e3d8c3;
+  --accent: #e8838f; --accent-ink: #2b2433; --accent-edge: #a9505c; --roll: #f7d98a; --roll-ink: #4a3f2e; --roll-edge: #c9a54f;
+  --veil: rgba(207,230,242,.55); --strong: #4a4458; --font: system-ui, "Segoe UI", sans-serif; }
 .hud[data-ui="dark"] { --ink: #f3ecf7; --ink2: #ebe2f2; --muted: #cfc4d6; --faint: #c2b6ca; --kbd-ink: #e8dccb;
   --panel: #2b2433; --surface: #352d3f; --field: #3a3145; --hover: #433852; --chip: #463b52; --kbd: #3a3145; --glass: rgba(43,36,51,.92);
   --line: #5e5169; --line2: #4f4459; }
@@ -15,10 +17,10 @@ export const HUD_CSS = `
 .hud[data-ui="dark"] .turbo.on .knob { background: #a99bb8; }
 .hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
 
-.hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--ink); }
+.hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
-.hud kbd { font: 11px/1 system-ui, sans-serif; background: var(--kbd); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: var(--kbd-ink); }
+.hud kbd { font: 11px/1 var(--font); background: var(--kbd); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: var(--kbd-ink); }
 .hud svg.pawn, .hud .ic svg { width: 28px; height: 28px; flex: none; }
 
 .pausebtn { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px;
@@ -36,8 +38,8 @@ export const HUD_CSS = `
   border-radius: 999px; background: var(--glass); color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
 .side .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; transition: background .15s; }
 .side .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-.side .turbo.on { border-color: #4a4458; }
-.side .turbo.on .knob { background: #4a4458; }
+.side .turbo.on { border-color: var(--strong); }
+.side .turbo.on .knob { background: var(--strong); }
 .side .turbo.on .knob::after { left: 16px; }
 .side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 12px; padding: 5px 10px 5px 6px;
@@ -56,7 +58,7 @@ export const HUD_CSS = `
 /* The timeline is a roller (systems-index, request 17): a fixed window centred on the
    screen, and a track that slides so the current loop is always in the middle. */
 .timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(calc(100vw - 24px), 980px);
-  overflow: hidden; padding: 26px 0 6px; background: rgba(255,251,243,.75); border-radius: 16px; pointer-events: auto;
+  overflow: hidden; padding: 26px 0 6px; background: var(--glass); border-radius: 16px; pointer-events: auto;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .timeline .track { position: relative; display: flex; gap: 6px; align-items: flex-end; width: max-content; will-change: transform; }
@@ -94,8 +96,8 @@ export const HUD_CSS = `
 .actions .act:active { transform: translateY(2px); }
 .actions .act kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .85; }
 .roll { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 56px;
-  background: #f7d98a; color: #4a3f2e; font-size: 20px; font-weight: 700; padding: 0 24px; box-shadow: 0 4px 0 #c9a54f, 0 8px 18px rgba(70,55,60,.25); }
-.roll:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9a54f; }
+  background: var(--roll); color: var(--roll-ink); font-size: 20px; font-weight: 700; padding: 0 24px; box-shadow: 0 4px 0 var(--roll-edge), 0 8px 18px rgba(70,55,60,.25); }
+.roll:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--roll-edge); }
 .roll svg { width: 34px; height: 34px; }
 
 .die { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); width: 84px; height: 84px; filter: drop-shadow(0 6px 10px rgba(70,55,60,.3)); }
@@ -128,12 +130,18 @@ export const HUD_CSS = `
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
 .perfhint .on { min-height: 40px; border: 0; border-radius: 10px; background: var(--ink2); color: var(--panel); font-weight: 700; padding: 0 14px; }
 .perfhint .no { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
-.focus { position: absolute; right: 18px; top: 14px; border: 0; border-radius: 12px; background: #4a4458; color: #fff; padding: 10px 14px;
+.focus { position: absolute; right: 18px; top: 14px; border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 
-.screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(207,230,242,.55); pointer-events: auto; }
+.screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil); pointer-events: auto; }
 .panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(100vw - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
+.mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+.mainmenu .presents + h1 { font-size: 34px; margin-top: 0; }
+.mainmenu .packrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+.mainmenu .packrow select { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--surface); font: 15px var(--font); color: var(--ink); }
+.mainmenu .loadpack { min-height: 36px; font-size: 14px; padding: 6px 14px; }
+.mainmenu .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 10px 0 0; max-height: 140px; overflow: auto; }
 .panel h2 { margin: 0 0 12px; }
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }
 .panel .logo svg { width: 48px; height: 48px; }
@@ -184,12 +192,12 @@ export const HUD_CSS = `
 .lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .turbo .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: #d7c9ad; }
 .lobby .turbo .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-.lobby .turbo.on { border-color: #4a4458; }
-.lobby .turbo.on .knob { background: #4a4458; }
+.lobby .turbo.on { border-color: var(--strong); }
+.lobby .turbo.on .knob { background: var(--strong); }
 .lobby .turbo.on .knob::after { left: 16px; }
 .primary:disabled { opacity: .45; cursor: not-allowed; }
-.primary { border: 0; border-radius: 16px; background: #e8838f; color: #2b2433; font-size: 22px; font-weight: 700; padding: 12px 40px;
-  box-shadow: 0 4px 0 #a9505c; }
+.primary { border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-size: 22px; font-weight: 700; padding: 12px 40px;
+  box-shadow: 0 4px 0 var(--accent-edge); }
 .results ol { list-style: none; padding: 0; margin: 0 0 16px; text-align: left; }
 .results li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-left: 5px solid var(--c); margin-bottom: 6px; background: var(--surface); border-radius: 10px; }
 .results li span { flex: 1; font-weight: 600; }

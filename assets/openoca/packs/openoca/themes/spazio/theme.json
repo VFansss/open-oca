@@ -58,8 +58,320 @@
     "background": "#070b1e",
     "director": "#6a6c78",
     "forced_dark_sky": "#202848",
-    "dark": true,
-    "ground": "#141a33",
-    "table": "#2c3352"
+    "dark": true
+  },
+  "event_groups": {
+    "events": {
+      "label": "Anomalia"
+    },
+    "director": {
+      "label": "Il comando"
+    },
+    "bankruptcy": {
+      "label": "Naufragio"
+    }
+  },
+  "scene": {
+    "decor": "asteroids",
+    "decor_colors": [
+      "#4a4a58",
+      "#6a6a80",
+      "#c87a4a"
+    ],
+    "ground": "#1a1c26",
+    "table": "#2c3352",
+    "tiles": {
+      "start": "#30365a",
+      "finish": "#5a4a1e",
+      "neutral": "#262c48",
+      "bonus": "#1e3a3a",
+      "malus": "#3a2030",
+      "blocking": "#1e2a4a",
+      "goose": "#2a3456",
+      "chance": "#352a56"
+    },
+    "day": {
+      "sky": "#0a0e22",
+      "hemi_sky": "#c8d4ff",
+      "hemi_ground": "#2a2a3a",
+      "hemi": 1.2,
+      "sun": "#ffffff",
+      "sun_intensity": 2.4
+    },
+    "night": {
+      "sky": "#020308",
+      "hemi_sky": "#4a5288",
+      "hemi_ground": "#0a0a14",
+      "hemi": 0.4,
+      "sun": "#8a9ad8",
+      "sun_intensity": 0.5
+    },
+    "neon": {
+      "colors": [
+        "#4ae8ff",
+        "#9a6aff",
+        "#5affb0"
+      ],
+      "day": 0.35,
+      "night": 1,
+      "lights": 3,
+      "tile_rims": true
+    }
+  },
+  "ui": {
+    "font": "condensed",
+    "light": {
+      "panel": "#eef2fa",
+      "surface": "#ffffff",
+      "ink": "#101830",
+      "muted": "#3e4a66",
+      "line": "#a8b4d0",
+      "accent": "#2a5ad0",
+      "accent_ink": "#ffffff",
+      "roll": "#ffc84a",
+      "roll_ink": "#1a1200",
+      "veil": "#0a0e22"
+    },
+    "dark": {
+      "panel": "#0e1228",
+      "surface": "#161c38",
+      "ink": "#e8eeff",
+      "muted": "#b0bcdc",
+      "line": "#3a4670",
+      "accent": "#6a9aff",
+      "accent_ink": "#06102a",
+      "roll": "#ffc84a",
+      "roll_ink": "#1a1200",
+      "veil": "#000000"
+    }
+  },
+  "texts": {
+    "events": {
+      "wishing-well": {
+        "title": "Il buco nero",
+        "text": "Un piccolo buco nero promette una scorciatoia. Gli dai in pasto un cristallo?",
+        "options": [
+          "Lancia un cristallo (-10, avanti di 2)",
+          "Tira dritto"
+        ]
+      },
+      "peddler": {
+        "title": "Il mercante alieno",
+        "text": "Un mercante a sei braccia ti offre le coordinate di un tunnel spaziale per 40 cristalli.",
+        "options": [
+          "Compra le coordinate (-40, avanti di 4)",
+          "No, grazie"
+        ]
+      },
+      "sudden-rain": {
+        "title": "Tempesta di meteore",
+        "text": "Ti ripari dietro un asteroide ad aspettare che passi: salti un turno."
+      },
+      "lost-purse": {
+        "title": "Il relitto",
+        "text": "Trovi un relitto alla deriva. Nella stiva ci sono 30 cristalli!"
+      },
+      "innkeeper-bet": {
+        "title": "La scommessa del pilota",
+        "text": "Un pilota scommette 20 cristalli che non tiri un altro dado subito.",
+        "options": [
+          "Accetta (-20, tiri ancora)",
+          "Rifiuta"
+        ]
+      },
+      "broken-bridge": {
+        "title": "Il motore in avaria",
+        "text": "Il motore perde potenza: torni indietro di 3 caselle."
+      },
+      "village-feast": {
+        "title": "La festa della stazione",
+        "text": "La stazione orbitale festeggia: ogni giocatore riceve 20 cristalli."
+      },
+      "goose-tax": {
+        "title": "La tassa dell'impero",
+        "text": "L'impero galattico impone una tassa di attracco: ogni giocatore paga 15 cristalli."
+      },
+      "forest-shortcut": {
+        "title": "La fascia di asteroidi",
+        "text": "Tagliare per la fascia di asteroidi fa guadagnare strada, ma i pirati chiedono un pedaggio.",
+        "options": [
+          "Entra nella fascia (-25, avanti di 5)",
+          "Resta in rotta"
+        ]
+      },
+      "tailwind": {
+        "title": "Vento solare",
+        "text": "Il vento solare gonfia le vele della nave: tira ancora il dado."
+      },
+      "guard-dog": {
+        "title": "Il drone sentinella",
+        "text": "Un drone sentinella punta i cannoni davanti al portello.",
+        "options": [
+          "Scappa (indietro di 2)",
+          "Paga il pedaggio (-20)"
+        ]
+      },
+      "fortune-teller": {
+        "title": "L'oracolo quantico",
+        "text": "Un oracolo quantico ti offre una previsione per 10 cristalli.",
+        "options": [
+          "Ascoltalo (-10, tiri ancora)",
+          "Ignoralo"
+        ]
+      },
+      "buried-treasure": {
+        "title": "Il giacimento",
+        "text": "Il sonar trova un giacimento sotto la crosta: 50 cristalli!"
+      },
+      "worn-shoes": {
+        "title": "La tuta bucata",
+        "text": "La tua tuta perde aria: ti fermi a ripararla e salti un turno."
+      },
+      "passing-cart": {
+        "title": "La navetta",
+        "text": "Una navetta ti offre un passaggio per 10 cristalli.",
+        "options": [
+          "Sali (-10, avanti di 3)",
+          "Vai coi propulsori"
+        ]
+      },
+      "toll-keeper": {
+        "title": "La dogana",
+        "text": "La dogana spaziale ti ferma: 25 cristalli di dazio."
+      },
+      "lucky-find": {
+        "title": "Pioggia di cristalli",
+        "text": "Una cometa lascia una scia di cristalli: 20 a tutti."
+      },
+      "headwind": {
+        "title": "Il campo gravitazionale",
+        "text": "Un campo gravitazionale fa arretrare tutti di 2 caselle."
+      },
+      "market-day": {
+        "title": "Il mercato orbitale",
+        "text": "Il mercato orbitale porta 10 cristalli a tutti."
+      },
+      "stroke-of-luck": {
+        "title": "La supernova",
+        "text": "Una supernova lontana arricchisce tutti: 15 cristalli a testa."
+      },
+      "chicken-thief": {
+        "title": "I pirati",
+        "text": "I pirati spaziali abbordano tutte le navi: 20 cristalli in meno a testa."
+      },
+      "carriage-ride": {
+        "title": "L'iperspazio",
+        "text": "Un salto nell'iperspazio porta tutti avanti di 2 caselle."
+      },
+      "director-toast": {
+        "title": "Il brindisi del comando",
+        "text": "Il comando brinda alla partita: 5 cristalli a tutti."
+      },
+      "pothole": {
+        "title": "Detriti",
+        "text": "Una nube di detriti: tutti tornano indietro di 1 casella."
+      },
+      "bankrupt": {
+        "title": "Naufragio",
+        "text": "Hai finito i cristalli: torni alla partenza e ricominci con 100 cristalli."
+      }
+    },
+    "tile_types": {
+      "goose": {
+        "name": "Cometa",
+        "text": "La cometa ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado quantico",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Anomalia"
+      },
+      "jump": {
+        "name": "Tunnel spaziale"
+      },
+      "windfall": {
+        "name": "Carico"
+      },
+      "expense": {
+        "name": "Riparazione"
+      },
+      "push_forward": {
+        "name": "Spinta"
+      },
+      "push_back": {
+        "name": "Ostacolo"
+      },
+      "rest": {
+        "name": "Attracco"
+      },
+      "well": {
+        "name": "Il pozzo gravitazionale",
+        "text": "Cadi nel pozzo gravitazionale: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il tunnel spaziale",
+        "text": "Il tunnel spaziale ti porta fino alla casella 12."
+      },
+      "8": {
+        "name": "Il carico",
+        "text": "Vendi il carico alla stazione: +50 cristalli."
+      },
+      "11": {
+        "name": "La fionda gravitazionale",
+        "text": "La gravità di una luna ti lancia avanti di 3."
+      },
+      "16": {
+        "name": "La nube di gas",
+        "text": "Rallenti nella nube di gas: indietro di 3."
+      },
+      "19": {
+        "name": "La stazione",
+        "text": "Attracchi alla stazione: salti un turno."
+      },
+      "22": {
+        "name": "Il pedaggio",
+        "text": "Paghi il pedaggio del corridoio: -30 cristalli."
+      },
+      "34": {
+        "name": "Il bottino",
+        "text": "Un mercante ti lascia 20 cristalli."
+      },
+      "38": {
+        "name": "La pioggia di meteore",
+        "text": "Le meteore ti spingono indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "La nebulosa",
+        "text": "Ti perdi nella nebulosa e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento solare",
+        "text": "Il vento solare ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "I pirati",
+        "text": "I pirati ti rubano 40 cristalli."
+      },
+      "52": {
+        "name": "La quarantena",
+        "text": "Finisci in quarantena: salti un turno."
+      },
+      "58": {
+        "name": "Il buco nero",
+        "text": "Il buco nero ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Cristalli"
+      },
+      "position": {
+        "label": "Settore"
+      }
+    }
   }
 }

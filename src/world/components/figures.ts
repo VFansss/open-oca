@@ -97,7 +97,12 @@ const RELIEF_COLOR: Readonly<Record<PackTile['relief'], string>> = {
 };
 
 /** The tile's top colour: by its look (the openoca placeholders), else by its relief. */
-export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf'): string {
+export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf', theme?: Readonly<Record<string, string>>): string {
+  if (theme) { // GDD 32 rule 10: the theme's tile colours by start/finish, look, then relief
+    const key = index === 0 ? 'start' : index === length ? 'finish' : null;
+    const own = key ? theme[key] : tile ? theme[`${tile.look}_${tile.relief}`] ?? theme[tile.look] ?? theme[tile.relief] : undefined;
+    if (own) return own;
+  }
   if (index === 0) return '#e9d9b5';
   if (index === length) return '#f1cf6b';
   if (!tile) return plain;

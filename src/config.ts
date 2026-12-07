@@ -29,6 +29,8 @@ export interface FeedbackTuning {
 /** How long the screen's own effects last, in seconds (config_timing.json, `screen`). */
 export interface ScreenTiming {
   toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; timelineSlideSeconds: number;
+  /** The scene's fade between day and night. */
+  nightFadeSeconds: number;
 }
 
 /** Frame budget on screen (design/gdd/performance.md, rules 5, 8 and 10). */
@@ -116,6 +118,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
       tilePulseSeconds: sc.tile_pulse_seconds.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
+      nightFadeSeconds: sc.night_fade_seconds.value,
     },
     layout: { spacing: r.layout.spacing.value, ringGap: r.layout.ring_gap.value, innerRadius: r.layout.inner_radius.value },
     camera: {

@@ -5,11 +5,12 @@
 
 import * as THREE from 'three';
 import type { GameConfig } from '../../config';
-import type { Pack } from '../../game/pack';
+import type { Pack, SceneLight, Theme } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
+import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer } from '../systems/renderer';
-import { makeMarker, makePawn, makeRock, makeTree, mat, sharedMaterials, tileColor } from './figures';
+import { makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
@@ -32,8 +33,8 @@ interface Floater { sprite: THREE.Sprite; t: number; life: number; dir: 1 | -1 }
 /** Options a check sets (draw cheaply so a software renderer keeps up), and the pack theme's table colours. */
 export interface SceneOptions {
   cheap: boolean;
-  /** The theme's plain tile and sky (GDD 32, rule 2); the art bible's when absent. */
-  look?: { tilePlain: string; background: string; ground?: string; table?: string };
+  /** The pack theme (GDD 32): tiles, sky, landscape, lights, neon. The art bible's diorama when absent. */
+  theme?: Theme;
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
 }
@@ -47,8 +48,17 @@ export class BoardScene {
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
   private readonly lift = makePulse();
   private readonly tilePlain: string;
-  /** The theme's ground and table colours, when it has its own (GDD 32 rule 2). */
-  private readonly look: { ground?: string; table?: string };
+  /** The theme's scene (GDD 32 rule 10): landscape, tile colours, lights, neon. */
+  private readonly look: NonNullable<Theme['scene']>;
+  /** The lights by day and by night, and how far toward night the scene is now (0–1) and is going. */
+  private readonly lights: { day: SceneLight; night: SceneLight };
+  private nightNow = 0;
+  private nightWant = 0;
+  private hemi!: THREE.HemisphereLight;
+  /** The neon: halos (one Points), coloured lights, and the clock of their slow pulse. */
+  private halos: THREE.Points | null = null;
+  private readonly neonLights: THREE.PointLight[] = [];
+  private neonClock = 0;
   private readonly pawns = new Map<string, Pawn>();
   private readonly floaters: Floater[] = [];
   private readonly focus = new THREE.Vector3();
@@ -71,9 +81,11 @@ export class BoardScene {
   ) {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
-    this.tilePlain = opts.look?.tilePlain ?? '#f3e7cf';
-    this.look = { ground: opts.look?.ground, table: opts.look?.table };
-    const sky = opts.look?.background ?? '#cfe6f2';
+    const theme = opts.theme;
+    this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
+    this.look = theme?.scene ?? {};
+    this.lights = sceneLights(theme);
+    const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
 
     this.spots = spiralLayout(pack.board.length + 1, cfg.layout);
@@ -87,8 +99,11 @@ export class BoardScene {
     const still = new THREE.Group();
     this.addGround(still, radius);
     const labels = this.addTiles(still);
-    this.addDecor(still, radius);
+    const glow = new THREE.Group();
+    this.addDecor(still, glow, radius, opts.cheap);
     this.bake(still, labels, shadows);
+    this.bakeGlow(glow);
+    this.applyNight();
     for (const s of seats) this.addPawn(s);
     this.restAll();
     this.focus.copy(this.tileCenter(0));
@@ -149,7 +164,7 @@ export class BoardScene {
   movePill(from: number, to: number): void {
     const len = this.pack.board.length;
     const tile = this.pack.board.tiles.get(to);
-    this.pill(this.tileCenter(to), pillLook(to - from), { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain), label: String(to) });
+    this.pill(this.tileCenter(to), pillLook(to - from), { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain, this.look.tiles), label: String(to) });
   }
 
   private pill(at: THREE.Vector3, look: PillLook | null, icon: PillIcon): void {
@@ -190,7 +205,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0
+    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.halos !== null
       || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -215,8 +230,28 @@ export class BoardScene {
   /** Swings the camera back to the focus. */
   returnToFocus(): void { this.returning = true; }
 
+  /**
+   * Day or night (GDD 32 rule 8): the dark interface turns the scene to its night light, the
+   * light one to its day; the neon glows stronger at night. `instant` skips the fade.
+   */
+  setNight(on: boolean, instant = false): void {
+    this.nightWant = on ? 1 : 0;
+    if (instant) { this.nightNow = this.nightWant; this.applyNight(); }
+  }
+
+  /** How far toward night the scene is (0 day, 1 night). */
+  get night(): number { return this.nightNow; }
+
   /** Advances animations by `dt` seconds. */
   update(dt: number): void {
+    if (this.nightNow !== this.nightWant) {
+      const step = dt / this.cfg.screenTiming.nightFadeSeconds;
+      this.nightNow = this.nightWant > this.nightNow ? Math.min(this.nightWant, this.nightNow + step) : Math.max(this.nightWant, this.nightNow - step);
+      this.applyNight();
+    } else if (this.halos) {
+      this.neonClock += dt;
+      this.applyNight();
+    }
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
     if (this.pulse) {
       this.pulse.t += dt;
@@ -251,8 +286,10 @@ export class BoardScene {
 
   private addLights(radius: number, shadows: boolean, performance: boolean): void {
     const opts = { performance };
-    this.scene.add(new THREE.HemisphereLight('#fff4e0', '#a7c48f', 1.5));
-    const sun = new THREE.DirectionalLight('#ffe2b8', 2.2);
+    const day = this.lights.day;
+    this.hemi = new THREE.HemisphereLight(day.hemi_sky, day.hemi_ground, day.hemi);
+    this.scene.add(this.hemi);
+    const sun = new THREE.DirectionalLight(day.sun, day.sun_intensity);
     this.sun = sun;
     sun.position.set(radius * 0.8, radius * 1.6, radius * 0.5);
     sun.castShadow = shadows;
@@ -270,10 +307,12 @@ export class BoardScene {
 
   private addGround(still: THREE.Group, radius: number): void {
     const ground = new THREE.Mesh(new THREE.CircleGeometry(radius * 5, 40), mat(this.look.ground ?? '#b9d9a1'));
+    ground.receiveShadow = true;
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.12;
     still.add(ground);
     const table = new THREE.Mesh(new THREE.CylinderGeometry(radius + 1.1, radius + 1.3, 0.12, 48), mat(this.look.table ?? '#dccaa6'));
+    table.receiveShadow = true;
     table.position.y = -0.1;
     still.add(table);
   }
@@ -285,7 +324,7 @@ export class BoardScene {
     const labels: LabelSpot[] = [];
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);
-      const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len, this.tilePlain)));
+      const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len, this.tilePlain, this.look.tiles)));
       tile.position.set(s.x, 0, s.z);
       tile.userData.tileId = i;
       still.add(tile);
@@ -319,27 +358,94 @@ export class BoardScene {
     const perRow = Math.ceil(Math.sqrt(this.spots.length));
     const numbers = new THREE.Mesh(
       bakeLabels(labels, 0.62, perRow),
-      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(tileColor(this.pack.board.tiles.get(n), n, this.pack.board.length, this.tilePlain))), transparent: true }), this.lift),
+      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(tileColor(this.pack.board.tiles.get(n), n, this.pack.board.length, this.tilePlain, this.look.tiles))), transparent: true }), this.lift),
     );
     this.scene.add(numbers);
     still.traverse(o => { if (o instanceof THREE.Mesh && o.geometry !== body.geometry) o.geometry.dispose(); });
   }
 
-  private addDecor(still: THREE.Group, radius: number): void {
+  /** The theme's landscape (GDD 32 rule 10), and its neon: table and tile rims, halos, coloured lights. */
+  private addDecor(still: THREE.Group, glow: THREE.Group, radius: number, cheap: boolean): void {
     const rng = makeRng(this.cfg.seed + 17); // decor only: the same table for the same seed
-    for (let i = 0; i < 26; i++) {
-      const a = rng() * Math.PI * 2, r = radius + 2 + rng() * radius * 1.1;
-      const tree = makeTree(0.7 + rng() * 0.8);
-      tree.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r);
-      tree.rotation.y = rng() * Math.PI;
-      still.add(tree);
+    const neon = this.look.neon;
+    const dc = this.look.decor_colors;
+    const colors: DecorColors = dc ? { main: dc[0], second: dc[1], accent: dc[2], neon: neon?.colors ?? [dc[2]] } : MEADOW_COLORS;
+    const decor = makeDecor(this.look.decor ?? 'meadow', radius, rng, colors);
+    still.add(decor.solid);
+    glow.add(decor.glow);
+    for (const o of decor.sky) this.scene.add(o);
+    if (!neon) return;
+    if (neon.table_rim !== false) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius + 1.12, 0.05, 6, 96), mat(neon.colors[0]));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = -0.03;
+      glow.add(rim);
     }
-    for (let i = 0; i < 14; i++) {
-      const a = rng() * Math.PI * 2, r = radius + 1.6 + rng() * radius;
-      const rock = makeRock(0.6 + rng() * 1.2);
-      rock.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r);
-      still.add(rock);
+    if (neon.tile_rims) {
+      const geo = new THREE.TorusGeometry(0.55, 0.025, 4, 16);
+      this.spots.forEach((p, i) => {
+        const r = new THREE.Mesh(geo, mat(neon.colors[i % neon.colors.length]));
+        r.rotation.x = Math.PI / 2;
+        r.position.set(p.x, 0.065, p.z);
+        r.userData.tileId = i;
+        glow.add(r);
+      });
     }
+    const halos = [...decor.halos];
+    for (let k = 0; k < (neon.table_rim === false ? 0 : 24); k++) {
+      const a = (k / 24) * Math.PI * 2;
+      halos.push({ at: new THREE.Vector3(Math.cos(a) * (radius + 1.12), 0, Math.sin(a) * (radius + 1.12)), color: neon.colors[k % neon.colors.length] });
+    }
+    const pos = new Float32Array(halos.length * 3), col = new Float32Array(halos.length * 3);
+    halos.forEach((h, i) => {
+      pos.set([h.at.x, h.at.y, h.at.z], i * 3);
+      const c = new THREE.Color(h.color);
+      col.set([c.r, c.g, c.b], i * 3);
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.halos = new THREE.Points(geo, new THREE.PointsMaterial({
+      size: 1.6, map: haloTexture(), vertexColors: true, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, opacity: neon.day, fog: false,
+    }));
+    this.scene.add(this.halos);
+    const lights = cheap ? 0 : neon.lights;
+    for (let k = 0; k < lights; k++) {
+      const a = (k / lights) * Math.PI * 2 + 0.4;
+      const l = new THREE.PointLight(neon.colors[k % neon.colors.length], 0, radius * 1.6, 1.4);
+      l.position.set(Math.cos(a) * (radius + 0.6), 1.6, Math.sin(a) * (radius + 0.6));
+      this.neonLights.push(l);
+      this.scene.add(l);
+    }
+  }
+
+  /** The glowing parts in one unlit mesh: bright by day, brighter against the night. */
+  private bakeGlow(glow: THREE.Group): void {
+    let any = false;
+    glow.traverse(o => { if (o instanceof THREE.Mesh) any = true; });
+    if (!any) return;
+    const m = new THREE.Mesh(bakeColored(glow), withPulse(new THREE.MeshBasicMaterial({ vertexColors: true }), this.lift));
+    this.scene.add(m);
+    glow.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+  }
+
+  /** Sets sky, fog, lights and neon between day and night (`nightNow`). */
+  private applyNight(): void {
+    const k = this.nightNow, d = this.lights.day, n = this.lights.night;
+    const mix = (a: string, b: string): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), k);
+    (this.scene.background as THREE.Color).copy(mix(d.sky, n.sky));
+    (this.scene.fog as THREE.Fog).color.copy(mix(d.sky, n.sky));
+    this.hemi.color.copy(mix(d.hemi_sky, n.hemi_sky));
+    this.hemi.groundColor.copy(mix(d.hemi_ground, n.hemi_ground));
+    this.hemi.intensity = d.hemi + (n.hemi - d.hemi) * k;
+    this.sun.color.copy(mix(d.sun, n.sun));
+    this.sun.intensity = d.sun_intensity + (n.sun_intensity - d.sun_intensity) * k;
+    const neon = this.look.neon;
+    if (!neon || !this.halos) return;
+    const pulse = 0.85 + 0.15 * Math.sin(this.neonClock * 2.2);
+    (this.halos.material as THREE.PointsMaterial).opacity = (neon.day + (neon.night - neon.day) * k) * pulse;
+    this.neonLights.forEach((l, i) => { l.intensity = (0.6 + 5.4 * k) * (0.85 + 0.15 * Math.sin(this.neonClock * 1.7 + i)); });
   }
 
   private addPawn(seat: SeatView): void {
@@ -435,4 +541,15 @@ function numberAtlas(count: number, perRow: number, ink: (n: number) => string):
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+/** The theme's day and night light; the art bible's day, and a moonlit night under `forced_dark_sky`, when absent. */
+export function sceneLights(theme: Theme | undefined): { day: SceneLight; night: SceneLight } {
+  const day: SceneLight = theme?.scene?.day ?? {
+    sky: theme?.colors.background ?? '#cfe6f2', hemi_sky: '#fff4e0', hemi_ground: '#a7c48f', hemi: 1.5, sun: '#ffe2b8', sun_intensity: 2.2,
+  };
+  const night: SceneLight = theme?.scene?.night ?? {
+    sky: theme?.colors.forced_dark_sky ?? '#90a0a9', hemi_sky: '#9aa6c8', hemi_ground: '#3a4050', hemi: 0.7, sun: '#b8c4e8', sun_intensity: 0.7,
+  };
+  return { day, night };
 }

@@ -9,6 +9,8 @@ export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 export const COLOR_RULES = {
   /** D2: graphics contrast (dark variant vs plain tile and light panel; player vs table frame; frame vs board and background). */
   graphicsContrast: 3,
+  /** GDD 32 rule 11: text on the interface (WCAG AA). */
+  textContrast: 4.5,
   /** D3: a player's colour. */
   playerLightness: { min: 45, max: 70 },
   playerChroma: 35,

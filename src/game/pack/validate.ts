@@ -10,7 +10,7 @@ import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
   Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, PositionAttribute, Rules, Theme, TileType,
-  type Text, type TriggerRule,
+  type Text, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
 
@@ -163,6 +163,14 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   // Stage 5: references and meaning.
   const groupIds = events?.complete ? new Set(Object.keys(events.entries)) : null;
   for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, groupIds);
+  for (const [name, theme] of themes) {
+    if (theme.texts) checkThemeTexts(problems, `themes/${name}/theme.json`, theme.texts, lang, {
+      events: events?.complete ? events.entries : null,
+      tileTypes: tileTypes?.complete ? tileTypes.entries : null,
+      tiles: board ? board.tiles : null,
+      attributes: attributes?.complete ? attributes.map : null,
+    });
+  }
   // Each check runs on what parsed; a reference into a file that failed is not checked (AC-18).
   const ctx: Context = {
     problems, lang,
@@ -610,8 +618,71 @@ function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: str
   if (c.dark ? tile.L > COLOR_RULES.tileDarkLightness : tile.L < COLOR_RULES.tileLightLightness) {
     err('colors.tile_plain', 'color_tile_lightness', { color: c.tile_plain, value: r1(tile.L), limit: c.dark ? COLOR_RULES.tileDarkLightness : COLOR_RULES.tileLightLightness });
   }
+  if (theme.ui) checkUi(problems, file, theme.ui);
   const sky = luminance(c.forced_dark_sky);
   if (sky > COLOR_RULES.forcedDarkSkyLuminance) err('colors.forced_dark_sky', 'color_sky_too_bright', { value: r2(sky), max: COLOR_RULES.forcedDarkSkyLuminance });
+}
+
+/** GDD 32 rule 11: each interface palette holds every text pair to 4.5:1. */
+function checkUi(problems: ProblemList, file: string, ui: ThemeUi): void {
+  for (const mode of ['light', 'dark'] as const) {
+    const p = ui[mode];
+    if (!p) continue;
+    const pairs: [keyof UiPalette, keyof UiPalette][] = [
+      ['ink', 'panel'], ['ink', 'surface'], ['muted', 'panel'], ['muted', 'surface'], ['accent_ink', 'accent'], ['roll_ink', 'roll'],
+    ];
+    for (const [a, b] of pairs) {
+      const value = contrast(p[a], p[b]);
+      if (value < COLOR_RULES.textContrast) {
+        problems.error(file, `ui.${mode}.${a}`, 'color_contrast', { a, b, value: value.toFixed(2), min: COLOR_RULES.textContrast });
+      }
+    }
+  }
+}
+
+/** What a theme's texts may rename: the pack's events, tile types, tiles and attributes. */
+interface TextTargets {
+  readonly events: Record<string, readonly EventDef[]> | null;
+  readonly tileTypes: Record<string, TileType> | null;
+  readonly tiles: Record<string, unknown> | null;
+  readonly attributes: ReadonlyMap<string, unknown> | null;
+}
+
+/** GDD 32 rule 12: a theme renames only what the pack has, and an event's options one for one. */
+function checkThemeTexts(problems: ProblemList, file: string, texts: ThemeTexts, lang: string, to: TextTargets): void {
+  const unknown = (path: string, what: string, key: string): void => problems.error(file, path, 'theme_text_unknown', { what, id: key });
+  const words = (path: string, w: { name?: Text; text?: Text; title?: Text; label?: Text }): void => {
+    for (const k of ['name', 'text', 'title', 'label'] as const) if (w[k] !== undefined) checkText(problems, file, `${path}.${k}`, w[k]!, lang, true);
+  };
+  if (texts.events && to.events) {
+    const all = new Map(Object.values(to.events).flat().map(e => [e.id, e]));
+    for (const [key, w] of Object.entries(texts.events)) {
+      const at = `texts.events.${key}`;
+      const ev = all.get(key);
+      if (!ev) { unknown(at, 'evento', key); continue; }
+      words(at, w);
+      if (w.options) {
+        const want = ev.options?.length ?? 0;
+        if (w.options.length !== want) problems.error(file, `${at}.options`, 'theme_text_options', { id: key, count: w.options.length, needed: want });
+        w.options.forEach((o, i) => checkText(problems, file, `${at}.options[${i}]`, o, lang, true));
+      }
+    }
+  }
+  if (texts.tile_types && to.tileTypes) {
+    for (const [key, w] of Object.entries(texts.tile_types)) {
+      if (!(key in to.tileTypes)) unknown(`texts.tile_types.${key}`, 'tipo di casella', key); else words(`texts.tile_types.${key}`, w);
+    }
+  }
+  if (texts.tiles && to.tiles) {
+    for (const [key, w] of Object.entries(texts.tiles)) {
+      if (!(key in to.tiles)) unknown(`texts.tiles.${key}`, 'casella', key); else words(`texts.tiles.${key}`, w);
+    }
+  }
+  if (texts.attributes && to.attributes) {
+    for (const [key, w] of Object.entries(texts.attributes)) {
+      if (!to.attributes.has(key) && key !== 'position') unknown(`texts.attributes.${key}`, 'attributo', key); else words(`texts.attributes.${key}`, w);
+    }
+  }
 }
 
 /** D2: a graphics pair must reach 3:1. */

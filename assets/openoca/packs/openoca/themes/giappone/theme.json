@@ -57,8 +57,318 @@
     "panel_light": "#fbf6ec",
     "background": "#e9d9c3",
     "director": "#5f5f63",
-    "forced_dark_sky": "#8c8a96",
-    "ground": "#c7cfa4",
-    "table": "#a8473a"
+    "forced_dark_sky": "#8c8a96"
+  },
+  "event_groups": {
+    "events": {
+      "label": "Kami"
+    },
+    "director": {
+      "label": "Il destino"
+    },
+    "bankruptcy": {
+      "label": "Rovina"
+    }
+  },
+  "scene": {
+    "decor": "sakura",
+    "decor_colors": [
+      "#f2b8c8",
+      "#8a857a",
+      "#c8402e"
+    ],
+    "ground": "#b8c89a",
+    "table": "#7a3a2e",
+    "tiles": {
+      "start": "#e8dcc0",
+      "finish": "#e8c060",
+      "neutral": "#efe4cc",
+      "bonus": "#d8e8c8",
+      "malus": "#f0c8c0",
+      "blocking": "#c8d4e0",
+      "goose": "#fbf6ec",
+      "chance": "#e0d0ec"
+    },
+    "day": {
+      "sky": "#f4e6dc",
+      "hemi_sky": "#fff2e8",
+      "hemi_ground": "#a8b88a",
+      "hemi": 1.5,
+      "sun": "#ffd8b8",
+      "sun_intensity": 2.0
+    },
+    "night": {
+      "sky": "#1a1a30",
+      "hemi_sky": "#6a70a8",
+      "hemi_ground": "#2a3020",
+      "hemi": 0.5,
+      "sun": "#c8d0ff",
+      "sun_intensity": 0.6
+    },
+    "neon": {
+      "colors": [
+        "#ffb050",
+        "#ffd080"
+      ],
+      "day": 0.1,
+      "night": 0.85,
+      "lights": 3
+    }
+  },
+  "ui": {
+    "font": "mincho",
+    "light": {
+      "panel": "#fbf6ec",
+      "surface": "#ffffff",
+      "ink": "#2a1a1a",
+      "muted": "#5a4a46",
+      "line": "#d8c8b0",
+      "accent": "#c8402e",
+      "accent_ink": "#fff8f0",
+      "roll": "#2e3a66",
+      "roll_ink": "#fff8f0",
+      "veil": "#f4e6dc"
+    },
+    "dark": {
+      "panel": "#1e1c28",
+      "surface": "#2a2734",
+      "ink": "#f4ece2",
+      "muted": "#cfc4b8",
+      "line": "#4a4458",
+      "accent": "#e0604a",
+      "accent_ink": "#1a0a06",
+      "roll": "#d8b060",
+      "roll_ink": "#1a1206",
+      "veil": "#0a0a14"
+    }
+  },
+  "texts": {
+    "events": {
+      "wishing-well": {
+        "title": "Il santuario",
+        "text": "Un piccolo santuario ti invita a una preghiera. Lasci un ryō nella cassetta?",
+        "options": [
+          "Lascia un ryō (-10, avanti di 2)",
+          "Tira dritto"
+        ]
+      },
+      "peddler": {
+        "title": "Il venditore di mappe",
+        "text": "Un venditore ambulante ti offre una mappa dei sentieri di montagna per 40 ryō.",
+        "options": [
+          "Compra la mappa (-40, avanti di 4)",
+          "No, grazie"
+        ]
+      },
+      "sudden-rain": {
+        "title": "Pioggia di giugno",
+        "text": "Ti ripari sotto la gronda di una casa da tè ad aspettare che smetta: salti un turno."
+      },
+      "lost-purse": {
+        "title": "Il sacchetto smarrito",
+        "text": "Trovi un sacchetto di seta per terra. Dentro ci sono 30 ryō!"
+      },
+      "innkeeper-bet": {
+        "title": "La scommessa del locandiere",
+        "text": "Il locandiere scommette 20 ryō che non tiri un altro dado subito.",
+        "options": [
+          "Accetta (-20, tiri ancora)",
+          "Rifiuta"
+        ]
+      },
+      "broken-bridge": {
+        "title": "Il ponte di bambù",
+        "text": "Il ponte di bambù cede: torni indietro di 3 caselle."
+      },
+      "village-feast": {
+        "title": "Il matsuri",
+        "text": "Il villaggio festeggia il matsuri: ogni giocatore riceve 20 ryō."
+      },
+      "goose-tax": {
+        "title": "La tassa del daimyō",
+        "text": "Il daimyō impone una tassa sul riso: ogni giocatore paga 15 ryō."
+      },
+      "forest-shortcut": {
+        "title": "Il bosco di bambù",
+        "text": "Un sentiero tra i bambù accorcia la strada, ma un rōnin chiede un pedaggio.",
+        "options": [
+          "Entra nel bosco (-25, avanti di 5)",
+          "Resta sulla strada"
+        ]
+      },
+      "tailwind": {
+        "title": "Il vento divino",
+        "text": "Una folata di vento divino ti porta via il cappello di paglia: tira ancora il dado."
+      },
+      "guard-dog": {
+        "title": "Il cane del tempio",
+        "text": "Un cane di pietra prende vita davanti al cancello del tempio.",
+        "options": [
+          "Scappa (indietro di 2)",
+          "Fai un'offerta (-20)"
+        ]
+      },
+      "fortune-teller": {
+        "title": "L'omikuji",
+        "text": "Una sacerdotessa ti offre un omikuji per 10 ryō.",
+        "options": [
+          "Pesca il biglietto (-10, tiri ancora)",
+          "Lascia stare"
+        ]
+      },
+      "buried-treasure": {
+        "title": "Il vaso sepolto",
+        "text": "Sotto un ciliegio trovi un vaso pieno: 50 ryō!"
+      },
+      "worn-shoes": {
+        "title": "I sandali rotti",
+        "text": "I tuoi sandali si rompono: ti fermi dal calzolaio e salti un turno."
+      },
+      "passing-cart": {
+        "title": "Il risciò",
+        "text": "Un tiratore di risciò ti offre un passaggio per 10 ryō.",
+        "options": [
+          "Sali (-10, avanti di 3)",
+          "Vai a piedi"
+        ]
+      },
+      "toll-keeper": {
+        "title": "La barriera",
+        "text": "Le guardie della barriera ti fermano: 25 ryō di dazio."
+      },
+      "lucky-find": {
+        "title": "Il gatto della fortuna",
+        "text": "Il maneki-neko alza la zampa: 20 ryō a tutti."
+      },
+      "headwind": {
+        "title": "Il tifone",
+        "text": "Un tifone fa arretrare tutti di 2 caselle."
+      },
+      "market-day": {
+        "title": "Il mercato del mattino",
+        "text": "Il mercato del pesce porta 10 ryō a tutti."
+      },
+      "stroke-of-luck": {
+        "title": "La festa dei fiori",
+        "text": "L'hanami premia tutti: 15 ryō a testa."
+      },
+      "chicken-thief": {
+        "title": "La volpe",
+        "text": "Una volpe dispettosa passa di casa in casa: 20 ryō in meno a testa."
+      },
+      "carriage-ride": {
+        "title": "La barca sul fiume",
+        "text": "Una barca porta tutti avanti di 2 caselle."
+      },
+      "director-toast": {
+        "title": "Il brindisi col sakè",
+        "text": "Il destino brinda alla partita: 5 ryō a tutti."
+      },
+      "pothole": {
+        "title": "Il terremoto",
+        "text": "Una scossa di terremoto: tutti tornano indietro di 1 casella."
+      },
+      "bankrupt": {
+        "title": "Rovina",
+        "text": "Hai finito i ryō: torni alla partenza e ricominci con 100 ryō."
+      }
+    },
+    "tile_types": {
+      "goose": {
+        "name": "Gru",
+        "text": "La gru ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Kami"
+      },
+      "jump": {
+        "name": "Torii"
+      },
+      "windfall": {
+        "name": "Dono"
+      },
+      "expense": {
+        "name": "Offerta"
+      },
+      "push_forward": {
+        "name": "Discesa"
+      },
+      "push_back": {
+        "name": "Ostacolo"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "La fonte",
+        "text": "Cadi nella fonte: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il ponte rosso",
+        "text": "Attraversi il ponte rosso fino alla casella 12."
+      },
+      "8": {
+        "name": "Il mercato",
+        "text": "Vendi la seta al mercato: +50 ryō."
+      },
+      "11": {
+        "name": "La discesa",
+        "text": "La strada scende: avanti di 3."
+      },
+      "16": {
+        "name": "La risaia",
+        "text": "Scivoli nella risaia: indietro di 3."
+      },
+      "19": {
+        "name": "Il ryokan",
+        "text": "Ti fermi alle terme: salti un turno."
+      },
+      "22": {
+        "name": "Il pedaggio",
+        "text": "Paghi il pedaggio: -30 ryō."
+      },
+      "34": {
+        "name": "Il regalo",
+        "text": "Un monaco ti lascia 20 ryō."
+      },
+      "38": {
+        "name": "La frana",
+        "text": "Una frana ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il giardino zen",
+        "text": "Ti perdi nel giardino zen e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento",
+        "text": "Il vento ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il borseggiatore",
+        "text": "Un borseggiatore ti ruba 40 ryō."
+      },
+      "52": {
+        "name": "La prigione",
+        "text": "Finisci in prigione: salti un turno."
+      },
+      "58": {
+        "name": "L'oni",
+        "text": "L'oni ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Ryō"
+      },
+      "position": {
+        "label": "Tappa"
+      }
+    }
   }
 }

@@ -58,8 +58,321 @@
     "background": "#0c0814",
     "director": "#6c6a72",
     "forced_dark_sky": "#241a38",
-    "dark": true,
-    "ground": "#150c22",
-    "table": "#2e1d40"
+    "dark": true
+  },
+  "event_groups": {
+    "events": {
+      "label": "Glitch"
+    },
+    "director": {
+      "label": "Sistema"
+    },
+    "bankruptcy": {
+      "label": "Default"
+    }
+  },
+  "scene": {
+    "decor": "city",
+    "decor_colors": [
+      "#1e1a2e",
+      "#2a2340",
+      "#5a5470"
+    ],
+    "ground": "#14101e",
+    "table": "#221a33",
+    "tiles": {
+      "start": "#2e2a4a",
+      "finish": "#5a2a4a",
+      "neutral": "#2a2540",
+      "bonus": "#1f3a3a",
+      "malus": "#3a1f2e",
+      "blocking": "#1f2a40",
+      "goose": "#24304a",
+      "chance": "#3a2458"
+    },
+    "day": {
+      "sky": "#3a3f6a",
+      "hemi_sky": "#b8a8ff",
+      "hemi_ground": "#2a1a3a",
+      "hemi": 1.3,
+      "sun": "#ffb0d8",
+      "sun_intensity": 1.7
+    },
+    "night": {
+      "sky": "#07040f",
+      "hemi_sky": "#4a3a8a",
+      "hemi_ground": "#100818",
+      "hemi": 0.35,
+      "sun": "#6a5aff",
+      "sun_intensity": 0.3
+    },
+    "neon": {
+      "colors": [
+        "#ff2a9a",
+        "#00e5ff",
+        "#b04aff",
+        "#ffe14a"
+      ],
+      "day": 0.45,
+      "night": 1,
+      "lights": 4,
+      "tile_rims": true
+    }
+  },
+  "ui": {
+    "font": "mono",
+    "light": {
+      "panel": "#f4f0ff",
+      "surface": "#ffffff",
+      "ink": "#1a1030",
+      "muted": "#4a3f66",
+      "line": "#b8a8e8",
+      "accent": "#ff2a9a",
+      "accent_ink": "#1a0010",
+      "roll": "#00e5ff",
+      "roll_ink": "#04121a",
+      "veil": "#1a1030"
+    },
+    "dark": {
+      "panel": "#120c22",
+      "surface": "#1c1430",
+      "ink": "#f0eaff",
+      "muted": "#c0b4e0",
+      "line": "#5a3a8a",
+      "accent": "#ff2a9a",
+      "accent_ink": "#14000c",
+      "roll": "#00e5ff",
+      "roll_ink": "#04121a",
+      "veil": "#05020c"
+    }
+  },
+  "texts": {
+    "events": {
+      "wishing-well": {
+        "title": "La fontana dati",
+        "text": "Una vecchia fontana di dati sfrigola di crediti. Ci butti un chip?",
+        "options": [
+          "Inserisci un chip (-10, avanti di 2)",
+          "Tira dritto"
+        ]
+      },
+      "peddler": {
+        "title": "Il ricettatore",
+        "text": "Un ricettatore ti offre una mappa dei tunnel di servizio per 40 crediti.",
+        "options": [
+          "Compra la mappa (-40, avanti di 4)",
+          "No, grazie"
+        ]
+      },
+      "sudden-rain": {
+        "title": "Pioggia acida",
+        "text": "Ti ripari sotto un neon ad aspettare che smetta: salti un turno."
+      },
+      "lost-purse": {
+        "title": "Chiavetta smarrita",
+        "text": "Trovi una chiavetta per terra. Dentro ci sono 30 crediti!"
+      },
+      "innkeeper-bet": {
+        "title": "La scommessa del barista",
+        "text": "Il barista androide scommette 20 crediti che non tiri un altro dado subito.",
+        "options": [
+          "Accetta (-20, tiri ancora)",
+          "Rifiuta"
+        ]
+      },
+      "broken-bridge": {
+        "title": "Passerella in tilt",
+        "text": "La passerella sopraelevata va in blocco: torni indietro di 3 caselle."
+      },
+      "village-feast": {
+        "title": "Rave di quartiere",
+        "text": "Tutto il quartiere balla: ogni giocatore riceve 20 crediti."
+      },
+      "goose-tax": {
+        "title": "La tassa della corporazione",
+        "text": "La corporazione impone una tassa sui droni: ogni giocatore paga 15 crediti."
+      },
+      "forest-shortcut": {
+        "title": "La scorciatoia nei condotti",
+        "text": "I condotti di aerazione tagliano la strada, ma una gang chiede un pedaggio.",
+        "options": [
+          "Entra nei condotti (-25, avanti di 5)",
+          "Resta in strada"
+        ]
+      },
+      "tailwind": {
+        "title": "Spinta del maglev",
+        "text": "Il treno a levitazione ti risucchia nella sua scia: tira ancora il dado."
+      },
+      "guard-dog": {
+        "title": "Il cane robot",
+        "text": "Un cane robot ringhia davanti al cancello del magazzino.",
+        "options": [
+          "Scappa (indietro di 2)",
+          "Paga il guardiano (-20)"
+        ]
+      },
+      "fortune-teller": {
+        "title": "L'oracolo di rete",
+        "text": "Un'IA di strada ti offre una previsione per 10 crediti.",
+        "options": [
+          "Ascoltala (-10, tiri ancora)",
+          "Ignorala"
+        ]
+      },
+      "buried-treasure": {
+        "title": "Il portafoglio dimenticato",
+        "text": "Craccki un vecchio portafoglio digitale: 50 crediti!"
+      },
+      "worn-shoes": {
+        "title": "Impianto in panne",
+        "text": "Il tuo impianto alle gambe va in errore: ti fermi dal ripara-cyborg e salti un turno."
+      },
+      "passing-cart": {
+        "title": "Il taxi volante",
+        "text": "Un taxi volante ti offre un passaggio per 10 crediti.",
+        "options": [
+          "Sali (-10, avanti di 3)",
+          "Vai a piedi"
+        ]
+      },
+      "toll-keeper": {
+        "title": "Il varco di sicurezza",
+        "text": "Il varco della corporazione ti scansiona: 25 crediti di pedaggio."
+      },
+      "lucky-find": {
+        "title": "Pioggia di crediti",
+        "text": "Un hacker svuota un conto della corporazione: 20 crediti a tutti."
+      },
+      "headwind": {
+        "title": "Blackout",
+        "text": "Salta la corrente in tutto il settore: tutti indietro di 2 caselle."
+      },
+      "market-day": {
+        "title": "Mercato notturno",
+        "text": "Il mercato notturno porta 10 crediti a tutti."
+      },
+      "stroke-of-luck": {
+        "title": "Il jackpot",
+        "text": "La lotteria di quartiere premia tutti: 15 crediti a testa."
+      },
+      "chicken-thief": {
+        "title": "Il virus",
+        "text": "Un virus passa di terminale in terminale: 20 crediti in meno a testa."
+      },
+      "carriage-ride": {
+        "title": "Il nastro trasportatore",
+        "text": "Un nastro trasportatore porta tutti avanti di 2 caselle."
+      },
+      "director-toast": {
+        "title": "Il brindisi del sistema",
+        "text": "Il sistema brinda alla partita: 5 crediti a tutti."
+      },
+      "pothole": {
+        "title": "Lavori in corso",
+        "text": "Un drone cantiere blocca la via: tutti tornano indietro di 1 casella."
+      },
+      "bankrupt": {
+        "title": "Default",
+        "text": "Hai finito i crediti: torni alla partenza e ricominci con 100 crediti."
+      }
+    },
+    "tile_types": {
+      "goose": {
+        "name": "Drone-oca",
+        "text": "Il drone ti trascina avanti dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado truccato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Glitch"
+      },
+      "jump": {
+        "name": "Teletrasporto"
+      },
+      "windfall": {
+        "name": "Accredito"
+      },
+      "expense": {
+        "name": "Addebito"
+      },
+      "push_forward": {
+        "name": "Scala mobile"
+      },
+      "push_back": {
+        "name": "Posto di blocco"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "Il pozzo di servizio",
+        "text": "Cadi nel pozzo di servizio: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il ponte sospeso",
+        "text": "Il ponte sospeso ti porta fino alla casella 12."
+      },
+      "8": {
+        "name": "Il mercato nero",
+        "text": "Rivendi pezzi di ricambio: +50 crediti."
+      },
+      "11": {
+        "name": "Scala mobile",
+        "text": "La scala mobile ti porta avanti di 3."
+      },
+      "16": {
+        "name": "Olio sulla strada",
+        "text": "Scivoli sull'olio: indietro di 3."
+      },
+      "19": {
+        "name": "Il ramen bar",
+        "text": "Ti fermi a mangiare ramen: salti un turno."
+      },
+      "22": {
+        "name": "Pedaggio digitale",
+        "text": "Paghi il pedaggio: -30 crediti."
+      },
+      "34": {
+        "name": "La mancia",
+        "text": "Un cliente ti lascia 20 crediti."
+      },
+      "38": {
+        "name": "La retata",
+        "text": "Una retata ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il labirinto di cavi",
+        "text": "Ti perdi tra i cavi e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il getto del ventilatore",
+        "text": "Il ventilatore ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il borseggiatore",
+        "text": "Un borseggiatore ti clona il chip: -40 crediti."
+      },
+      "52": {
+        "name": "La cella",
+        "text": "Finisci in cella: salti un turno."
+      },
+      "58": {
+        "name": "Il reset",
+        "text": "Un reset di sistema ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Crediti"
+      },
+      "position": {
+        "label": "Nodo"
+      }
+    }
   }
 }

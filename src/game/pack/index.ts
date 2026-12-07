@@ -6,12 +6,13 @@ export type { Problem, Severity } from './problems';
 export { problemMessage } from './problems';
 export type { PackFiles } from './container';
 export type {
-  Attribute, Board as BoardDef, Effect, EventDef, Launch, Manifest, PositionAttribute, Rules, Text, Theme, TileType, TriggerRule,
+  Attribute, Board as BoardDef, Effect, EventDef, Launch, Manifest, PositionAttribute, Rules, Text, Theme, ThemeScene, ThemeUi, SceneLight, TileType, TriggerRule, UiPalette,
 } from './schema';
-export { EFFECT_TYPES, FILE_SCHEMAS, TRIGGER_POINTS } from './schema';
+export { DECOR_KINDS, EFFECT_TYPES, FILE_SCHEMAS, TRIGGER_POINTS, UI_FONTS } from './schema';
 export { textIn } from './text';
 export { PLAYER_SYMBOLS, packHash, reliefAt, validatePack } from './validate';
 export type { Migration, Pack, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
 export { darkVariant, luminance } from './color';
 export { loadPack, MAX_DERIVED_LEVELS } from './load';
+export { themedPack } from './themed';
 export type { BaseRef, LoadOptions, LoadResult } from './load';

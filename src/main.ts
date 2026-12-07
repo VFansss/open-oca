@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { darkVariant, loadPack, problemMessage, textIn, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, loadPack, problemMessage, textIn, themedPack, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -16,7 +16,7 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { compactScreen, Hud, type PlayerRow, type SeatInfo } from './ui/hud';
+import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo } from './ui/hud';
 import { applyShown } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 
@@ -59,8 +59,10 @@ function themeLook(id: string): { palette: { color: string; dark: string }[]; di
     groups: theme.event_groups,
   };
 }
-/** The chosen theme's colours (GDD 32, rule 2). */
-const themeColors = (): Theme['colors'] => (pack.themes.get(setup.theme) ?? [...pack.themes.values()][0]).colors;
+/** The chosen theme (GDD 32). */
+const currentTheme = (): Theme => pack.themes.get(setup.theme) ?? [...pack.themes.values()][0];
+/** The pack of the match on the table, told in its theme's words (GDD 32, rule 12): rules and hash the pack's. */
+let played: Pack | null = null;
 let palette: { color: string; dark: string }[] = [];
 let directorColor = config.directorColor;
 let groups: Theme['event_groups'];
@@ -153,27 +155,55 @@ let setup: MatchSetup = (() => {
 
 /** Applies a lobby change: the colours of the chosen theme, then the lobby again. */
 function changeSetup(next: MatchSetup): void {
+  const themeChanged = next.theme !== setup.theme;
   setup = next;
   settings.set({ lobby: { seats: setup.seats, theme: setup.theme }, name: setup.seats[0].name, turbo: setup.turbo });
+  if (themeChanged) applyTheme(true);
+  else if (scene === 'lobby') showLobby();
+}
+
+/**
+ * Puts the chosen theme everywhere (GDD 32): the seat colours, the interface's palette and
+ * font, and, with `rebuild`, the table behind the screens (landscape, tiles, lights, neon).
+ */
+function applyTheme(rebuild: boolean): void {
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
+  hud.setTheme(currentTheme().ui);
+  if (rebuild) {
+    board?.dispose();
+    seats = makeSeats();
+    board = makeBoard();
+    resizer.fit();
+  }
   if (scene === 'lobby') showLobby();
+}
+
+/** The main menu's view: the pack in play, the title it gives, the packs to choose from (GDD 22, GDD 3). */
+function menuView(): MenuView {
+  return {
+    packName: read(pack.manifest.name), presents: pack.manifest.id !== config.pack,
+    packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
+  };
 }
 
 function showLobby(): void {
   hud.showLobby(setup, {
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name) })),
-    packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
+    packName: read(pack.manifest.name),
     colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
   });
 }
 
 /** The system's dark preference, for ui_theme auto (no day-night cycle in the MVP: GDD 32, rule 8). */
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-/** Draws the interface light or dark as the settings say. */
+/** True when the interface is dark: chosen, or automatic on a dark system. */
+const uiDark = (): boolean => settings.value.ui_theme === 'dark' || (settings.value.ui_theme === 'auto' && prefersDark.matches);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/** Draws the interface light or dark as the settings say, and the table by day or by night (GDD 32, rule 8). */
 function applyUiTheme(): void {
-  const ui = settings.value.ui_theme;
-  hud.setDark(ui === 'dark' || (ui === 'auto' && prefersDark.matches));
+  hud.setDark(uiDark());
+  board?.setNight(uiDark(), reducedMotion.matches);
 }
 prefersDark.addEventListener('change', applyUiTheme);
 applyUiTheme();
@@ -184,13 +214,8 @@ function usePack(p: Pack): void {
   hud.setPack(p);
   themeIds = themeOrder(p.themes.keys(), p.manifest.id);
   setup = restoreSetup({ seats: setup.seats, theme: setup.theme }, setup, limits, themeIds);
-  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
-  hud.setPalette(directorColor, palette, groups);
-  board?.dispose();
-  seats = makeSeats();
-  board = makeBoard();
-  resizer.fit();
-  if (scene === 'lobby') showLobby();
+  applyTheme(true);
+  if (scene === 'menu') hud.showMainMenu(menuView());
 }
 
 /** A pack the player chose from disk: opened within the limits, merged with its base, validated (GDD 3, rules 2–4, 12). */
@@ -198,14 +223,14 @@ async function loadPackFile(file: File): Promise<void> {
   const opened = openZip(new Uint8Array(await file.arrayBuffer()), config.packLimits);
   if (!opened.ok) {
     packProblems = [problemMessage(opened.problem.code, opened.problem.params, 'it') + (opened.problem.file ? `  (${opened.problem.file})` : '')];
-    showLobby();
+    hud.showMainMenu(menuView());
     return;
   }
   const r = loadPack(opened.files, loadOptions);
   if (!r.ok) {
     const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
     packProblems = r.problems.filter(p => p.severity === 'error').map(p => `${p.message}${where(p) ? `  (${where(p)})` : ''}`);
-    showLobby();
+    hud.showMainMenu(menuView());
     return;
   }
   packProblems = [];
@@ -281,7 +306,9 @@ function startMatch(): void {
   const asked = Number(params.get('seed'));
   seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
     () => crypto.getRandomValues(new Uint32Array(1))[0]);
-  director = new Director({ pack, players, seed, rng: makeRng(seed), matchId: matchId() });
+  played = themedPack(pack, currentTheme());
+  hud.setPack(played);
+  director = new Director({ pack: played, players, seed, rng: makeRng(seed), matchId: matchId() });
   board?.dispose();
   board = makeBoard();
   if (!board) return;
@@ -327,9 +354,11 @@ function showFatal(title: string, lines: string[]): void {
 /** Builds the 3D table; on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(): BoardScene | null {
   try {
-    return new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
-      cheap, performance: settings.value.performance, look: { tilePlain: themeColors().tile_plain, background: themeColors().background, ground: themeColors().ground, table: themeColors().table },
+    const b = new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
+      cheap, performance: settings.value.performance, theme: currentTheme(),
     });
+    b.setNight(uiDark(), true);
+    return b;
   } catch (err) {
     console.warn(err);
     showFatal(i18n.t('webgl_error_title'), [i18n.t('webgl_error_text')]);
@@ -347,7 +376,7 @@ function offTable(): void {
 function toMenu(): void {
   scene = 'menu';
   offTable();
-  hud.showMainMenu();
+  hud.showMainMenu(menuView());
 }
 
 /** The lobby of a new local match, with the setup kept from the last one (GDD 31, rule 11). */
@@ -373,7 +402,7 @@ const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'even
 /** Puts one event on screen, when the controller says its turn has come. */
 function show(e: GameEvent): void {
   const d = director!, b = board!;
-  const line = describe(e, nameOf, pack, i18n, read);
+  const line = describe(e, nameOf, played ?? pack, i18n, read);
   // A card stays up for its countdown only: when anything else comes on screen (its
   // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
   if (!CARD_EVENTS.has(e.type)) hud.hideCard();
@@ -416,7 +445,7 @@ function show(e: GameEvent): void {
       break;
     }
     case 'attribute': {
-      const def = pack.attributes.get(e.attribute);
+      const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = d.players.find(p => p.id === e.entity)?.controller === 'human';
       if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
@@ -564,6 +593,7 @@ install({
       performance: settings.value.performance,
       focus: board?.focusOnScreen() ?? null,
       seconds: matchSeconds(),
+      night: board?.night ?? 0,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },
@@ -583,11 +613,8 @@ if (!checked.ok) {
     '', i18n.t('game_version', { version: config.gameVersion }),
   ]);
 } else {
-  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
-  hud.setPalette(directorColor, palette, groups);
   // A table behind the lobby, so the first screen already shows the board.
-  seats = makeSeats();
-  board = makeBoard();
+  applyTheme(true);
   if (board) {
     // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
     if (params.get('scene') === 'lobby') toLobby(); else toMenu();

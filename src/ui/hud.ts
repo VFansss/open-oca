@@ -6,7 +6,8 @@
 
 import type { UiTheme } from '../play/settings';
 import type { GameConfig } from '../config';
-import type { EventDef, Pack, Text, Theme } from '../game/pack';
+import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
+import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
 import type { MatchSetup } from '../play/match-setup';
 import { attributeChips } from './attribute-chips';
@@ -39,9 +40,9 @@ export interface HudCallbacks {
   onSeatLevel(seat: number, level: AiLevel): void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
-  /** Lobby: the chosen pack, among those available. */
+  /** Main menu: the chosen pack, among those available (GDD 3; the pack comes before the lobby). */
   onPack(id: string): void;
-  /** Lobby: a pack zip the player picked from disk (GDD 3, rule 1). */
+  /** Main menu: a pack zip the player picked from disk (GDD 3, rule 1). */
   onLoadPack(file: File): void;
   /** The sun/moon switch of the main and pause menus: the interface light or dark (GDD 25, GDD 32 rule 8). */
   onUiTheme(ui: UiTheme): void;
@@ -75,9 +76,19 @@ export interface LobbyView {
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
   readonly canStart: boolean;
   readonly minPlayers: number;
-  /** The packs to choose from, the chosen one, and the problems of the last one that failed to load. */
+  /** The pack in play: chosen in the main menu, only shown here. */
+  readonly packName: string;
+}
+
+/** What the main menu shows: the pack in play and the others to choose from (GDD 22, GDD 3). */
+export interface MenuView {
+  /** The pack's name, the title when it is not the game's own pack. */
+  readonly packName: string;
+  /** True for a pack other than the game's own: "Open Oca presents" over its name. */
+  readonly presents: boolean;
   readonly packs: readonly { readonly id: string; readonly name: string }[];
   readonly packId: string;
+  /** The problems of the last pack that failed to load. */
   readonly packProblems: readonly string[];
 }
 
@@ -127,6 +138,8 @@ export class Hud {
   private readonly screen: HTMLElement;
   /** Whether the interface is drawn dark (the sun/moon switches show it). */
   private dark = false;
+  /** The chosen theme's interface rules, after the HUD's own. */
+  private readonly themeStyle: HTMLStyleElement;
   private seats: SeatInfo[] = [];
   private palette: { director: string; players: { color: string; dark: string }[]; groups?: Theme['event_groups'] } | null = null;
   private items: TimelineItem[] = [];
@@ -149,6 +162,7 @@ export class Hud {
   ) {
     const style = el('style', '', document.head);
     style.textContent = HUD_CSS;
+    this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
     this.side = el('div', 'side', this.root);
@@ -246,17 +260,26 @@ export class Hud {
    * The main menu (GDD 22, request of 2026-12-06): the way into everything else. Today a new
    * local match and the credits; later online matches, scores, packs loaded on the fly.
    */
-  showMainMenu(): void {
+  showMainMenu(view: MenuView): void {
     const t = this.tr.t.bind(this.tr);
+    const title = view.presents
+      ? `<p class="presents">${t('menu_presents')}</p><h1>${esc(view.packName)}</h1>`
+      : '<h1>open-oca</h1>';
+    const packs = view.packs.length > 1
+      ? `<select class="pack" aria-label="${t('lobby_pack')}">${view.packs.map(p => `<option value="${esc(p.id)}"${p.id === view.packId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`
+      : `<b>${esc(view.packs[0]?.name ?? '')}</b>`;
     this.screen.innerHTML = `
       <div class="panel title mainmenu">
         <div class="logo">${this.titleArt()}</div>
-        <h1>open-oca</h1>
+        ${title}
         <p class="sub">${t('title_subtitle')}</p>
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
         </nav>
+        <div class="packrow"><span>${t('lobby_pack')}</span>${packs}
+          <label class="entry loadpack">${t('lobby_load_pack')}<input type="file" accept=".zip,application/zip" hidden></label></div>
+        ${view.packProblems.length ? `<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
         ${this.uiToggle()}
@@ -264,6 +287,11 @@ export class Hud {
     this.bindUiToggle(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
+    this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLInputElement>('.mainmenu .loadpack input')!.addEventListener('change', e => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      if (f) this.cb.onLoadPack(f);
+    });
     this.screen.classList.remove('hidden');
   }
 
@@ -316,11 +344,7 @@ export class Hud {
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
-            <div class="row packrow"><span>${t('lobby_pack')}</span>${view.packs.length > 1
-              ? `<select class="pack">${view.packs.map(p => `<option value="${esc(p.id)}"${p.id === view.packId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`
-              : `<b>${esc(view.packs[0]?.name ?? '')}</b>`}
-              <label class="entry loadpack">${t('lobby_load_pack')}<input type="file" accept=".zip,application/zip" hidden></label></div>
-            ${view.packProblems.length ? `<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+            <p class="row packrow"><span>${t('lobby_pack')}</span><b>${esc(view.packName)}</b></p>
             <div class="row"><span>${t('lobby_turbo')}</span><button class="turbo${setup.turbo ? ' on' : ''}" role="switch" aria-checked="${setup.turbo}">
               <span class="knob" aria-hidden="true"></span><span>${t('turbo')}</span></button></div>
             ${themes}
@@ -338,15 +362,19 @@ export class Hud {
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLInputElement>('.lobby .loadpack input')!.addEventListener('change', e => {
-      const f = (e.target as HTMLInputElement).files?.[0];
-      if (f) this.cb.onLoadPack(f);
-    });
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
+  }
+
+  /**
+   * The theme's interface (GDD 32 rule 11): its palette for the light and the dark
+   * interface, and its font. Without one, the art bible's.
+   */
+  setTheme(ui: ThemeUi | undefined): void {
+    this.themeStyle.textContent = themeCss(ui);
+    this.root.dataset.theme = ui ? 'own' : '';
   }
 
   /** Switches to another pack: its attributes and texts from now on. */

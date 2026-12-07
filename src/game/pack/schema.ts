@@ -170,6 +170,79 @@ export const Events = z.record(id, z.array(EventDef));
 
 const hex = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
 
+/** The landscapes the engine can build around the table (GDD 32 rule 10): names, never models. */
+export const DECOR_KINDS = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids'] as const;
+/** The interface fonts a theme can pick (GDD 32 rule 11): system font stacks, nothing downloaded. */
+export const UI_FONTS = ['rounded', 'serif', 'mincho', 'mono', 'condensed'] as const;
+
+const unit = z.number().check(z.minimum(0), z.maximum(1));
+const intensity = z.number().check(z.minimum(0), z.maximum(8));
+
+/** One light setting of the scene: the sky (also the fog), the sky and ground light, the sun. */
+export const SceneLight = z.strictObject({
+  sky: hex,
+  hemi_sky: hex,
+  hemi_ground: hex,
+  hemi: intensity,
+  sun: hex,
+  sun_intensity: intensity,
+});
+export type SceneLight = z.infer<typeof SceneLight>;
+
+export const ThemeScene = z.strictObject({
+  decor: z.optional(z.enum(DECOR_KINDS)),
+  /** The landscape's three colours: main, second, accent. */
+  decor_colors: z.optional(z.tuple([hex, hex, hex])),
+  ground: z.optional(hex),
+  table: z.optional(hex),
+  /** Tile colours by key: `start`, `finish`, a tile look (`goose`, `well`, …) or a relief (`bonus`, `malus`, …). */
+  tiles: z.optional(z.record(id, hex)),
+  day: z.optional(SceneLight),
+  night: z.optional(SceneLight),
+  /** Glowing light: rims on the table and the tiles, glowing decor, halos and coloured lights, stronger at night. */
+  neon: z.optional(z.strictObject({
+    colors: z.array(hex).check(z.minLength(1), z.maxLength(6)),
+    day: unit,
+    night: unit,
+    lights: z.int().check(z.minimum(0), z.maximum(6)),
+    tile_rims: z.optional(z.boolean()),
+    /** The glowing ring around the table; on unless false. */
+    table_rim: z.optional(z.boolean()),
+  })),
+});
+export type ThemeScene = z.infer<typeof ThemeScene>;
+
+/** The interface's colours for one light; the validator holds every text pair to 4.5:1. */
+export const UiPalette = z.strictObject({
+  panel: hex,
+  surface: hex,
+  ink: hex,
+  muted: hex,
+  line: hex,
+  accent: hex,
+  accent_ink: hex,
+  roll: hex,
+  roll_ink: hex,
+  veil: hex,
+});
+export type UiPalette = z.infer<typeof UiPalette>;
+
+export const ThemeUi = z.strictObject({
+  font: z.optional(z.enum(UI_FONTS)),
+  light: z.optional(UiPalette),
+  dark: z.optional(UiPalette),
+});
+export type ThemeUi = z.infer<typeof ThemeUi>;
+
+const Words = z.strictObject({ name: z.optional(Text), text: z.optional(Text) });
+export const ThemeTexts = z.strictObject({
+  events: z.optional(z.record(id, z.strictObject({ title: z.optional(Text), text: z.optional(Text), options: z.optional(z.array(Text)) }))),
+  tile_types: z.optional(z.record(id, Words)),
+  tiles: z.optional(z.record(z.string().check(z.regex(/^\d{1,4}$/)), Words)),
+  attributes: z.optional(z.record(id, z.strictObject({ label: Text }))),
+});
+export type ThemeTexts = z.infer<typeof ThemeTexts>;
+
 /** The colour keys the validator reads in `theme.json` (rule 9); GDD 32 may add keys, never rename these. */
 export const Theme = z.strictObject({
   name: Text,
@@ -183,10 +256,13 @@ export const Theme = z.strictObject({
     director: hex,
     forced_dark_sky: hex,
     dark: z.optional(z.boolean()),
-    /** GDD 32 rule 2: the ground around the table and the table under the board; absent, the art bible's meadow and wood. */
-    ground: z.optional(hex),
-    table: z.optional(hex),
   }),
+  /** GDD 32 rule 10: the landscape, the lights by day and by night, the neon. Absent: the art bible's meadow. */
+  scene: z.optional(ThemeScene),
+  /** GDD 32 rule 11: the interface's palette for the light and the dark interface, and its font. */
+  ui: z.optional(ThemeUi),
+  /** GDD 32 rule 12: the theme's own words for events, tiles and attributes; never their rules. */
+  texts: z.optional(ThemeTexts),
   /**
    * GDD 32 rule 2b: how the timeline shows an event group before its event is drawn.
    * Each field overrides the engine's default look (data/config.json `event_groups`).

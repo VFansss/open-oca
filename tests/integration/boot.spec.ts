@@ -612,17 +612,21 @@ test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD
   expect(render.triangles).toBeLessThanOrEqual(150_000);
 });
 
-test('a pack zip loaded in the lobby: an invalid one shows its problems and keeps openoca; a derived one is chosen and played (GDD 3, AC-09)', async ({ page }) => {
+test('a pack zip loaded in the main menu: an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5)', async ({ page }) => {
   const { zipSync, strToU8 } = await import('fflate');
   const json = (v: unknown) => strToU8(JSON.stringify(v));
-  await open(page, 'manual=1&cheap=1&seed=7&ai=1');
-  const input = page.locator('.lobby .loadpack input');
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  const input = page.locator('.mainmenu .loadpack input');
 
   const broken = zipSync({ 'rotto/pack.json': strToU8('{ non json') });
   await input.setInputFiles({ name: 'rotto.zip', mimeType: 'application/zip', buffer: Buffer.from(broken) });
-  await expect(page.locator('.lobby .packproblems')).toBeVisible();
-  await page.screenshot({ path: 'production/qa/evidence/lobby-pack-problems-2026-12-06.png' });
+  await expect(page.locator('.mainmenu .packproblems')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/menu-pack-problems-2026-12-07.png' });
+  await expect(page.locator('.mainmenu h1')).toHaveText('open-oca');
+  await expect(page.locator('.mainmenu .presents')).toHaveCount(0);
+  await page.locator('.mainmenu .newlocal').click();
   await expect(page.locator('.lobby .packrow b')).toHaveText("Il gioco dell'oca classico");
+  await expect(page.locator('.lobby .loadpack')).toHaveCount(0); // the pack is chosen before the lobby
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
   expect(await page.evaluate(() => (window.game!.state as { scene: string }).scene)).toBe('play');
 
@@ -632,9 +636,17 @@ test('a pack zip loaded in the lobby: an invalid one shows its problems and keep
     'corto/pack.json': json({ game_version: '0.1.0', id: 'corto', version: '1.0.0', name: 'Oca corta', license: 'CC-BY-4.0', default_language: 'it', base: { id: 'openoca', min_version: '1.0.0' } }),
     'corto/rules.json': json({ max_chain: 5 }),
   });
-  await page.locator('.lobby .loadpack input').setInputFiles({ name: 'corto.zip', mimeType: 'application/zip', buffer: Buffer.from(derived) });
-  await expect(page.locator('.lobby .pack')).toHaveValue('corto');
-  await expect(page.locator('.lobby .packproblems')).toHaveCount(0);
+  await page.locator('.mainmenu .loadpack input').setInputFiles({ name: 'corto.zip', mimeType: 'application/zip', buffer: Buffer.from(derived) });
+  await expect(page.locator('.mainmenu .pack')).toHaveValue('corto');
+  await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
+  await expect(page.locator('.mainmenu .presents')).toHaveText('Open Oca presents');
+  await expect(page.locator('.mainmenu h1')).toHaveText('Oca corta');
+  await page.screenshot({ path: 'production/qa/evidence/menu-presents-2026-12-07.png' });
+  await page.locator('.mainmenu .pack').selectOption('openoca');
+  await expect(page.locator('.mainmenu h1')).toHaveText('open-oca');
+  await page.locator('.mainmenu .pack').selectOption('corto');
+  await page.locator('.mainmenu .newlocal').click();
+  await expect(page.locator('.lobby .packrow b')).toHaveText('Oca corta');
   const scene = await page.evaluate(() => {
     const g = window.game!;
     g.press('Enter'); g.step(1, false);
@@ -892,18 +904,45 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on Diorama pastello and offers the four other themes; a dark one draws (GDD 32 rule 1, AC-07)', async ({ page }) => {
+test('the openoca lobby opens on Diorama pastello and offers the four other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('openoca');
   await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo']);
-  for (const id of ['cyberpunk', 'fantasy', 'giappone', 'spazio']) {
-    await select.selectOption(id);
-    await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(240, true); });
-    await page.screenshot({ path: `production/qa/evidence/theme-${id}-2026-12-07.png` });
-    await page.locator('.pausebtn').click();
-    await page.locator('.menu .quit').click();
-    await page.locator('.mainmenu .newlocal').click();
-  }
 });
+
+const THEMES = [
+  { id: 'cyberpunk', money: 'Crediti', group: 'Glitch' },
+  { id: 'fantasy', money: 'Oro', group: 'Presagio' },
+  { id: 'giappone', money: 'Ryō', group: 'Kami' },
+  { id: 'spazio', money: 'Cristalli', group: 'Anomalia' },
+] as const;
+for (const th of THEMES) {
+  test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {
+    await page.addInitScript(id => {
+      localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: 'light', lobby: { seats: [{ kind: 'human' }, { kind: 'ai' }, { kind: 'ai' }, { kind: 'ai' }], theme: id } }));
+    }, th.id);
+    await open(page, 'manual=1&seed=7&ai=3&scene=menu');
+    await expect(page.locator('.hud')).toHaveAttribute('data-theme', 'own');
+    expect(await lowContrast(page)).toEqual([]);
+    await page.locator('.mainmenu .newlocal').click();
+    await expect(page.locator('.lobby select.theme')).toHaveValue(th.id);
+    expect(await lowContrast(page)).toEqual([]);
+    await page.evaluate(() => { const g = window.game!; g.press('Enter'); for (let i = 0; i < 400; i++) g.step(1, false); g.step(1, true); });
+    // The theme's words: the currency in the player rows, its name for the surprises on the timeline.
+    await expect(page.locator('.side .players .player').first()).toContainText(th.money);
+    expect(await lowContrast(page)).toEqual([]);
+    await page.screenshot({ path: `production/qa/evidence/theme-${th.id}-day-2026-12-07.png` });
+    // Night: the moon in the pause menu, then back to the match.
+    await page.locator('.pausebtn').click();
+    await page.locator('.menu .uitoggle').click();
+    await page.locator('.menu .resume').click();
+    await page.evaluate(() => { const g = window.game!; for (let i = 0; i < 60; i++) g.step(1, false); g.step(1, true); });
+    await expect(page.locator('.hud')).toHaveAttribute('data-ui', 'dark');
+    expect(await page.evaluate(() => (window.game!.state as { night: number }).night)).toBe(1);
+    expect(await lowContrast(page)).toEqual([]);
+    await page.screenshot({ path: `production/qa/evidence/theme-${th.id}-night-2026-12-07.png` });
+  });
+}
+

@@ -58,8 +58,320 @@
     "background": "#100c10",
     "director": "#6a6664",
     "forced_dark_sky": "#2a2226",
-    "dark": true,
-    "ground": "#1c1814",
-    "table": "#3b2f26"
+    "dark": true
+  },
+  "event_groups": {
+    "events": {
+      "label": "Presagio"
+    },
+    "director": {
+      "label": "Il fato"
+    },
+    "bankruptcy": {
+      "label": "Rovina"
+    }
+  },
+  "scene": {
+    "decor": "deadwood",
+    "decor_colors": [
+      "#3a3030",
+      "#5a5560",
+      "#8a7a60"
+    ],
+    "ground": "#1e1a1a",
+    "table": "#2e2622",
+    "tiles": {
+      "start": "#4a4038",
+      "finish": "#6a5a2a",
+      "neutral": "#3a3436",
+      "bonus": "#2e3a2e",
+      "malus": "#4a2a2a",
+      "blocking": "#2a3240",
+      "goose": "#3e3a44",
+      "chance": "#40304a"
+    },
+    "day": {
+      "sky": "#6a6a78",
+      "hemi_sky": "#c8c0d0",
+      "hemi_ground": "#3a3030",
+      "hemi": 1.1,
+      "sun": "#d8c8b0",
+      "sun_intensity": 1.3
+    },
+    "night": {
+      "sky": "#0c0a12",
+      "hemi_sky": "#50508a",
+      "hemi_ground": "#1a1420",
+      "hemi": 0.75,
+      "sun": "#8a98d8",
+      "sun_intensity": 0.6
+    },
+    "neon": {
+      "colors": [
+        "#7cffb0",
+        "#9a7cff",
+        "#ffb050"
+      ],
+      "day": 0.15,
+      "night": 0.9,
+      "lights": 3,
+      "table_rim": false
+    }
+  },
+  "ui": {
+    "font": "serif",
+    "light": {
+      "panel": "#efe6d2",
+      "surface": "#f8f1e0",
+      "ink": "#2a1e14",
+      "muted": "#5a4a38",
+      "line": "#b8a07a",
+      "accent": "#8a2a2a",
+      "accent_ink": "#fff4e8",
+      "roll": "#c9a24a",
+      "roll_ink": "#2a1e10",
+      "veil": "#1a1410"
+    },
+    "dark": {
+      "panel": "#1e1a1c",
+      "surface": "#2a2428",
+      "ink": "#ede4d4",
+      "muted": "#c4b8a4",
+      "line": "#5a4a3a",
+      "accent": "#d46a5a",
+      "accent_ink": "#140806",
+      "roll": "#c9a24a",
+      "roll_ink": "#1e1408",
+      "veil": "#000000"
+    }
+  },
+  "texts": {
+    "events": {
+      "wishing-well": {
+        "title": "Il pozzo delle anime",
+        "text": "Un pozzo antico sussurra il tuo nome. Gli offri una moneta d'oro?",
+        "options": [
+          "Getta l'oro (-10, avanti di 2)",
+          "Tira dritto"
+        ]
+      },
+      "peddler": {
+        "title": "Il mercante d'ossa",
+        "text": "Un mercante incappucciato ti offre una mappa dei sentieri nascosti per 40 oro.",
+        "options": [
+          "Compra la mappa (-40, avanti di 4)",
+          "No, grazie"
+        ]
+      },
+      "sudden-rain": {
+        "title": "La nebbia",
+        "text": "Una nebbia fitta ti avvolge: aspetti che si dirada e salti un turno."
+      },
+      "lost-purse": {
+        "title": "La borsa del caduto",
+        "text": "Trovi la borsa di un cavaliere caduto. Dentro ci sono 30 oro!"
+      },
+      "innkeeper-bet": {
+        "title": "La scommessa dell'oste",
+        "text": "L'oste della taverna scommette 20 oro che non tiri un altro dado subito.",
+        "options": [
+          "Accetta (-20, tiri ancora)",
+          "Rifiuta"
+        ]
+      },
+      "broken-bridge": {
+        "title": "Il ponte maledetto",
+        "text": "Il ponte si sbriciola sotto i tuoi piedi: torni indietro di 3 caselle."
+      },
+      "village-feast": {
+        "title": "Il banchetto",
+        "text": "Il signore del castello dà un banchetto: ogni giocatore riceve 20 oro."
+      },
+      "goose-tax": {
+        "title": "La decima del re",
+        "text": "Il re nero esige la decima: ogni giocatore paga 15 oro."
+      },
+      "forest-shortcut": {
+        "title": "La foresta stregata",
+        "text": "Un sentiero nella foresta stregata accorcia il viaggio, ma i briganti chiedono un pedaggio.",
+        "options": [
+          "Entra nella foresta (-25, avanti di 5)",
+          "Resta sulla strada"
+        ]
+      },
+      "tailwind": {
+        "title": "Il vento del nord",
+        "text": "Un vento gelido ti spinge alle spalle: tira ancora il dado."
+      },
+      "guard-dog": {
+        "title": "Il segugio infernale",
+        "text": "Un segugio dagli occhi rossi ringhia davanti al cancello.",
+        "options": [
+          "Scappa (indietro di 2)",
+          "Paga il custode (-20)"
+        ]
+      },
+      "fortune-teller": {
+        "title": "La strega",
+        "text": "Una strega ti offre di leggere le ossa per 10 oro.",
+        "options": [
+          "Ascoltala (-10, tiri ancora)",
+          "Ignorala"
+        ]
+      },
+      "buried-treasure": {
+        "title": "Il tumulo",
+        "text": "In un tumulo dimenticato trovi un forziere: 50 oro!"
+      },
+      "worn-shoes": {
+        "title": "Il ferro perduto",
+        "text": "Il tuo cavallo perde un ferro: ti fermi dal fabbro e salti un turno."
+      },
+      "passing-cart": {
+        "title": "Il carro dei pellegrini",
+        "text": "Un carro di pellegrini ti offre un passaggio per 10 oro.",
+        "options": [
+          "Sali (-10, avanti di 3)",
+          "Vai a piedi"
+        ]
+      },
+      "toll-keeper": {
+        "title": "Il guardiano del passo",
+        "text": "Il guardiano del passo ti sbarra la strada: 25 oro di dazio."
+      },
+      "lucky-find": {
+        "title": "Il tesoro del drago",
+        "text": "Il drago è fuggito lasciando il suo tesoro: 20 oro a tutti."
+      },
+      "headwind": {
+        "title": "La bufera",
+        "text": "Una bufera fa arretrare tutti di 2 caselle."
+      },
+      "market-day": {
+        "title": "La fiera dei maghi",
+        "text": "La fiera dei maghi porta 10 oro a tutti."
+      },
+      "stroke-of-luck": {
+        "title": "La benedizione",
+        "text": "Una sacerdotessa benedice il viaggio: 15 oro a testa."
+      },
+      "chicken-thief": {
+        "title": "Il ladro d'ombre",
+        "text": "Un ladro d'ombre passa di tenda in tenda: 20 oro in meno a testa."
+      },
+      "carriage-ride": {
+        "title": "Il grifone",
+        "text": "Un grifone porta tutti avanti di 2 caselle."
+      },
+      "director-toast": {
+        "title": "Il brindisi del fato",
+        "text": "Il fato brinda alla partita: 5 oro a tutti."
+      },
+      "pothole": {
+        "title": "Le radici",
+        "text": "Radici nere spuntano dal sentiero: tutti tornano indietro di 1 casella."
+      },
+      "bankrupt": {
+        "title": "Rovina",
+        "text": "Hai finito l'oro: torni alla partenza e ricominci con 100 oro."
+      }
+    },
+    "tile_types": {
+      "goose": {
+        "name": "Corvo",
+        "text": "Il corvo ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado runico",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Presagio"
+      },
+      "jump": {
+        "name": "Portale"
+      },
+      "windfall": {
+        "name": "Bottino"
+      },
+      "expense": {
+        "name": "Tributo"
+      },
+      "push_forward": {
+        "name": "Sentiero"
+      },
+      "push_back": {
+        "name": "Trappola"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "La cripta",
+        "text": "Cadi nella cripta: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il ponte di pietra",
+        "text": "Attraversi il ponte di pietra fino alla casella 12."
+      },
+      "8": {
+        "name": "Il bottino",
+        "text": "Vendi una reliquia: +50 oro."
+      },
+      "11": {
+        "name": "La discesa",
+        "text": "Il sentiero scende: avanti di 3."
+      },
+      "16": {
+        "name": "La palude",
+        "text": "Affondi nella palude: indietro di 3."
+      },
+      "19": {
+        "name": "La taverna",
+        "text": "Ti fermi in taverna: salti un turno."
+      },
+      "22": {
+        "name": "Il pedaggio",
+        "text": "Paghi il pedaggio al barone: -30 oro."
+      },
+      "34": {
+        "name": "L'elemosina",
+        "text": "Un pellegrino ti lascia 20 oro."
+      },
+      "38": {
+        "name": "La frana",
+        "text": "Una frana ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il labirinto",
+        "text": "Ti perdi nel labirinto di rovi e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento",
+        "text": "Il vento ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il tagliaborse",
+        "text": "Un tagliaborse ti ruba 40 oro."
+      },
+      "52": {
+        "name": "Le segrete",
+        "text": "Finisci nelle segrete: salti un turno."
+      },
+      "58": {
+        "name": "Il negromante",
+        "text": "Il negromante ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Oro"
+      },
+      "position": {
+        "label": "Passo"
+      }
+    }
   }
 }
