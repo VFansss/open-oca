@@ -11,15 +11,15 @@
 ## Milestone Goal
 
 Verificare l'ipotesi centrale del concept: gli imprevisti con scelte e gli
-attributi rendono una partita al gioco dell'oca divertente per circa 30 minuti
-tra 2–4 giocatori (decisione D-4 2026-12-06), sullo stesso dispositivo e contro le IA. Alla fine si può
+attributi rendono una partita al gioco dell'oca divertente (5–10 minuti nella
+modalità classica, decisione 2026-12-07: un tabellone classico da 63 caselle non arriva ai 30 minuti), sullo stesso dispositivo e contro le IA. Alla fine si può
 far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 ## Success Criteria
 
 - [x] I 23 sistemi MVP di `design/gdd/systems-index.md` sono costruiti e giocabili in una partita intera (contro le IA e sullo stesso dispositivo); il criterio su epic e storie è tolto (decisione 2026-12-07)
 - [ ] Tutti i criteri di accettazione dei GDD MVP sono verificati (test automatico, screenshot o playtest), oppure tagliati con una decisione scritta
-- [ ] Almeno 3 playtest con persone vere (2–4 giocatori, una partita intera ciascuno), raccolti con `/playtest-report`; la durata media sta tra 20 e 40 minuti
+- [ ] Almeno 3 playtest con persone vere (2–4 giocatori, una partita intera ciascuno), raccolti con `/playtest-report`; la durata sta tra 5 e 10 minuti (classica), più lunga in turbo con molti giocatori
 - [ ] Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
 - [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 10 MB gzip); manca il link pubblico (dove pubblicarla: decisione dell'utente)
 - [ ] Nessun bug S1 o S2 aperto
@@ -68,12 +68,18 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 | Seconda mappa nel pack openoca | pack-format.md | utente | varietà nei playtest |
 | Asset 3D definitivi per la prima mappa (Meshy) | asset-pipeline.md | utente | i playtest vedono il gioco "vero" |
 
+### Backlog prima di chiudere l'MVP (decisioni dell'utente, da costruire)
+
+| Voce | Cosa | Da aggiornare | Decisa |
+|---|---|---|---|
+| **Hyperturbo** | Il pill "Turbo" diventa a tre stati: OFF → TURBO → HYPERTURBO → OFF, su desktop e telefono. Spento mostra "Turbo"; turbo "Turbo ⚡"; hyperturbo "Turbo ⚡⚡". In hyperturbo, solo in partita locale (non online), non si vedono scelte, popup né conferme delle partite degli altri: solo le azioni, e i tag sopra i giocatori dicono che cosa è successo | presentation-pacing.md (turbo), hud.md (pill), settings.md | 2026-12-07 |
+
 ## Quality Gates
 
 | Gate | Threshold | Measurement Method |
 |------|-----------|-------------------|
 | Errori di pagina | 0 in 10 partite intere automatiche (seed diversi) | Playwright, test `nothing moves` e partite intere |
-| Frame rate | p95 del frame < 16,7 ms (60 fps) sul OnePlus Nord 2 | misura sul dispositivo (GDD 27, regola 1) |
+| Frame rate | p95 del frame < 16,7 ms (60 fps) sul OnePlus Nord 2 | misura sul dispositivo (GDD 27, regola 1): **confermato 2026-12-07**, Chrome a 90 Hz, mai sotto 60 fps (`production/qa/playtests/playtest-2026-12-07-dev.md`) |
 | Validazione del pack | < 100 ms sul OnePlus Nord 2 | misura sul dispositivo (GDD 27 regola 6) |
 | Replay di una partita lunga | < 100 ms con CPU ×4 (ADR-0001) | `performance.spec.ts`: 11–18 ms × 4 su desktop (2026-12-07) |
 | Peso della build | ≤ 10 MB gzip (le tracce della colonna sonora nel file, decisione 2026-12-07; multipack dopo l'MVP) | `npm run build:single`, `performance.spec.ts` AC-01 |

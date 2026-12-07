@@ -23,7 +23,7 @@
 | **Platform** | Web: browser desktop, tablet, mobile (UI ridotta su mobile) |
 | **Target Audience** | Gruppi di amici; vedi Target Player Profile |
 | **Player Count** | Single-player, vs AI, co-op e versus online (P2P); spettatori |
-| **Session Length** | ~30 minuti con 2–4 giocatori, di più con più giocatori (attese, più turni); più partite in map rotation (target rivisto dall'utente 2026-12-06: era ~45; da misurare con persone vere, non con le IA in automatico) |
+| **Session Length** | Modalità classica: **5–10 minuti** a partita secondo i giocatori (decisione dell'utente 2026-12-07, dopo le prime partite: 2 giocatori 5 min; 6 giocatori in turbo 10 min). Un gioco dell'oca classico a 63 caselle non regge i 30 minuti, e va bene così. Le serate si allungano con più partite di fila; partite lunghe con una futura modalità GDR (storico: ~45 min, poi ~30 il 2026-12-06) |
 | **Monetization** | Nessuna; asset `openoca` con licenza libera |
 | **Estimated Scope** | Large (9–15 mesi per la visione completa, solo + assistenza AI) *(ipotesi)*; prototipo in giorni |
 | **Comparable Titles** | For the King (stile visivo); gioco dell'oca e Monopoli (regole); party game da browser — vendite e numeri: not researched |
@@ -125,7 +125,7 @@ compresi eventi futuri come il countdown di fine partita — e crea il "vediamo
 chi tocca dopo".
 
 ### Session-Level (30-120 minutes)
-Una partita da ~30 minuti (2–4 giocatori) finisce quando si raggiunge l'obiettivo impostato
+Una partita da 5–10 minuti (modalità classica) finisce quando si raggiunge l'obiettivo impostato
 dall'oca master (arrivare alla fine, una percentuale di giocatori arrivati, un
 countdown). Poi 1 minuto di pausa e il regista globale carica la mappa
 successiva della map rotation. Punto di stop naturale: la fine di ogni partita.
@@ -256,7 +256,7 @@ altro contenuto sotto `assets/` resta locale e appartiene a versioni derivate.
 
 ### Design Risks
 - Il tiro di dado può essere noioso se gli imprevisti non sono abbastanza frequenti e vari.
-- Mezz'ora è tanta per un gioco a fortuna: serve che le scelte contino. La durata crescerà con elementi più GDR (più caselle ed elementi, attributi diversi per personaggio): è voluto, dopo l'MVP.
+- La classica resta corta (5–10 minuti, decisione 2026-12-07); le partite lunghe arriveranno con una modalità GDR (più caselle ed elementi, attributi diversi per personaggio), dopo l'MVP.
 - Troppa configurabilità può rendere difficile creare un pack bello.
 
 ### Technical Risks
@@ -285,7 +285,7 @@ altro contenuto sotto `assets/` resta locale e appartiene a versioni derivate.
 ## MVP Definition
 
 **Core hypothesis**: Gli imprevisti con scelte e gli attributi rendono una
-partita al gioco dell'oca divertente per ~30 minuti tra 2-4 giocatori.
+partita al gioco dell'oca divertente (5–10 minuti nella classica, decisione 2026-12-07) e da rigiocare subito.
 
 **Required for MVP**:
 1. Regista globale e loop a eventi con timeline visibile.
