@@ -543,6 +543,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 11 Vittoria | forte | `rules.win`, `rules.max_rounds` |
 | 13 Giocatori | forte | i 12 colori del tema con il loro simbolo |
 | 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
+| 14 Mode e Ruleset | forte | la libreria (`boards/`, `events/`, `modes/`, `rulesets/`, `themes/<id>/events.json`) e le sue regole di validazione: [modes-rulesets.md](modes-rulesets.md), ADR-0004 |
 | 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
 | 31 Lobby | debole | elenco dei temi, `preview.png` |
 | 33 Ghost | forte | id, versione e hash del pack nel record della partita |

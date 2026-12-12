@@ -224,6 +224,10 @@ I controlli numerici sono del GDD 2 (D2–D6) con le soglie di `COLOR_RULES` in
 **A monte:** 2 Formato dei pack, 3 Caricamento pack, 25 Impostazioni, 26
 Pipeline degli asset.
 
+**Insieme a:** 14 Mode e Ruleset — un tema porta i suoi eventi in
+`themes/<id>/events.json` e `texts.events` passa lì ([modes-rulesets.md](modes-rulesets.md),
+regole 12–13 e 25; ADR-0004).
+
 **A valle:** 13 Giocatori, 17 Rendering, 19 Illuminazione (VS), 20 Timeline, 21
 HUD, 22 Schermate, 23 Audio (la musica del tema), 24 Accessibilità (VS), 31 Lobby.
 

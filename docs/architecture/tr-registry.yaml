@@ -265,6 +265,54 @@ requirements:
   revised: ""
   status: active
 
+- id: TR-modes-rulesets-001
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Libreria di risorse: cartelle per tipo, riferimenti a file o cartella, niente glob"
+  created: 2026-12-12
+  revised: ""
+  status: active
+
+- id: TR-modes-rulesets-002
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Mode e Ruleset in file separati, extends con limite e cicli vietati, lista chiusa delle chiavi del Ruleset"
+  created: 2026-12-12
+  revised: ""
+  status: active
+
+- id: TR-modes-rulesets-003
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Il tema dichiara i suoi eventi: richiami agli eventi comuni senza effetti, eventi propri, gruppi usati non vuoti"
+  created: 2026-12-12
+  revised: ""
+  status: active
+
+- id: TR-modes-rulesets-004
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Setup risolto da una funzione pura della scelta della lobby, giocato dal regista"
+  created: 2026-12-12
+  revised: ""
+  status: active
+
+- id: TR-modes-rulesets-005
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Codice setup reversibile con impronta dei file usati, salvato nel record di partita"
+  created: 2026-12-12
+  revised: ""
+  status: active
+
+- id: TR-modes-rulesets-006
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Un pack senza modes/ ha un Mode e un Ruleset impliciti e resta valido"
+  created: 2026-12-12
+  revised: ""
+  status: active
+
 # --- EXAMPLE ENTRIES (remove when first real entries are added) ---
 #
 # - id: TR-combat-001

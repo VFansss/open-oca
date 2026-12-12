@@ -16,8 +16,9 @@ technical preferences and the engine reference docs. For the reason behind a rul
 read its ADR.
 
 Tutti e tre gli ADR sono di livello Foundation: le sezioni Core, Feature e
-Presentation sono vuote finché non esistono ADR per quei livelli (ADR-0004 ritmo
-e log come bus, ADR-0006 rendering mobile). Le regole sul confine tra cartelle
+Presentation sono vuote finché non esistono ADR per quei livelli (ADR-0008 ritmo
+e log come bus, ADR-0006 rendering mobile; ADR-0004, libreria del pack, è
+Proposed e le sue regole entrano quando è Accepted). Le regole sul confine tra cartelle
 valgono per tutti i livelli e stanno nelle Global Rules.
 
 ---
@@ -125,7 +126,7 @@ valgono per tutti i livelli e stanno nelle Global Rules.
 
 *Applies to: rendering, audio, UI, VFX, shader, animazioni*
 
-*Nessun ADR Accepted di livello Presentation (ADR-0004 e ADR-0006 da scrivere). Valgono le regole di confine delle Global Rules.*
+*Nessun ADR Accepted di livello Presentation (ADR-0008 e ADR-0006 da scrivere). Valgono le regole di confine delle Global Rules.*
 
 ---
 

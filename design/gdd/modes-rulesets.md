@@ -1,6 +1,6 @@
 # Mode, Ruleset e libreria del pack
 
-> **Status**: In Design — decisioni raccolte il 2026-12-07; nodo temi/eventi chiuso il 2026-12-12
+> **Status**: Designed — decisioni raccolte il 2026-12-07; nodo temi/eventi chiuso e sezioni scritte il 2026-12-12 (ADR-0004)
 > **Author**: utente + Claude
 > **Last Updated**: 2026-12-12
 > **Sistema**: 14 "Oca master: regole di partita e map rotation" (systems-index)
@@ -65,7 +65,9 @@ liste da capo.
 11. **La modalità classica resta com'è oggi**: una partita da 5–10 minuti,
     rotazione di una mappa sola (finita una partita, riparte uguale).
 
-## Esempio di contenuto (bozza)
+## Esempio di contenuto
+
+(Allineato alle regole 19–29.)
 
 ```json
 // modes/classica.json — che cosa si gioca
@@ -76,7 +78,7 @@ liste da capo.
   "tiles": "tiles/classic.json",
   "attributes": ["attributes/base.json"],
   "rules": "rules/classic.json",
-  "events": { "events": "events/classic/", "director": "events/director/", "bankruptcy": "events/bankruptcy/" },
+  "events": "events/",
   "themes": "themes/"
 }
 ```
@@ -88,15 +90,14 @@ liste da capo.
   "mode": "classica",
   "name": "Originale",
   "players": { "total": [2, 6], "humans": [1, 6], "ai": [0, 5] },
-  "events": { "director": null },
-  "rules": { "director": null },
+  "director": null,
   "theme": { "default": "openoca" }
 }
 ```
 
 ```json
 // rulesets/1vs1.json
-{ "id": "1vs1", "extends": "regista", "players": { "total": [2, 2] }, "rules": { "exact_finish": false, "max_rounds": 30 } }
+{ "id": "1vs1", "name": "1 contro 1", "extends": "regista", "players": { "total": [2, 2] }, "exact_finish": false, "max_rounds": 30 }
 ```
 
 ## Temi ed eventi (decisione 2026-12-12)
@@ -151,24 +152,305 @@ di openoca riscrivono già i testi degli eventi comuni nel loro `theme.json`
 (`texts.events`): con questo formato quei testi passano in
 `themes/<id>/events.json`.
 
-**Da scrivere dopo:** le sezioni del GDD (Detailed Design, Formulas, Edge Cases,
-Dependencies, Tuning Knobs, Acceptance Criteria) e l'ADR-0004 per il nuovo
-formato del pack (libreria, Setup risolto, codice setup).
+## Player Fantasy
+
+Chi gioca sceglie **che gioco** fare e **con quali regole** in due tocchi, e sa
+prima di cominciare che cosa lo aspetta: "Carta di riso · 25 eventi", con il
+regista o all'antica. Chi scrive un pack sente di comporre, non di ricopiare:
+un Regolamento nuovo sono tre righe, un episodio nuovo è una cartella con
+l'aspetto, la musica e i testi dei suoi eventi. Chi sfida un amico (Ghost,
+online) legge nel codice setup che cosa si è giocato, e sa se la sfida è alla
+pari.
+
+## Detailed Design
+
+### Core Rules
+
+Le regole 1–18 sopra restano valide; qui diventano un formato preciso.
+
+**19. La libreria.** Un pack (GDD 2) può avere, oltre a `pack.json`, queste
+cartelle; ogni file dentro è un insieme di risorse dello stesso tipo:
+
+| Cartella | Contiene | Forma di un file |
+|---|---|---|
+| `boards/` | tabelloni | come `board.json` oggi |
+| `tiles/` | tipi di casella | come `tile_types.json` oggi |
+| `attributes/` | attributi | come `attributes.json` oggi |
+| `rules/` | regole di base | come `rules.json` oggi |
+| `events/` | eventi comuni, per gruppo | come `events.json` oggi: `{ "<gruppo>": [eventi] }` |
+| `themes/<id>/` | un episodio | `theme.json`, `events.json`, `music/` |
+| `modes/` | Modalità | un file per Mode (regola 20) |
+| `rulesets/` | Regolamenti | un file per Ruleset (regola 21) |
+
+Un riferimento a una risorsa è un percorso relativo alla radice del pack: un
+percorso che finisce con `/` è una **cartella** (tutti i `.json` dentro, non
+le sottocartelle, in ordine di nome), altrimenti è un **file**. Un riferimento
+può essere una stringa o una lista di stringhe. Niente glob, niente variabili
+(decisioni 2 e 10).
+
+**20. Il Mode** (`modes/<id>.json`). Campi:
+
+| Campo | Obbligatorio | Che cosa |
+|---|---|---|
+| `id` | sì | uguale al nome del file |
+| `name`, `description` | `name` sì | testi nella lingua base |
+| `extends` | no | l'id di un altro Mode, da cui eredita i campi che non dichiara |
+| `board` | sì | un file di `boards/` |
+| `tiles`, `attributes`, `rules` | sì | riferimenti (regola 19) |
+| `events` | sì | riferimenti a file di `events/` |
+| `themes` | sì | riferimenti a cartelle di `themes/` (`"themes/"` vuol dire tutti) |
+
+**21. Il Ruleset** (`rulesets/<id>.json`). Campi: `id`, `name`,
+`description`, e **uno solo** tra `mode` (il Mode su cui gioca) e `extends`
+(un altro Ruleset, di cui prende anche il Mode). Poi solo queste chiavi, la
+lista chiusa della decisione 5:
+
+| Chiave | Che cosa cambia | Vincolo |
+|---|---|---|
+| `players` | `{ "total": [min, max], "humans": [min, max] }` | dentro i limiti del gioco (`config.json`, `seats`), può solo stringere |
+| `director` | l'oggetto `director` delle regole, oppure `null` (senza regista) | forma del GDD 10 |
+| `dice`, `win`, `max_rounds`, `exact_finish`, `max_chain`, `min_lead_loops` | il valore omonimo di `rules` | forma del GDD 2 |
+| `theme` | `{ "default": "<id>", "allowed": ["<id>", …] }` | solo temi del Mode |
+
+`triggers`, `board`, `events` e gli altri campi del Mode **non** sono nel
+Ruleset: una chiave fuori lista è un errore (`ruleset_key_not_allowed`).
+
+**22. `extends`.** Un figlio eredita dal padre ciò che non dichiara, con la
+fusione della decisione 4 (valori e oggetti si sovrascrivono; una lista di
+riferimenti si sostituisce, si modifica con `{ "add", "remove" }`, si toglie
+con `null`). Al massimo `max_extends_depth` livelli; un ciclo è un errore
+(`extends_cycle`).
+
+**23. Il Regolamento predefinito.** `pack.json` dichiara
+`"play": { "ruleset": "<id>" }`: è quello che la lobby propone la prima volta.
+Senza `play`, il primo Ruleset in ordine di nome.
+
+**24. Il Mode implicito.** Un pack **senza** `modes/` (i pack piccoli e i
+derivati di oggi) ha un Mode `default` e un Ruleset `default` fatti dai suoi
+file in radice (`board.json`, `tile_types.json`, `attributes.json`,
+`rules.json`, `events.json`, `themes/`). Così un pack di un solo gioco resta di
+pochi file; un pack con `modes/` non usa più i file in radice (se ci sono, è
+un avviso `root_file_unused`).
+
+**25. Il tema dichiara i suoi eventi** (regole 12–13).
+`themes/<id>/events.json` ha la forma `{ "<gruppo>": [voci] }`. Una voce è:
+- **un richiamo**: `{ "id": "<evento comune>" }`, con facoltativi `title`,
+  `text` e `options` come **lista di etichette** (stringhe), una per scelta
+  dell'evento comune. Effetti, bersaglio e numero di scelte sono quelli della
+  radice; un testo che manca è quello della radice;
+- **un evento proprio**: un evento completo del GDD 7 (`options` con
+  `effects`), con un id che non è di nessun evento comune.
+
+Un tema **senza** `events.json` richiama tutti gli eventi comuni del Mode con
+i testi della radice (comodo per un pack piccolo e per il tema base).
+`texts.events` in `theme.json` non esiste più: la migrazione del formato
+(GDD 2, regola 2) lo sposta in `events.json`.
+
+**26. La risoluzione.** Prima della partita, dalla scelta della lobby
+(Ruleset, tema, giocatori) si calcola il **Setup**: una funzione pura del
+pack e della scelta, senza caso nell'MVP. Il Setup contiene:
+- Mode e Ruleset con `extends` già applicati;
+- il tabellone, i tipi di casella, gli attributi;
+- le regole: quelle del Mode, sovrascritte dalle chiavi del Ruleset;
+- per ogni **gruppo usato** (formula F1) gli eventi del tema scelto,
+  nell'ordine in cui sono scritti nel suo `events.json` (l'ordine conta: il
+  regista pesca per indice, GDD 10), con i testi già scelti;
+- il tema, la sua musica, il codice setup (regola 27) e l'impronta (F2).
+
+Il regista (GDD 1, ADR-0001) gioca il Setup, non il pack intero. Una scelta
+casuale futura di una ricetta (un tema a sorte, un tour) si tira con un flusso
+del seed separato da quello della partita, prima di cominciare; finisce nel
+codice setup come scelta fatta.
+
+**27. Il codice setup.** Una riga leggibile da cui il Setup si ricostruisce:
+
+```text
+<pack>@<versione>:<mode>:<ruleset>:<tema>:p<giocatori>~<impronta>
+openoca@1.0.0:classica:regista:giappone:p4~5e3d07c2
+```
+
+Gli id non contengono `:`, `@` né `~` (GDD 2: `[a-z0-9_-]`), e la versione è
+semver: la riga si spezza senza ambiguità. La parte prima di `~` dice **che
+gioco**; l'impronta dice **con quali file**. Il record di partita (ADR-0001)
+salva il codice al posto della configurazione del pack; il replay risolve di
+nuovo il Setup dal pack e lo confronta con l'impronta.
+
+**28. La lobby** (GDD 31). Sopra i giocatori: **Modalità** e **Regolamento**,
+ognuno solo se c'è più di una scelta (come il menu dei pack); poi il tema, con
+il numero di eventi (regola 17, formula F1). Cambiare Modalità porta al suo
+Regolamento predefinito (il primo); un tema non permesso dal Regolamento non si
+vede; i limiti dei giocatori sono quelli del Regolamento.
+
+**29. openoca nell'MVP.** Il pack del gioco passa al formato con libreria:
+un Mode `classica` (il gioco di oggi) e due Ruleset, **`regista`**
+("Con il regista", predefinito: le regole di oggi) e **`originale`**
+("Originale": `director: null`). I sei temi hanno il loro `events.json` con i
+testi che oggi stanno in `texts.events`. Il gioco con il Ruleset `regista`
+deve dare **lo stesso log di oggi** a parità di seed (prova di non
+regressione, AC-01).
+
+### States and Transitions
+
+| Stato | Entra quando | Esce verso |
+|---|---|---|
+| Libreria valida | il pack passa il GDD 2 e le regole 19–25 | Scelta |
+| Scelta | la lobby ha Ruleset, tema e giocatori | Setup risolto |
+| Setup risolto | la regola 26 produce il Setup e il codice | Partita (GDD 1) |
+| Replay | un record arriva con un codice setup | Setup risolto, oppure rifiuto se impronta o pack non tornano |
+
+### Interactions with Other Systems
+
+| Sistema | Riceve da GDD 14 | Dà a GDD 14 |
+|---|---|---|
+| 2 Formato dei pack | le cartelle e le regole nuove del validatore | il parser, gli schemi, l'hash |
+| 3 Caricamento pack | — | i derivati, che aggiungono o sostituiscono file della libreria per percorso |
+| 1 Regista | il Setup | il record, che salva il codice setup |
+| 31 Lobby | Modalità, Regolamenti, temi con il numero di eventi, limiti | la scelta |
+| 32 Temi | gli eventi dell'episodio | aspetto e musica |
+| 33 Ghost | il codice setup, per decidere chi sfidare | — |
+
+## Formulas
+
+### F1. Gruppi usati e numero di eventi di un tema
+
+```text
+G_used = { g | g compare in un effetto `event` di un tipo di casella del Setup }
+       ∪ { t.group | t ∈ rules.triggers }
+       ∪ { director.group | director ≠ null }
+
+N(T) = Σ_{g ∈ G_used} |E_T(g)|
+```
+
+- `E_T(g)`: le voci del gruppo `g` nel tema `T` (richiami più propri; con un
+  tema senza `events.json`, gli eventi comuni del gruppo).
+- Intervallo: `N(T) ≥ |G_used|` per un pack valido (regola 14: almeno uno per
+  gruppo); nessun massimo, oltre ai limiti di peso del GDD 3.
+- Esempio, openoca con `regista`: `G_used = {events, director, bankruptcy}`,
+  Giappone 16 + 8 + 1 → "Carta di riso · 25 eventi". Con `originale` il regista
+  è `null`: `G_used = {events, bankruptcy}`, 16 + 1 → "17 eventi".
+
+### F2. Impronta del codice setup
+
+```text
+U  = i file del pack che il Setup usa (Mode e Ruleset con i loro padri, board,
+     tiles, attributes, rules, file di eventi, theme.json ed events.json del
+     tema, le sue tracce; le traduzioni nella lingua del record), in ordine di
+     percorso
+fp = i primi `setup_fingerprint_hex` caratteri esadecimali di
+     FNV-1a 64( per ogni f ∈ U: percorso(f) ‖ 0x00 ‖ byte(f) ‖ 0x00 )
+```
+
+- Byte dei testi come nell'hash del pack (ADR-0001: NFC, LF); un file audio
+  conta con la sua lunghezza, come in `packHash`.
+- Con 8 caratteri (32 bit) la probabilità che due insiemi diversi diano la
+  stessa impronta è 2⁻³² ≈ 2,3·10⁻¹⁰ per coppia: serve a riconoscere un pack
+  cambiato, non a difendersi da chi bara (lo fa l'hash completo nel record).
+- Esempio: cambiare un file di un tema che non si gioca **non** cambia
+  l'impronta; cambiare un testo del tema giocato sì.
+
+## Edge Cases
+
+- **Un Ruleset nomina un Mode che non c'è**: errore `unknown_mode`, con il file.
+- **`mode` ed `extends` insieme, o nessuno dei due**: errore `ruleset_needs_one_parent`.
+- **`extends` oltre `max_extends_depth` o in ciclo**: errore `extends_too_deep`
+  o `extends_cycle`, con la catena.
+- **Un riferimento a una cartella vuota o a un file che non c'è**: errore
+  `missing_resource` (una cartella vuota non dà "niente", è quasi sempre uno sbaglio).
+- **Due file di eventi usati insieme con lo stesso id**, anche in gruppi
+  diversi: errore `duplicate_id` (decisione 6).
+- **Un richiamo a un id che non è tra gli eventi comuni del Mode**: errore
+  `unknown_common_event`. Il richiamo sta in un gruppo diverso da quello
+  dell'evento comune: errore `common_event_wrong_group`.
+- **Un richiamo con `effects`, o con `options` fatte di oggetti**: errore
+  `theme_event_changes_common` (regola 13).
+- **Un richiamo con un numero di etichette diverso dal numero di scelte**:
+  errore `option_count_mismatch`, come per le traduzioni.
+- **Un gruppo usato senza eventi in un tema** (F1): errore `empty_group` con
+  tema e gruppo. Un gruppo che nessuno usa può mancare: nessun errore
+  (decisione dell'utente 2026-12-12: un pack senza bancarotta non chiede nulla).
+- **Un tema ha eventi per un gruppo non usato**: avviso `unused_group`; si
+  contano solo i gruppi usati.
+- **`theme.allowed` vuoto, o con un tema che il Mode non ha**: errore
+  `theme_not_in_mode`. `theme.default` fuori da `allowed`: stesso errore.
+- **`players` del Ruleset fuori dai limiti del gioco, o con min > max**:
+  errore `players_out_of_range`; l'intervallo umani dentro quello totale.
+- **Il Regolamento salvato nella lobby non c'è più** (pack cambiato): la
+  lobby torna al predefinito, come per un tema sparito (GDD 31, regola 11).
+- **Un record con un codice setup di un pack che non c'è, o di un'altra
+  versione**: il replay rifiuta e nomina pack e versione (come AC-10 del GDD 3).
+  Stessa versione ma impronta diversa: rifiuta con `setup_fingerprint_mismatch`.
+- **Un pack con `modes/` e anche i file in radice**: i file in radice non
+  entrano in nessun Setup; avviso `root_file_unused` (regola 24).
+- **Un derivato** (GDD 3) che aggiunge un Ruleset a un base con libreria: il
+  Ruleset nuovo vede i Mode del base; i file si fondono per percorso come oggi.
 
 ## Dependencies
 
 **A monte:** 2 Formato dei pack (la struttura cambia), 3 Caricamento pack (i pack
 derivati aggiungono risorse, Mode e Ruleset), 1 Regista (il record della partita
-salva il Setup; ADR-0001).
+salva il Setup; ADR-0001), 7 Eventi e carte (forma di un evento), 10 Trigger
+(gruppi usati).
 
-**A valle:** 31 Lobby (Modalità → Regolamento → opzioni), 32 Temi, 23 Audio
-(la musica come risorsa), 5 Localizzazione (`<file>.<lingua>.json`), 33 Ghost
-(sfide per codice setup), 6 Rete.
+**A valle:** 31 Lobby (Modalità → Regolamento → opzioni), 32 Temi (gli eventi
+dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
+(`<file>.<lingua>.json`), 33 Ghost (sfide per codice setup), 6 Rete.
+
+**Architettura:** [ADR-0004](../../docs/architecture/adr-0004-pack-library-modes-rulesets.md).
+
+## Tuning Knobs
+
+| Knob | Dove | Valore | Intervallo sicuro | Che cosa cambia |
+|---|---|---|---|---|
+| `max_extends_depth` | costante del validatore (come `MAX_DERIVED_LEVELS`) | 3 | 1–5 | quanto si può stratificare un Mode o un Ruleset; più alto = errori più difficili da leggere |
+| `setup_fingerprint_hex` | costante del codice setup | 8 | 8–16 | lunghezza dell'impronta; più corta di 8 confonde pack diversi, più lunga allunga il codice senza vantaggio per il Ghost |
+| `play.ruleset` | `pack.json` | `regista` per openoca | un Ruleset del pack | il Regolamento proposto la prima volta |
+| `players`, `theme` di un Ruleset | `rulesets/<id>.json` | — | dentro i limiti del gioco e i temi del Mode | per chi scrive un pack, non per il giocatore |
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** openoca nel formato con libreria e il Ruleset
+  `regista`, **WHEN** si gioca il record fisso con seed 7, **THEN** il log è
+  identico a quello del formato di oggi (stesso hash finale; l'hash del pack
+  cambia e si fissa di nuovo).
+- **AC-02** — **GIVEN** il Ruleset `originale`, **WHEN** si gioca una partita,
+  **THEN** nessuna voce del log ha gruppo `director` e la lobby mostra per
+  Giappone "17 eventi".
+- **AC-03** — **GIVEN** la lobby di openoca, **WHEN** si apre, **THEN** c'è il
+  Regolamento con "Con il regista" scelto e "Originale" disponibile, non c'è
+  la Modalità (una sola), e il tema mostra "· 25 eventi".
+- **AC-04** — **GIVEN** un tema con un richiamo che porta `effects`, **WHEN** si
+  valida, **THEN** errore `theme_event_changes_common` con file e percorso.
+- **AC-05** — **GIVEN** un pack senza gruppo `bankruptcy` e senza trigger che
+  lo usano, **WHEN** si valida, **THEN** nessun errore per quel gruppo;
+  **GIVEN** un trigger che lo usa e un tema senza eventi lì, **THEN** errore
+  `empty_group` con tema e gruppo.
+- **AC-06** — **GIVEN** un Ruleset con `triggers`, **WHEN** si valida, **THEN**
+  errore `ruleset_key_not_allowed`.
+- **AC-07** — **GIVEN** Ruleset A `extends` B e B `extends` A, **WHEN** si
+  valida, **THEN** errore `extends_cycle` con la catena; quattro livelli
+  danno `extends_too_deep`.
+- **AC-08** — **GIVEN** un Setup, **WHEN** si scrive il codice e lo si rilegge,
+  **THEN** si ottiene la stessa scelta (round trip per ogni combinazione di
+  openoca: 2 Ruleset × 6 temi × 2–6 giocatori).
+- **AC-09** — **GIVEN** openoca, **WHEN** cambia `theme.json` di Spazio,
+  **THEN** l'impronta di un Setup con Giappone non cambia e quella con Spazio
+  sì.
+- **AC-10** — **GIVEN** un record con impronta diversa da quella del pack
+  caricato, **WHEN** si fa il replay, **THEN** rifiuta con
+  `setup_fingerprint_mismatch`.
+- **AC-11** — **GIVEN** un pack senza `modes/` (i fixture dei test di oggi),
+  **WHEN** si valida e si gioca, **THEN** ha il Mode e il Ruleset `default` e
+  si gioca come prima.
+- **AC-12** — **GIVEN** un tema senza `events.json`, **WHEN** si risolve il
+  Setup, **THEN** ha tutti gli eventi comuni del Mode con i testi della radice.
+- **AC-13** — **GIVEN** la validazione di openoca nel formato nuovo, **WHEN** si
+  misura, **THEN** resta sotto `pack_validation_budget_ms` (100 ms, GDD 2).
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
 | ~~Temi ed eventi: opzione 1, 2 o 3~~ Chiusa 2026-12-12: il tema porta i suoi eventi, con la radice comune (regole 12–18) | utente | — |
-| Le stringhe inline `{ "it": …, "en": … }` restano per i campi corti o si passa solo ai file `.<lingua>.json`? | utente | con il GDD |
-| Formato esatto del codice setup (separatori, scelte della lobby incluse) | utente + Claude | con l'ADR-0004 |
+| ~~Formato esatto del codice setup~~ Chiusa con l'ADR-0004: regola 27 (le scelte della lobby nel codice sono solo Ruleset, tema e numero di giocatori; nomi, livelli dell'IA e turbo no, perché non cambiano che gioco si fa) | utente + Claude | — |
+| Le stringhe inline `{ "it": …, "en": … }` restano per i campi corti o si passa solo ai file `.<lingua>.json`? **Proposta**: restano, solo nella radice e in `pack.json`, finché la localizzazione (GDD 5) non sceglie; i file del tema e le traduzioni usano solo `.<lingua>.json` | utente | con il GDD 5 |
+| Rotazioni ("tour dei temi", map rotation): campo del Mode o del Ruleset? Fuori dall'MVP (decisione 11: la classica ruota su una mappa sola) | utente + Claude | Vertical Slice |

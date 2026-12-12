@@ -142,8 +142,9 @@ posti → 5 IA.
 
 ## Dependencies
 
-**A monte:** 3 Caricamento pack, 5 Localizzazione, 13 Giocatori, 25
-Impostazioni, 32 Temi.
+**A monte:** 3 Caricamento pack, 5 Localizzazione, 13 Giocatori, 14 Mode e
+Ruleset (Modalità, Regolamento, limiti dei giocatori, "· N eventi" accanto al
+tema: [modes-rulesets.md](modes-rulesets.md) regola 28), 25 Impostazioni, 32 Temi.
 
 **A valle:** 1 Regista (i giocatori), 22 Schermate, 6 Rete e 28 Ruoli (VS,
 Alpha).

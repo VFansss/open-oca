@@ -204,7 +204,7 @@ function replay(pack: Pack, record: MatchRecord): { log: LogEntry[]; director: D
 function verify(pack: Pack, record: MatchRecord, log: readonly LogEntry[]):
   { ok: true } | { ok: false; firstBadSeq: number };
 
-// play/pacing — ADR-0004 (da scrivere)
+// play/pacing — ADR-0008 (da scrivere)
 interface Pacing { push(entries: readonly LogEntry[]): void; tick(dtSeconds: number): void; }
 ```
 
@@ -256,7 +256,7 @@ assegna gli ID permanenti).
 | TR-event-triggers-002 | Soggetto, `for_each` | GDD 10 | ✅ GDD |
 | TR-event-triggers-003 | Ricarica per soggetto | GDD 10 | ✅ GDD |
 | TR-event-triggers-004 | `launch` e anticipo T4 | GDD 10, GDD 1 D3 | ✅ GDD |
-| TR-event-triggers-005 | `triggerFired`, timeline col gruppo | GDD 10 (presentazione: ADR-0004) | ✅ GDD |
+| TR-event-triggers-005 | `triggerFired`, timeline col gruppo | GDD 10 (presentazione: ADR-0008) | ✅ GDD |
 | TR-event-triggers-006 | Schema validato dal GDD 2 | ADR-0002 | ✅ |
 
 15 coperti da ADR, 10 da regole già specificate nei GDD, 2 lacune.
@@ -270,9 +270,14 @@ assegna gli ID permanenti).
    test d'architettura, Vitest 5 a progetto singolo, build in un file con
    Vite 8 e TypeScript 7 (⚠️ ALTO). I percorsi di ADR-0001 e ADR-0002 sono
    stati aggiornati.
-2. **ADR-0004 — Log come bus e ritmo di presentazione.** Regista → ritmo →
-   viste; chi tiene l'orologio e manda `timeout`; ritardo delle azioni dell'IA.
-   Sblocca i GDD 20, 21, 30.
+2. **ADR-0004 — Libreria del pack, Mode e Ruleset, Setup e codice setup**
+   (scritto il 2026-12-12, Proposed). GDD 14: libreria di risorse, Mode e
+   Ruleset, eventi del tema, Setup con la forma di `Pack`, `MatchRecord`
+   formato 2. Copre TR-modes-rulesets-001…006.
+2b. **ADR-0008 — Log come bus e ritmo di presentazione** (prima prenotato come
+   ADR-0004, rinumerato il 2026-12-12). Regista → ritmo → viste; chi tiene
+   l'orologio e manda `timeout`; ritardo delle azioni dell'IA. Sblocca i GDD
+   20, 21, 30.
 
 **Prima del sistema che riguardano:**
 
@@ -309,6 +314,6 @@ impostazioni, audio, accessibilità.
 | QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |
 | QQ-08 | ~~Lettura dei sorgenti con `import.meta.glob` `?raw`?~~ Risolta: funziona con Vite 8 e Vitest 5 (`tests/unit/architecture/source.ts`, 2026-12-05) | — | ADR-0003 |
 | QQ-09 | I livelli interni di `game/` (Foundation, Core, Feature) restano una convenzione: imporli, con regista e sistemi Feature iniettati? | Media | quando c'è il codice del regista (ADR-0003) |
-| QQ-04 | Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni? | Media | ADR-0004, GDD 30 |
+| QQ-04 | Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni? | Media | ADR-0008, GDD 30 |
 | QQ-05 | Soggetto degli imprevisti rinviati in un evento `all` (W6-2 / H9 della cross-review) | Media | GDD 1 / GDD 9 |
 | QQ-06 | Budget di draw call e triangoli per i 60 fps su mobile | Media | ADR-0006, GDD 27 |
