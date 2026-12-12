@@ -104,7 +104,7 @@ come BUG-004 in `production/qa/bugs.md`.
 | GDD | AC | Cosa serve | Stato |
 |---|---|---|---|
 | performance (27) | AC-05 | p95 ≤ 16,7 ms sul OnePlus Nord 2, 5 minuti | **fatto** 2026-12-07 (`playtests/playtest-2026-12-07-dev.md`) |
-| performance (27) | AC-06 | p95 ≤ 16,7 ms sul **Retroid Pocket 6** con la modalità performance, 5 minuti | **nessuna misura**: serve l'utente con il dispositivo, oppure una decisione di rinvio |
+| performance (27) | AC-06 | p95 ≤ 16,7 ms sul **Retroid Pocket 6** con la modalità performance, 5 minuti | **Rinviato** dopo l'MVP (decisione utente 2026-12-12) |
 
 ## Esecuzione
 

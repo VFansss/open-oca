@@ -18,7 +18,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 ## Success Criteria
 
 - [x] I 23 sistemi MVP di `design/gdd/systems-index.md` sono costruiti e giocabili in una partita intera (contro le IA e sullo stesso dispositivo); il criterio su epic e storie è tolto (decisione 2026-12-07)
-- [ ] Tutti i criteri di accettazione dei GDD MVP sono verificati (test automatico, screenshot o playtest), oppure tagliati con una decisione scritta
+- [x] Tutti i criteri di accettazione dei GDD MVP sono verificati (test automatico, screenshot o playtest), oppure tagliati con una decisione scritta: audit `production/qa/gdd-ac-audit-2026-12-12.md` (2026-12-12); rinviati dopo l'MVP il link (pack-loading AC-11), la validazione sul Nord 2 (pack-format AC-28) e il Retroid Pocket 6 (performance AC-06)
 - [-] ~~Almeno 3 playtest con persone vere~~ — **rimandato a quando c'è il multiplayer** (decisione dell'utente 2026-12-12); nell'MVP conta il playtest dello sviluppatore (`production/qa/playtests/playtest-2026-12-07-dev.md`)
 - [-] ~~Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)~~ — rimandato con i playtest (2026-12-12)
 - [-] ~~La partita si apre da un link senza installazioni né account~~ — **rimandato all'implementazione dell'online** (decisione dell'utente 2026-12-12: lì il link serve davvero). Intanto (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); la pipeline GitHub Pages c'è (`.github/workflows/build.yml`, commit 1d0f7f5): pubblica a ogni push su `master`, quindi il link arriva quando questo branch entra in `master`

@@ -227,7 +227,7 @@ oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
 - **AC-05** *(sul dispositivo)* — **GIVEN** il protocollo del Formulas sul OnePlus
   Nord 2, **WHEN** si gioca 5 minuti, **THEN** il p95 del frame è al massimo
   16,7 ms (al massimo 20 ms in via provvisoria).
-- **AC-06** *(sul dispositivo)* — **GIVEN** il Retroid Pocket 6 con la modalità
+- **AC-06** *(sul dispositivo; rinviato dopo l'MVP, decisione utente 2026-12-12)* — **GIVEN** il Retroid Pocket 6 con la modalità
   performance accesa, **WHEN** si gioca 5 minuti, **THEN** il p95 è al massimo
   16,7 ms.
 - **AC-07** — **GIVEN** il gioco in attesa del tiro dell'umano, senza animazioni,
