@@ -50,8 +50,9 @@ c'è è un errore `theme_music_missing`; un file che non è `.mp3`/`.ogg`,
 `theme_music_format`.
 
 **2. Tutto in un file** (decisione dell'utente 2026-12-07). Le tracce del pack
-openoca sono dentro la build a file unico. Il peso sale a circa 9,1 MB gzip e il
-budget del GDD 27 passa a 10 MB: un limite accettato per l'MVP. Dopo l'MVP un
+openoca sono dentro la build a file unico. Il peso sale a circa 12 MB gzip e il
+budget del GDD 27 passa a 15 MB (10 MB il 2026-12-07, 15 MB il 2026-12-12 per il
+tema di Natale): un limite accettato per l'MVP. Dopo l'MVP un
 sistema "multipack" caricherà le parti facoltative (musica, temi) a richiesta o
 in modo asincrono (Open Questions).
 

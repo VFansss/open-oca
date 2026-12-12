@@ -21,7 +21,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 - [ ] Tutti i criteri di accettazione dei GDD MVP sono verificati (test automatico, screenshot o playtest), oppure tagliati con una decisione scritta
 - [ ] Almeno 3 playtest con persone vere (2–4 giocatori, una partita intera ciascuno), raccolti con `/playtest-report`; la durata sta tra 5 e 10 minuti (classica), più lunga in turbo con molti giocatori
 - [ ] Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
-- [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 10 MB gzip); manca il link pubblico (dove pubblicarla: decisione dell'utente)
+- [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); manca il link pubblico (dove pubblicarla: decisione dell'utente)
 - [ ] Nessun bug S1 o S2 aperto
 - [ ] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2
 - [ ] `/gate-check` Production → (Vertical Slice) con esito PASS o CONCERNS accettati
@@ -82,7 +82,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 | Frame rate | p95 del frame < 16,7 ms (60 fps) sul OnePlus Nord 2 | misura sul dispositivo (GDD 27, regola 1): **confermato 2026-12-07**, Chrome a 90 Hz, mai sotto 60 fps (`production/qa/playtests/playtest-2026-12-07-dev.md`) |
 | Validazione del pack | < 100 ms sul OnePlus Nord 2 | misura sul dispositivo (GDD 27 regola 6) |
 | Replay di una partita lunga | < 100 ms con CPU ×4 (ADR-0001) | `performance.spec.ts`: 11–18 ms × 4 su desktop (2026-12-07) |
-| Peso della build | ≤ 10 MB gzip (le tracce della colonna sonora nel file, decisione 2026-12-07; multipack dopo l'MVP) | `npm run build:single`, `performance.spec.ts` AC-01 |
+| Peso della build | ≤ 15 MB gzip (le tracce della colonna sonora nel file: 10 MB decisi il 2026-12-07, 15 MB il 2026-12-12; multipack dopo l'MVP) | `npm run build:single`, `performance.spec.ts` AC-01 |
 | Critical bugs | 0 open S1 | `production/qa/` |
 | High-severity bugs | 0 open S2 | `production/qa/` |
 | Test | `npm test` e `npx playwright test` verdi; hash del seed 7 uguale in Node, Chromium, Firefox e WebKit | Vitest, Playwright |
