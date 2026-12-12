@@ -2,7 +2,7 @@
 // public assets have a free licence and a provenance entry. Files are read through
 // Vite's import.meta.glob (no node:fs in tests).
 import { describe, expect, it } from 'vitest';
-import { checkPipeline, parseProvenance, type ProvenanceEntry, type Repo } from './pipeline';
+import { checkPipeline, licenceOf, parseProvenance, type ProvenanceEntry, type Repo } from './pipeline';
 
 const ROOT = '../../../';
 const ALL = Object.keys(import.meta.glob('../../../assets/**/*')).map(p => p.slice(ROOT.length));
@@ -44,9 +44,10 @@ describe('the asset pipeline (GDD 26, rule 8)', () => {
     const r = repo();
     // Every file the pack ships then fits no licence either: today the soundtrack (GDD 23).
     const shipped = r.files.filter(f => f.startsWith(PACK) && !f.endsWith('.json'));
+    const licence = (f: string): string => licenceOf(r.provenance.find(e => e.path === f)!)!;
     expect(checkPipeline({ ...r, packs: new Map([...r.packs, [PACK, 'proprietary']]) })).toEqual([
       `${PACK}pack.json: licence proprietary is not one of CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0`,
-      ...shipped.map(f => `${f}: licence CC0-1.0 does not fit the pack's proprietary`),
+      ...shipped.map(f => `${f}: licence ${licence(f)} does not fit the pack's proprietary`),
     ]);
     const priv = 'assets/privato/packs/openoca/';
     expect(checkPipeline({ ...r, packs: new Map([...r.packs, [priv, 'proprietary']]), files: [...r.files, `${priv}themes/x/ui/icon_coin.svg`] })).toEqual([]);
@@ -55,7 +56,10 @@ describe('the asset pipeline (GDD 26, rule 8)', () => {
   it('AC-05: a CC0-1.0 pack with a CC-BY-4.0 file fails, naming both licences', () => {
     const r = repo();
     const out = checkPipeline({ packs: new Map([[PACK, 'CC0-1.0']]), files: [...r.files, COIN], provenance: [...r.provenance, entry(COIN)] });
-    expect(out).toEqual([`${COIN}: licence CC-BY-4.0 does not fit the pack's CC0-1.0`]);
+    // The CC-BY files the repository already ships (the Christmas track, 2026-12-12) fail the same way.
+    const byFiles = r.provenance.filter(e => licenceOf(e) === 'CC-BY-4.0').map(e => `${e.path}: licence CC-BY-4.0 does not fit the pack's CC0-1.0`);
+    expect(byFiles.length).toBeGreaterThan(0);
+    expect(out).toEqual([...byFiles, `${COIN}: licence CC-BY-4.0 does not fit the pack's CC0-1.0`]);
   });
 
   it('AC-06: an entry with origin ai and no model fails', () => {

@@ -24,7 +24,8 @@ export interface Repo {
   readonly provenance: readonly ProvenanceEntry[];
 }
 
-const licenceOf = (e: ProvenanceEntry): string | undefined => {
+/** The SPDX id of an entry's licence, written as a string or as `{ id }`. */
+export const licenceOf = (e: ProvenanceEntry): string | undefined => {
   const l = e.licence;
   return typeof l === 'string' ? l : typeof l === 'object' ? l.id : undefined;
 };

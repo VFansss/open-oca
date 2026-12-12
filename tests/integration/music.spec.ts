@@ -178,10 +178,14 @@ test('the credits name every track with its author, licence and page (GDD 23 rul
   await open(page, 'scene=menu');
   await page.locator('.mainmenu .tocredits').click();
   const items = page.locator('.creditspanel ul.music li');
-  await expect(items).toHaveCount(5);
-  for (const title of ['Town Theme RPG', 'The Rush', 'Dark Forest Theme', 'Orient Peace Valley', 'Weltherrscher Theme 1']) await expect(items.filter({ hasText: title })).toHaveCount(1);
+  await expect(items).toHaveCount(6);
+  for (const title of ['Town Theme RPG', 'The Rush', 'Dark Forest Theme', 'Orient Peace Valley', 'Deck the Halls', 'Weltherrscher Theme 1']) await expect(items.filter({ hasText: title })).toHaveCount(1);
   await expect(items.filter({ hasText: 'The Rush' })).toContainText('Thomas Bruno');
-  for (const text of await items.allTextContents()) expect(text).toContain('CC0 1.0');
-  await expect(items.locator('a')).toHaveCount(5);
+  // The Christmas track is CC BY 4.0 (2026-12-12): its author is named, as the licence asks.
+  const deck = items.filter({ hasText: 'Deck the Halls' });
+  await expect(deck).toContainText('Dizzy Crow');
+  await expect(deck).toContainText('CC-BY 4.0');
+  for (const text of await items.filter({ hasNotText: 'Deck the Halls' }).allTextContents()) expect(text).toContain('CC0 1.0');
+  await expect(items.locator('a')).toHaveCount(6);
   await page.screenshot({ path: 'production/qa/evidence/credits-music-2026-12-07.png' });
 });

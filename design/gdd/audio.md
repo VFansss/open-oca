@@ -20,7 +20,8 @@ nota apre al volo il cursore della musica. I crediti nominano ogni traccia.
 ## Overview
 
 La musica cambia con il mondo: il Diorama pastello ha una musichetta di paese,
-il Neon cyberpunk un brano elettronico, lo Spazio profondo un tema orchestrale.
+il Neon cyberpunk un brano elettronico, lo Spazio profondo un tema orchestrale,
+il Natale sulla neve "Deck the Halls".
 Le tracce stanno nella cartella del tema e il pack le dichiara nel
 `theme.json`, con i loro crediti: chi scrive un pack porta anche la sua
 musica. La musica non tocca mai la partita: non entra nel log né nell'hash
@@ -183,7 +184,7 @@ Prestazioni (peso della build).
   dalla pausa torna alla pausa; il valore scelto nel menu principale è quello
 della pausa (`pause-music-2026-12-07.png`, `main-menu-music-2026-12-07.png`).
 - **AC-08** — **GIVEN** "Crediti & Readme", **WHEN** si apre, **THEN** elenca le
-  5 tracce con artista, licenza e link (`credits-music-2026-12-07.png`).
+  6 tracce con artista, licenza e link (`credits-music-2026-12-07.png`).
 
 ## Open Questions
 

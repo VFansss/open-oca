@@ -6,8 +6,10 @@ in gioco, in "Crediti & Readme", e per ogni file in
 
 ## Colonna sonora
 
-Tutte le tracce sono in pubblico dominio (CC0 1.0): si possono usare senza
-obblighi. Le accreditiamo lo stesso, perché è giusto. I file sono nel pack
+Quasi tutte le tracce sono in pubblico dominio (CC0 1.0): si possono usare senza
+obblighi, e le accreditiamo lo stesso, perché è giusto. Deck the Halls di Dizzy
+Crow è sotto [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): chi
+ridistribuisce il pack deve citare l'autore, come facciamo qui e in gioco. I file sono nel pack
 `openoca` così come gli autori li hanno pubblicati, tranne Town Theme RPG:
 abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più forte delle altre.
 
@@ -17,6 +19,7 @@ abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più forte delle altre
 | Neon cyberpunk | The Rush | Thomas Bruno (tebruno99) | NaveOSS: Untitled | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/the-rush](https://opengameart.org/content/the-rush) | [The Rush_2.mp3](https://opengameart.org/sites/default/files/The%20Rush_2.mp3) |
 | Fantasy oscuro | Dark Forest Theme | cynicmusic (The Cynic Project) | Pixelsphere OST | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/dark-forest-theme](https://opengameart.org/content/dark-forest-theme) | [GameMusic_ForestTheme_24_0.mp3](https://opengameart.org/sites/default/files/GameMusic_ForestTheme_24_0.mp3) |
 | Carta di riso | Orient Peace Valley | Tozan | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/orient-peace-valley](https://opengameart.org/content/orient-peace-valley) | [orien1_0.ogg](https://opengameart.org/sites/default/files/orien1_0.ogg) |
+| Natale sulla neve | Deck the Halls (Christmas Song) | Dizzy Crow | — | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [opengameart.org/content/deck-the-halls-christmas-song-203](https://opengameart.org/content/deck-the-halls-christmas-song-203) | [Deck the Halls_0.ogg](https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg) |
 | Spazio profondo | Weltherrscher Theme 1 | YD | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/weltherrscher](https://opengameart.org/content/weltherrscher) | [WeltHerrschererTheme1.zip](https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip) |
 
 Note degli autori:

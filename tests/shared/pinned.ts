@@ -13,7 +13,8 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * Pinned 2026-12-06, re-pinned the same day for the well's even escape, the bankrupt event's
  * `release`, "tira ancora" / the goose outside a turn (S2-2) and the director presence
  * window (D2-4); re-pinned 2026-12-07 for the four new openoca themes, then their scenes, interfaces and texts (pack content only: the
- * chain starts from the pack hash). A change of the engine's rules changes it: update it only together with
+ * chain starts from the pack hash); re-pinned 2026-12-12 for the Christmas theme (pack content only: without its
+ * folder the old hash cdbd80499afddc14 comes back). A change of the engine's rules changes it: update it only together with
  * the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'cdbd80499afddc14';
+export const PINNED_SEED7_HASH = 'd2a3429d5e7603b5';

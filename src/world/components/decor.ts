@@ -1,5 +1,6 @@
 // The landscape around the table, one kind per theme (GDD 32, rule 10): the meadow of the
-// art bible, a neon city, a dead wood, cherry trees and lanterns, an asteroid field. Each
+// art bible, a neon city, a dead wood, cherry trees and lanterns, an asteroid field, a snowy
+// Christmas wood (2026-12-12). Each
 // builder gives the solid parts (baked and lit), the glowing parts (baked, unlit) and the
 // points where a glow casts a halo. Same seed, same landscape.
 
@@ -7,7 +8,7 @@ import * as THREE from 'three';
 import { mat } from './figures';
 
 /** The landscapes the engine knows; the theme names one (`scene.decor`). */
-export type DecorKind = 'meadow' | 'city' | 'deadwood' | 'sakura' | 'asteroids';
+export type DecorKind = 'meadow' | 'city' | 'deadwood' | 'sakura' | 'asteroids' | 'christmas';
 
 /** What a landscape adds to the table. */
 export interface Decor {
@@ -58,6 +59,7 @@ export function makeDecor(kind: DecorKind, radius: number, rng: () => number, c:
     case 'deadwood': deadwood(d, radius, rng, c, neon); break;
     case 'sakura': sakura(d, radius, rng, c, neon); break;
     case 'asteroids': asteroids(d, radius, rng, c, neon); break;
+    case 'christmas': christmas(d, radius, rng, c, neon); break;
   }
   return d;
 }
@@ -261,6 +263,76 @@ function asteroids(d: Decor, radius: number, rng: () => number, c: DecorColors, 
   planet.add(band);
   planet.position.set(-far * 0.55, far * 0.45, -far * 0.5);
   d.sky.push(planet);
+}
+
+const SNOW = '#f4f7fb';
+
+/** One snowy fir: three green tiers with snow on their tips, fairy lights on the tiers, a star on top. */
+function fir(d: Decor, x: number, z: number, s: number, rng: () => number, c: DecorColors, neon: (k: number) => string, halo: boolean): void {
+  const tree = new THREE.Group(), lit = new THREE.Group();
+  tree.add(mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.4, 6), '#6a4630', 0, 0.2, 0));
+  const tiers = [[0.62, 0.7, 0.55], [0.48, 0.6, 0.95], [0.32, 0.5, 1.3]] as const;
+  tiers.forEach(([r, h, y], t) => {
+    tree.add(mesh(new THREE.ConeGeometry(r, h, 8), t === 1 ? lighten(c.main, 0.08) : c.main, 0, y, 0));
+    tree.add(mesh(new THREE.ConeGeometry(r * 0.42, h * 0.32, 8), SNOW, 0, y + h * 0.36, 0));
+    // Fairy lights round the tier's lower edge.
+    const n = 6 - t * 2 + 1;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + rng() * 0.5, rr = r * 0.82;
+      const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), mat(neon(k + t)));
+      bulb.position.set(Math.cos(a) * rr, y - h * 0.32, Math.sin(a) * rr);
+      lit.add(bulb);
+    }
+  });
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), mat(c.accent));
+  star.position.y = 1.62;
+  lit.add(star);
+  for (const g of [tree, lit]) {
+    g.scale.setScalar(s);
+    g.position.set(x, -0.1, z);
+  }
+  d.solid.add(tree);
+  d.glow.add(lit);
+  if (halo) d.halos.push({ at: new THREE.Vector3(x, -0.1 + 1.62 * s, z), color: c.accent });
+}
+
+/** A wood of snowy firs with fairy lights, presents under them, snowmen and snowdrifts. */
+function christmas(d: Decor, radius: number, rng: () => number, c: DecorColors, neon: (k: number) => string): void {
+  for (let i = 0; i < 26; i++) {
+    const p = ring(rng, radius, 2, 1.1);
+    fir(d, p.x, p.z, 0.75 + rng() * 0.75, rng, c, neon, i % 3 === 0);
+  }
+  for (let i = 0; i < 8; i++) { // small firs close to the table, between the snowmen, in view
+    const a = (i / 8) * Math.PI * 2 + 0.05, r = radius + 1.5 + rng() * 0.4;
+    fir(d, Math.cos(a) * r, Math.sin(a) * r, 0.6 + rng() * 0.25, rng, c, neon, true);
+  }
+  // The big tree, far out behind the table.
+  fir(d, 0, -(radius + radius * 1.2), 3.2, rng, c, neon, true);
+  for (let i = 0; i < 18; i++) { // presents: a box and a ribbon cross
+    const p = ring(rng, radius, 1.5, 0.9);
+    const w = 0.22 + rng() * 0.2, h = 0.18 + rng() * 0.18;
+    const box = new THREE.Group();
+    box.add(mesh(new THREE.BoxGeometry(w, h, w), rng() < 0.5 ? c.second : lighten(c.main, 0.25), 0, h / 2, 0),
+      mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, 0.05), c.accent, 0, h / 2, 0),
+      mesh(new THREE.BoxGeometry(0.05, h + 0.02, w + 0.02), c.accent, 0, h / 2, 0));
+    box.position.set(p.x, -0.1, p.z);
+    box.rotation.y = rng() * Math.PI;
+    d.solid.add(box);
+  }
+  for (let i = 0; i < 6; i++) { // snowmen round the table, looking at it
+    const a = (i / 6) * Math.PI * 2 + 0.4, r = radius + 1.7;
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.SphereGeometry(0.26, 10, 8), SNOW, 0, 0.22, 0),
+      mesh(new THREE.SphereGeometry(0.19, 10, 8), SNOW, 0, 0.58, 0),
+      mesh(new THREE.ConeGeometry(0.035, 0.16, 6).rotateZ(Math.PI / 2), '#e8823a', -0.24, 0.6, 0),
+      mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 10), '#2b2433', 0, 0.75, 0),
+      mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 10), '#2b2433', 0, 0.84, 0),
+      mesh(new THREE.TorusGeometry(0.16, 0.035, 5, 12).rotateX(Math.PI / 2), c.second, 0, 0.44, 0));
+    g.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r);
+    g.rotation.y = -a; // the nose (−x) looks at the table
+    d.solid.add(g);
+  }
+  rocks(d, radius, rng, SNOW, 16); // snowdrifts
 }
 
 /** `color` moved toward white by `k` (0–1). */

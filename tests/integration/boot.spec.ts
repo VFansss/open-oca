@@ -985,19 +985,20 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on Diorama pastello and offers the four other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
+test('the openoca lobby opens on Diorama pastello and offers the five other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('openoca');
-  await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo']);
+  await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Natale sulla neve', 'Spazio profondo']);
 });
 
 const THEMES = [
-  { id: 'cyberpunk', money: 'Crediti', group: 'Glitch' },
-  { id: 'fantasy', money: 'Oro', group: 'Presagio' },
-  { id: 'giappone', money: 'Ryō', group: 'Kami' },
-  { id: 'spazio', money: 'Cristalli', group: 'Anomalia' },
+  { id: 'cyberpunk', date: '2026-12-07', money: 'Crediti', group: 'Glitch' },
+  { id: 'fantasy', date: '2026-12-07', money: 'Oro', group: 'Presagio' },
+  { id: 'giappone', date: '2026-12-07', money: 'Ryō', group: 'Kami' },
+  { id: 'natale', date: '2026-12-12', money: 'Torroni', group: 'Sorpresa' },
+  { id: 'spazio', date: '2026-12-07', money: 'Cristalli', group: 'Anomalia' },
 ] as const;
 for (const th of THEMES) {
   test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {
@@ -1014,7 +1015,7 @@ for (const th of THEMES) {
     // The theme's words: the currency in the player rows, its name for the surprises on the timeline.
     await expect(page.locator('.side .players .player').first()).toContainText(th.money);
     expect(await lowContrast(page)).toEqual([]);
-    await page.screenshot({ path: `production/qa/evidence/theme-${th.id}-day-2026-12-07.png` });
+    await page.screenshot({ path: `production/qa/evidence/theme-${th.id}-day-${th.date}.png` });
     // Night: the moon in the pause menu, then back to the match.
     await page.locator('.pausebtn').click();
     await page.locator('.menu .uitoggle').click();
@@ -1023,7 +1024,7 @@ for (const th of THEMES) {
     await expect(page.locator('.hud')).toHaveAttribute('data-ui', 'dark');
     expect(await page.evaluate(() => (window.game!.state as { night: number }).night)).toBe(1);
     expect(await lowContrast(page)).toEqual([]);
-    await page.screenshot({ path: `production/qa/evidence/theme-${th.id}-night-2026-12-07.png` });
+    await page.screenshot({ path: `production/qa/evidence/theme-${th.id}-night-${th.date}.png` });
   });
 }
 

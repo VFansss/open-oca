@@ -1,0 +1,389 @@
+{
+  "name": "Natale sulla neve",
+  "colors": {
+    "players": [
+      {
+        "color": "#e06070",
+        "symbol": "heart"
+      },
+      {
+        "color": "#5a8ad8",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#b0a010",
+        "symbol": "star"
+      },
+      {
+        "color": "#5cb874",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#9470d4",
+        "symbol": "moon"
+      },
+      {
+        "color": "#f09050",
+        "symbol": "circle"
+      },
+      {
+        "color": "#009cc4",
+        "symbol": "drop"
+      },
+      {
+        "color": "#e080b0",
+        "symbol": "flower"
+      },
+      {
+        "color": "#7fa83a",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#b07a50",
+        "symbol": "square"
+      },
+      {
+        "color": "#b04c70",
+        "symbol": "bell"
+      },
+      {
+        "color": "#3fa88a",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#2b2433",
+    "table_frame": "#2a1216",
+    "tile_plain": "#f6f2ec",
+    "panel_light": "#fbf7f2",
+    "background": "#dde6ee",
+    "director": "#5f5f63",
+    "forced_dark_sky": "#7c8696"
+  },
+  "event_groups": {
+    "events": {
+      "label": "Sorpresa"
+    },
+    "director": {
+      "label": "Babbo Natale"
+    },
+    "bankruptcy": {
+      "label": "Carbone"
+    }
+  },
+  "scene": {
+    "decor": "christmas",
+    "decor_colors": [
+      "#2f6b47",
+      "#c8343c",
+      "#f0c040"
+    ],
+    "ground": "#e8eef3",
+    "table": "#3c6a4c",
+    "tiles": {
+      "start": "#e2ece4",
+      "finish": "#ecc860",
+      "neutral": "#f4efe6",
+      "bonus": "#d4e8d2",
+      "malus": "#f2cccc",
+      "blocking": "#cfdcea",
+      "goose": "#fbf8f2",
+      "chance": "#e6d6ee"
+    },
+    "day": {
+      "sky": "#d8e4ee",
+      "hemi_sky": "#f2f6ff",
+      "hemi_ground": "#b8c4cc",
+      "hemi": 1.4,
+      "sun": "#fff2e0",
+      "sun_intensity": 1.7
+    },
+    "night": {
+      "sky": "#0e1630",
+      "hemi_sky": "#5a6aa8",
+      "hemi_ground": "#2a3040",
+      "hemi": 0.55,
+      "sun": "#c8d4ff",
+      "sun_intensity": 0.55
+    },
+    "neon": {
+      "colors": [
+        "#ff5050",
+        "#ffd24a",
+        "#50e07a",
+        "#50b0ff",
+        "#ff88d0"
+      ],
+      "day": 0.15,
+      "night": 0.9,
+      "lights": 3
+    }
+  },
+  "ui": {
+    "font": "serif",
+    "light": {
+      "panel": "#fbf7f2",
+      "surface": "#ffffff",
+      "ink": "#2a1418",
+      "muted": "#5a4448",
+      "line": "#e0cfc6",
+      "accent": "#b8262e",
+      "accent_ink": "#fff8f0",
+      "roll": "#1f5a3a",
+      "roll_ink": "#fff8f0",
+      "veil": "#eef2f6"
+    },
+    "dark": {
+      "panel": "#141c22",
+      "surface": "#1c262e",
+      "ink": "#f4eee8",
+      "muted": "#c8c0b8",
+      "line": "#3a4a52",
+      "accent": "#ee6060",
+      "accent_ink": "#1a0606",
+      "roll": "#f0c050",
+      "roll_ink": "#1a1206",
+      "veil": "#060a10"
+    }
+  },
+  "texts": {
+    "events": {
+      "wishing-well": {
+        "title": "Il presepe",
+        "text": "Davanti al presepe del paese c'è una cassetta per le offerte. Lasci un torrone?",
+        "options": [
+          "Lascia un torrone (-10, avanti di 2)",
+          "Tira dritto"
+        ]
+      },
+      "peddler": {
+        "title": "Il venditore di castagne",
+        "text": "Il caldarrostaio ti offre una scorciatoia tra le bancarelle per 40 torroni.",
+        "options": [
+          "Paga (-40, avanti di 4)",
+          "No, grazie"
+        ]
+      },
+      "sudden-rain": {
+        "title": "La bufera di neve",
+        "text": "Una bufera ti chiude in casa davanti al camino: salti un turno."
+      },
+      "lost-purse": {
+        "title": "La calza dimenticata",
+        "text": "Trovi una calza appesa a un lampione. Dentro ci sono 30 torroni!"
+      },
+      "innkeeper-bet": {
+        "title": "La tombola",
+        "text": "Lo zio scommette 20 torroni che non fai tombola al primo colpo.",
+        "options": [
+          "Accetta (-20, tiri ancora)",
+          "Rifiuta"
+        ]
+      },
+      "broken-bridge": {
+        "title": "Il ghiaccio sottile",
+        "text": "Il laghetto ghiacciato scricchiola: torni indietro di 3 caselle."
+      },
+      "village-feast": {
+        "title": "Il cenone",
+        "text": "Il paese fa il cenone in piazza: ogni giocatore riceve 20 torroni."
+      },
+      "goose-tax": {
+        "title": "I regali dell'ultimo minuto",
+        "text": "Tutti corrono a comprare i regali: ogni giocatore paga 15 torroni."
+      },
+      "forest-shortcut": {
+        "title": "Il bosco degli abeti",
+        "text": "Un sentiero tra gli abeti accorcia la strada, ma un elfo chiede un pedaggio.",
+        "options": [
+          "Entra nel bosco (-25, avanti di 5)",
+          "Resta sulla strada"
+        ]
+      },
+      "tailwind": {
+        "title": "La palla di neve",
+        "text": "Una palla di neve ti centra il berretto: tira ancora il dado."
+      },
+      "guard-dog": {
+        "title": "Il pupazzo di neve",
+        "text": "Un pupazzo di neve prende vita e ti sbarra la strada.",
+        "options": [
+          "Scappa (indietro di 2)",
+          "Dagli una carota (-20)"
+        ]
+      },
+      "fortune-teller": {
+        "title": "Il biscotto della fortuna",
+        "text": "Un'elfa ti offre un biscotto allo zenzero con un bigliettino per 10 torroni.",
+        "options": [
+          "Prendi il biscotto (-10, tiri ancora)",
+          "Lascia stare"
+        ]
+      },
+      "buried-treasure": {
+        "title": "Il pacco sotto la neve",
+        "text": "Sotto un cumulo di neve trovi un pacco regalo: 50 torroni!"
+      },
+      "worn-shoes": {
+        "title": "Gli stivali bagnati",
+        "text": "I tuoi stivali sono fradici: ti fermi ad asciugarli e salti un turno."
+      },
+      "passing-cart": {
+        "title": "La slitta",
+        "text": "Una slitta trainata dai cani ti offre un passaggio per 10 torroni.",
+        "options": [
+          "Sali (-10, avanti di 3)",
+          "Vai a piedi"
+        ]
+      },
+      "toll-keeper": {
+        "title": "Il mercatino",
+        "text": "Al mercatino di Natale non resisti: 25 torroni di vin brulè e biscotti."
+      },
+      "lucky-find": {
+        "title": "La stella cometa",
+        "text": "Passa la stella cometa: 20 torroni a tutti."
+      },
+      "headwind": {
+        "title": "La tormenta",
+        "text": "Una tormenta fa arretrare tutti di 2 caselle."
+      },
+      "market-day": {
+        "title": "Il panettone",
+        "text": "Il fornaio regala fette di panettone: 10 torroni a tutti."
+      },
+      "stroke-of-luck": {
+        "title": "La letterina",
+        "text": "Le letterine sono arrivate al Polo Nord: 15 torroni a testa."
+      },
+      "chicken-thief": {
+        "title": "Il Grinch",
+        "text": "Il Grinch passa di casa in casa: 20 torroni in meno a testa."
+      },
+      "carriage-ride": {
+        "title": "Le renne",
+        "text": "Le renne trainano tutti avanti di 2 caselle."
+      },
+      "director-toast": {
+        "title": "Il brindisi di Babbo Natale",
+        "text": "Babbo Natale brinda alla partita: 5 torroni a tutti."
+      },
+      "pothole": {
+        "title": "La lastra di ghiaccio",
+        "text": "Tutti scivolano sul ghiaccio: indietro di 1 casella."
+      },
+      "bankrupt": {
+        "title": "Carbone",
+        "text": "Hai finito i torroni: nella calza trovi solo carbone. Torni alla partenza e ricominci con 100 torroni."
+      }
+    },
+    "tile_types": {
+      "goose": {
+        "name": "Renna",
+        "text": "La renna ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Sorpresa"
+      },
+      "jump": {
+        "name": "Slitta"
+      },
+      "windfall": {
+        "name": "Regalo"
+      },
+      "expense": {
+        "name": "Spesa"
+      },
+      "push_forward": {
+        "name": "Discesa"
+      },
+      "push_back": {
+        "name": "Ostacolo"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "Il camino",
+        "text": "Resti incastrato nel camino: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "La pista da slittino",
+        "text": "Scendi con lo slittino fino alla casella 12."
+      },
+      "8": {
+        "name": "Il mercatino",
+        "text": "Vendi i tuoi biscotti al mercatino: +50 torroni."
+      },
+      "11": {
+        "name": "La discesa innevata",
+        "text": "La strada scende: avanti di 3."
+      },
+      "16": {
+        "name": "La pozzanghera gelata",
+        "text": "Scivoli sul ghiaccio: indietro di 3."
+      },
+      "19": {
+        "name": "La cioccolata calda",
+        "text": "Ti fermi per una cioccolata calda: salti un turno."
+      },
+      "22": {
+        "name": "La funivia",
+        "text": "Paghi il biglietto della funivia: -30 torroni."
+      },
+      "34": {
+        "name": "Il regalo",
+        "text": "Un elfo ti lascia 20 torroni."
+      },
+      "38": {
+        "name": "La valanga",
+        "text": "Una valanga ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il labirinto di ghiaccio",
+        "text": "Ti perdi nel labirinto di ghiaccio e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento del Nord",
+        "text": "Il vento ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il Grinch",
+        "text": "Il Grinch ti ruba 40 torroni."
+      },
+      "52": {
+        "name": "La casetta degli elfi",
+        "text": "Gli elfi ti mettono a incartare regali: salti un turno."
+      },
+      "58": {
+        "name": "Il carbone",
+        "text": "Nella calza c'è il carbone: torni alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Torroni"
+      },
+      "position": {
+        "label": "Tappa"
+      }
+    }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/deck-the-halls.ogg",
+        "title": "Deck the Halls (Christmas Song)",
+        "artist": "Dizzy Crow",
+        "license": "CC-BY 4.0",
+        "source": "https://opengameart.org/content/deck-the-halls-christmas-song-203"
+      }
+    ]
+  }
+}

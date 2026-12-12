@@ -12,6 +12,7 @@ describe('bundled packs', () => {
       'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.json',
       'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.json',
       'themes/giappone/music/orient-peace-valley.ogg', 'themes/giappone/theme.json',
+      'themes/natale/music/deck-the-halls.ogg', 'themes/natale/theme.json',
       'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.json',
       'themes/spazio/music/weltherrscher-theme-1.ogg', 'themes/spazio/theme.json',
       'tile_types.json',
@@ -24,7 +25,8 @@ describe('bundled packs', () => {
     for (const [id, theme] of r.pack.themes) {
       expect(theme.music?.tracks.length, id).toBe(1);
       const t = theme.music!.tracks[0];
-      expect(t.license, id).toBe('CC0 1.0');
+      // GDD 34 rule 4: CC0 or CC-BY (the Christmas track, credited in CREDITS.md and in the game).
+      expect(['CC0 1.0', 'CC-BY 4.0'], id).toContain(t.license);
       const bytes = r.pack.audio(`themes/${id}/${t.file}`)!;
       expect(bytes.length, id).toBeGreaterThan(500_000);
       expect(String.fromCharCode(...bytes.subarray(0, 3)), id).toMatch(/^(ID3|Ogg|ÿ)/);
@@ -44,11 +46,11 @@ describe('bundled packs', () => {
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');
   });
 
-  it('GDD 32 AC-07: the openoca pack has five themes, three of them dark, all passing D2–D6', () => {
+  it('GDD 32 AC-07: the openoca pack has six themes, three of them dark, all passing D2–D6', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     expect(r.problems).toEqual([]);
     if (!r.ok) return;
-    expect([...r.pack.themes.keys()].sort()).toEqual(['cyberpunk', 'fantasy', 'giappone', 'openoca', 'spazio']);
+    expect([...r.pack.themes.keys()].sort()).toEqual(['cyberpunk', 'fantasy', 'giappone', 'natale', 'openoca', 'spazio']);
     expect([...r.pack.themes].filter(([, t]) => t.colors.dark).map(([id]) => id).sort()).toEqual(['cyberpunk', 'fantasy', 'spazio']);
   });
 });
