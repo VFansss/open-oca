@@ -1,0 +1,88 @@
+name: Build and deploy
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref == 'refs/heads/master' && 'pages' || format('{0}-{1}', github.workflow, github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  web:
+    name: Build web
+    runs-on: ubuntu-24.04
+    outputs:
+      pages_ready: ${{ steps.pages.outputs.artifact_id != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check for the Vite project
+        id: project
+        shell: bash
+        run: |
+          if [[ -f package.json ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Web build skipped. This ref does not contain the Vite project." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.project.outputs.present == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+        if: steps.project.outputs.present == 'true'
+
+      - run: npm run test:unit
+        if: steps.project.outputs.present == 'true'
+
+      - run: npm run build
+        if: steps.project.outputs.present == 'true' && github.ref_type != 'tag'
+
+      - name: Upload Pages artifact
+        id: pages
+        if: steps.project.outputs.present == 'true' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+      - run: npm run build:single
+        if: steps.project.outputs.present == 'true' && github.ref_type == 'tag'
+
+      - name: Upload standalone web build
+        if: steps.project.outputs.present == 'true' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-oca-web-${{ github.ref_name }}
+          path: dist-single/index.html
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: web
+    if: github.ref == 'refs/heads/master' && needs.web.outputs.pages_ready == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Add desktop and Android build jobs here when their packaging scripts exist.
+  # Run those jobs on version tags and upload each platform's package separately.
