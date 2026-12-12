@@ -24,7 +24,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 - [-] ~~La partita si apre da un link senza installazioni né account~~ — **rimandato all'implementazione dell'online** (decisione dell'utente 2026-12-12: lì il link serve davvero). Intanto (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); la pipeline GitHub Pages c'è (`.github/workflows/build.yml`, commit 1d0f7f5): pubblica a ogni push su `master`, quindi il link arriva quando questo branch entra in `master`
 - [x] Nessun bug S1 o S2 aperto — la lista è `production/qa/bugs.md` (decisione 2026-12-12: nessuna riga S1/S2 = ok); verificato 2026-12-12: nessuna riga aperta
 - [x] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2: frame rate confermato 2026-12-07; la misura della validazione del pack si sposta dopo l'MVP con la creazione dei pack (decisione 2026-12-12)
-- [ ] `/gate-check` Production → (Vertical Slice) con esito PASS o CONCERNS accettati
+- [ ] `/gate-check` Production → Polish con esito PASS o CONCERNS accettati (il gate che chiude l'MVP; il Vertical Slice è la milestone dopo)
 
 ## Feature List
 
@@ -77,6 +77,16 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 | **Schermata "Carica un pack"** | Due colonne, file dal disco e link nell'URL, tutte e due "(in arrivo)"; il selettore di file esce dal menu finché il formato del pack non è definito (decisione 2026-12-12, opzione A) | screens.md 5b, pack-loading.md | 2026-12-12 — fatto |
 | **Mode e Ruleset (GDD 14)** | Libreria del pack, Setup risolto, codice setup | modes-rulesets.md | 2026-12-12 — fatto: GDD 14 e ADR-0004 Accepted; libreria, Setup, codice setup e impronta, record `format: 2`, openoca con Mode `classica` e Regolamenti `regista`/`originale`, lobby con Regolamento e "· N eventi" (AC-03, screenshot `lobby-ruleset-2026-12-12.png`) |
 | **Hyperturbo** | Il pill "Turbo" diventa a tre stati: OFF → TURBO → HYPERTURBO → OFF, su desktop e telefono. Spento mostra "Turbo"; turbo "Turbo ⚡"; hyperturbo "Turbo ⚡⚡". In hyperturbo, solo in partita locale (non online), non si vedono scelte, popup né conferme delle partite degli altri: solo le azioni, e i tag sopra i giocatori dicono che cosa è successo | presentation-pacing.md (turbo), hud.md (pill), settings.md | 2026-12-07 — **fatto** (2026-12-07) |
+
+### Spostato al Vertical Slice (decisione dell'utente 2026-12-12: "la roba non-funzionale spostiamola al vertical slice")
+
+Non blocca la chiusura dell'MVP; entra nei criteri della milestone successiva.
+
+- Controllo manuale delle prestazioni e delle impostazioni salvate dopo un ricaricamento (smoke 2026-12-12, avviso)
+- QA plan (`/qa-plan`) e QA sign-off (`/team-qa`)
+- ADR mancanti chieste da `docs/architecture/architecture-review-2026-12-05.md`: log bus, rendering mobile, formato della localizzazione
+- Budget di prestazione in `project.yaml` (oggi solo nel GDD 27)
+- Già rinviati: i 3 playtest con persone vere (al multiplayer), il link (all'online), la validazione sul Nord 2 e il Retroid Pocket 6 (dopo l'MVP)
 
 ## Quality Gates
 
