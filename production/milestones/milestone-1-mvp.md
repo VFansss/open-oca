@@ -1,6 +1,6 @@
 # Milestone: 1 — MVP
 
-> **Stato**: Attiva (aggiornata 2026-12-12). Senza date (decisione 2026-12-06); niente epic, storie né sprint ("build over ceremony", decisione 2026-12-07): i buchi si trovano confrontando il codice con gli AC dei GDD e si costruiscono
+> **Stato**: **Chiusa il 2026-12-12** (gate Production → Polish, CONCERNS accettati; revisione in `milestone-1-mvp-review.md`). Senza date (decisione 2026-12-06); niente epic, storie né sprint ("build over ceremony", decisione 2026-12-07): i buchi si trovano confrontando il codice con gli AC dei GDD e si costruiscono
 
 ## Overview
 
@@ -105,8 +105,8 @@ Non blocca la chiusura dell'MVP; entra nei criteri della milestone successiva.
 
 | Risk | Probability | Impact | Mitigation | Owner | Status |
 |------|------------|--------|-----------|-------|--------|
-| Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest appena una partita intera gira, tarare frequenza e varietà degli eventi nel pack | utente | aperto |
-| 60 fps su mobile non raggiunti | Media | Alto | misura sul Nord 2 già nei primi sprint; modalità performance | Claude | aperto |
+| Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest appena una partita intera gira, tarare frequenza e varietà degli eventi nel pack | utente | passa al Vertical Slice: il playtest che conta è in multiplayer (decisione 2026-12-12) |
+| 60 fps su mobile non raggiunti | Media | Alto | misura sul Nord 2 già nei primi sprint; modalità performance | Claude | chiuso (confermato 2026-12-07; "il gioco su mobile va bene", utente 2026-12-12) |
 | Formalizzare il prototipo costa più del previsto (molto codice esiste già senza storie) | Alta | Medio | niente storie: i buchi rispetto agli AC si costruiscono direttamente | Claude | chiuso (2026-12-07) |
 | Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se il lavoro cresce oltre l'obiettivo | utente | aperto |
 
