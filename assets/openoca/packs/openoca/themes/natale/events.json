@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "Il presepe",
+      "text": "Davanti al presepe del paese c'è una cassetta per le offerte. Lasci un torrone?",
+      "options": [
+        "Lascia un torrone (-10, avanti di 2)",
+        "Tira dritto"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "Il venditore di castagne",
+      "text": "Il caldarrostaio ti offre una scorciatoia tra le bancarelle per 40 torroni.",
+      "options": [
+        "Paga (-40, avanti di 4)",
+        "No, grazie"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "La bufera di neve",
+      "text": "Una bufera ti chiude in casa davanti al camino: salti un turno."
+    },
+    {
+      "id": "lost-purse",
+      "title": "La calza dimenticata",
+      "text": "Trovi una calza appesa a un lampione. Dentro ci sono 30 torroni!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "La tombola",
+      "text": "Lo zio scommette 20 torroni che non fai tombola al primo colpo.",
+      "options": [
+        "Accetta (-20, tiri ancora)",
+        "Rifiuta"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "Il ghiaccio sottile",
+      "text": "Il laghetto ghiacciato scricchiola: torni indietro di 3 caselle."
+    },
+    {
+      "id": "village-feast",
+      "title": "Il cenone",
+      "text": "Il paese fa il cenone in piazza: ogni giocatore riceve 20 torroni."
+    },
+    {
+      "id": "goose-tax",
+      "title": "I regali dell'ultimo minuto",
+      "text": "Tutti corrono a comprare i regali: ogni giocatore paga 15 torroni."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "Il bosco degli abeti",
+      "text": "Un sentiero tra gli abeti accorcia la strada, ma un elfo chiede un pedaggio.",
+      "options": [
+        "Entra nel bosco (-25, avanti di 5)",
+        "Resta sulla strada"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "La palla di neve",
+      "text": "Una palla di neve ti centra il berretto: tira ancora il dado."
+    },
+    {
+      "id": "guard-dog",
+      "title": "Il pupazzo di neve",
+      "text": "Un pupazzo di neve prende vita e ti sbarra la strada.",
+      "options": [
+        "Scappa (indietro di 2)",
+        "Dagli una carota (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "Il biscotto della fortuna",
+      "text": "Un'elfa ti offre un biscotto allo zenzero con un bigliettino per 10 torroni.",
+      "options": [
+        "Prendi il biscotto (-10, tiri ancora)",
+        "Lascia stare"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "Il pacco sotto la neve",
+      "text": "Sotto un cumulo di neve trovi un pacco regalo: 50 torroni!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "Gli stivali bagnati",
+      "text": "I tuoi stivali sono fradici: ti fermi ad asciugarli e salti un turno."
+    },
+    {
+      "id": "passing-cart",
+      "title": "La slitta",
+      "text": "Una slitta trainata dai cani ti offre un passaggio per 10 torroni.",
+      "options": [
+        "Sali (-10, avanti di 3)",
+        "Vai a piedi"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "Il mercatino",
+      "text": "Al mercatino di Natale non resisti: 25 torroni di vin brulè e biscotti."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "La stella cometa",
+      "text": "Passa la stella cometa: 20 torroni a tutti."
+    },
+    {
+      "id": "headwind",
+      "title": "La tormenta",
+      "text": "Una tormenta fa arretrare tutti di 2 caselle."
+    },
+    {
+      "id": "market-day",
+      "title": "Il panettone",
+      "text": "Il fornaio regala fette di panettone: 10 torroni a tutti."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "La letterina",
+      "text": "Le letterine sono arrivate al Polo Nord: 15 torroni a testa."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "Il Grinch",
+      "text": "Il Grinch passa di casa in casa: 20 torroni in meno a testa."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "Le renne",
+      "text": "Le renne trainano tutti avanti di 2 caselle."
+    },
+    {
+      "id": "director-toast",
+      "title": "Il brindisi di Babbo Natale",
+      "text": "Babbo Natale brinda alla partita: 5 torroni a tutti."
+    },
+    {
+      "id": "pothole",
+      "title": "La lastra di ghiaccio",
+      "text": "Tutti scivolano sul ghiaccio: indietro di 1 casella."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Carbone",
+      "text": "Hai finito i torroni: nella calza trovi solo carbone. Torni alla partenza e ricominci con 100 torroni."
+    }
+  ]
+}

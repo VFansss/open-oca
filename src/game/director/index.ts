@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import type { Effect, EventDef, Launch, Pack, PackTile, TriggerRule } from '../pack';
+import { parseSetupCode, resolveSetup, setupFingerprint, type Effect, type EventDef, type Launch, type Pack, type PackTile, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -134,11 +134,17 @@ export interface PackRef {
 
 /** All it takes to play a match again anywhere: replay, reconnection, ghost (ADR-0001). */
 export interface MatchRecord {
-  readonly format: 1;
+  /** 2 since ADR-0004: the record names its Setup. */
+  readonly format: 2;
   readonly gameVersion: string;
   /** The pack played, and the chain of bases it was merged over, nearest first (GDD 3, rule 9). */
   readonly pack: { readonly id: string; readonly version: string; readonly hash: string; readonly bases?: readonly PackRef[] };
   readonly config: MatchConfig;
+  /**
+   * The setup code (GDD 14 rule 27): Mode, Ruleset, theme, players and the fingerprint of the
+   * files used. Null for a match on a Pack given as it is (tests, tools).
+   */
+  readonly setup: string | null;
   readonly seed: number;
   readonly actions: readonly RecordedAction[];
 }
@@ -206,6 +212,8 @@ export interface DirectorOptions {
   readonly timeOfDay?: string;
   /** Tests only: a scripted generator in place of mulberry32 from `seed`. */
   readonly rng?: Rng;
+  /** The setup code of the Setup `pack` comes from (GDD 14 rule 27; ADR-0004): sealed in the chain and the record. */
+  readonly setup?: string;
 }
 
 /** D2: the drawn event's index, every one equally likely. */
@@ -276,6 +284,7 @@ export class Director {
   readonly log: GameEvent[] = [];
 
   private readonly pack: Pack;
+  private readonly setup: string | null;
   private readonly rng: Rng;
   private readonly timeOfDay: string | undefined;
   private readonly setups: readonly PlayerSetup[];
@@ -318,7 +327,8 @@ export class Director {
     this.rng = opts.rng ?? makeRng(this.seed);
     this.timeOfDay = opts.timeOfDay;
     this.setups = opts.players.map(p => Object.freeze({ id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal' }));
-    this.chain = fnv64(canonical({ seed: this.seed, pack: this.pack.hash, config: this.config() }));
+    this.setup = opts.setup ?? null;
+    this.chain = chainStart(this.seed, this.pack.hash, this.config(), this.setup);
     const initial = (entity: 'player' | 'director'): Map<string, number> =>
       new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes(entity)).map(a => [a.id, a.initial]));
     this.players = opts.players.map(p => ({
@@ -505,7 +515,7 @@ export class Director {
     const actions = this.log.flatMap(e => e.type === 'action' ? [{ atSeq: e.seq, action: e.action }] : []);
     const m = this.pack.manifest;
     const pack = { id: m.id, version: m.version, hash: this.pack.hash, ...(bases.length ? { bases: bases.map(b => ({ id: b.id, version: b.version })) } : {}) };
-    return { format: 1, gameVersion, pack, config: this.config(), seed: this.seed, actions };
+    return { format: 2, gameVersion, pack, config: this.config(), setup: this.setup, seed: this.seed, actions };
   }
 
   private config(): MatchConfig {
@@ -1200,19 +1210,38 @@ function frozenCopy<T>(v: T): T {
 }
 
 
+/** h(−1): the chain starts from seed, pack, config and, when there is one, the setup code (ADR-0001, ADR-0004). */
+function chainStart(seed: number, packHash: string, config: MatchConfig, setup: string | null): string {
+  return fnv64(canonical(setup === null ? { seed, pack: packHash, config } : { seed, pack: packHash, config, setup }));
+}
+
 /**
  * Plays a record again from zero (ADR-0001). Throws when the pack is not the
- * recorded one or a recorded action is refused or comes at another seq.
+ * recorded one, the files of its Setup changed (ADR-0004), or a recorded action is
+ * refused or comes at another seq. `pack` is the whole pack; the record's setup code
+ * picks the Ruleset and theme again.
  */
 export function replay(pack: Pack, record: MatchRecord): Director {
-  if (record.format !== 1) throw new Error(`replay: unknown record format ${String(record.format)}`);
+  if (record.format !== 2) throw new Error(`replay: unknown record format ${String(record.format)}`);
   const m = pack.manifest;
   if (m.id !== record.pack.id || m.version !== record.pack.version || pack.hash !== record.pack.hash) {
     // GDD 3, rule 9: the message names both versions, and the bases a derived pack needs.
     const over = record.pack.bases?.length ? ` (over ${record.pack.bases.map(b => `${b.id} ${b.version}`).join(', ')})` : '';
     throw new Error(`replay: the record needs pack ${record.pack.id} ${record.pack.version}${over}, hash ${record.pack.hash}; this pack is ${m.id} ${m.version}, hash ${pack.hash}`);
   }
-  const d = new Director({ pack, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay });
+  let played = pack;
+  if (record.setup !== null) {
+    const code = parseSetupCode(record.setup);
+    if (!code) throw new Error(`replay: not a setup code: ${record.setup}`);
+    const fp = setupFingerprint(pack, code.choice.ruleset, code.choice.theme);
+    // GDD 14, Edge Cases: same version, other files → setup_fingerprint_mismatch.
+    if (fp !== code.fingerprint || !pack.rulesets.has(code.choice.ruleset)) throw new Error(`replay: setup_fingerprint_mismatch: the record played ${record.setup}, this pack gives ${fp}`);
+    played = resolveSetup(pack, code.choice).pack;
+  }
+  const d = new Director({
+    pack: played, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay,
+    ...(record.setup !== null ? { setup: record.setup } : {}),
+  });
   d.start();
   for (const r of record.actions) {
     if (d.log.length !== r.atSeq) throw new Error(`replay: action recorded at seq ${r.atSeq} comes at ${d.log.length}`);
@@ -1228,7 +1257,7 @@ export function replay(pack: Pack, record: MatchRecord): Director {
 export function verify(pack: Pack, record: MatchRecord, log: readonly GameEvent[]): { ok: true } | { ok: false; firstBadSeq: number } {
   let truth: readonly GameEvent[];
   try { truth = replay(pack, record).log; } catch { return { ok: false, firstBadSeq: 0 }; }
-  let prev = fnv64(canonical({ seed: record.seed >>> 0, pack: record.pack.hash, config: record.config }));
+  let prev = chainStart(record.seed >>> 0, record.pack.hash, record.config, record.setup);
   const n = Math.max(log.length, truth.length);
   for (let i = 0; i < n; i++) {
     const got = log[i], want = truth[i];

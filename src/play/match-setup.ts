@@ -35,6 +35,8 @@ export interface MatchSetup {
   readonly turbo: Speed;
   /** The pack theme's id. */
   readonly theme: string;
+  /** The Ruleset's id (GDD 14 rule 28); its Mode comes with it. */
+  readonly ruleset: string;
 }
 
 /** The seat names and limits the lobby works with (from config.json). */
@@ -43,18 +45,23 @@ export interface SetupLimits {
   readonly names: readonly string[];
   /** The fewest players a match may start with. */
   readonly minPlayers: number;
+  /** The most players, when the Ruleset narrows them (GDD 14 rule 28). */
+  readonly maxPlayers?: number;
+  /** How many humans, when the Ruleset narrows them (GDD 14 rule 28). */
+  readonly humans?: readonly [number, number];
 }
 
 /** The kinds a seat cycles through when its button is pressed. The first seat is never empty. */
 const CYCLE: readonly SeatKind[] = ['human', 'ai', 'empty'];
 
 /** The starting setup: one human on the first seat, then `aiCount` AIs, the rest empty. */
-export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string): MatchSetup {
+export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string, ruleset = ''): MatchSetup {
   const ai = Math.max(0, Math.min(limits.names.length - 1, aiCount));
   return {
     seats: limits.names.map((name, i) => ({ kind: i === 0 ? 'human' : i <= ai ? 'ai' : 'empty', name, aiLevel: 'normal' })),
     turbo: 'off',
     theme,
+    ruleset,
   };
 }
 
@@ -77,10 +84,12 @@ export function setAiLevel(s: MatchSetup, i: number, aiLevel: AiLevel): MatchSet
   return withSeat(s, i, { ...s.seats[i], aiLevel });
 }
 
-/** True when the setup can start: enough players and at least one human. */
+/** True when the setup can start: players within the limits, and at least one human (within the Ruleset's, when it has some). */
 export function canStart(s: MatchSetup, limits: SetupLimits): boolean {
   const taken = s.seats.filter(x => x.kind !== 'empty');
-  return taken.length >= limits.minPlayers && taken.some(x => x.kind === 'human');
+  const humans = taken.filter(x => x.kind === 'human').length;
+  const [hMin, hMax] = limits.humans ?? [1, Infinity];
+  return taken.length >= limits.minPlayers && taken.length <= (limits.maxPlayers ?? Infinity) && humans >= Math.max(1, hMin) && humans <= hMax;
 }
 
 /**
@@ -118,11 +127,12 @@ export function themeOrder(ids: Iterable<string>, packId: string): string[] {
 /**
  * The lobby saved in the settings (design/gdd/settings.md, Edge Cases), checked seat by
  * seat against `base`: extra seats are dropped, missing ones and wrong fields take the
- * base's, the first seat is never empty, and a theme the pack lacks becomes its first.
+ * base's, the first seat is never empty, and a theme or a Ruleset the pack lacks becomes
+ * its first (`rulesets` lists the default first).
  */
-export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[]): MatchSetup {
+export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[], rulesets: readonly string[] = [base.ruleset]): MatchSetup {
   if (typeof saved !== 'object' || saved === null) return base;
-  const s = saved as { seats?: unknown; theme?: unknown };
+  const s = saved as { seats?: unknown; theme?: unknown; ruleset?: unknown };
   const list = Array.isArray(s.seats) ? s.seats : [];
   const seats = base.seats.map((def, i): SeatSetup => {
     const x = list[i] as Partial<Record<keyof SeatSetup, unknown>> | undefined;
@@ -134,7 +144,9 @@ export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimi
     return { kind, name: name || limits.names[i], aiLevel };
   });
   const theme = typeof s.theme === 'string' && themes.includes(s.theme) ? s.theme : (themes[0] ?? base.theme);
-  return { ...base, seats, theme };
+  // GDD 14, Edge Cases: a Ruleset the pack no longer has falls back to the default one.
+  const ruleset = typeof s.ruleset === 'string' && rulesets.includes(s.ruleset) ? s.ruleset : (rulesets[0] ?? base.ruleset);
+  return { ...base, seats, theme, ruleset };
 }
 
 function withSeat(s: MatchSetup, i: number, seat: SeatSetup): MatchSetup {

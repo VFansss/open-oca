@@ -8,5 +8,8 @@
     "open-oca"
   ],
   "license": "CC-BY-4.0",
-  "default_language": "it"
+  "default_language": "it",
+  "play": {
+    "ruleset": "regista"
+  }
 }

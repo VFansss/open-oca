@@ -230,7 +230,9 @@ derivati di oggi) ha un Mode `default` e un Ruleset `default` fatti dai suoi
 file in radice (`board.json`, `tile_types.json`, `attributes.json`,
 `rules.json`, `events.json`, `themes/`). Così un pack di un solo gioco resta di
 pochi file; un pack con `modes/` non usa più i file in radice (se ci sono, è
-un avviso `root_file_unused`).
+un avviso `root_file_unused`). Un pack con `modes/` ma senza `rulesets/` ha
+un Ruleset implicito per ogni Mode, con l'id del Mode (implementazione,
+2026-12-12).
 
 **25. Il tema dichiara i suoi eventi** (regole 12–13).
 `themes/<id>/events.json` ha la forma `{ "<gruppo>": [voci] }`. Una voce è:
@@ -243,8 +245,11 @@ un avviso `root_file_unused`).
 
 Un tema **senza** `events.json` richiama tutti gli eventi comuni del Mode con
 i testi della radice (comodo per un pack piccolo e per il tema base).
-`texts.events` in `theme.json` non esiste più: la migrazione del formato
-(GDD 2, regola 2) lo sposta in `events.json`.
+Nel formato con libreria `texts.events` in `theme.json` non si scrive più:
+il suo posto è `events.json`. Un tema **senza** `events.json` che ha ancora
+`texts.events` (i pack di prima) è letto come prima: tutti gli eventi comuni,
+con quelle parole. Avere entrambi è l'errore `theme_events_twice`
+(implementazione, 2026-12-12).
 
 **26. La risoluzione.** Prima della partita, dalla scelta della lobby
 (Ruleset, tema, giocatori) si calcola il **Setup**: una funzione pura del

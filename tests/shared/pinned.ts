@@ -14,7 +14,9 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * `release`, "tira ancora" / the goose outside a turn (S2-2) and the director presence
  * window (D2-4); re-pinned 2026-12-07 for the four new openoca themes, then their scenes, interfaces and texts (pack content only: the
  * chain starts from the pack hash); re-pinned 2026-12-12 for the Christmas theme (pack content only: without its
- * folder the old hash cdbd80499afddc14 comes back). A change of the engine's rules changes it: update it only together with
- * the game version (ADR-0001, Consequences).
+ * folder the old hash cdbd80499afddc14 comes back); re-pinned 2026-12-12 for openoca in the library format (GDD 14
+ * rule 29, ADR-0004: pack files moved, same content; the log entries without their hashes are identical to the
+ * old format's for seeds 1–20 on all six themes, GDD 14 AC-01). A change of the engine's rules changes it: update it
+ * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'd2a3429d5e7603b5';
+export const PINNED_SEED7_HASH = 'df698dca480c5325';

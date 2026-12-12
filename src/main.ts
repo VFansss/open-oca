@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { darkVariant, loadPack, musicPath, problemMessage, textIn, themedPack, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, loadPack, musicPath, problemMessage, resolveSetup, rulesetOf, textIn, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -63,7 +63,10 @@ function themeLook(id: string): { palette: { color: string; dark: string }[]; di
 }
 /** The chosen theme (GDD 32). */
 const currentTheme = (): Theme => pack.themes.get(setup.theme) ?? [...pack.themes.values()][0];
-/** The pack of the match on the table, told in its theme's words (GDD 32, rule 12): rules and hash the pack's. */
+/**
+ * The pack of the match on the table: the Setup the lobby chose (GDD 14 rule 26), with the
+ * Ruleset's rules and the theme's events and words; the hash the pack's.
+ */
 let played: Pack | null = null;
 let palette: { color: string; dark: string }[] = [];
 let directorColor = config.directorColor;
@@ -180,6 +183,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onTheme: id => changeSetup({ ...setup, theme: id }),
+  onRuleset: id => changeSetup({ ...setup, ruleset: id }),
+  onMode: id => { const first = rulesetIds(pack, id)[0]; if (first) changeSetup({ ...setup, ruleset: first }); },
   onPack: id => { const p = packs.get(id); if (p) { packProblems = []; usePack(p); } },
   onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
@@ -228,20 +233,57 @@ function closeOptions(): void {
 }
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
-const limits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
-let themeIds = checked.ok ? themeOrder(pack.themes.keys(), pack.manifest.id) : [];
+const baseLimits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
+
+/** The Rulesets of a Mode in lobby order: the pack's default first, then the others by id (GDD 14 rule 28). */
+function rulesetIds(p: Pack, mode: string): string[] {
+  const ids = [...p.rulesets.values()].filter(r => r.mode === mode).map(r => r.id).sort();
+  return ids.includes(p.defaultRuleset) ? [p.defaultRuleset, ...ids.filter(id => id !== p.defaultRuleset)] : ids;
+}
+/** The themes a Ruleset can be played with, in lobby order: its default first, else the pack's own (GDD 32 rule 1). */
+function themesOf(p: Pack, ruleset: string): string[] {
+  const rs = rulesetOf(p, ruleset);
+  const order = themeOrder(rs.themes, p.manifest.id);
+  return rs.defaultTheme ? [rs.defaultTheme, ...order.filter(t => t !== rs.defaultTheme)] : order;
+}
+/** The game's player limits narrowed by the Ruleset's (GDD 14 rule 28). */
+function limitsOf(p: Pack, ruleset: string): SetupLimits {
+  const r = rulesetOf(p, ruleset).players;
+  return {
+    ...baseLimits,
+    minPlayers: Math.max(baseLimits.minPlayers, r.total?.[0] ?? 0),
+    ...(r.total ? { maxPlayers: r.total[1] } : {}),
+    ...(r.humans ? { humans: r.humans } : {}),
+  };
+}
+
+let limits: SetupLimits = baseLimits;
+let themeIds: string[] = [];
 /** The lobby: the one saved last time, checked against this pack (settings.md, Edge Cases), with the saved name and turbo. */
 let setup: MatchSetup = (() => {
-  const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '');
-  const s = restoreSetup(settings.value.lobby, base, limits, themeIds);
+  if (!checked.ok) return defaultSetup(baseLimits, config.aiCount.value, '');
+  const saved = settings.value.lobby as { ruleset?: unknown } | null;
+  const ruleset = rulesetOf(pack, typeof saved?.ruleset === 'string' ? saved.ruleset : pack.defaultRuleset).id;
+  limits = limitsOf(pack, ruleset);
+  themeIds = themesOf(pack, ruleset);
+  const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '', ruleset);
+  const s = restoreSetup(saved, base, limits, themeIds, rulesetIds(pack, rulesetOf(pack, ruleset).mode));
   return { ...renameSeat(s, limits, 0, settings.value.name), turbo: settings.value.turbo };
 })();
 
-/** Applies a lobby change: the colours of the chosen theme, then the lobby again. */
+/**
+ * Applies a lobby change: a new Ruleset brings its limits and themes (a theme it does not
+ * allow becomes its first), a new theme its colours; then the lobby again.
+ */
 function changeSetup(next: MatchSetup): void {
+  if (next.ruleset !== setup.ruleset) {
+    limits = limitsOf(pack, next.ruleset);
+    themeIds = themesOf(pack, next.ruleset);
+    if (!themeIds.includes(next.theme)) next = { ...next, theme: themeIds[0] };
+  }
   const themeChanged = next.theme !== setup.theme;
   setup = next;
-  settings.set({ lobby: { seats: setup.seats, theme: setup.theme }, name: setup.seats[0].name, turbo: setup.turbo });
+  settings.set({ lobby: { seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset }, name: setup.seats[0].name, turbo: setup.turbo });
   if (themeChanged) applyTheme(true);
   else if (scene === 'lobby') showLobby();
 }
@@ -273,8 +315,13 @@ function menuView(): MenuView {
 }
 
 function showLobby(): void {
+  const mode = rulesetOf(pack, setup.ruleset).mode;
   hud.showLobby(setup, {
-    themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name) })),
+    // GDD 14 rule 28: Modalità and Regolamento, each shown when there is a choice; the theme with its events (F1).
+    modes: [...pack.modes.values()].map(m => ({ id: m.id, name: read(m.name) })),
+    mode,
+    rulesets: rulesetIds(pack, mode).map(id => ({ id, name: read(pack.rulesets.get(id)!.name) })),
+    themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
     colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
   });
@@ -297,8 +344,10 @@ applyUiTheme();
 function usePack(p: Pack): void {
   pack = p;
   hud.setPack(p);
-  themeIds = themeOrder(p.themes.keys(), p.manifest.id);
-  setup = restoreSetup({ seats: setup.seats, theme: setup.theme }, setup, limits, themeIds);
+  const ruleset = rulesetOf(p, setup.ruleset).id;
+  limits = limitsOf(p, ruleset);
+  themeIds = themesOf(p, ruleset);
+  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset }, setup, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode));
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
@@ -395,9 +444,11 @@ function startMatch(): void {
   const asked = Number(params.get('seed'));
   seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
     () => crypto.getRandomValues(new Uint32Array(1))[0]);
-  played = themedPack(pack, currentTheme());
+  // GDD 14 rule 26: the lobby's choice resolved into the Setup the director plays, named by its code.
+  const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: setup.theme, players: players.length });
+  played = chosen.pack;
   hud.setPack(played);
-  director = new Director({ pack: played, players, seed, rng: makeRng(seed), matchId: matchId() });
+  director = new Director({ pack: played, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code });
   board?.dispose();
   board = makeBoard();
   if (!board) return;

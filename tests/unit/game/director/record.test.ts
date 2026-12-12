@@ -98,7 +98,7 @@ describe('the sealed log (ADR-0001)', () => {
     expect(d.act({ type: 'roll', by: 'b' })).toBe(false);
     expect(d.act({ type: 'roll', by: 'a' })).toBe(true);
     const rec = JSON.parse(JSON.stringify(d.record(GAME))) as MatchRecord;
-    expect(rec).toMatchObject({ format: 1, gameVersion: GAME, seed: 4, pack: { id: 'fixture' } });
+    expect(rec).toMatchObject({ format: 2, gameVersion: GAME, setup: null, seed: 4, pack: { id: 'fixture' } }); // format 2 since ADR-0004
     expect(rec.actions).toEqual([{ atSeq: d.log.find(e => e.type === 'action')!.seq, action: { type: 'roll', by: 'a' } }]);
     expect(replay(makePack({ length: 30 }), rec).hash).toBe(d.hash);
   });

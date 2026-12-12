@@ -9,8 +9,8 @@ import { joinPath, readJson, type JsonValue } from './json';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, PositionAttribute, Rules, Theme, TileType,
-  type Text, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
+  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Theme, ThemeEventRef, TileType,
+  type Ref, type Text, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
 
@@ -42,6 +42,60 @@ export interface Pack {
   readonly hash: string;
   /** The bytes of an audio file of the pack by its path (`themes/openoca/music/town.mp3`), for the music (GDD 23). */
   readonly audio: (path: string) => Uint8Array | undefined;
+  /**
+   * GDD 14: the pack's Modes and Rulesets, each already checked with every theme it can be
+   * played with. The fields above are the default Ruleset's, with the common events.
+   */
+  readonly modes: ReadonlyMap<string, PackMode>;
+  readonly rulesets: ReadonlyMap<string, PackRuleset>;
+  /** The Ruleset the lobby offers first (GDD 14 rule 23). */
+  readonly defaultRuleset: string;
+  /** The bytes of a file of the pack by its path, for the setup fingerprint (GDD 14, F2). */
+  readonly file: (path: string) => Uint8Array | undefined;
+}
+
+/** A Mode as the validator resolved it (GDD 14 rule 20): what is played. */
+export interface PackMode {
+  readonly id: string;
+  readonly name: Text;
+  readonly description: Text | undefined;
+  /** The Mode's file and its parents', and its resource files (GDD 14, F2). */
+  readonly files: readonly string[];
+  /** The Mode's own rules, before any Ruleset. */
+  readonly rules: Rules;
+  readonly attributes: ReadonlyMap<string, Attribute>;
+  readonly position: PositionAttribute | null;
+  readonly tileTypes: ReadonlyMap<string, TileType>;
+  readonly board: { readonly length: number; readonly tiles: ReadonlyMap<number, PackTile> };
+  /** The common events by group, in file order. */
+  readonly events: ReadonlyMap<string, readonly EventDef[]>;
+  /** The groups the tiles and the events name (GDD 14, F1, first term). */
+  readonly effectGroups: readonly string[];
+  /** The Mode's theme ids. */
+  readonly themes: readonly string[];
+  /** Each theme's events by group, with the theme's words (GDD 14 rule 25). */
+  readonly themeEvents: ReadonlyMap<string, ReadonlyMap<string, readonly EventDef[]>>;
+  /** Each theme's files: theme.json, events.json when there is one, its tracks (GDD 14, F2). */
+  readonly themeFiles: ReadonlyMap<string, readonly string[]>;
+}
+
+/** A Ruleset as the validator resolved it (GDD 14 rule 21): with which rules. */
+export interface PackRuleset {
+  readonly id: string;
+  readonly name: Text;
+  readonly description: Text | undefined;
+  readonly mode: string;
+  /** The Ruleset's file and its parents' (GDD 14, F2); none for an implicit Ruleset. */
+  readonly files: readonly string[];
+  /** The Mode's rules with the Ruleset's keys over them. */
+  readonly rules: Rules;
+  /** How many players and how many humans, when the Ruleset narrows them. */
+  readonly players: { readonly total: readonly [number, number] | null; readonly humans: readonly [number, number] | null };
+  /** The themes it can be played with, in the Mode's order. */
+  readonly themes: readonly string[];
+  readonly defaultTheme: string | null;
+  /** The event groups a match can draw from (GDD 14, F1). */
+  readonly groups: readonly string[];
 }
 
 /** The validator's answer: a pack with its warnings, or the problems that stop it. */
@@ -80,8 +134,19 @@ export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
 const MIGRATIONS: readonly Migration[] = [];
 
 const FILES = { pack: 'pack.json', rules: 'rules.json', attributes: 'attributes.json', tileTypes: 'tile_types.json', board: 'board.json', events: 'events.json' } as const;
+const ROOT_FILES = [FILES.rules, FILES.attributes, FILES.tileTypes, FILES.board, FILES.events];
 const THEME_FILE = /^themes\/([a-z0-9_-]+)\/theme\.json$/;
+const THEME_EVENTS = /^themes\/([a-z0-9_-]+)\/events\.json$/;
+/** The library's folders (GDD 14 rule 19): each file inside is one set of resources of that kind. */
+const LIBRARY_FILE = /^(boards|tiles|attributes|rules|events|modes|rulesets)\/[a-z0-9_-]+\.json$/;
+const MODE_FILE = /^modes\/([a-z0-9_-]+)\.json$/;
+const RULESET_FILE = /^rulesets\/([a-z0-9_-]+)\.json$/;
 const SEMVER_KEYS = new Set(['game_version', 'version', 'min_version']);
+
+/** GDD 14 Tuning Knobs: at most this many Modes (or Rulesets) in one `extends` chain. */
+export const MAX_EXTENDS_DEPTH = 3;
+/** The id of the Mode and Ruleset of a pack without `modes/` (GDD 14 rule 24). */
+export const IMPLICIT_ID = 'default';
 
 /** Validates the files of a pack (GDD 2, States and Transitions). */
 export function validatePack(files: PackFiles, opts: ValidateOptions): ValidationResult {
@@ -138,18 +203,12 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   if (manifest.description !== undefined) checkText(problems, FILES.pack, 'description', manifest.description, lang, false);
 
   const themePaths = [...readable].filter(p => THEME_FILE.test(p)).sort();
+  // GDD 14 rule 24: a pack with `modes/` is a library; without, its root files are one implicit Mode.
+  const library = [...readable].some(p => MODE_FILE.test(p));
   if (!derived) {
-    for (const f of [FILES.rules, FILES.attributes, FILES.tileTypes, FILES.board, FILES.events]) {
-      if (!root.has(f)) problems.error(f, '', 'file_missing', { file: f });
-    }
+    if (!library) for (const f of ROOT_FILES) if (!root.has(f)) problems.error(f, '', 'file_missing', { file: f });
     if (themePaths.length === 0) problems.error('themes', '', 'theme_missing');
   }
-
-  const rules = parse(Rules, FILES.rules, docs, problems);
-  const attributes = parseAttributes(docs, problems, lang);
-  const tileTypes = parseEntries(TileType, FILES.tileTypes, docs, problems, false);
-  const board = parse(Board, FILES.board, docs, problems);
-  const events = parseEntries(EventDef, FILES.events, docs, problems, true);
   const themes = new Map<string, Theme>();
   for (const path of themePaths) {
     const theme = parse(Theme, path, docs, problems);
@@ -158,55 +217,461 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
 
   if (derived) {
     // Merging a derived pack with its base is GDD 3's: here it only passes structure (AC-07).
+    parse(Rules, FILES.rules, docs, problems);
+    parseAttributes(FILES.attributes, docs, problems, lang);
+    parseEntries(TileType, FILES.tileTypes, docs, problems, false);
+    parse(Board, FILES.board, docs, problems);
+    parseEntries(EventDef, FILES.events, docs, problems, true);
     if (!problems.hasErrors()) problems.error(FILES.pack, 'base', 'derived_not_supported', { id: manifest.base!.id });
     return fail();
   }
 
-  // Stage 5: references and meaning.
-  const groupIds = events?.complete ? new Set(Object.keys(events.entries)) : null;
-  for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, groupIds);
+  // Stage 5: references and meaning, Mode by Mode (GDD 14).
+  const sources = library ? readModes(docs, readable, themes, problems, lang) : [implicitMode(manifest, themes)];
+  if (library) for (const f of ROOT_FILES) if (root.has(f)) problems.warn(f, '', 'root_file_unused', { file: f });
+  const modes = new Map<string, PackMode>();
+  for (const src of sources) {
+    const m = checkMode(src, docs, readable, themes, lang, problems);
+    if (m) modes.set(src.id, m);
+  }
+  const allGroups = modes.size === sources.length && sources.length > 0
+    ? new Set([...modes.values()].flatMap(m => [...m.events.keys(), ...[...m.themeEvents.values()].flatMap(e => [...e.keys()])]))
+    : null;
+  for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, allGroups);
   for (const [name, theme] of themes) if (theme.music) checkThemeMusic(problems, name, theme.music, readable);
   // Edge Cases: an asset nobody names is a warning (the preview is the lobby's, GDD 31).
   const cited = new Set(['preview.png']);
   for (const [name, theme] of themes) for (const t of theme.music?.tracks ?? []) cited.add(musicPath(name, t.file));
   for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
-  for (const [name, theme] of themes) {
-    if (theme.texts) checkThemeTexts(problems, `themes/${name}/theme.json`, theme.texts, lang, {
-      events: events?.complete ? events.entries : null,
-      tileTypes: tileTypes?.complete ? tileTypes.entries : null,
-      tiles: board ? board.tiles : null,
-      attributes: attributes?.complete ? attributes.map : null,
-    });
-  }
-  // Each check runs on what parsed; a reference into a file that failed is not checked (AC-18).
-  const ctx: Context = {
-    problems, lang,
-    attributes: attributes?.complete ? attributes.map : null,
-    groups: events?.complete ? new Set(Object.keys(events.entries)) : null,
-    length: board ? board.length : null,
-    usedGroups: new Set(),
-  };
-  if (events) checkEvents(ctx, events.entries);
-  if (tileTypes) checkTileTypes(ctx, tileTypes.entries);
-  const tiles = board && tileTypes?.complete ? checkBoard(ctx, board, tileTypes.entries) : null;
-  if (rules) checkRules(ctx, rules, tileTypes?.complete ? tileTypes.entries : null, events?.complete ? events.entries : null);
-  if (rules && events && tileTypes?.complete && board) {
-    for (const g of Object.keys(events.entries).sort()) if (!ctx.usedGroups.has(g)) problems.warn(FILES.events, g, 'unused_group', { id: g });
-  }
-  if (problems.hasErrors() || !rules || !attributes || !tileTypes || !events || !board || !tiles) return fail();
 
+  // A Ruleset names a Mode file: one that failed is reported there, not as unknown here.
+  const declared = library ? [...docs.keys()].flatMap(f => MODE_FILE.exec(f)?.[1] ?? []) : [IMPLICIT_ID];
+  const rulesets = readRulesets(docs, sources, declared, modes, problems, lang);
+  let defaultRuleset = [...rulesets.keys()].sort()[0] as string | undefined;
+  if (manifest.play) {
+    if (rulesets.has(manifest.play.ruleset) || docs.has(`rulesets/${manifest.play.ruleset}.json`)) defaultRuleset = manifest.play.ruleset;
+    else problems.error(FILES.pack, 'play.ruleset', 'unknown_ruleset', { id: manifest.play.ruleset });
+  }
+  if (problems.hasErrors() || modes.size !== sources.length || defaultRuleset === undefined || !rulesets.has(defaultRuleset)) return fail();
+
+  const rs = rulesets.get(defaultRuleset)!;
+  const mode = modes.get(rs.mode)!;
   const pack: Pack = deepFreeze({
-    manifest, rules,
-    attributes: new Map(attributes.map),
-    position: attributes.position,
-    tileTypes: new Map(Object.entries(tileTypes.entries)),
-    board: { length: board.length, tiles },
-    events: new Map(Object.entries(events.entries)),
+    manifest, rules: rs.rules,
+    attributes: mode.attributes,
+    position: mode.position,
+    tileTypes: mode.tileTypes,
+    board: mode.board,
+    events: mode.events,
     themes,
     hash: packHash(root),
     audio: audioOf(root, readable),
+    modes, rulesets, defaultRuleset,
+    file: fileOf(root, readable),
   });
   return { ok: true, pack, hash: pack.hash, problems: problems.list };
+}
+
+// ---------------------------------------------------------------- library (GDD 14)
+
+/** Where a Mode's resources are (GDD 14 rule 20). */
+interface Layout {
+  readonly board: string;
+  readonly rules: string;
+  readonly tiles: readonly string[];
+  readonly attributes: readonly string[];
+  readonly events: readonly string[];
+  /** Theme ids. */
+  readonly themes: readonly string[];
+}
+
+/** A Mode before its resources are checked: where they are, and its own files. */
+interface ModeSource {
+  readonly id: string;
+  readonly name: Text;
+  readonly description: Text | undefined;
+  readonly layout: Layout;
+  /** The Mode's file and its parents' (none for the implicit Mode). */
+  readonly own: readonly string[];
+}
+
+type Obj = Record<string, JsonValue>;
+
+/** GDD 14 rule 24: the root files of a pack without `modes/`, as the Mode `default`. */
+function implicitMode(manifest: Manifest, themes: ReadonlyMap<string, Theme>): ModeSource {
+  return {
+    id: IMPLICIT_ID, name: manifest.name, description: undefined, own: [],
+    layout: { board: FILES.board, rules: FILES.rules, tiles: [FILES.tileTypes], attributes: [FILES.attributes], events: [FILES.events], themes: [...themes.keys()].sort() },
+  };
+}
+
+/** The pack's `modes/*.json`, each with its `extends` applied and its references resolved (GDD 14 rules 19, 20, 22). */
+function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, themes: ReadonlyMap<string, Theme>, problems: ProblemList, lang: string): ModeSource[] {
+  const raws = rawDefs(docs, MODE_FILE, problems);
+  const out: ModeSource[] = [];
+  for (const [id, { file }] of raws) {
+    const chain = resolveChain(id, raws, problems, mergeMode);
+    if (!chain) continue;
+    if (chain.doc.id !== id) problems.error(file, 'id', 'id_not_file_name', { id: String(chain.doc.id), file });
+    const def = parse(ModeDef, file, new Map([[file, chain.doc]]), problems);
+    if (!def) continue;
+    checkText(problems, file, 'name', def.name, lang, true);
+    const one = (ref: string, folder: string, key: string): string | null => refFiles(ref, folder, readable, problems, file, key)?.[0] ?? null;
+    const board = one(def.board, 'boards', 'board');
+    const rules = one(def.rules, 'rules', 'rules');
+    const tiles = refFiles(def.tiles, 'tiles', readable, problems, file, 'tiles');
+    const attributes = refFiles(def.attributes, 'attributes', readable, problems, file, 'attributes');
+    const events = refFiles(def.events, 'events', readable, problems, file, 'events');
+    const themeIds = themeRefs(def.themes, themes, problems, file);
+    if (!board || !rules || !tiles || !attributes || !events || !themeIds) continue;
+    out.push({ id, name: def.name, description: def.description, own: chain.files, layout: { board, rules, tiles, attributes, events, themes: themeIds } });
+  }
+  return out;
+}
+
+/** The objects of the files a pattern matches, by the id in their name, in path order. */
+function rawDefs(docs: ReadonlyMap<string, JsonValue>, pattern: RegExp, problems: ProblemList): Map<string, { file: string; doc: Obj }> {
+  const raws = new Map<string, { file: string; doc: Obj }>();
+  for (const file of [...docs.keys()].sort()) {
+    const m = pattern.exec(file);
+    if (!m) continue;
+    const doc = docs.get(file);
+    if (!isObject(doc)) { problems.error(file, '', 'wrong_type', { expected: 'object' }); continue; }
+    raws.set(m[1], { file, doc });
+  }
+  return raws;
+}
+
+/**
+ * A Mode or Ruleset with its parents merged in (GDD 14 rule 22), and the files of the
+ * chain; null, with the problem, on a cycle, a missing parent or a chain too long.
+ */
+function resolveChain(id: string, raws: ReadonlyMap<string, { file: string; doc: Obj }>, problems: ProblemList, merge: (parent: Obj, child: Obj) => Obj): { doc: Obj; files: string[] } | null {
+  const start = raws.get(id)!;
+  const chain: string[] = [];
+  for (let cur: string | null = id; cur !== null;) {
+    if (chain.includes(cur)) { problems.error(start.file, 'extends', 'extends_cycle', { chain: [...chain, cur].join(' → ') }); return null; }
+    const r = raws.get(cur);
+    if (!r) { problems.error(raws.get(chain[chain.length - 1])!.file, 'extends', 'unknown_parent', { id: cur }); return null; }
+    chain.push(cur);
+    if (chain.length > MAX_EXTENDS_DEPTH) { problems.error(start.file, 'extends', 'extends_too_deep', { chain: chain.join(' → '), max: MAX_EXTENDS_DEPTH }); return null; }
+    cur = typeof r.doc.extends === 'string' ? r.doc.extends : null;
+  }
+  let doc: Obj = {};
+  for (const c of [...chain].reverse()) doc = merge(doc, raws.get(c)!.doc);
+  delete doc.extends;
+  return { doc, files: chain.map(c => raws.get(c)!.file) };
+}
+
+const REF_KEYS = new Set(['tiles', 'attributes', 'events', 'themes']);
+
+/** GDD 14 decision 4: a child Mode's values replace its parent's; a list of references is edited with `add` and `remove`. */
+function mergeMode(parent: Obj, child: Obj): Obj {
+  const out: Obj = { ...parent };
+  for (const [k, v] of Object.entries(child)) {
+    if (REF_KEYS.has(k) && isObject(v) && (Object.hasOwn(v, 'add') || Object.hasOwn(v, 'remove'))) {
+      const under = parent[k];
+      const base: JsonValue[] = under === undefined ? [] : Array.isArray(under) ? under : [under];
+      const remove = Array.isArray(v.remove) ? v.remove : [];
+      const kept = base.filter(x => !remove.includes(x));
+      for (const x of Array.isArray(v.add) ? v.add : []) if (!kept.includes(x)) kept.push(x);
+      out[k] = kept;
+    } else out[k] = v;
+  }
+  return out;
+}
+
+/** A child Ruleset's values replace its parent's; `players` and `theme` merge key by key. */
+function mergeRuleset(parent: Obj, child: Obj): Obj {
+  const out: Obj = { ...parent };
+  for (const [k, v] of Object.entries(child)) {
+    const under = parent[k];
+    out[k] = (k === 'players' || k === 'theme') && isObject(v) && isObject(under) ? { ...under, ...v } : v;
+  }
+  return out;
+}
+
+/** The files a reference names (GDD 14 rule 19): a folder ending in `/` is every `.json` right inside it, in path order. */
+function refFiles(ref: Ref, folder: string, readable: ReadonlySet<string>, problems: ProblemList, file: string, key: string): string[] | null {
+  const list = typeof ref === 'string' ? [ref] : ref;
+  const out: string[] = [];
+  let ok = true;
+  list.forEach((r, i) => {
+    const at = typeof ref === 'string' ? key : joinPath(key, i);
+    if (!r.startsWith(`${folder}/`)) { problems.error(file, at, 'resource_wrong_folder', { ref: r, folder }); ok = false; return; }
+    const found = r.endsWith('/')
+      ? [...readable].filter(p => p.startsWith(r) && !p.slice(r.length).includes('/') && p.endsWith('.json')).sort()
+      : readable.has(r) ? [r] : [];
+    if (found.length === 0) { problems.error(file, at, 'missing_resource', { ref: r }); ok = false; return; }
+    for (const f of found) if (!out.includes(f)) out.push(f);
+  });
+  return ok ? out : null;
+}
+
+/** A Mode's themes (GDD 14 rule 20): `themes/` is every theme, `themes/<id>/` one. */
+function themeRefs(ref: Ref, themes: ReadonlyMap<string, Theme>, problems: ProblemList, file: string): string[] | null {
+  const list = typeof ref === 'string' ? [ref] : ref;
+  const out: string[] = [];
+  let ok = true;
+  list.forEach((r, i) => {
+    const at = typeof ref === 'string' ? 'themes' : joinPath('themes', i);
+    const m = /^themes\/(?:([a-z0-9_-]+)\/)?$/.exec(r);
+    if (!m) { problems.error(file, at, 'resource_wrong_folder', { ref: r, folder: 'themes' }); ok = false; return; }
+    const found = m[1] === undefined ? [...themes.keys()].sort() : themes.has(m[1]) ? [m[1]] : [];
+    if (found.length === 0) { problems.error(file, at, 'missing_resource', { ref: r }); ok = false; return; }
+    for (const t of found) if (!out.includes(t)) out.push(t);
+  });
+  return ok ? out : null;
+}
+
+/** Checks one Mode's resources together (GDD 2 Stage 5, over the Mode's files) and resolves its themes' events. */
+function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, themes: ReadonlyMap<string, Theme>, lang: string, problems: ProblemList): PackMode | null {
+  const L = src.layout;
+  const rules = parse(Rules, L.rules, docs, problems);
+
+  const attributes = new Map<string, Attribute>();
+  let position: PositionAttribute | null = null;
+  let attrsOk = true;
+  for (const f of L.attributes) {
+    const a = parseAttributes(f, docs, problems, lang);
+    if (!a) { attrsOk = false; continue; }
+    if (!a.complete) attrsOk = false;
+    for (const [k, v] of a.map) {
+      if (attributes.has(k)) { problems.error(f, '', 'duplicate_id', { id: k }); attrsOk = false; } else attributes.set(k, v);
+    }
+    if (a.position) {
+      if (position) { problems.error(f, '', 'duplicate_id', { id: 'position' }); attrsOk = false; } else position = a.position;
+    }
+  }
+
+  const tileTypes: Record<string, TileType> = Object.create(null) as Record<string, TileType>;
+  const tileFiles: { file: string; entries: Record<string, TileType> }[] = [];
+  let tilesOk = true;
+  for (const f of L.tiles) {
+    const t = parseEntries(TileType, f, docs, problems, false);
+    if (!t) { tilesOk = false; continue; }
+    if (!t.complete) tilesOk = false;
+    tileFiles.push({ file: f, entries: t.entries });
+    for (const [k, v] of Object.entries(t.entries)) {
+      if (Object.hasOwn(tileTypes, k)) { problems.error(f, k, 'duplicate_id', { id: k }); tilesOk = false; } else tileTypes[k] = v;
+    }
+  }
+
+  const board = parse(Board, L.board, docs, problems);
+
+  const events: Record<string, EventDef[]> = Object.create(null) as Record<string, EventDef[]>;
+  const eventFiles: { file: string; entries: Record<string, EventDef[]> }[] = [];
+  let eventsOk = true;
+  for (const f of L.events) {
+    const e = parseEntries(EventDef, f, docs, problems, true);
+    if (!e) { eventsOk = false; continue; }
+    if (!e.complete) eventsOk = false;
+    eventFiles.push({ file: f, entries: e.entries });
+    for (const [g, list] of Object.entries(e.entries)) events[g] = [...(events[g] ?? []), ...list];
+  }
+
+  // Groups a theme brings of its own count as known (GDD 14 rule 25).
+  const themeGroups = L.themes.flatMap(t => {
+    const doc = docs.get(`themes/${t}/events.json`);
+    return isObject(doc) ? Object.keys(doc) : [];
+  });
+  const ctx: Context = {
+    problems, lang,
+    attributes: attrsOk ? attributes : null,
+    groups: eventsOk ? new Set([...Object.keys(events), ...themeGroups]) : null,
+    length: board ? board.length : null,
+    usedGroups: new Set(),
+    effectGroups: new Set(),
+  };
+  // GDD 14 decision 6: an event id is one event, in every group and file the Mode uses.
+  const seen = new Set<string>();
+  for (const { file, entries } of eventFiles) checkEvents(ctx, file, entries, seen);
+  for (const { file, entries } of tileFiles) checkTileTypes(ctx, file, entries);
+  const tiles = board && tilesOk ? checkBoard(ctx, L.board, board, tileTypes) : null;
+  if (rules) checkRules(ctx, L.rules, rules, tilesOk ? tileTypes : null, eventsOk ? events : null);
+  for (const t of L.themes) {
+    const theme = themes.get(t);
+    if (theme?.texts) checkThemeTexts(problems, `themes/${t}/theme.json`, theme.texts, lang, {
+      events: eventsOk ? events : null,
+      tileTypes: tilesOk ? tileTypes : null,
+      tiles: board ? board.tiles : null,
+      attributes: attrsOk ? attributes : null,
+    });
+  }
+  const themeEvents = new Map<string, ReadonlyMap<string, readonly EventDef[]>>();
+  for (const t of L.themes) {
+    const resolved = eventsOk ? themeEventsOf(ctx, t, themes.get(t), docs, readable, events) : null;
+    if (resolved) themeEvents.set(t, resolved);
+  }
+  if (rules && eventsOk && tilesOk && board && eventFiles.length > 0) {
+    for (const g of Object.keys(events).sort()) if (!ctx.usedGroups.has(g)) problems.warn(eventFiles[0].file, g, 'unused_group', { id: g });
+  }
+  if (!rules || !attrsOk || !tilesOk || !eventsOk || !board || !tiles || themeEvents.size !== L.themes.length) return null;
+
+  const themeFiles = new Map<string, readonly string[]>();
+  for (const t of L.themes) {
+    const own = [`themes/${t}/theme.json`, `themes/${t}/events.json`].filter(f => readable.has(f));
+    themeFiles.set(t, [...own, ...(themes.get(t)?.music?.tracks ?? []).map(tr => musicPath(t, tr.file))]);
+  }
+  return {
+    id: src.id, name: src.name, description: src.description,
+    files: [...src.own, L.board, L.rules, ...L.tiles, ...L.attributes, ...L.events].filter(f => readable.has(f)),
+    rules, attributes, position,
+    tileTypes: new Map(Object.entries(tileTypes)),
+    board: { length: board.length, tiles },
+    events: new Map(Object.entries(events)),
+    effectGroups: [...ctx.effectGroups].sort(),
+    themes: L.themes,
+    themeEvents,
+    themeFiles,
+  };
+}
+
+/** An event with a theme's words over it; its effects are the event's own (GDD 32 rule 12, GDD 14 rule 25). */
+export function withWords(e: EventDef, w: { title?: Text; text?: Text; options?: readonly Text[] } | undefined): EventDef {
+  if (!w) return e;
+  return {
+    ...e,
+    title: w.title ?? e.title,
+    text: w.text ?? e.text,
+    ...(e.options ? { options: e.options.map((o, i) => ({ ...o, label: w.options?.[i] ?? o.label })) } : {}),
+  };
+}
+
+/**
+ * A theme's events by group (GDD 14 rules 12–13, 25): its `events.json`, calls to common
+ * events and events of its own; without that file every common event, with the words of
+ * `texts.events` when the theme has them. Groups in the common order, then the theme's own.
+ */
+function themeEventsOf(ctx: Context, t: string, theme: Theme | undefined, docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, common: Readonly<Record<string, readonly EventDef[]>>): Map<string, readonly EventDef[]> | null {
+  const { problems, lang } = ctx;
+  const file = `themes/${t}/events.json`;
+  if (!readable.has(file)) {
+    const words = theme?.texts?.events;
+    return new Map(Object.entries(common).map(([g, list]) => [g, list.map(e => withWords(e, words?.[e.id]))]));
+  }
+  const doc = docs.get(file);
+  if (doc === undefined) return null;
+  if (!isObject(doc)) { problems.error(file, '', 'wrong_type', { expected: 'object' }); return null; }
+  if (theme?.texts?.events) problems.error(`themes/${t}/theme.json`, 'texts.events', 'theme_events_twice', { file });
+  const byId = new Map<string, { group: string; ev: EventDef }>();
+  for (const [g, list] of Object.entries(common)) for (const ev of list) byId.set(ev.id, { group: g, ev });
+  const found = new Map<string, EventDef[]>();
+  const seen = new Set<string>();
+  let ok = true;
+  for (const [group, list] of Object.entries(doc)) {
+    if (!ID.test(group)) { problems.error(file, group, 'bad_format', { value: group }); ok = false; continue; }
+    if (!Array.isArray(list)) { problems.error(file, group, 'wrong_type', { expected: 'array' }); ok = false; continue; }
+    const out: EventDef[] = [];
+    list.forEach((item, i) => {
+      const at = joinPath(group, i);
+      const id = isObject(item) && typeof item.id === 'string' ? item.id : null;
+      if (id !== null) {
+        if (seen.has(id)) problems.error(file, joinPath(at, 'id'), 'duplicate_id', { id });
+        seen.add(id);
+      }
+      const own = isObject(item) && (Object.hasOwn(item, 'effects') || Object.hasOwn(item, 'target') || (Array.isArray(item.options) && item.options.some(isObject)));
+      if (own) {
+        // Rule 13: a common event is called, never changed.
+        if (id !== null && byId.has(id)) { problems.error(file, at, 'theme_event_changes_common', { id }); ok = false; return; }
+        const r = EventDef.safeParse(item);
+        if (!r.success) { translate(r.error.issues, file, at, item, problems); ok = false; return; }
+        checkEvent(ctx, file, at, r.data);
+        out.push(r.data);
+        return;
+      }
+      const r = ThemeEventRef.safeParse(item);
+      if (!r.success) { translate(r.error.issues, file, at, item, problems); ok = false; return; }
+      const w = r.data;
+      const c = byId.get(w.id);
+      if (!c) { problems.error(file, joinPath(at, 'id'), 'unknown_common_event', { id: w.id }); ok = false; return; }
+      if (c.group !== group) { problems.error(file, joinPath(at, 'id'), 'common_event_wrong_group', { id: w.id, group: c.group }); ok = false; return; }
+      const want = c.ev.options?.length ?? 0;
+      if (w.options && w.options.length !== want) { problems.error(file, joinPath(at, 'options'), 'option_count_mismatch', { id: w.id, count: w.options.length, needed: want }); ok = false; return; }
+      for (const k of ['title', 'text'] as const) if (w[k] !== undefined) checkText(problems, file, joinPath(at, k), w[k]!, lang, k === 'title');
+      w.options?.forEach((o, j) => checkText(problems, file, joinPath(joinPath(at, 'options'), j), o, lang, true));
+      out.push(withWords(c.ev, w));
+    });
+    found.set(group, out);
+  }
+  if (!ok) return null;
+  const order = [...Object.keys(common).filter(g => found.has(g)), ...[...found.keys()].filter(g => !Object.hasOwn(common, g))];
+  return new Map(order.map(g => [g, found.get(g)!]));
+}
+
+/** The Rulesets (GDD 14 rule 21); a pack without any has one per Mode, named like it, that changes nothing. */
+function readRulesets(docs: ReadonlyMap<string, JsonValue>, sources: readonly ModeSource[], declared: readonly string[], modes: ReadonlyMap<string, PackMode>, problems: ProblemList, lang: string): Map<string, PackRuleset> {
+  const out = new Map<string, PackRuleset>();
+  const raws = rawDefs(docs, RULESET_FILE, problems);
+  if (raws.size === 0) {
+    for (const src of sources) {
+      const mode = modes.get(src.id);
+      if (mode) out.set(src.id, rulesetOf({ id: src.id, name: src.name, mode: src.id }, [], mode, problems, ''));
+    }
+    return out;
+  }
+  // The closed list first (decision 5), so a wrong key is named as such, then left out.
+  const clean = new Map<string, { file: string; doc: Obj }>();
+  for (const [id, { file, doc }] of raws) {
+    const kept: Obj = {};
+    for (const [k, v] of Object.entries(doc)) {
+      if (RULESET_KEYS.includes(k)) kept[k] = v; else problems.error(file, k, 'ruleset_key_not_allowed', { key: k, allowed: RULESET_KEYS.join(', ') });
+    }
+    if ((kept.mode === undefined) === (kept.extends === undefined)) problems.error(file, '', 'ruleset_needs_one_parent');
+    clean.set(id, { file, doc: kept });
+  }
+  for (const [id, { file }] of clean) {
+    const chain = resolveChain(id, clean, problems, mergeRuleset);
+    if (!chain) continue;
+    if (chain.doc.id !== id) problems.error(file, 'id', 'id_not_file_name', { id: String(chain.doc.id), file });
+    const def = parse(RulesetDef, file, new Map([[file, chain.doc]]), problems);
+    if (!def) continue;
+    checkText(problems, file, 'name', def.name, lang, true);
+    if (!declared.includes(def.mode)) { problems.error(file, 'mode', 'unknown_mode', { id: def.mode }); continue; }
+    const mode = modes.get(def.mode);
+    if (mode) out.set(id, rulesetOf(def, chain.files, mode, problems, file));
+  }
+  return out;
+}
+
+/** A Ruleset over its Mode: the rules with its keys over the Mode's, its limits, themes and used groups (GDD 14 rules 14, 21; F1). */
+function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<RulesetDef>, files: readonly string[], mode: PackMode, problems: ProblemList, file: string): PackRuleset {
+  const rules: Record<string, unknown> = { ...mode.rules };
+  for (const k of RULESET_RULE_KEYS) {
+    if (def[k] === undefined) continue;
+    if (def[k] === null) delete rules[k]; else rules[k] = def[k];
+  }
+  const merged = rules as Rules;
+  const known = new Set([...mode.events.keys(), ...[...mode.themeEvents.values()].flatMap(e => [...e.keys()])]);
+  if (merged.director && def.director) {
+    if (!known.has(merged.director.group)) problems.error(file, 'director.group', 'unknown_group', { id: merged.director.group });
+    const p = merged.director.presence;
+    if (p.min > p.max) problems.error(file, 'director.presence', 'director_presence_range', { min: p.min, max: p.max });
+  }
+  const span = (key: 'total' | 'humans', low: number, high: number): readonly [number, number] | null => {
+    const v = def.players?.[key];
+    if (!v) return null;
+    if (v[0] > v[1] || v[0] < low || v[1] > high) { problems.error(file, `players.${key}`, 'players_out_of_range', { min: v[0], max: v[1], low, high }); return null; }
+    return [v[0], v[1]];
+  };
+  const total = span('total', 1, PLAYER_COUNT);
+  const humans = span('humans', 0, total ? total[1] : PLAYER_COUNT);
+  const allowed = def.theme?.allowed ?? mode.themes;
+  for (const t of allowed) if (!mode.themes.includes(t)) problems.error(file, 'theme.allowed', 'theme_not_in_mode', { id: t, mode: mode.id });
+  const themes = mode.themes.filter(t => allowed.includes(t));
+  const dflt = def.theme?.default ?? null;
+  if (dflt !== null && !themes.includes(dflt)) problems.error(file, 'theme.default', 'theme_not_in_mode', { id: dflt, mode: mode.id });
+  const groups = [...new Set([...mode.effectGroups, ...merged.triggers.map(t => t.group), ...(merged.director ? [merged.director.group] : [])])].sort();
+  // Rule 14: every group the match can draw from has an event in every theme it can be played with.
+  for (const t of themes) {
+    if (!mode.themeFiles.get(t)?.includes(`themes/${t}/events.json`)) continue; // without events.json the theme has the common events
+    const ev = mode.themeEvents.get(t);
+    for (const g of groups) if (!ev?.get(g)?.length) problems.error(`themes/${t}/events.json`, g, 'empty_group', { theme: t, group: g, ruleset: def.id });
+  }
+  return {
+    id: def.id, name: def.name, description: def.description, mode: mode.id, files,
+    rules: merged, players: { total, humans }, themes, defaultTheme: dflt, groups,
+  };
 }
 
 // ---------------------------------------------------------------- structure
@@ -336,8 +801,7 @@ const ID = /^[a-z0-9_-]{1,40}$/;
 const isObject = (v: unknown): v is Record<string, JsonValue> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** `attributes.json` with `position` held to its reserved shape (rule 8). */
-function parseAttributes(docs: ReadonlyMap<string, JsonValue>, problems: ProblemList, lang: string): { map: Map<string, Attribute>; position: PositionAttribute | null; complete: boolean } | null {
-  const file = FILES.attributes;
+function parseAttributes(file: string, docs: ReadonlyMap<string, JsonValue>, problems: ProblemList, lang: string): { map: Map<string, Attribute>; position: PositionAttribute | null; complete: boolean } | null {
   const list = docs.get(file);
   if (list === undefined) return null;
   if (!Array.isArray(list)) { problems.error(file, '', 'wrong_type', { expected: 'array' }); return null; }
@@ -383,7 +847,10 @@ interface Context {
   readonly attributes: ReadonlyMap<string, Attribute> | null;
   readonly groups: ReadonlySet<string> | null;
   readonly length: number | null;
+  /** Every group a tile, an event, a trigger or the director names. */
   readonly usedGroups: Set<string>;
+  /** The groups tiles and events name (GDD 14, F1): the part no Ruleset changes. */
+  readonly effectGroups: Set<string>;
 }
 
 /** Checks one list of effects; `entity` is who receives them (`player` for tiles and events). */
@@ -415,6 +882,7 @@ function checkEffects(ctx: Context, file: string, path: string, effects: readonl
         break;
       case 'event':
         ctx.usedGroups.add(e.group);
+        ctx.effectGroups.add(e.group);
         if (ctx.groups && !ctx.groups.has(e.group)) problems.error(file, joinPath(at, 'group'), 'unknown_group', { id: e.group });
         break;
       default:
@@ -429,35 +897,38 @@ function checkRange(ctx: Context, file: string, at: string, min: number | undefi
   else if (min === max) ctx.problems.warn(file, at, 'range_single', { value: min });
 }
 
-function checkEvents(ctx: Context, events: Readonly<Record<string, readonly EventDef[]>>): void {
-  const file = FILES.events;
+/** A file of events; `seen` holds the ids met so far in the Mode (GDD 14 decision 6: one id, one event). */
+function checkEvents(ctx: Context, file: string, events: Readonly<Record<string, readonly EventDef[]>>, seen: Set<string>): void {
   for (const [group, list] of Object.entries(events)) {
     if (list.length === 0) ctx.problems.error(file, group, 'group_empty', { id: group });
-    const ids = new Set<string>();
     list.forEach((ev, i) => {
       const at = joinPath(joinPath('', group), i);
-      if (ids.has(ev.id)) ctx.problems.error(file, joinPath(at, 'id'), 'duplicate_id', { id: ev.id });
-      ids.add(ev.id);
-      checkText(ctx.problems, file, joinPath(at, 'title'), ev.title, ctx.lang, true);
-      checkText(ctx.problems, file, joinPath(at, 'text'), ev.text, ctx.lang, false);
-      const hasEffects = ev.effects !== undefined, hasOptions = ev.options !== undefined;
-      if (hasEffects === hasOptions) ctx.problems.error(file, at, 'event_effects_and_options');
-      if (hasOptions) {
-        if (ev.target === 'all') ctx.problems.error(file, joinPath(at, 'target'), 'event_options_all');
-        if (ev.options!.length !== 2) ctx.problems.error(file, joinPath(at, 'options'), 'event_options_count', { count: ev.options!.length });
-        ev.options!.forEach((o, j) => {
-          checkText(ctx.problems, file, joinPath(joinPath(joinPath(at, 'options'), j), 'label'), o.label, ctx.lang, true);
-          checkEffects(ctx, file, joinPath(joinPath(joinPath(at, 'options'), j), 'effects'), o.effects);
-        });
-      }
-      if (ev.default !== undefined && (!hasOptions || (ev.default !== 0 && ev.default !== 1))) ctx.problems.error(file, joinPath(at, 'default'), 'event_default', { default: ev.default });
-      if (hasEffects) checkEffects(ctx, file, joinPath(at, 'effects'), ev.effects!);
+      if (seen.has(ev.id)) ctx.problems.error(file, joinPath(at, 'id'), 'duplicate_id', { id: ev.id });
+      seen.add(ev.id);
+      checkEvent(ctx, file, at, ev);
     });
   }
 }
 
-function checkTileTypes(ctx: Context, types: Readonly<Record<string, TileType>>): void {
-  const file = FILES.tileTypes;
+/** One event's texts, options and effects (GDD 7); ids are checked across files by the Mode. */
+function checkEvent(ctx: Context, file: string, at: string, ev: EventDef): void {
+  checkText(ctx.problems, file, joinPath(at, 'title'), ev.title, ctx.lang, true);
+  checkText(ctx.problems, file, joinPath(at, 'text'), ev.text, ctx.lang, false);
+  const hasEffects = ev.effects !== undefined, hasOptions = ev.options !== undefined;
+  if (hasEffects === hasOptions) ctx.problems.error(file, at, 'event_effects_and_options');
+  if (hasOptions) {
+    if (ev.target === 'all') ctx.problems.error(file, joinPath(at, 'target'), 'event_options_all');
+    if (ev.options!.length !== 2) ctx.problems.error(file, joinPath(at, 'options'), 'event_options_count', { count: ev.options!.length });
+    ev.options!.forEach((o, j) => {
+      checkText(ctx.problems, file, joinPath(joinPath(joinPath(at, 'options'), j), 'label'), o.label, ctx.lang, true);
+      checkEffects(ctx, file, joinPath(joinPath(joinPath(at, 'options'), j), 'effects'), o.effects);
+    });
+  }
+  if (ev.default !== undefined && (!hasOptions || (ev.default !== 0 && ev.default !== 1))) ctx.problems.error(file, joinPath(at, 'default'), 'event_default', { default: ev.default });
+  if (hasEffects) checkEffects(ctx, file, joinPath(at, 'effects'), ev.effects!);
+}
+
+function checkTileTypes(ctx: Context, file: string, types: Readonly<Record<string, TileType>>): void {
   for (const [id, t] of Object.entries(types)) {
     checkText(ctx.problems, file, joinPath(id, 'name'), t.name, ctx.lang, true);
     if (t.text !== undefined) checkText(ctx.problems, file, joinPath(id, 'text'), t.text, ctx.lang, false);
@@ -468,8 +939,7 @@ function checkTileTypes(ctx: Context, types: Readonly<Record<string, TileType>>)
   }
 }
 
-function checkBoard(ctx: Context & { readonly length: number | null }, board: Board, types: Readonly<Record<string, TileType>>): Map<number, PackTile> {
-  const file = FILES.board;
+function checkBoard(ctx: Context & { readonly length: number | null }, file: string, board: Board, types: Readonly<Record<string, TileType>>): Map<number, PackTile> {
   const tiles = new Map<number, PackTile>();
   const jumps = new Map<number, number>();
   for (const key of Object.keys(board.tiles).sort((a, b) => Number(a) - Number(b))) {
@@ -527,8 +997,7 @@ const ROUND_POINTS = new Set(['match_start', 'round_start', 'round_end']);
 /** The hours a `time_of_day` condition may name: the game's day and night (GDD 10; provisional until GDD 19). */
 export const TIMES_OF_DAY = ['day', 'night'] as const;
 
-function checkRules(ctx: Context, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
-  const file = FILES.rules;
+function checkRules(ctx: Context, file: string, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
   const { problems } = ctx;
   if (rules.max_chain < 3) problems.warn(file, 'max_chain', 'max_chain_low', { value: rules.max_chain });
   const dir = rules.director;
@@ -752,7 +1221,12 @@ function audioOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<st
 }
 
 function isKnownJson(path: string): boolean {
-  return (Object.values(FILES) as string[]).includes(path) || THEME_FILE.test(path);
+  return (Object.values(FILES) as string[]).includes(path) || THEME_FILE.test(path) || THEME_EVENTS.test(path) || LIBRARY_FILE.test(path);
+}
+
+/** Every readable file of the pack by path, outside the frozen tables, for the setup fingerprint (GDD 14, F2). */
+function fileOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>): (path: string) => Uint8Array | undefined {
+  return path => (readable.has(path) ? root.get(path) : undefined);
 }
 
 const TEXT_FILES = /\.(json|svg)$/;
@@ -777,6 +1251,7 @@ export function packHash(files: ReadonlyMap<string, Uint8Array>): string {
 }
 
 function deepFreeze<T>(v: T): T {
+  if (v instanceof Map && Object.isFrozen(v)) return v; // shared between a Mode and the pack
   if (v instanceof Map) {
     for (const x of v.values()) deepFreeze(x);
     const m = v as Map<unknown, unknown>;

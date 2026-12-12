@@ -156,7 +156,7 @@ export const HUD_CSS = `
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
-.lobby .options-col .theme { width: 100%; }
+.lobby .options-col .theme, .lobby .options-col .ruleset, .lobby .options-col .mode { width: 100%; }
 .lobby .startrow, .results .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
 /* The sun/moon switch, top right of the main and pause menus (GDD 32 rule 8). */
 .panel { position: relative; }
@@ -196,7 +196,7 @@ export const HUD_CSS = `
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
 .lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
-.lobby .seat .level, .lobby .theme, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
+.lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
 .lobby .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-height: 140px; overflow: auto; }

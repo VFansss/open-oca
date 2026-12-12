@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "Il santuario",
+      "text": "Un piccolo santuario ti invita a una preghiera. Lasci un ryō nella cassetta?",
+      "options": [
+        "Lascia un ryō (-10, avanti di 2)",
+        "Tira dritto"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "Il venditore di mappe",
+      "text": "Un venditore ambulante ti offre una mappa dei sentieri di montagna per 40 ryō.",
+      "options": [
+        "Compra la mappa (-40, avanti di 4)",
+        "No, grazie"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "Pioggia di giugno",
+      "text": "Ti ripari sotto la gronda di una casa da tè ad aspettare che smetta: salti un turno."
+    },
+    {
+      "id": "lost-purse",
+      "title": "Il sacchetto smarrito",
+      "text": "Trovi un sacchetto di seta per terra. Dentro ci sono 30 ryō!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "La scommessa del locandiere",
+      "text": "Il locandiere scommette 20 ryō che non tiri un altro dado subito.",
+      "options": [
+        "Accetta (-20, tiri ancora)",
+        "Rifiuta"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "Il ponte di bambù",
+      "text": "Il ponte di bambù cede: torni indietro di 3 caselle."
+    },
+    {
+      "id": "village-feast",
+      "title": "Il matsuri",
+      "text": "Il villaggio festeggia il matsuri: ogni giocatore riceve 20 ryō."
+    },
+    {
+      "id": "goose-tax",
+      "title": "La tassa del daimyō",
+      "text": "Il daimyō impone una tassa sul riso: ogni giocatore paga 15 ryō."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "Il bosco di bambù",
+      "text": "Un sentiero tra i bambù accorcia la strada, ma un rōnin chiede un pedaggio.",
+      "options": [
+        "Entra nel bosco (-25, avanti di 5)",
+        "Resta sulla strada"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "Il vento divino",
+      "text": "Una folata di vento divino ti porta via il cappello di paglia: tira ancora il dado."
+    },
+    {
+      "id": "guard-dog",
+      "title": "Il cane del tempio",
+      "text": "Un cane di pietra prende vita davanti al cancello del tempio.",
+      "options": [
+        "Scappa (indietro di 2)",
+        "Fai un'offerta (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "L'omikuji",
+      "text": "Una sacerdotessa ti offre un omikuji per 10 ryō.",
+      "options": [
+        "Pesca il biglietto (-10, tiri ancora)",
+        "Lascia stare"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "Il vaso sepolto",
+      "text": "Sotto un ciliegio trovi un vaso pieno: 50 ryō!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "I sandali rotti",
+      "text": "I tuoi sandali si rompono: ti fermi dal calzolaio e salti un turno."
+    },
+    {
+      "id": "passing-cart",
+      "title": "Il risciò",
+      "text": "Un tiratore di risciò ti offre un passaggio per 10 ryō.",
+      "options": [
+        "Sali (-10, avanti di 3)",
+        "Vai a piedi"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "La barriera",
+      "text": "Le guardie della barriera ti fermano: 25 ryō di dazio."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "Il gatto della fortuna",
+      "text": "Il maneki-neko alza la zampa: 20 ryō a tutti."
+    },
+    {
+      "id": "headwind",
+      "title": "Il tifone",
+      "text": "Un tifone fa arretrare tutti di 2 caselle."
+    },
+    {
+      "id": "market-day",
+      "title": "Il mercato del mattino",
+      "text": "Il mercato del pesce porta 10 ryō a tutti."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "La festa dei fiori",
+      "text": "L'hanami premia tutti: 15 ryō a testa."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "La volpe",
+      "text": "Una volpe dispettosa passa di casa in casa: 20 ryō in meno a testa."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "La barca sul fiume",
+      "text": "Una barca porta tutti avanti di 2 caselle."
+    },
+    {
+      "id": "director-toast",
+      "title": "Il brindisi col sakè",
+      "text": "Il destino brinda alla partita: 5 ryō a tutti."
+    },
+    {
+      "id": "pothole",
+      "title": "Il terremoto",
+      "text": "Una scossa di terremoto: tutti tornano indietro di 1 casella."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Rovina",
+      "text": "Hai finito i ryō: torni alla partenza e ricominci con 100 ryō."
+    }
+  ]
+}

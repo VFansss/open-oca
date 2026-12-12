@@ -815,8 +815,8 @@ test('pack texts set to <b>ciao</b> read as text in the lobby, the credits, the 
         out.set(path, new TextEncoder().encode(JSON.stringify(j)));
       };
       edit('pack.json', (j: { name: unknown }) => { j.name = B; });
-      edit('attributes.json', (j: { id: string; label: unknown }[]) => { for (const a of j) if (a.id === 'money') a.label = B; });
-      edit('events.json', (j: Record<string, { title: unknown; options?: { label: unknown }[] }[]>) => {
+      edit('attributes/base.json', (j: { id: string; label: unknown }[]) => { for (const a of j) if (a.id === 'money') a.label = B; });
+      edit('events/classic.json', (j: Record<string, { title: unknown; options?: { label: unknown }[] }[]>) => {
         for (const list of Object.values(j)) for (const e of list) { e.title = B; if (e.options) e.options[0].label = B; }
       });
       return out;
@@ -907,9 +907,9 @@ test('with max_rounds 10 the timeline ends on the "Fine" flag of round 10 (GDD 2
   await page.addInitScript(() => {
     window.GAME_PACK_PATCH = files => {
       const out = new Map(files);
-      const rules = JSON.parse(new TextDecoder().decode(out.get('rules.json')!)) as { max_rounds: number | null };
+      const rules = JSON.parse(new TextDecoder().decode(out.get('rules/classic.json')!)) as { max_rounds: number | null };
       rules.max_rounds = 10;
-      out.set('rules.json', new TextEncoder().encode(JSON.stringify(rules)));
+      out.set('rules/classic.json', new TextEncoder().encode(JSON.stringify(rules)));
       return out;
     };
   });
@@ -1038,7 +1038,28 @@ test('the openoca lobby opens on Diorama pastello and offers the five other them
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('openoca');
-  await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Natale sulla neve', 'Spazio profondo']);
+  // GDD 14 rule 17: each theme says how many events it brings, 25 with the director.
+  await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Natale sulla neve', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+});
+
+// GDD 14, AC-03 (rule 28): openoca has one Mode and two Rulesets. The lobby shows
+// Regolamento with "Con il regista" chosen, no Modalità; "Originale" drops the
+// director's events from the count (25 → 17) and is kept for next time.
+test('the openoca lobby offers Regolamento, no Modalità, and the theme counts its events (GDD 14 AC-03)', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  const ruleset = page.locator('.lobby select.ruleset');
+  await expect(page.locator('.lobby select.mode')).toHaveCount(0);
+  await expect(ruleset).toHaveValue('regista');
+  await expect(ruleset.locator('option')).toHaveText(['Con il regista', 'Originale']);
+  await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Diorama pastello · 25 eventi');
+  await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
+  await ruleset.selectOption('originale');
+  await expect(page.locator('.lobby select.ruleset')).toHaveValue('originale');
+  await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Diorama pastello · 17 eventi');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await expect(page.locator('.lobby select.ruleset')).toHaveValue('originale');
 });
 
 const THEMES = [

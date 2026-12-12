@@ -1,0 +1,83 @@
+{
+  "events": [
+    {
+      "id": "wishing-well"
+    },
+    {
+      "id": "peddler"
+    },
+    {
+      "id": "sudden-rain"
+    },
+    {
+      "id": "lost-purse"
+    },
+    {
+      "id": "innkeeper-bet"
+    },
+    {
+      "id": "broken-bridge"
+    },
+    {
+      "id": "village-feast"
+    },
+    {
+      "id": "goose-tax"
+    },
+    {
+      "id": "forest-shortcut"
+    },
+    {
+      "id": "tailwind"
+    },
+    {
+      "id": "guard-dog"
+    },
+    {
+      "id": "fortune-teller"
+    },
+    {
+      "id": "buried-treasure"
+    },
+    {
+      "id": "worn-shoes"
+    },
+    {
+      "id": "passing-cart"
+    },
+    {
+      "id": "toll-keeper"
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find"
+    },
+    {
+      "id": "headwind"
+    },
+    {
+      "id": "market-day"
+    },
+    {
+      "id": "stroke-of-luck"
+    },
+    {
+      "id": "chicken-thief"
+    },
+    {
+      "id": "carriage-ride"
+    },
+    {
+      "id": "director-toast"
+    },
+    {
+      "id": "pothole"
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt"
+    }
+  ]
+}

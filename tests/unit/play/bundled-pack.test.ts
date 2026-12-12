@@ -8,14 +8,16 @@ describe('bundled packs', () => {
   it('ships the openoca pack as a folder', () => {
     expect(bundledPackIds()).toContain('openoca');
     expect([...bundledPackFiles('openoca').keys()].sort()).toEqual([
-      'attributes.json', 'board.json', 'events.json', 'pack.json', 'rules.json',
-      'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.json',
-      'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.json',
-      'themes/giappone/music/orient-peace-valley.ogg', 'themes/giappone/theme.json',
-      'themes/natale/music/deck-the-halls.ogg', 'themes/natale/theme.json',
-      'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.json',
-      'themes/spazio/music/weltherrscher-theme-1.ogg', 'themes/spazio/theme.json',
-      'tile_types.json',
+      // GDD 14 rule 29: the library, one Mode and two Rulesets, each theme with its events.
+      'attributes/base.json', 'boards/classic-63.json', 'events/classic.json', 'modes/classica.json', 'pack.json', 'rules/classic.json',
+      'rulesets/originale.json', 'rulesets/regista.json',
+      'themes/cyberpunk/events.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.json',
+      'themes/fantasy/events.json', 'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.json',
+      'themes/giappone/events.json', 'themes/giappone/music/orient-peace-valley.ogg', 'themes/giappone/theme.json',
+      'themes/natale/events.json', 'themes/natale/music/deck-the-halls.ogg', 'themes/natale/theme.json',
+      'themes/openoca/events.json', 'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.json',
+      'themes/spazio/events.json', 'themes/spazio/music/weltherrscher-theme-1.ogg', 'themes/spazio/theme.json',
+      'tiles/classic.json',
     ]);
   });
 

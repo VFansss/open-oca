@@ -131,6 +131,15 @@ del pack intero resta nel record.
 
 ### Key Interfaces
 
+> **Come è stato costruito (2026-12-12).** Non c'è un tipo `Library` a parte:
+> il `Pack` validato porta `modes`, `rulesets`, `defaultRuleset` e
+> `file(path)`, e i suoi campi in cima sono quelli del Ruleset predefinito,
+> così il codice che legge un `Pack` non cambia. `resolveSetup` dà un `Pack`
+> con le regole del Ruleset e gli eventi del tema; la mappa `themes` resta
+> intera (la musica e i colori la leggono). `setupCode(pack, mode, choice,
+> fingerprint)` prende i pezzi invece del Setup. Codice: `src/game/pack/setup.ts`,
+> `validate.ts`; record `format: 2` in `src/game/director/index.ts`.
+
 ```ts
 /** Il pack validato come libreria: tutte le risorse, i Mode e i Ruleset risolti. */
 interface Library {

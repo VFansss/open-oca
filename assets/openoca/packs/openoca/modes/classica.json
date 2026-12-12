@@ -1,0 +1,11 @@
+{
+  "id": "classica",
+  "name": "Classica",
+  "description": "Il gioco dell'oca di sempre: 63 caselle, imprevisti, monete.",
+  "board": "boards/classic-63.json",
+  "tiles": "tiles/",
+  "attributes": "attributes/",
+  "rules": "rules/classic.json",
+  "events": "events/",
+  "themes": "themes/"
+}

@@ -99,6 +99,25 @@
     "event_group_unknown": "Il tema dà un aspetto al gruppo «{id}», che events.json non ha.",
     "color_chroma_low": "Il colore {color} è troppo spento per un giocatore (C* {value}, minimo {limit}).",
     "color_chroma_high": "Il grigio del regista {color} è troppo colorato (C* {value}, massimo {limit}).",
-    "color_tile_lightness": "La casella {color} ha L* {value}: la soglia è {limit}."
+    "color_tile_lightness": "La casella {color} ha L* {value}: la soglia è {limit}.",
+    "root_file_unused": "Il pack ha modes/: il file {file} in radice non entra in nessuna Modalità.",
+    "id_not_file_name": "L'id \"{id}\" deve essere uguale al nome del file ({file}).",
+    "extends_cycle": "extends gira in tondo: {chain}.",
+    "extends_too_deep": "Troppi livelli di extends ({chain}): al massimo {max}.",
+    "unknown_parent": "extends nomina \"{id}\", che non c'è.",
+    "resource_wrong_folder": "Il riferimento {ref} deve stare nella cartella {folder}/.",
+    "missing_resource": "Il riferimento {ref} non porta a nessun file.",
+    "unknown_mode": "La Modalità \"{id}\" non c'è.",
+    "ruleset_needs_one_parent": "Un Regolamento ha \"mode\" oppure \"extends\", uno solo dei due.",
+    "ruleset_key_not_allowed": "Un Regolamento non può cambiare \"{key}\". Chiavi ammesse: {allowed}.",
+    "unknown_ruleset": "Il Regolamento \"{id}\" non c'è.",
+    "theme_not_in_mode": "Il tema \"{id}\" non è tra quelli della Modalità {mode}.",
+    "players_out_of_range": "Giocatori {min}–{max} fuori dai limiti ({low}–{high}).",
+    "unknown_common_event": "\"{id}\" non è un evento comune della Modalità: un richiamo nomina un evento della radice.",
+    "common_event_wrong_group": "L'evento comune \"{id}\" sta nel gruppo {group}: il richiamo va lì.",
+    "option_count_mismatch": "L'evento \"{id}\" ha {needed} scelte, il richiamo ne nomina {count}.",
+    "theme_event_changes_common": "Un tema non cambia gli effetti dell'evento comune \"{id}\": lo richiama solo con i suoi testi.",
+    "theme_events_twice": "I testi degli eventi stanno in {file}: texts.events non serve più.",
+    "empty_group": "Il tema {theme} non ha eventi nel gruppo {group}, che il Regolamento {ruleset} usa."
   }
 }

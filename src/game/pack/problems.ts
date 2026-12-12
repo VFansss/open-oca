@@ -35,6 +35,8 @@ export function problemMessage(code: string, params: Readonly<Record<string, str
 /** Collects problems with the cap, the text limit and the language in one place. */
 export class ProblemList {
   private readonly items: Problem[] = [];
+  /** Problems already in the list: two Modes reading one file report its problems once (GDD 14). */
+  private readonly keys = new Set<string>();
   private capped = false;
 
   constructor(private readonly language: string) {}
@@ -42,6 +44,9 @@ export class ProblemList {
   /** Adds a problem; past the cap only one `too_many_problems` is kept. */
   add(severity: Severity, file: string, path: string, code: string, params: Record<string, string | number> = {}): void {
     if (this.capped) return;
+    const key = JSON.stringify([severity, file, path, code, params]);
+    if (this.keys.has(key)) return;
+    this.keys.add(key);
     if (this.items.length >= PROBLEM_CAP) {
       this.capped = true;
       this.items.push(this.make('error', file, '', 'too_many_problems', { limit: PROBLEM_CAP }));

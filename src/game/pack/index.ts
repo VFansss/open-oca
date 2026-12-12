@@ -10,8 +10,10 @@ export type {
 } from './schema';
 export { DECOR_KINDS, EFFECT_TYPES, FILE_SCHEMAS, MUSIC_ORDERS, TRIGGER_POINTS, UI_FONTS } from './schema';
 export { textIn } from './text';
-export { PLAYER_SYMBOLS, musicPath, packHash, reliefAt, validatePack } from './validate';
-export type { Migration, Pack, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
+export { IMPLICIT_ID, MAX_EXTENDS_DEPTH, PLAYER_SYMBOLS, musicPath, packHash, reliefAt, validatePack } from './validate';
+export type { Migration, Pack, PackMode, PackRuleset, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
+export { SETUP_FINGERPRINT_HEX, eventCount, parseSetupCode, resolveSetup, rulesetOf, setupCode, setupFingerprint } from './setup';
+export type { Setup, SetupChoice, SetupCode } from './setup';
 export { darkVariant, luminance } from './color';
 export { loadPack, MAX_DERIVED_LEVELS } from './load';
 export { themedPack } from './themed';

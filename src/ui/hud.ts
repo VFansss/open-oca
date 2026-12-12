@@ -44,6 +44,10 @@ export interface HudCallbacks {
   onSeatLevel(seat: number, level: AiLevel): void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
+  /** Lobby: the chosen Ruleset, "Regolamento" (GDD 14 rule 28). */
+  onRuleset(id: string): void;
+  /** Lobby: the chosen Mode, "Modalità": its first Ruleset comes with it (GDD 14 rule 28). */
+  onMode(id: string): void;
   /** Main menu: the chosen pack, among those available (GDD 3; the pack comes before the lobby). */
   onPack(id: string): void;
   /**
@@ -113,7 +117,13 @@ export interface TrackCredit extends TrackInfo {
 
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
 export interface LobbyView {
-  readonly themes: readonly { readonly id: string; readonly name: string }[];
+  /** The pack's Modes and the one in play (GDD 14 rule 28): a chooser only when there are two or more. */
+  readonly modes: readonly { readonly id: string; readonly name: string }[];
+  readonly mode: string;
+  /** The Rulesets of the Mode in play: a chooser only when there are two or more. */
+  readonly rulesets: readonly { readonly id: string; readonly name: string }[];
+  /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
+  readonly themes: readonly { readonly id: string; readonly name: string; readonly events: number }[];
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
   readonly canStart: boolean;
   readonly minPlayers: number;
@@ -527,9 +537,17 @@ export class Hud {
         <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' ? ' disabled' : ''}>
         <button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>${level}</li>`;
     });
+    // GDD 14 rule 17: the theme says how many events it brings ("Carta di riso · 25 eventi").
+    const named = (th: LobbyView['themes'][number]): string => `${th.name} · ${t(th.events === 1 ? 'lobby_events_one' : 'lobby_events', { n: th.events })}`;
     const themes = view.themes.length > 1
-      ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${th.name}</option>`)}</select></label>`
-      : html`<p class="row"><span>${t('lobby_theme')}</span><b>${view.themes[0]?.name ?? ''}</b></p>`;
+      ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${named(th)}</option>`)}</select></label>`
+      : html`<p class="row"><span>${t('lobby_theme')}</span><b>${view.themes[0] ? named(view.themes[0]) : ''}</b></p>`;
+    // GDD 14 rule 28: Modalità and Regolamento only when there is something to choose.
+    const chooser = (cls: string, label: string, list: LobbyView['modes'], chosen: string) => list.length > 1
+      ? html`<label class="row"><span>${label}</span><select class="${cls}">${list.map(x => html`<option value="${x.id}"${x.id === chosen ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
+      : '';
+    const modes = chooser('mode', t('lobby_mode'), view.modes, view.mode);
+    const rulesets = chooser('ruleset', t('lobby_ruleset'), view.rulesets, setup.ruleset);
     setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t('lobby_title')}</h1>
@@ -542,6 +560,7 @@ export class Hud {
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
             <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
+            ${modes}${rulesets}
             ${themes}
           </section>
         </div>
@@ -557,6 +576,8 @@ export class Hud {
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLSelectElement>('.lobby .ruleset')?.addEventListener('change', e => this.cb.onRuleset((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLSelectElement>('.lobby .mode')?.addEventListener('change', e => this.cb.onMode((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());

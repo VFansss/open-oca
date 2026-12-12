@@ -49,6 +49,8 @@ export const Manifest = z.strictObject({
   license: z.string().check(z.minLength(1)),
   default_language: z.string().check(z.regex(/^[a-z]{2,3}$/)),
   base: z.optional(z.strictObject({ id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)), min_version: semver })),
+  /** GDD 14 rule 23: the Ruleset the lobby offers first. */
+  play: z.optional(z.strictObject({ ruleset: id })),
 });
 export type Manifest = z.infer<typeof Manifest>;
 
@@ -94,16 +96,22 @@ export const DirectorPresence = z.strictObject({
 });
 export type DirectorPresence = z.infer<typeof DirectorPresence>;
 
+const Dice = z.strictObject({ count: int(1, 6), faces: int(2, 100) });
+const Win = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('first') }),
+  z.strictObject({ type: z.literal('percent'), value: z.number().check(z.gt(0), z.maximum(1)) }),
+]);
+const MaxRounds = z.nullable(int(1, 9999));
+const MaxChain = int(1, 20);
+const MinLeadLoops = int(0, 5);
+
 export const Rules = z.strictObject({
-  dice: z.strictObject({ count: int(1, 6), faces: int(2, 100) }),
-  win: z.discriminatedUnion('type', [
-    z.strictObject({ type: z.literal('first') }),
-    z.strictObject({ type: z.literal('percent'), value: z.number().check(z.gt(0), z.maximum(1)) }),
-  ]),
-  max_rounds: z.nullable(int(1, 9999)),
+  dice: Dice,
+  win: Win,
+  max_rounds: MaxRounds,
   exact_finish: z.boolean(),
-  max_chain: int(1, 20),
-  min_lead_loops: z.optional(int(0, 5)),
+  max_chain: MaxChain,
+  min_lead_loops: z.optional(MinLeadLoops),
   triggers: z.array(TriggerRule),
   director: z.optional(DirectorPresence),
 });
@@ -167,6 +175,63 @@ export const EventDef = z.strictObject({
 export type EventDef = z.infer<typeof EventDef>;
 
 export const Events = z.record(id, z.array(EventDef));
+
+/**
+ * A theme's entry that calls a common event by its id (GDD 14 rule 25): only the theme's
+ * words, one label per option of the common event; its effects stay the common ones.
+ */
+export const ThemeEventRef = z.strictObject({
+  id,
+  title: z.optional(Text),
+  text: z.optional(Text),
+  options: z.optional(z.array(Text)),
+});
+export type ThemeEventRef = z.infer<typeof ThemeEventRef>;
+
+/** GDD 14 rule 19: a pack path to resources, a file or a folder ending in `/`. */
+const refPath = z.string().check(z.regex(/^[a-z0-9_-][a-z0-9_\-./]{0,159}$/));
+/** One reference or a list of them (GDD 14 rule 19). */
+export const Ref = z.union([refPath, z.array(refPath).check(z.minLength(1))]);
+export type Ref = z.infer<typeof Ref>;
+
+/** GDD 14 rule 20: a Mode, what is played. `extends` is resolved before this shape is checked. */
+export const ModeDef = z.strictObject({
+  id,
+  name: Text,
+  description: z.optional(Text),
+  board: refPath,
+  tiles: Ref,
+  attributes: Ref,
+  rules: refPath,
+  events: Ref,
+  themes: Ref,
+});
+export type ModeDef = z.infer<typeof ModeDef>;
+
+/** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
+export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops'] as const;
+/** Every key a Ruleset file may have. */
+export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', ...RULESET_RULE_KEYS];
+
+const span = z.array(int(0, 99)).check(z.minLength(2), z.maxLength(2));
+
+/** GDD 14 rule 21: a Ruleset, with which rules. `extends` is resolved before this shape is checked. */
+export const RulesetDef = z.strictObject({
+  id,
+  name: Text,
+  description: z.optional(Text),
+  mode: id,
+  players: z.optional(z.strictObject({ total: z.optional(span), humans: z.optional(span) })),
+  theme: z.optional(z.strictObject({ default: z.optional(id), allowed: z.optional(z.array(id).check(z.minLength(1))) })),
+  director: z.optional(z.nullable(DirectorPresence)),
+  dice: z.optional(Dice),
+  win: z.optional(Win),
+  max_rounds: z.optional(MaxRounds),
+  exact_finish: z.optional(z.boolean()),
+  max_chain: z.optional(MaxChain),
+  min_lead_loops: z.optional(MinLeadLoops),
+});
+export type RulesetDef = z.infer<typeof RulesetDef>;
 
 const hex = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
 
