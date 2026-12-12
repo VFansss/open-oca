@@ -694,7 +694,33 @@ test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD
   expect(render.triangles).toBeLessThanOrEqual(150_000);
 });
 
-test('a pack zip loaded in the main menu: an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5)', async ({ page }) => {
+test('the main menu opens "Carica un pack": two columns, file and link, both coming, and Indietro or Esc back to the menu (GDD 3 rule 1, decision 2026-12-12)', async ({ page }) => {
+  for (const [w, h, cols, shot] of [[1280, 800, 2, 'desktop'], [390, 844, 1, 'phone']] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+    await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // loading from disk waits for the pack format
+    await page.locator('.mainmenu .toloadpack').click();
+    const panel = page.locator('.loadpackpanel');
+    await expect(panel.locator('h2')).toHaveText('Carica un pack');
+    await expect(panel.locator('.fromdisk h3')).toHaveText('Da un file (in arrivo)');
+    await expect(panel.locator('.fromurl h3')).toHaveText('Da un link (in arrivo)');
+    await expect(panel.locator('.fromurl code')).toContainText('?pack=https://');
+    await expect(panel.locator('input, a')).toHaveCount(0); // nothing to use yet
+    const tops = await panel.locator('.ways section').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(cols === 2 ? 1 : 2); // side by side on a wide screen, stacked on a phone
+    await page.screenshot({ path: `production/qa/evidence/load-pack-screen-${shot}-2026-12-12.png` });
+    await panel.locator('.back').click();
+    await expect(page.locator('.mainmenu')).toBeVisible();
+    await page.locator('.mainmenu .toloadpack').click();
+    await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, false); });
+    await expect(page.locator('.mainmenu')).toBeVisible();
+  }
+});
+
+// Loading a pack from disk left the menu on 2026-12-12 until the pack format is settled (GDD 3
+// rule 1, milestone backlog "Schermata Carica un pack"). The loader itself is still covered by
+// the unit tests of tests/unit/game/pack; this check of its wiring comes back with the file input.
+test.skip('a pack zip loaded in the main menu: an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5)', async ({ page }) => {
   const { zipSync, strToU8 } = await import('fflate');
   const json = (v: unknown) => strToU8(JSON.stringify(v));
   await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');

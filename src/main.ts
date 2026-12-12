@@ -161,8 +161,8 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
 }
 
 // ---- The match ---------------------------------------------------------------------------
-/** The screen on show (GDD 22): the main menu, the lobby, the credits, a match, its results, or an error. */
-let scene: 'menu' | 'lobby' | 'credits' | 'options' | 'play' | 'results' | 'error' = 'menu';
+/** The screen on show (GDD 22): the main menu, the lobby, the credits, the ways to load a pack, a match, its results, or an error. */
+let scene: 'menu' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'play' | 'results' | 'error' = 'menu';
 let director: Director | null = null;
 let controller: MatchController | null = null;
 let board: BoardScene | null = null;
@@ -193,6 +193,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onPerformance: () => performanceOn(),
   onNewLocal: () => toLobby(),
   onCredits: () => toCredits(),
+  onLoadPackScreen: () => { scene = 'loadpack'; offTable(); hud.showLoadPack(); },
   onBack: () => toMenu(),
   onOptions: () => openOptions(),
   onOptionsBack: () => closeOptions(),
@@ -593,7 +594,7 @@ function step(): void {
   }
   if (scene === 'menu') {
     if (pressed('Enter') && !buttonFocused()) toLobby();
-  } else if (scene === 'credits') {
+  } else if (scene === 'credits' || scene === 'loadpack') {
     if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();

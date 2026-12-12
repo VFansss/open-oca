@@ -145,7 +145,6 @@ export const HUD_CSS = `
 /* The pack corner sits apart from the menu entries, at least one button's height below them. */
 .mainmenu .packarea { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 58px auto 0; width: min(300px, 100%); }
 .mainmenu .packarea select { min-height: 40px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); font: 15px var(--font); color: var(--ink); padding: 0 10px; }
-.mainmenu .loadpack { display: flex; align-items: center; justify-content: center; font: inherit; box-sizing: border-box; } /* like the buttons above (.hud button) */
 .mainmenu .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 10px 0 0; max-height: 140px; overflow: auto; }
 .panel h2 { margin: 0 0 12px; }
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }
@@ -177,6 +176,15 @@ export const HUD_CSS = `
 .creditspanel small { color: var(--faint); word-break: break-all; }
 .creditspanel .back { display: block; margin: 14px auto 0; }
 .creditspanel .help { text-align: center; }
+.loadpackpanel { width: min(760px, calc(100vw - 32px)); text-align: center; }
+.loadpackpanel .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
+.loadpackpanel section { border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.loadpackpanel h3 { margin: 0 0 6px; font-size: 16px; }
+.loadpackpanel .soon { font-size: 12px; font-weight: 600; color: var(--faint); white-space: nowrap; }
+.loadpackpanel p { line-height: 1.45; color: var(--ink2); margin: 0 0 8px; }
+.loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
+.loadpackpanel .back { display: block; margin: 4px auto 0; }
+@media (max-width: 600px) { .loadpackpanel .ways { grid-template-columns: 1fr; } }
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }
 .lobby .help { margin-top: 8px; }
@@ -191,7 +199,6 @@ export const HUD_CSS = `
 .lobby .seat .level, .lobby .theme, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
-.lobby .loadpack { min-height: 36px; padding: 6px 12px; font-size: 14px; display: inline-flex; align-items: center; }
 .lobby .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-height: 140px; overflow: auto; }
 .lobby .packproblems ul { margin: 4px 0 0; padding-left: 18px; }
 .lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }

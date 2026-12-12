@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita", 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -39,10 +39,16 @@ qualunque altro.
 | Sorgente | Fase | Come si sceglie |
 |---|---|---|
 | **Inclusa** nella build (`assets/openoca/packs/<id>/`) | MVP | menu principale, oppure `?pack=<id>` nel link |
-| **File locale**: uno zip o una cartella scelti dal giocatore (selettore o trascinamento) | MVP | pulsante "Carica un pack" nel menu principale |
-| **URL**: uno zip scaricato da un indirizzo `https://` | Vertical Slice | `?pack=https://…` nel link, oppure incollato nel menu principale |
+| **File locale**: uno zip o una cartella scelti dal giocatore (selettore o trascinamento) | dopo l'MVP (decisione 2026-12-12) | colonna "Da un file" della schermata "Carica un pack" (GDD 22, regola 5b), oggi "(in arrivo)" |
+| **URL**: uno zip scaricato da un indirizzo `https://` | Vertical Slice | `?pack=https://…` nel link; la colonna "Da un link" della schermata "Carica un pack" lo spiega, oggi "(in arrivo)" |
 
 I pack inclusi sono fidati (passano dai test del repository); file e URL no.
+
+**Decisione 2026-12-12.** Il caricamento di un pack da file o da link esce
+dall'MVP finché il formato del pack non è definito sul serio (GDD 14, temi ed
+eventi). La schermata "Carica un pack" c'è e mostra le due strade come "(in
+arrivo)"; il codice che apre lo zip, lo fonde con il base e lo valida (regole
+2–4, 12) resta, con i suoi test unitari, pronto per la colonna "Da un file".
 
 **2. Dallo zip alla mappa dei file.** Lo zip si apre nel browser con una
 libreria JavaScript scelta nell'ADR-0005 (candidata: `fflate`, piccola e senza
@@ -261,7 +267,7 @@ conferma prima di giocare.
   **THEN** errore `base_chain`.
 - **AC-08** — **GIVEN** un pack completo con un `remove`, **WHEN** si valida,
   **THEN** errore `remove_in_full_pack`.
-- **AC-09** — **GIVEN** il menu principale con `openoca` scelto, **WHEN** il giocatore carica
+- **AC-09** *(sospeso il 2026-12-12: nessuna schermata carica un file; l'e2e è in `test.skip`)* — **GIVEN** il menu principale con `openoca` scelto, **WHEN** il giocatore carica
   uno zip non valido, **THEN** il menu mostra i problemi e resta su `openoca`;
   "Gioca" avvia `openoca`.
 - **AC-10** — **GIVEN** una partita registrata con un derivato, **WHEN** si fa il

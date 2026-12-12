@@ -46,7 +46,10 @@ export interface HudCallbacks {
   onTheme(id: string): void;
   /** Main menu: the chosen pack, among those available (GDD 3; the pack comes before the lobby). */
   onPack(id: string): void;
-  /** Main menu: a pack zip the player picked from disk (GDD 3, rule 1). */
+  /**
+   * A pack zip opened from disk (GDD 3, rule 1). No screen offers it today: loading a pack waits
+   * until the pack format is settled (decision 2026-12-12); the "Carica un pack" screen says so.
+   */
   onLoadPack(file: File): void;
   /** The sun/moon switch of the main and pause menus: the interface light or dark (GDD 25, GDD 32 rule 8). */
   onUiTheme(ui: UiTheme): void;
@@ -70,6 +73,8 @@ export interface HudCallbacks {
   onNewLocal(): void;
   /** Main menu: "Crediti & Readme". */
   onCredits(): void;
+  /** Main menu: "Carica un pack", the screen of the ways to load one (GDD 3, rule 1). */
+  onLoadPackScreen(): void;
   /** Lobby and credits: "Indietro", to the main menu. */
   onBack(): void;
   /** Main and pause menus: "Opzioni" (GDD 23 rule 6, GDD 22). */
@@ -433,10 +438,10 @@ export class Hud {
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="entry tooptions">${t('menu_options')}</button>
+          <button class="entry toloadpack">${t('menu_load_pack')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
         </nav>
-        <div class="packarea">${packs}
-          <label class="entry loadpack">${t('lobby_load_pack')}<input type="file" accept=".zip,application/zip" hidden></label></div>
+        ${packs ? html`<div class="packarea">${packs}</div>` : ''}
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
@@ -448,10 +453,34 @@ export class Hud {
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLInputElement>('.mainmenu .loadpack input')!.addEventListener('change', e => {
-      const f = (e.target as HTMLInputElement).files?.[0];
-      if (f) this.cb.onLoadPack(f);
-    });
+    this.screen.querySelector('.toloadpack')!.addEventListener('click', () => this.cb.onLoadPackScreen());
+    this.screen.classList.remove('hidden');
+  }
+
+  /**
+   * "Carica un pack" (GDD 3, rule 1): the two ways a pack will come in, side by side, a file
+   * from disk and a link in the page's address. Both wait for the pack format to be settled
+   * (decision 2026-12-12), so each column says what it will do and that it is coming.
+   */
+  showLoadPack(): void {
+    const t = this.tr.t.bind(this.tr);
+    const column = (cls: string, title: string, body: string, example = '') => html`
+      <section class="${cls}">
+        <h3>${title} <span class="soon">${t('loadpack_soon')}</span></h3>
+        <p>${body}</p>${example ? html`<code>${example}</code>` : ''}
+      </section>`;
+    setHtml(this.screen, html`
+      <div class="panel loadpackpanel">
+        <h2>${t('loadpack_title')}</h2>
+        <p class="sub">${t('loadpack_intro')}</p>
+        <div class="ways">
+          ${column('fromdisk', t('loadpack_disk_title'), t('loadpack_disk_body'))}
+          ${column('fromurl', t('loadpack_url_title'), t('loadpack_url_body'), t('loadpack_url_example'))}
+        </div>
+        <button class="entry back">${t('back')}</button>
+        <p class="help">${t('credits_help')}</p>
+      </div>`);
+    this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
   }
 

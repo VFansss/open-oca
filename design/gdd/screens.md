@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -62,14 +62,24 @@ accanto la nota della musica (GDD 23 regola 7), e le
 voci una sotto l'altra. **Il pack si sceglie qui**, prima della lobby (richiesta
 dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): sotto le
 voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack
-(solo se ce n'è più di uno: il nome del pack è già nel titolo) e il pulsante
-"Carica un pack", largo come le voci; sotto, i problemi di un pack non
-valido. Con un pack diverso da quello del gioco
+(solo se ce n'è più di uno: il nome del pack è già nel titolo); sotto, i
+problemi di un pack non valido. Con un pack diverso da quello del gioco
 (`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
 al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
 - **Nuova partita locale** (pulsante principale) → lobby;
 - **Opzioni** → opzioni (GDD 23, regola 6: volumi e muto);
+- **Carica un pack** → la schermata dei modi di caricare un pack (regola 5b);
 - **Crediti & Readme** → crediti.
+
+**5b. Carica un pack** (decisione dell'utente 2026-12-12, opzione A). Un
+pannello con titolo, una riga che spiega che cos'è un pack e **due colonne**
+(una sotto l'altra sul telefono): **Da un file** (lo zip scelto dal disco) e
+**Da un link** (`?pack=https://…` nell'indirizzo della pagina, con un esempio).
+Tutte e due dicono "(in arrivo)" e non hanno né pulsanti né campi: **il
+caricamento aspetta che il formato del pack sia definito sul serio** (GDD 3).
+Sotto, "Indietro"; Esc e Invio tornano al menu, come nei crediti. Il codice
+che apre e valida uno zip resta (GDD 3, regole 2–4 e 12) e torna sullo
+schermo con la colonna "Da un file".
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
 Nuova partita locale (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
@@ -238,10 +248,16 @@ riprendere").
 - **AC-08** — **GIVEN** la classifica, **WHEN** si preme "Nuova partita",
   **THEN** parte subito una partita con gli stessi giocatori; **WHEN** si preme
   "Torna alla lobby", **THEN** compare la lobby con la stessa configurazione.
-- **AC-10** — **GIVEN** il menu principale, **WHEN** si carica un pack derivato
+- **AC-10** *(sospeso il 2026-12-12 con il caricamento da disco; l'e2e è in `test.skip` e torna con la colonna "Da un file")* — **GIVEN** il menu principale, **WHEN** si carica un pack derivato
   "Oca corta", **THEN** il titolo è "Open Oca presents" sopra "Oca corta"; la
   lobby mostra il pack senza poterlo cambiare (e2e "a pack zip loaded in the
   main menu…", `production/qa/evidence/menu-presents-2026-12-07.png`).
+- **AC-12** — **GIVEN** il menu principale, **WHEN** si sceglie "Carica un
+  pack", **THEN** compaiono le colonne "Da un file (in arrivo)" e "Da un link
+  (in arrivo)", affiancate su desktop e impilate sul telefono, senza campi né
+  link; "Indietro" ed Esc tornano al menu, che non ha più un selettore di file
+  (e2e "the main menu opens \"Carica un pack\"…",
+  `production/qa/evidence/load-pack-screen-{desktop,phone}-2026-12-12.png`).
 - **AC-09** — **GIVEN** una partita giocata per 90 s di simulazione e 30 s di
   pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il
