@@ -75,7 +75,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 | **Vista cramped dei giocatori** | Telefono 3 righe, desktop 8: tu, il primo in classifica, "⋮ +K", poi chi gioca e i successivi | hud.md regola 2b | 2026-12-07 — **fatto** (2026-12-12) |
 | **Tema di Natale** | "Natale sulla neve": abeti con le lucine, regali, pupazzi di neve, Deck the Halls (CC BY 4.0) | themes.md, audio.md | 2026-12-12 — **fatto** (2026-12-12) |
 | **Schermata "Carica un pack"** | Due colonne: file dal disco; link nell'URL "(coming soon)" | screens.md, pack-loading.md | 2026-12-07 — da fare |
-| **Mode e Ruleset (GDD 14)** | Libreria del pack, Setup risolto, codice setup | modes-rulesets.md | 2026-12-07 — in design (nodo temi/eventi) |
+| **Mode e Ruleset (GDD 14)** | Libreria del pack, Setup risolto, codice setup | modes-rulesets.md | 2026-12-07 — in design (nodo temi/eventi chiuso 2026-12-12; mancano sezioni GDD e ADR-0004) |
 | **Hyperturbo** | Il pill "Turbo" diventa a tre stati: OFF → TURBO → HYPERTURBO → OFF, su desktop e telefono. Spento mostra "Turbo"; turbo "Turbo ⚡"; hyperturbo "Turbo ⚡⚡". In hyperturbo, solo in partita locale (non online), non si vedono scelte, popup né conferme delle partite degli altri: solo le azioni, e i tag sopra i giocatori dicono che cosa è successo | presentation-pacing.md (turbo), hud.md (pill), settings.md | 2026-12-07 — **fatto** (2026-12-07) |
 
 ## Quality Gates
