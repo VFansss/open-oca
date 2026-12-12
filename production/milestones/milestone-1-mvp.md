@@ -22,7 +22,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 - [-] ~~Almeno 3 playtest con persone vere~~ — **rimandato a quando c'è il multiplayer** (decisione dell'utente 2026-12-12); nell'MVP conta il playtest dello sviluppatore (`production/qa/playtests/playtest-2026-12-07-dev.md`)
 - [-] ~~Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)~~ — rimandato con i playtest (2026-12-12)
 - [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); la pipeline GitHub Pages c'è (`.github/workflows/build.yml`, commit 1d0f7f5): pubblica a ogni push su `master`, quindi il link arriva quando questo branch entra in `master`
-- [ ] Nessun bug S1 o S2 aperto — la lista è il file ROADMAP (decisione 2026-12-12: vuota = ok); il file non è ancora nel repository
+- [ ] Nessun bug S1 o S2 aperto — la lista è `production/qa/bugs.md` (decisione 2026-12-12: nessuna riga S1/S2 = ok)
 - [x] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2: frame rate confermato 2026-12-07; la misura della validazione del pack si sposta dopo l'MVP con la creazione dei pack (decisione 2026-12-12)
 - [ ] `/gate-check` Production → (Vertical Slice) con esito PASS o CONCERNS accettati
 
