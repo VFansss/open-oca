@@ -15,10 +15,10 @@ This manifest is a programmer's quick reference taken from the Accepted ADRs, th
 technical preferences and the engine reference docs. For the reason behind a rule,
 read its ADR.
 
-Tutti e tre gli ADR sono di livello Foundation: le sezioni Core, Feature e
-Presentation sono vuote finché non esistono ADR per quei livelli (ADR-0008 ritmo
-e log come bus, ADR-0006 rendering mobile; ADR-0004, libreria del pack, è
-Proposed e le sue regole entrano quando è Accepted). Le regole sul confine tra cartelle
+ADR-0001, 0002 e 0003 sono di livello Foundation; ADR-0004 (libreria del pack,
+Mode e Ruleset) è di livello Core. Le sezioni Feature e Presentation sono vuote
+finché non esistono ADR per quei livelli (ADR-0008 ritmo e log come bus,
+ADR-0006 rendering mobile). Le regole sul confine tra cartelle
 valgono per tutti i livelli e stanno nelle Global Rules.
 
 ---
@@ -110,7 +110,19 @@ valgono per tutti i livelli e stanno nelle Global Rules.
 
 *Applies to: ciclo di gioco, sistemi del giocatore, fisica e collisioni*
 
-*Nessun ADR Accepted di livello Core. Le regole di `game/director`, `attributes`, `board`, `movement`, `players` che ricadono nel Foundation sono sopra; il resto verrà dagli ADR futuri.*
+### Required Patterns
+
+- **La partita gioca un Setup risolto**: il regista riceve il `Pack` di `resolveSetup(pack, { ruleset, theme, players })`, mai il pack intero con gli eventi di tutti i temi — source: ADR-0004
+- **Ogni combinazione Ruleset × tema si valida al caricamento**: `resolveSetup` non fallisce su un pack valido; un controllo nuovo sulla libreria va nel validatore, non nella lobby — source: ADR-0004
+- **Riferimenti a cartella in ordine di percorso**, mai nell'ordine della mappa dei file — source: ADR-0004
+- **Il record di partita salva il codice setup** (`MatchRecord.setup`, formato 2); il replay risolve di nuovo il Setup e rifiuta un'impronta diversa — source: ADR-0004
+
+### Forbidden Approaches
+
+- **Mai cambiare gli effetti di un evento comune da un tema**: un richiamo porta solo testi — source: ADR-0004 (GDD 14, regola 13)
+- **Mai chiavi fuori dalla lista chiusa in un Ruleset** (`players`, `director`, `dice`, `win`, `max_rounds`, `exact_finish`, `max_chain`, `min_lead_loops`, `theme`) — source: ADR-0004
+
+Le regole di `game/director`, `attributes`, `board`, `movement`, `players` che ricadono nel Foundation sono sopra.
 
 ---
 

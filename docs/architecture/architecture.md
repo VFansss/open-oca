@@ -271,7 +271,7 @@ assegna gli ID permanenti).
    Vite 8 e TypeScript 7 (⚠️ ALTO). I percorsi di ADR-0001 e ADR-0002 sono
    stati aggiornati.
 2. **ADR-0004 — Libreria del pack, Mode e Ruleset, Setup e codice setup**
-   (scritto il 2026-12-12, Proposed). GDD 14: libreria di risorse, Mode e
+   (scritto e Accepted il 2026-12-12). GDD 14: libreria di risorse, Mode e
    Ruleset, eventi del tema, Setup con la forma di `Pack`, `MatchRecord`
    formato 2. Copre TR-modes-rulesets-001…006.
 2b. **ADR-0008 — Log come bus e ritmo di presentazione** (prima prenotato come

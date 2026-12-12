@@ -1,13 +1,13 @@
 # ADR-0004: Libreria del pack, Mode e Ruleset, Setup risolto e codice setup
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-12
 
 ## Last Verified
-2026-12-12
+2026-12-12 (accettato dall'utente il 2026-12-12)
 
 ## Decision Makers
 Utente (decisioni del GDD 14 del 2026-12-07 e del 2026-12-12), Claude (stesura)
