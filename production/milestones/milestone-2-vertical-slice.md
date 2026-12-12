@@ -1,6 +1,6 @@
 # Milestone: 2 — Vertical Slice
 
-> **Stato**: Attiva (aperta il 2026-12-12, dopo la chiusura dell'MVP). Senza date, come l'MVP (decisione 2026-12-06): si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa. Si lavora come nell'MVP ("build over ceremony", 2026-12-07): design dei sistemi nuovi, poi costruzione e verifica pezzo per pezzo.
+> **Stato**: Attiva (aperta il 2026-12-12, dopo la chiusura dell'MVP; riscrive la bozza del 2026-12-06, da cui riprende criteri, quality gate, rischi e dipendenze ancora validi). Senza date, come l'MVP (decisione 2026-12-06): si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa. Si lavora come nell'MVP ("build over ceremony", 2026-12-07): design dei sistemi nuovi, poi costruzione e verifica pezzo per pezzo.
 
 ## Overview
 
@@ -21,6 +21,9 @@ dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 - [ ] Una partita online P2P (WebRTC) tra 2–6 persone su dispositivi diversi, dall'invito alla classifica, senza installazioni né account
 - [ ] La partita si apre da un link (pack-loading AC-11, rinviato dall'MVP)
 - [ ] Chi apre la stanza fa da regista; chi esce e rientra ritrova la partita (GDD 6)
+- [ ] Lo stesso registro di partita dà lo stesso log su ogni peer (determinismo, ADR-0001), verificato in Chromium, Firefox e WebKit
+- [ ] Rotazione delle mappe (GDD 14, domanda aperta "rotazioni" rinviata al VS): almeno 2 mappe, la partita successiva parte senza ricaricare
+- [ ] Luci e ciclo giorno/notte nei budget di `performance.md` sul OnePlus Nord 2 (o spenti in modalità performance)
 - [ ] Almeno 3 playtest con persone vere, in multiplayer, documentati in `production/qa/playtests/`
 - [ ] Nei playtest la maggioranza dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
 - [ ] I sistemi Vertical Slice di `design/gdd/systems-index.md` progettati e costruiti: Rete e regia (6), Illuminazione e ciclo giorno/notte (19), Accessibilità (24); Mode e Ruleset (14) e Audio (23) sono già fatti nell'MVP
@@ -40,6 +43,20 @@ dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 | Ingresso da link: invito alla stanza, pack e Setup dal link | pack-loading.md (AC-11), GDD 6 | da costruire |
 | Illuminazione e ciclo giorno/notte | GDD 19 (da scrivere) | da progettare |
 | Accessibilità | GDD 24 (da scrivere) | da progettare |
+| Rotazione delle mappe (Mode/Ruleset) | modes-rulesets.md (domanda aperta) | da decidere e costruire |
+
+### Should Ship (dalla bozza del 2026-12-06)
+
+| Feature | Design Doc | Cut Impact | Status |
+|---|---|---|---|
+| Seconda e terza mappa del pack openoca | pack-format.md | la rotazione gira su 2 mappe | da fare |
+| Asset 3D definitivi (Meshy) con licenza verificata | asset-pipeline.md | si resta sui placeholder | licenza da verificare |
+
+### Stretch
+
+| Feature | Value Add |
+|---|---|
+| 16 Modalità spettatore | anticipa l'Alpha |
 
 ### Non funzionali spostati dall'MVP (decisione dell'utente 2026-12-12)
 
@@ -55,6 +72,16 @@ dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 - Validazione del pack sul Nord 2 (pack-format AC-28) e misura sul Retroid Pocket 6 (performance AC-06): con la creazione dei pack
 - Caricamento di un pack da file (screens AC-10, sospeso)
 
+## Quality Gates
+
+| Gate | Threshold | Measurement Method |
+|---|---|---|
+| Connessione | ≥ 9 su 10 tentativi tra reti diverse riescono (con TURN se serve) | prove manuali documentate |
+| Desincronizzazione | 0 log diversi tra i peer in 10 partite | hash finale del log confrontato |
+| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2, luci comprese | misura sul dispositivo |
+| Peso della build | ≤ 15 MB gzip (budget dell'MVP, colonna sonora compresa) | `npm run build:single`, `performance.spec.ts` AC-01 |
+| Critical / high bugs | 0 S1, 0 S2 aperti | `production/qa/bugs.md` |
+
 ## Risk Register
 
 | Risk | Probability | Impact | Mitigation | Owner | Status |
@@ -63,7 +90,19 @@ dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 | Con solo STUN alcune reti non si connettono (serve TURN) | Media | Alto | spike tecnico per primo; decidere TURN in un'ADR | Claude | aperto |
 | Un regista interim non fidato può barare | Bassa | Basso | tra amici è accettabile (systems-index); il log numerato con hash (ADR-0001) rende visibile una manomissione | Claude | accettato |
 | La riconnessione deve ricostruire lo stato | Media | Medio | replay dal record (ADR-0001, già sotto budget) | Claude | aperto |
+| Un server di segnalazione serve comunque (e costa) | Alta | Medio | scelta nel GDD 6; il Pilastro 1 vieta account, non server | utente | aperto |
+| La rete richiede modifiche al regista | Media | Alto | GDD 6 prima del codice; il regista è già senza rete con log numerato (GDD 1) | Claude | aperto |
+| Luci giorno/notte oltre il budget mobile | Media | Medio | modalità performance; spegnere su mobile (Pilastro 4) | Claude | aperto |
+| Licenza degli asset Meshy | Media | Alto | verificare prima di pubblicare asset | utente | aperto |
 | Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se il lavoro cresce oltre l'obiettivo | utente | aperto |
+
+## Internal Dependencies
+
+| Feature | Depends On | Status |
+|---|---|---|
+| Rete (6) | Regista (1), Giocatori (13) | fatti nell'MVP |
+| Rotazione (14) | Regista (1), Caricamento (3), Vittoria (11) | fatti nell'MVP |
+| Luci (19) | Mode/Ruleset (14), Rendering (17), Impostazioni (25) | fatti nell'MVP |
 
 ## External Dependencies
 
