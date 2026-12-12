@@ -49,13 +49,16 @@ evidenziato. Si aggiorna quando lo schermo mostra l'evento (GDD 30, regola 8).
 
 **2b. Lista stretta** (decisione 2026-12-07, dal playtest sul Nord 2). Se i
 giocatori sono più di quanti ne entrano (`players_visible_phone` 3 su telefono,
-`players_visible_desktop` 8 su desktop), la lista mostra in quest'ordine: chi ha
-il loop a schermo (prima del primo loop, il primo di turno); il primo in
-classifica (gli arrivati per piazzamento, poi la casella più avanti, a parità
-l'ordine di turno; se è già nella prima riga, il secondo); un segnaposto "⋮ +K"
-che dice quanti giocatori non si vedono; poi i prossimi di turno dopo quello a
-schermo, quanti ne stanno nei `limite − 2` posti liberi (chi gioca ancora prima
-degli arrivati). Le prime due righe si vedono sempre. Se tutti entrano, la
+`players_visible_desktop` 8 su desktop), la lista mostra in quest'ordine: **tu**,
+l'umano, che non sparisce mai (decisione 2026-12-12; con più umani sullo stesso
+dispositivo, quello di turno o il prossimo umano a giocare; senza umani, chi ha
+il loop a schermo); il primo in classifica (gli arrivati per piazzamento, poi la
+casella più avanti, a parità l'ordine di turno; se sei tu, il secondo); un
+segnaposto "⋮ +K" che dice quanti giocatori non si vedono; poi, a partire da chi
+ha il loop a schermo (prima del primo loop, il primo di turno), i giocatori in
+ordine di turno non ancora mostrati, quanti ne stanno nei `limite − 2` posti
+liberi (chi gioca ancora prima degli arrivati). Le prime due righe si vedono
+sempre. Se tutti entrano, la
 lista resta in ordine di posto, senza segnaposto.
 
 **3. Attributi nella lista.** Gli attributi visibili per i giocatori, in ordine
@@ -142,10 +145,10 @@ roll_toast_extra_seconds` (0,7 + 1 = 1,7).
 
 ## Edge Cases
 
-- **Se 6 giocatori su telefono**: 3 righe (a schermo, in testa, il prossimo) e
-  "⋮ +3" tra la seconda e la terza (regola 2b).
-- **Se chi è a schermo è anche in testa**: la seconda riga è il secondo in
-  classifica.
+- **Se 6 giocatori su telefono**: 3 righe (tu, in testa, chi gioca ora o, nel
+  tuo turno, il prossimo) e "⋮ +3" tra la seconda e la terza (regola 2b).
+- **Se sei tu in testa**: la seconda riga è il secondo in classifica.
+- **Se chi gioca ora è in testa**: la terza riga è il prossimo di turno.
 - **Se il prossimo di turno è già arrivato**: passa dietro a chi gioca ancora.
 - **Se un pack ha 6 attributi visibili**: 3 più "+3"; il clic apre gli altri per
   quella riga.
@@ -212,7 +215,7 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   e la card non è ancora comparsa, **THEN** la riga mostra ancora le monete di
   prima; cambiano quando lo schermo mostra l'effetto (bug del 2026-12-06).
 - **AC-09** — **GIVEN** 6 giocatori su telefono (390 × 844), **WHEN** la partita
-  è avviata, **THEN** la lista ha 3 righe e "⋮ +3" tra la seconda e la terza; su
+  è avviata, **THEN** la lista ha 3 righe, la prima è la tua, e "⋮ +3" tra la seconda e la terza; su
   desktop le 6 righe senza segnaposto (`crampedRows` in
   `tests/unit/ui/cramped-rows.test.ts`; e2e e screenshot
   `players-cramped-*-2026-12-07.png`).

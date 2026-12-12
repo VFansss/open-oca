@@ -207,7 +207,7 @@ async function centres(page: Page, axis: 'x' | 'y'): Promise<{ loop: number; scr
 }
 
 // GDD 21 rule 2b (decision 2026-12-07): with more players than the screen holds (phone 3, desktop 8)
-// the panel shows the player on screen, the leader, a "+K" marker, then the next in turn.
+// the panel shows the human, the leader, a "+K" marker, then the player on screen and the next in turn.
 for (const [name, size, rows] of [['phone', { width: 390, height: 844 }, 3], ['desktop', { width: 1280, height: 720 }, 6]] as const) {
   test(`six players fit the players panel as ${rows} rows (${name})`, async ({ page }) => {
     await page.setViewportSize(size);
@@ -226,8 +226,8 @@ for (const [name, size, rows] of [['phone', { width: 390, height: 844 }, 3], ['d
       // The marker sits between the second row (the leader) and the third (the next in turn).
       const order = await page.locator('.side .players > *').evaluateAll(es => es.map(e => e.className.split(' ')[0]));
       expect(order).toEqual(['player', 'player', 'playersgap', 'player']);
-      const turn = await page.locator('.side .players .player.turn').count();
-      if (turn) await expect(players.first()).toHaveClass(/turn/);
+      // The human never drops out (decision 2026-12-12): "Tu" is always the first row.
+      await expect(players.first()).toContainText('(tu)');
     } else {
       await expect(page.locator('.side .players .playersgap')).toHaveCount(0);
     }

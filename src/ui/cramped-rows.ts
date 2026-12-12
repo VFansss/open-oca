@@ -23,20 +23,20 @@ function leaderOrder(rows: readonly RankedRow[]): RankedRow[] {
 }
 
 /**
- * When all the players fit within `limit`, every row in turn order. Otherwise: the player
- * whose loop is on screen (`currentId`, or the first in turn when none), the leader (the
- * second best when the current one leads), then the next players in turn after the current
- * one, still-playing before finished, as many as `limit − 2` places allow. At least the
- * first two rows are always shown.
+ * When all the players fit within `limit`, every row in turn order. Otherwise: the human
+ * (`meId`; the player on screen when there is none), the leader (the second best when the
+ * human leads), then from the player on screen (`currentId`, or the first in turn when none)
+ * onwards in turn order, still-playing before finished, as many as `limit − 2` places allow.
+ * The first two rows are always shown (decision 2026-12-12: the human never drops out).
  */
-export function crampedRows(rows: readonly RankedRow[], currentId: string | null, limit: number): CrampedChoice {
+export function crampedRows(rows: readonly RankedRow[], currentId: string | null, meId: string | null, limit: number): CrampedChoice {
   if (rows.length <= limit) return { ids: rows.map(r => r.id), hidden: 0, gapAfter: null };
   const start = Math.max(0, rows.findIndex(r => r.id === currentId));
-  const current = rows[start];
-  const leader = leaderOrder(rows).find(r => r.id !== current.id)!;
-  const after = [...rows.slice(start + 1), ...rows.slice(0, start)].filter(r => r.id !== leader.id);
+  const me = rows.find(r => r.id === meId) ?? rows[start];
+  const leader = leaderOrder(rows).find(r => r.id !== me.id)!;
+  const after = [...rows.slice(start), ...rows.slice(0, start)].filter(r => r.id !== me.id && r.id !== leader.id);
   const next = [...after.filter(r => r.finishedRank === null), ...after.filter(r => r.finishedRank !== null)]
     .slice(0, Math.max(0, limit - 2));
-  const ids = [current.id, leader.id, ...next.map(r => r.id)];
+  const ids = [me.id, leader.id, ...next.map(r => r.id)];
   return { ids, hidden: rows.length - ids.length, gapAfter: 1 };
 }

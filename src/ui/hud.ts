@@ -609,7 +609,7 @@ export class Hud {
     const humans = this.seats.filter(x => x.human).length;
     // Too many players for the screen: the one on screen, the leader, then the next in turn (GDD 21, rule 2b).
     const limit = compact ? this.cfg.hud.playersVisiblePhone : this.cfg.hud.playersVisibleDesktop;
-    const pick = crampedRows(rows, turnId, limit);
+    const pick = crampedRows(rows, turnId, this.viewer(rows, turnId), limit);
     const shown = pick.ids.map(id => rows.find(r => r.id === id)!);
     const gap = `<div class="playersgap" role="note" aria-label="${t('players_hidden_label', { n: pick.hidden })}"><span aria-hidden="true">⋮</span> ${t('players_hidden', { n: pick.hidden })}</div>`;
     this.players.innerHTML = shown.map((r, k) => {
@@ -632,6 +632,16 @@ export class Hud {
         this.updatePlayers(this.rows, this.turnId);
       });
     }
+  }
+
+  /**
+   * The human the players panel always keeps (GDD 21, rule 2b): the one playing, else the
+   * next human in turn after the player on screen; null when no human plays.
+   */
+  private viewer(rows: readonly PlayerRow[], turnId: string | null): string | null {
+    const human = (id: string): boolean => this.seats.some(x => x.id === id && x.human);
+    const start = Math.max(0, rows.findIndex(r => r.id === turnId));
+    return [...rows.slice(start), ...rows.slice(0, start)].find(r => human(r.id))?.id ?? null;
   }
 
   /** Redraws the timeline. */
