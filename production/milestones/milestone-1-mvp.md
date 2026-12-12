@@ -24,7 +24,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 - [-] ~~La partita si apre da un link senza installazioni né account~~ — **rimandato all'implementazione dell'online** (decisione dell'utente 2026-12-12: lì il link serve davvero). Intanto (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); la pipeline GitHub Pages c'è (`.github/workflows/build.yml`, commit 1d0f7f5): pubblica a ogni push su `master`, quindi il link arriva quando questo branch entra in `master`
 - [x] Nessun bug S1 o S2 aperto — la lista è `production/qa/bugs.md` (decisione 2026-12-12: nessuna riga S1/S2 = ok); verificato 2026-12-12: nessuna riga aperta
 - [x] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2: frame rate confermato 2026-12-07; la misura della validazione del pack si sposta dopo l'MVP con la creazione dei pack (decisione 2026-12-12)
-- [ ] `/gate-check` Production → Polish con esito PASS o CONCERNS accettati (il gate che chiude l'MVP; il Vertical Slice è la milestone dopo)
+- [x] `/gate-check` Production → Polish con esito PASS o CONCERNS accettati: **CONCERNS accettati dall'utente il 2026-12-12** (`production/gate-checks/gate-production-polish-2026-12-12-b.md`); stage → Polish. **MVP chiuso il 2026-12-12.** (il gate che chiude l'MVP; il Vertical Slice è la milestone dopo)
 
 ## Feature List
 
