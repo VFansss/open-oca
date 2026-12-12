@@ -200,9 +200,9 @@ lingua solo quando le tabelle sono almeno due; nell'MVP la scelta non appare.
 - **AC-02** — **GIVEN** la tabella base `it`, **WHEN** il test delle tabelle
   cerca ogni chiave usata dal codice (`t('…')`), **THEN** tutte esistono; una
   chiave tolta dalla tabella fa fallire il test.
-- **AC-03** — **GIVEN** una tabella `en` senza la chiave `roll`, **WHEN** la
-  lingua è `en` e si chiede `t('roll')`, **THEN** si ottiene "Tira il dado"
-  (base `it`).
+- **AC-03** — **GIVEN** una tabella `it` senza la chiave `roll`, **WHEN** la
+  lingua è `it` e si chiede `t('roll')`, **THEN** si ottiene "Roll the die"
+  (base `en`; fino al 2026-12-12 l'esempio era rovesciato, con base `it`).
 - **AC-04** — **GIVEN** la stringa "{name} tira {total}", **WHEN** si chiede con
   `name = "Bruna"` e senza `total`, **THEN** nei test il traduttore solleva un
   errore che nomina la chiave e `{total}`.

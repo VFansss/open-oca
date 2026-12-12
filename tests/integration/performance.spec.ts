@@ -1,4 +1,4 @@
-// design/gdd/performance.md: the budgets a browser check can measure (AC-01, AC-07, AC-09, AC-10, AC-11).
+// design/gdd/performance.md: the budgets a browser check can measure (AC-01, AC-07, AC-08, AC-09, AC-10, AC-11).
 // Draw calls and triangles (AC-02, AC-03) are in boot.spec.ts; the headless match (AC-04)
 // is a unit test; the device budgets (AC-05, AC-06) are measured on the phone.
 import { expect, test, type Page } from '@playwright/test';
@@ -140,4 +140,30 @@ test('ADR-0001: the longest check match of seeds 1-100 replays from its record i
   const fmt = (xs: number[]) => xs.map(r => r.toFixed(1)).join(', ');
   console.log(`replay of seed ${longest.seed} (${longest.entries} log entries): ${fmt(runs)} ms, median ${median(runs).toFixed(1)} ms, ×${SLOWDOWN} = ${(SLOWDOWN * median(runs)).toFixed(1)} ms; CDP ×${SLOWDOWN} (logged only): ${fmt(throttled)} ms`);
   expect(SLOWDOWN * median(runs)).toBeLessThan(BUDGET_MS);
+});
+
+test('AC-08: three matches in one visit, the heap after the third is at most 10% over the one after the second', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto(`${pathToFileURL(BUILD).href}?manual=1&cheap=1&seed=7&ai=3&scene=lobby`);
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  const cdp = await page.context().newCDPSession(page);
+  /** Plays one match through (the human rolls and takes the first option), back to the lobby. */
+  const match = (): Promise<string> => page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; g.scene === 'play' && n < 200000; n += 10) { g.press('Space'); g.press('Digit1'); g.press('Enter'); g.step(10, false); }
+    const end = g.scene;
+    g.press('Enter'); g.step(1, true); // results → lobby
+    return end;
+  });
+  const heap = async (): Promise<number> => {
+    await cdp.send('HeapProfiler.collectGarbage');
+    return (await cdp.send('Runtime.getHeapUsage')).usedSize;
+  };
+  const used: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    expect(await match()).toBe('results');
+    used.push(await heap());
+  }
+  expect(used[2]).toBeLessThanOrEqual(used[1] * 1.1);
 });

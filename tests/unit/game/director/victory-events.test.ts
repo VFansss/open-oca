@@ -90,3 +90,32 @@ describe('events and cards (GDD 9)', () => {
     expect(d.player('a').attrs.get('money')).toBe(70);
   });
 });
+
+describe('GDD 11 AC-05 and GDD 9 AC-07', () => {
+  it('GDD 11 AC-05: at the end two pawns on one tile rank by seat, not by money, and a player who left is last', () => {
+    // a rolls 2 onto an empty tile; b rolls 1 onto +50 money and one step on: same tile, more money.
+    const pack = makePack({ length: 60, rules: { max_rounds: 1 }, tiles: { 1: [{ type: 'attribute', attribute: 'money', delta: 50 }, { type: 'move', by: 1 }] } });
+    const d = started(pack, 3, scriptedRng([die(2), die(1)]));
+    d.act({ type: 'command', by: 'host', command: { kind: 'kick', playerId: 'c' } });
+    roll(d); roll(d);
+    expect(d.player('a').pos).toBe(d.player('b').pos);
+    expect(d.player('b').attrs.get('money')).toBeGreaterThan(d.player('a').attrs.get('money')!);
+    expect(of(d, 'matchOver')[0].ranking).toEqual(['a', 'b', 'c']);
+  });
+
+  it('GDD 9 AC-07: event tiles reached during an "all" event start their events after the last pawn of the "all" has moved (rule 7)', () => {
+    // a rolls 1 onto tile 1: the quake moves everyone 2. a moves first, onto 3, an event tile:
+    // its event waits until b has moved too, onto 2, another event tile; then both, in order.
+    const quake = textEvent('quake', [{ type: 'move', by: 2 }], 'all');
+    const small = [{ type: 'event' as const, group: 'small' }];
+    const pack = makePack({ length: 60, tiles: { 1: [{ type: 'event', group: 'big' }], 2: small, 3: small }, events: { big: [quake], small: [textEvent('fine')] } });
+    const d = started(pack, 2, scriptedRng([die(1), 0, 0, 0]));
+    roll(d);
+    for (let i = 0; i < 10 && d.phase === 'await_ack'; i++) d.act({ type: 'ack', by: d.actor!.id });
+    const lastQuakeMove = d.log.findLastIndex(e => e.type === 'moved' && e.cause === 'event:quake');
+    const smallStarts = d.log.flatMap((e, i) => e.type === 'loopStarted' && e.group === 'small' ? [{ i, subject: e.subject }] : []);
+    expect(of(d, 'moved').filter(e => e.cause === 'event:quake').map(e => e.playerId)).toEqual(['a', 'b']);
+    expect(smallStarts.map(x => x.subject)).toEqual(['a', 'b']);
+    for (const x of smallStarts) expect(x.i).toBeGreaterThan(lastQuakeMove);
+  });
+});

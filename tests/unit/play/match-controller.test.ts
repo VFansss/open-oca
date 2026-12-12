@@ -329,3 +329,20 @@ describe('MatchController', () => {
     });
   });
 });
+
+describe('turbo is the screen only (GDD 25 AC-07)', () => {
+  it('the same match played with turbo off, on and hyper ends on the same log hash', () => {
+    const hash = (speed: 'off' | 'turbo' | 'hyper'): string => {
+      const d = new Director({ pack: classicPack(), players: seats(3).map(s => ({ ...s, controller: 'ai' })), rng: makeRng(3), seed: 1, matchId: 'm' });
+      d.start();
+      const { c } = setup(d);
+      c.speed = speed;
+      for (let n = 0; n < 60 * 60 * 60 && c.state !== 'done'; n++) c.step(DT);
+      expect(c.state).toBe('done');
+      return d.log.at(-1)!.h;
+    };
+    const off = hash('off');
+    expect(hash('turbo')).toBe(off);
+    expect(hash('hyper')).toBe(off);
+  });
+});

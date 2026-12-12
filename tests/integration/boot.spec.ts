@@ -177,7 +177,7 @@ test('dragging the view shows "back to focus", and pressing it brings the camera
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
   await expect(page.locator('button.focus')).toBeVisible();
   await page.locator('button.focus').click();
-  await page.evaluate(() => window.game!.step(120, true));
+  await page.evaluate(() => window.game!.step(60, true)); // GDD 18 AC-03: within 1 s
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(false);
   await expect(page.locator('button.focus')).toBeHidden();
 });
@@ -626,6 +626,39 @@ test('the coins in a player row change only when the screen shows the change', a
   });
   expect(seen.changes).toBeGreaterThan(0);
   expect(seen.wrong).toEqual([]);
+});
+
+// GDD 21 AC-05, GDD 30 AC-06: a row showed the tile of arrival as soon as the pawn set off.
+// While the pawn walks, its row keeps the tile it left; it changes when the pawn is there.
+test('a player row keeps the tile it left while the pawn walks, and shows the new one on arrival (GDD 21 AC-05, GDD 30 AC-06)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=3&ai=1');
+  const seen = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    type S = { humanTurn: boolean; hold: { type: string; seq: number; elapsed: number; total: number } | null };
+    const s = (): S => g.state as S;
+    const row = (): string => document.querySelector('.side .players .player small')?.textContent ?? '';
+    for (let n = 0; n < 600 && !s().humanTurn; n++) g.step(1, false);
+    const before = row();
+    g.press('Space');
+    const midway: { from: number; row: string }[] = [];
+    let moved: { from: number; to: number } | null = null;
+    for (let f = 0; f < 60 * 20 && !(moved && s().humanTurn); f++) {
+      g.step(1, false);
+      const h = s().hold;
+      if (h?.type !== 'moved') continue;
+      const e = (g.events as { seq: number; type: string; playerId: string; from: number; to: number }[]).find(x => x.seq === h.seq)!;
+      if (e.playerId !== 'p0' || e.from === e.to) continue;
+      moved ??= { from: e.from, to: e.to };
+      if (h.elapsed > 0 && h.elapsed < h.total / 2) midway.push({ from: e.from, row: row() });
+    }
+    return { before, midway, moved, after: row() };
+  });
+  expect(seen.moved).not.toBeNull();
+  expect(seen.before).toContain(`Tile ${seen.moved!.from}`);
+  expect(seen.midway.length).toBeGreaterThan(0);
+  for (const m of seen.midway) expect(m.row).toContain(`Tile ${m.from}`);
+  expect(seen.after).not.toContain(`Tile ${seen.moved!.from}`);
 });
 
 test('the lobby, the first name and turbo survive a reload; a fresh browser gets the defaults (GDD 25, AC-01, AC-02)', async ({ page }) => {
@@ -1085,7 +1118,7 @@ test('the openoca lobby offers Ruleset, no Mode, and the theme counts its events
 // Italian from its .it.json files; the game's own language stays English.
 test.describe('in an Italian browser', () => {
   test.use({ locale: 'it-IT' });
-  test('the lobby and the pack speak Italian (GDD 5 AC-01, GDD 2 rule 3b)', async ({ page }) => {
+  test('the lobby and the pack speak Italian (GDD 5 AC-11, GDD 2 rule 3b)', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await open(page, 'manual=1&cheap=1&seed=7&ai=3');
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
@@ -1132,3 +1165,77 @@ for (const th of THEMES) {
   });
 }
 
+test('?cheap=1 draws with no shadows at half resolution (GDD 17 AC-05)', async ({ page }) => {
+  type R = { render: { pixelRatio: number; shadows: boolean } };
+  const look = async (query: string): Promise<R['render']> => {
+    await open(page, query);
+    return page.evaluate(() => (window.game!.state as R).render);
+  };
+  expect(await look('manual=1&cheap=1')).toEqual({ ...await look('manual=1&cheap=1'), pixelRatio: 0.5, shadows: false });
+  const full = await look('manual=1');
+  expect(full.shadows).toBe(true);
+  expect(full.pixelRatio).toBeGreaterThan(0.5);
+});
+
+test('on an AI turn the action zone is empty; on the human turn it holds only the roll, with Space (GDD 21 AC-01, AC-03)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  const visible = (): Promise<string[]> => page.locator('.actions button:visible').allTextContents();
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 600 && !(g.state as { humanTurn: boolean }).humanTurn; n++) g.step(1, false);
+    g.step(1, true);
+  });
+  const human = await visible();
+  expect(human).toHaveLength(1);
+  await expect(page.locator('.actions button.roll')).toBeVisible();
+  await expect(page.locator('.actions button.roll')).toContainText('Space');
+  // The human rolls; then the AIs play. While an AI's turn is on screen and no card waits, nothing is offered.
+  const aiTurn = await page.evaluate(() => {
+    const g = window.game!;
+    type S = { humanTurn: boolean; cardShown: boolean; focus: { id: string } | null };
+    g.press('Space');
+    const seen: number[] = [];
+    for (let f = 0; f < 60 * 30 && seen.length < 60; f++) {
+      g.step(1, true);
+      const s = g.state as S;
+      const subject = s.focus?.id; // the camera follows the turn on screen
+      if (s.humanTurn || s.cardShown || !subject || subject === 'p0') continue;
+      seen.push([...document.querySelectorAll<HTMLElement>('.actions button')].filter(b => b.getClientRects().length > 0).length);
+    }
+    return seen;
+  });
+  expect(aiTurn.length).toBeGreaterThan(0);
+  expect(new Set(aiTurn)).toEqual(new Set([0]));
+});
+
+test('a director event for everyone does not move the camera focus (GDD 18 AC-05)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+  await page.locator('.lobby .turbo').click();
+  const r = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    type S = { scene: string; humanTurn: boolean; focus: { id: string } | null; hold: { type: string; seq: number } | null };
+    const s = (): S => g.state as S;
+    const log = (): { seq: number; type: string; kind?: string; subject?: string | null }[] => g.events as never;
+    let before: string | null = null, during: (string | null)[] = [], loop = -1;
+    for (let f = 0; f < 60 * 60 * 20 && s().scene === 'play'; f++) {
+      if (s().humanTurn) { g.press('Space'); g.press('Digit1'); g.press('Enter'); }
+      const last = s().focus?.id ?? null;
+      g.step(1, false);
+      const h = s().hold;
+      const e = h ? log().find(x => x.seq === h.seq) : undefined;
+      if (loop < 0 && e?.type === 'loopStarted' && e.kind === 'event' && e.subject === null) { loop = e.seq; before = last; continue; }
+      if (loop >= 0) {
+        if (e?.type === 'loopStarted' && e.seq !== loop) break; // the next loop
+        during.push(s().focus?.id ?? null);
+      }
+    }
+    return { found: loop >= 0, before, during };
+  });
+  expect(r.found).toBe(true);
+  expect(r.before).not.toBeNull();
+  expect(r.during.length).toBeGreaterThan(0);
+  expect(new Set(r.during)).toEqual(new Set([r.before]));
+});

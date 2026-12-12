@@ -202,3 +202,14 @@ describe('T6: how often the director steps in (GDD 10 AC-19)', () => {
     expect(every).toBeLessThanOrEqual(17);
   }, 240_000);
 });
+
+describe('GDD 10 AC-20: the timeline place of a launch', () => {
+  it('with min_lead_loops 0, a launch in_loops 3 is the third loop after the current one', () => {
+    const pack = makePack({ length: 60, rules: { min_lead_loops: 0 }, triggers: [rule({ id: 'x', at: 'round_start', round: { from: 2 }, group: 'ev', for_each: 'none', launch: { in_loops: 3 } })], events: { ev: [textEvent('ev', [], 'all')] } });
+    const d = new Director({ pack, players: seats(4), seed: 7, rng: scriptedRng(Array(4).fill(die(1))), matchId: 'm1' });
+    d.start();
+    for (let i = 0; i < 4; i++) d.act({ type: 'roll', by: d.actor!.id });
+    const ahead = d.timeline(1, 30).filter(x => x.status !== 'past' && x.status !== 'current' && x.kind !== 'end');
+    expect(ahead.findIndex(x => x.group === 'ev') + 1).toBe(3);
+  });
+});

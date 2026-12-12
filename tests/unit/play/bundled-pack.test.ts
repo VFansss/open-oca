@@ -59,3 +59,18 @@ describe('bundled packs', () => {
     expect([...r.pack.themes].filter(([, t]) => t.colors.dark).map(([id]) => id).sort()).toEqual(['cyberpunk', 'fantasy', 'space']);
   });
 });
+
+describe('validation time (GDD 14 AC-13, GDD 2 budget)', () => {
+  // GDD 2: pack_validation_budget_ms is 100 ms on the phone; here it is the PC, the first and
+  // coldest validation of the test run included. The phone measure is GDD 2 AC-28.
+  const BUDGET_MS = 100;
+  it('the openoca library validates in under 100 ms, cold, and on average over ten runs', () => {
+    const files = bundledPackFiles('openoca');
+    const time = (): number => { const t = performance.now(); expect(validatePack(files, { gameVersion: '0.1.0', language: 'en' }).ok).toBe(true); return performance.now() - t; };
+    const cold = time();
+    let warm = 0;
+    for (let i = 0; i < 10; i++) warm += time();
+    expect(cold).toBeLessThan(BUDGET_MS);
+    expect(warm / 10).toBeLessThan(BUDGET_MS);
+  });
+});
