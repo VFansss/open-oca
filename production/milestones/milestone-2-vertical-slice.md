@@ -1,103 +1,82 @@
 # Milestone: 2 — Vertical Slice
 
-> **Stato**: BOZZA (2026-12-06) — da confermare con l'utente. Il concept chiama questo livello "v1" e ci mette anche spettatore e pack da URL; il `systems-index` mette lo spettatore in Alpha. Questa bozza segue il `systems-index`: va deciso quale vale.
+> **Stato**: Attiva (aperta il 2026-12-12, dopo la chiusura dell'MVP). Senza date, come l'MVP (decisione 2026-12-06): si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa. Si lavora come nell'MVP ("build over ceremony", 2026-12-07): design dei sistemi nuovi, poi costruzione e verifica pezzo per pezzo.
 
 ## Overview
 
-- **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
-- **Type**: Vertical Slice
-- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
+- **Target Date**: nessuna
+- **Type**: Vertical Slice — "una partita completa e bella" (`design/gdd/systems-index.md`)
+- **Viene da**: `milestone-1-mvp.md` (chiusa 2026-12-12) e la sua sezione "Spostato al Vertical Slice"
 
 ## Milestone Goal
 
-Una partita completa e bella giocata da amici su dispositivi diversi, ognuno dal
-suo telefono, entrando da un link: rete P2P, oca master con la rotazione delle
-mappe, luci e ciclo giorno/notte, audio, accessibilità di base. Alla fine si può
-mostrare il gioco a chiunque come "è questo".
+Una partita **online tra amici, in P2P, aperta da un link**, giocata da persone
+vere. È il playtest che verifica l'ipotesi del concept (gli imprevisti e gli
+attributi rendono divertente il gioco dell'oca) e il rischio "il dado resta
+noioso": nell'MVP c'era solo il playtest dello sviluppatore (decisione
+dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 
 ## Success Criteria
 
-- [ ] 2–6 giocatori su dispositivi e reti diversi giocano una partita intera da un link; chi si disconnette rientra (Pilastro 1)
-- [ ] Lo stesso registro di partita dà lo stesso log su ogni peer (determinismo, ADR-0001), verificato in Chromium, Firefox e WebKit
-- [ ] L'oca master sceglie le regole di partita e una rotazione di almeno 2 mappe; la partita successiva parte senza ricaricare
-- [ ] Luci e ciclo giorno/notte restano nei budget di `performance.md` sul OnePlus Nord 2 (o si spengono in modalità performance)
-- [ ] Musica e effetti sonori con volume regolabile; il gioco resta giocabile senza audio
-- [ ] Requisiti di accessibilità del livello scelto in `design/accessibility-requirements.md` verificati
-- [ ] Almeno 3 playtest in rete con persone vere
-- [ ] Nessun bug S1 o S2 aperto
-- [ ] `/gate-check` del Vertical Slice con esito PASS o CONCERNS accettati
+- [ ] Una partita online P2P (WebRTC) tra 2–6 persone su dispositivi diversi, dall'invito alla classifica, senza installazioni né account
+- [ ] La partita si apre da un link (pack-loading AC-11, rinviato dall'MVP)
+- [ ] Chi apre la stanza fa da regista; chi esce e rientra ritrova la partita (GDD 6)
+- [ ] Almeno 3 playtest con persone vere, in multiplayer, documentati in `production/qa/playtests/`
+- [ ] Nei playtest la maggioranza dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
+- [ ] I sistemi Vertical Slice di `design/gdd/systems-index.md` progettati e costruiti: Rete e regia (6), Illuminazione e ciclo giorno/notte (19), Accessibilità (24); Mode e Ruleset (14) e Audio (23) sono già fatti nell'MVP
+- [ ] Tutti i criteri di accettazione dei GDD nuovi verificati (test, screenshot o playtest), o tagliati con una decisione scritta
+- [ ] I criteri non funzionali spostati dall'MVP (sotto) chiusi
+- [ ] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`)
+- [ ] `/gate-check` con esito PASS o CONCERNS accettati
 
 ## Feature List
 
-### Must Ship (Milestone Fails Without These)
+### Must Ship
 
-| Feature | Design Doc | Owner | Sprint Target | Status |
-|---------|-----------|-------|--------------|--------|
-| 6 Rete e regia (P2P, regista a interim) | — (da scrivere) | utente + Claude | da pianificare | Not Started; design da anticipare durante l'MVP |
-| 14 Oca master: regole di partita e map rotation | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| 3 Caricamento pack: pack da URL e derivati | pack-loading.md | utente + Claude | da pianificare | GDD pronto, ADR-0005 da scrivere |
-| 19 Illuminazione e ciclo giorno/notte | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| 23 Audio e musica | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| 24 Accessibilità | — (da scrivere) | utente + Claude | da pianificare | Not Started |
+| Feature | Design Doc | Status |
+|---|---|---|
+| Spike tecnico P2P: WebRTC, STUN, quando serve TURN, NAT reali (systems-index, rischio del sistema 6) | — (esito in un'ADR) | da fare, **per primo** |
+| Rete e regia: stanza P2P, regista interim, log numerato condiviso, riconnessione | GDD 6 (da scrivere) | da progettare |
+| Ingresso da link: invito alla stanza, pack e Setup dal link | pack-loading.md (AC-11), GDD 6 | da costruire |
+| Illuminazione e ciclo giorno/notte | GDD 19 (da scrivere) | da progettare |
+| Accessibilità | GDD 24 (da scrivere) | da progettare |
 
-### Should Ship (Planned but Cuttable)
+### Non funzionali spostati dall'MVP (decisione dell'utente 2026-12-12)
 
-| Feature | Design Doc | Owner | Sprint Target | Cut Impact | Status |
-|---------|-----------|-------|--------------|-----------|--------|
-| Seconda e terza mappa del pack openoca | pack-format.md | utente | da pianificare | la rotazione gira su 2 mappe | da fare |
-| Asset 3D definitivi (Meshy) con licenza verificata | asset-pipeline.md | utente | da pianificare | si resta sui placeholder | licenza da verificare |
-| Un secondo tema completo | themes.md | utente + Claude | da pianificare | solo pastello e variante scura | da fare |
+| Voce | Status |
+|---|---|
+| Controllo manuale delle prestazioni e delle impostazioni salvate dopo un ricaricamento (avviso dello smoke 2026-12-12) | da fare |
+| QA plan (`/qa-plan`) e QA sign-off (`/team-qa`) | da fare |
+| ADR chieste da `docs/architecture/architecture-review-2026-12-05.md`: log bus, rendering mobile, formato della localizzazione; più l'ADR della rete (dallo spike) | da scrivere |
+| Budget di prestazione in `project.yaml` (oggi solo nel GDD 27) | da fare |
 
-### Stretch Goals (Only if Ahead of Schedule)
+### Dopo il Vertical Slice (già deciso)
 
-| Feature | Design Doc | Owner | Value Add |
-|---------|-----------|-------|----------|
-| 16 Modalità spettatore | — | utente + Claude | anticipa l'Alpha |
-
-## Quality Gates
-
-| Gate | Threshold | Measurement Method |
-|------|-----------|-------------------|
-| Connessione | ≥ 9 su 10 tentativi tra reti diverse riescono (con TURN se serve) | prove manuali documentate |
-| Desincronizzazione | 0 log diversi tra i peer in 10 partite | hash finale del log confrontato |
-| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2, luci comprese | misura sul dispositivo |
-| Peso della build | ≤ 3 MB gzip (asset esclusi) | `npm run build:single` |
-| Critical bugs | 0 open S1 | `production/qa/` |
-| High-severity bugs | 0 open S2 | `production/qa/` |
+- Validazione del pack sul Nord 2 (pack-format AC-28) e misura sul Retroid Pocket 6 (performance AC-06): con la creazione dei pack
+- Caricamento di un pack da file (screens AC-10, sospeso)
 
 ## Risk Register
 
 | Risk | Probability | Impact | Mitigation | Owner | Status |
-|------|------------|--------|-----------|-------|--------|
-| P2P non si connette su alcune reti senza TURN | Alta | Alto | prototipo di rete durante l'MVP; decidere il relay TURN e il suo costo in un ADR | utente + Claude | aperto |
-| La rete richiede modifiche al regista | Media | Alto | design della rete (GDD 6) prima della fine dell'MVP | Claude | aperto |
-| Un server di segnalazione serve comunque (e costa) | Alta | Medio | scelta nel GDD 6; il Pilastro 1 vieta account, non server | utente | aperto |
-| Luci giorno/notte oltre il budget mobile | Media | Medio | modalità performance; spegnere su mobile (Pilastro 4) | Claude | aperto |
-| Licenza degli asset Meshy | Media | Alto | verificare prima di pubblicare asset | utente | aperto |
+|---|---|---|---|---|---|
+| Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest in multiplayer appena una partita online gira; tarare frequenza e varietà degli eventi nel pack | utente | aperto |
+| Con solo STUN alcune reti non si connettono (serve TURN) | Media | Alto | spike tecnico per primo; decidere TURN in un'ADR | Claude | aperto |
+| Un regista interim non fidato può barare | Bassa | Basso | tra amici è accettabile (systems-index); il log numerato con hash (ADR-0001) rende visibile una manomissione | Claude | accettato |
+| La riconnessione deve ricostruire lo stato | Media | Medio | replay dal record (ADR-0001, già sotto budget) | Claude | aperto |
+| Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se il lavoro cresce oltre l'obiettivo | utente | aperto |
 
-## Dependencies
-
-### Internal Dependencies
-
-| Feature | Depends On | Owner of Dependency | Status |
-|---------|-----------|-------------------|--------|
-| Rete (6) | Regista (1), Giocatori (13) | Claude | MVP |
-| Oca master (14) | Regista (1), Caricamento (3), Vittoria (11) | Claude | MVP |
-| Luci (19) | Oca master (14), Rendering (17), Impostazioni (25) | Claude | MVP + VS |
-| Audio (23) | Regista (1), Oca master (14) | Claude | MVP + VS |
-
-### External Dependencies
+## External Dependencies
 
 | Dependency | Provider | Status | Risk if Delayed |
-|-----------|---------|--------|----------------|
-| Server di segnalazione e relay TURN | da scegliere | non scelto | niente partite in rete |
-| Musica ed effetti con licenza libera | da scegliere | non scelto | partita muta |
-| Milestone 1 (MVP) chiusa | — | in corso | tutto slitta |
+|---|---|---|---|
+| Persone per i playtest in multiplayer | utente | da organizzare | l'ipotesi non si verifica |
+| Un server STUN (pubblico) ed eventualmente TURN | da scegliere nello spike | — | alcune reti non si connettono |
+| Pubblicazione su GitHub Pages | `.github/workflows/build.yml` | c'è; pubblica da `master` | il link non esiste finché il branch non entra in `master` |
 
 ## Review Schedule
 
 | Quando | Review Type | Attendees |
-|------|-----------|-----------|
-| fine del primo sprint del VS | Prima partita in rete tra due dispositivi | utente, Claude |
-| quando la rete regge una partita intera | Playtest in rete | utente, Claude |
+|---|---|---|
+| dopo lo spike P2P | ADR della rete e revisione dello scope | utente, Claude |
+| quando una partita online gira | primo playtest in multiplayer | utente, persone invitate |
 | alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |
