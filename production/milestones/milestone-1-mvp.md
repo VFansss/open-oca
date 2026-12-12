@@ -1,6 +1,6 @@
 # Milestone: 1 — MVP
 
-> **Stato**: Attiva (aggiornata 2026-12-07). Senza date (decisione 2026-12-06); niente epic, storie né sprint ("build over ceremony", decisione 2026-12-07): i buchi si trovano confrontando il codice con gli AC dei GDD e si costruiscono
+> **Stato**: Attiva (aggiornata 2026-12-12). Senza date (decisione 2026-12-06); niente epic, storie né sprint ("build over ceremony", decisione 2026-12-07): i buchi si trovano confrontando il codice con gli AC dei GDD e si costruiscono
 
 ## Overview
 
@@ -19,11 +19,11 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 - [x] I 23 sistemi MVP di `design/gdd/systems-index.md` sono costruiti e giocabili in una partita intera (contro le IA e sullo stesso dispositivo); il criterio su epic e storie è tolto (decisione 2026-12-07)
 - [ ] Tutti i criteri di accettazione dei GDD MVP sono verificati (test automatico, screenshot o playtest), oppure tagliati con una decisione scritta
-- [ ] Almeno 3 playtest con persone vere (2–4 giocatori, una partita intera ciascuno), raccolti con `/playtest-report`; la durata sta tra 5 e 10 minuti (classica), più lunga in turbo con molti giocatori
-- [ ] Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
-- [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); manca il link pubblico (dove pubblicarla: decisione dell'utente)
-- [ ] Nessun bug S1 o S2 aperto
-- [ ] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2
+- [-] ~~Almeno 3 playtest con persone vere~~ — **rimandato a quando c'è il multiplayer** (decisione dell'utente 2026-12-12); nell'MVP conta il playtest dello sviluppatore (`production/qa/playtests/playtest-2026-12-07-dev.md`)
+- [-] ~~Nei playtest, la maggioranza dei giocatori dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)~~ — rimandato con i playtest (2026-12-12)
+- [ ] La partita si apre da un link senza installazioni né account (Pilastro 1), con la build in un file — la build a file unico c'è (`npm run build:single`, ≤ 15 MB gzip); la pipeline GitHub Pages c'è (`.github/workflows/build.yml`, commit 1d0f7f5): pubblica a ogni push su `master`, quindi il link arriva quando questo branch entra in `master`
+- [ ] Nessun bug S1 o S2 aperto — la lista è il file ROADMAP (decisione 2026-12-12: vuota = ok); il file non è ancora nel repository
+- [x] Budget di `design/gdd/performance.md` rispettati sul OnePlus Nord 2: frame rate confermato 2026-12-07; la misura della validazione del pack si sposta dopo l'MVP con la creazione dei pack (decisione 2026-12-12)
 - [ ] `/gate-check` Production → (Vertical Slice) con esito PASS o CONCERNS accettati
 
 ## Feature List
@@ -72,6 +72,10 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 
 | Voce | Cosa | Da aggiornare | Decisa |
 |---|---|---|---|
+| **Vista cramped dei giocatori** | Telefono 3 righe, desktop 8: tu, il primo in classifica, "⋮ +K", poi chi gioca e i successivi | hud.md regola 2b | 2026-12-07 — **fatto** (2026-12-12) |
+| **Tema di Natale** | "Natale sulla neve": abeti con le lucine, regali, pupazzi di neve, Deck the Halls (CC BY 4.0) | themes.md, audio.md | 2026-12-12 — **fatto** (2026-12-12) |
+| **Schermata "Carica un pack"** | Due colonne: file dal disco; link nell'URL "(coming soon)" | screens.md, pack-loading.md | 2026-12-07 — da fare |
+| **Mode e Ruleset (GDD 14)** | Libreria del pack, Setup risolto, codice setup | modes-rulesets.md | 2026-12-07 — in design (nodo temi/eventi) |
 | **Hyperturbo** | Il pill "Turbo" diventa a tre stati: OFF → TURBO → HYPERTURBO → OFF, su desktop e telefono. Spento mostra "Turbo"; turbo "Turbo ⚡"; hyperturbo "Turbo ⚡⚡". In hyperturbo, solo in partita locale (non online), non si vedono scelte, popup né conferme delle partite degli altri: solo le azioni, e i tag sopra i giocatori dicono che cosa è successo | presentation-pacing.md (turbo), hud.md (pill), settings.md | 2026-12-07 — **fatto** (2026-12-07) |
 
 ## Quality Gates
@@ -80,7 +84,7 @@ far giocare persone vere da un link e chiedere loro se rigiocherebbero.
 |------|-----------|-------------------|
 | Errori di pagina | 0 in 10 partite intere automatiche (seed diversi) | Playwright, test `nothing moves` e partite intere |
 | Frame rate | p95 del frame < 16,7 ms (60 fps) sul OnePlus Nord 2 | misura sul dispositivo (GDD 27, regola 1): **confermato 2026-12-07**, Chrome a 90 Hz, mai sotto 60 fps (`production/qa/playtests/playtest-2026-12-07-dev.md`) |
-| Validazione del pack | < 100 ms sul OnePlus Nord 2 | misura sul dispositivo (GDD 27 regola 6) |
+| Validazione del pack | < 100 ms sul OnePlus Nord 2 | dopo l'MVP, con la creazione dei pack (decisione 2026-12-12) |
 | Replay di una partita lunga | < 100 ms con CPU ×4 (ADR-0001) | `performance.spec.ts`: 11–18 ms × 4 su desktop (2026-12-07) |
 | Peso della build | ≤ 15 MB gzip (le tracce della colonna sonora nel file: 10 MB decisi il 2026-12-07, 15 MB il 2026-12-12; multipack dopo l'MVP) | `npm run build:single`, `performance.spec.ts` AC-01 |
 | Critical bugs | 0 open S1 | `production/qa/` |
