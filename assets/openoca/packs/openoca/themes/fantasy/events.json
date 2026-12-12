@@ -2,160 +2,160 @@
   "events": [
     {
       "id": "wishing-well",
-      "title": "Il pozzo delle anime",
-      "text": "Un pozzo antico sussurra il tuo nome. Gli offri una moneta d'oro?",
+      "title": "The well of souls",
+      "text": "An ancient well whispers your name. Do you offer it a gold coin?",
       "options": [
-        "Getta l'oro (-10, avanti di 2)",
-        "Tira dritto"
+        "Throw the gold (-10, forward 2)",
+        "Keep going"
       ]
     },
     {
       "id": "peddler",
-      "title": "Il mercante d'ossa",
-      "text": "Un mercante incappucciato ti offre una mappa dei sentieri nascosti per 40 oro.",
+      "title": "The bone merchant",
+      "text": "A hooded merchant offers you a map of the hidden paths for 40 gold.",
       "options": [
-        "Compra la mappa (-40, avanti di 4)",
-        "No, grazie"
+        "Buy the map (-40, forward 4)",
+        "No, thanks"
       ]
     },
     {
       "id": "sudden-rain",
-      "title": "La nebbia",
-      "text": "Una nebbia fitta ti avvolge: aspetti che si dirada e salti un turno."
+      "title": "The fog",
+      "text": "A thick fog wraps around you: you wait for it to clear and skip a turn."
     },
     {
       "id": "lost-purse",
-      "title": "La borsa del caduto",
-      "text": "Trovi la borsa di un cavaliere caduto. Dentro ci sono 30 oro!"
+      "title": "The fallen knight's purse",
+      "text": "You find a fallen knight's purse. Inside there are 30 gold!"
     },
     {
       "id": "innkeeper-bet",
-      "title": "La scommessa dell'oste",
-      "text": "L'oste della taverna scommette 20 oro che non tiri un altro dado subito.",
+      "title": "The tavern keeper's bet",
+      "text": "The tavern keeper bets 20 gold you won't roll another die right away.",
       "options": [
-        "Accetta (-20, tiri ancora)",
-        "Rifiuta"
+        "Accept (-20, roll again)",
+        "Refuse"
       ]
     },
     {
       "id": "broken-bridge",
-      "title": "Il ponte maledetto",
-      "text": "Il ponte si sbriciola sotto i tuoi piedi: torni indietro di 3 caselle."
+      "title": "The cursed bridge",
+      "text": "The bridge crumbles under your feet: you go back 3 tiles."
     },
     {
       "id": "village-feast",
-      "title": "Il banchetto",
-      "text": "Il signore del castello dà un banchetto: ogni giocatore riceve 20 oro."
+      "title": "The banquet",
+      "text": "The lord of the castle gives a banquet: every player gets 20 gold."
     },
     {
       "id": "goose-tax",
-      "title": "La decima del re",
-      "text": "Il re nero esige la decima: ogni giocatore paga 15 oro."
+      "title": "The king's tithe",
+      "text": "The black king demands the tithe: every player pays 15 gold."
     },
     {
       "id": "forest-shortcut",
-      "title": "La foresta stregata",
-      "text": "Un sentiero nella foresta stregata accorcia il viaggio, ma i briganti chiedono un pedaggio.",
+      "title": "The haunted forest",
+      "text": "A path through the haunted forest shortens the journey, but the brigands ask for a toll.",
       "options": [
-        "Entra nella foresta (-25, avanti di 5)",
-        "Resta sulla strada"
+        "Go into the forest (-25, forward 5)",
+        "Keep to the road"
       ]
     },
     {
       "id": "tailwind",
-      "title": "Il vento del nord",
-      "text": "Un vento gelido ti spinge alle spalle: tira ancora il dado."
+      "title": "The north wind",
+      "text": "An icy wind pushes you from behind: roll the die again."
     },
     {
       "id": "guard-dog",
-      "title": "Il segugio infernale",
-      "text": "Un segugio dagli occhi rossi ringhia davanti al cancello.",
+      "title": "The hellhound",
+      "text": "A red-eyed hound growls in front of the gate.",
       "options": [
-        "Scappa (indietro di 2)",
-        "Paga il custode (-20)"
+        "Run away (back 2)",
+        "Pay the keeper (-20)"
       ]
     },
     {
       "id": "fortune-teller",
-      "title": "La strega",
-      "text": "Una strega ti offre di leggere le ossa per 10 oro.",
+      "title": "The witch",
+      "text": "A witch offers to read the bones for 10 gold.",
       "options": [
-        "Ascoltala (-10, tiri ancora)",
-        "Ignorala"
+        "Listen to her (-10, roll again)",
+        "Ignore her"
       ]
     },
     {
       "id": "buried-treasure",
-      "title": "Il tumulo",
-      "text": "In un tumulo dimenticato trovi un forziere: 50 oro!"
+      "title": "The barrow",
+      "text": "In a forgotten barrow you find a chest: 50 gold!"
     },
     {
       "id": "worn-shoes",
-      "title": "Il ferro perduto",
-      "text": "Il tuo cavallo perde un ferro: ti fermi dal fabbro e salti un turno."
+      "title": "The lost horseshoe",
+      "text": "Your horse loses a shoe: you stop at the blacksmith and skip a turn."
     },
     {
       "id": "passing-cart",
-      "title": "Il carro dei pellegrini",
-      "text": "Un carro di pellegrini ti offre un passaggio per 10 oro.",
+      "title": "The pilgrims' wagon",
+      "text": "A pilgrims' wagon offers you a ride for 10 gold.",
       "options": [
-        "Sali (-10, avanti di 3)",
-        "Vai a piedi"
+        "Go up (-10, forward 3)",
+        "Walk"
       ]
     },
     {
       "id": "toll-keeper",
-      "title": "Il guardiano del passo",
-      "text": "Il guardiano del passo ti sbarra la strada: 25 oro di dazio."
+      "title": "The pass keeper",
+      "text": "The pass keeper bars your way: 25 gold of duty."
     }
   ],
   "director": [
     {
       "id": "lucky-find",
-      "title": "Il tesoro del drago",
-      "text": "Il drago è fuggito lasciando il suo tesoro: 20 oro a tutti."
+      "title": "The dragon's treasure",
+      "text": "The dragon fled and left its treasure: 20 gold to everyone."
     },
     {
       "id": "headwind",
-      "title": "La bufera",
-      "text": "Una bufera fa arretrare tutti di 2 caselle."
+      "title": "The storm",
+      "text": "A storm pushes everyone back 2 tiles."
     },
     {
       "id": "market-day",
-      "title": "La fiera dei maghi",
-      "text": "La fiera dei maghi porta 10 oro a tutti."
+      "title": "The wizards' fair",
+      "text": "The wizards' fair brings 10 gold to everyone."
     },
     {
       "id": "stroke-of-luck",
-      "title": "La benedizione",
-      "text": "Una sacerdotessa benedice il viaggio: 15 oro a testa."
+      "title": "The blessing",
+      "text": "A priestess blesses the journey: 15 gold each."
     },
     {
       "id": "chicken-thief",
-      "title": "Il ladro d'ombre",
-      "text": "Un ladro d'ombre passa di tenda in tenda: 20 oro in meno a testa."
+      "title": "The shadow thief",
+      "text": "A shadow thief goes from tent to tent: 20 gold less each."
     },
     {
       "id": "carriage-ride",
-      "title": "Il grifone",
-      "text": "Un grifone porta tutti avanti di 2 caselle."
+      "title": "The griffin",
+      "text": "A griffin carries everyone forward 2 tiles."
     },
     {
       "id": "director-toast",
-      "title": "Il brindisi del fato",
-      "text": "Il fato brinda alla partita: 5 oro a tutti."
+      "title": "Fate's toast",
+      "text": "Fate toasts the match: 5 gold to everyone."
     },
     {
       "id": "pothole",
-      "title": "Le radici",
-      "text": "Radici nere spuntano dal sentiero: tutti tornano indietro di 1 casella."
+      "title": "The roots",
+      "text": "Black roots sprout from the path: everyone goes back 1 tile."
     }
   ],
   "bankruptcy": [
     {
       "id": "bankrupt",
-      "title": "Rovina",
-      "text": "Hai finito l'oro: torni alla partenza e ricominci con 100 oro."
+      "title": "Ruin",
+      "text": "You ran out of gold: back to the start, beginning again with 100 gold."
     }
   ]
 }

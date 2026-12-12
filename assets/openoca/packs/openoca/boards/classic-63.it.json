@@ -1,0 +1,56 @@
+{
+  "tiles": {
+    "6": {
+      "name": "Il ponte",
+      "text": "Attraversi il ponte fino alla casella 12."
+    },
+    "8": {
+      "name": "Fiera",
+      "text": "Vendi le uova alla fiera: +50 monete."
+    },
+    "11": {
+      "name": "Discesa",
+      "text": "La strada scende: avanti di 3."
+    },
+    "16": {
+      "name": "Fango",
+      "text": "Scivoli nel fango: indietro di 3."
+    },
+    "19": {
+      "name": "La locanda",
+      "text": "Ti fermi a mangiare: salti un turno."
+    },
+    "22": {
+      "name": "Pedaggio",
+      "text": "Paghi il pedaggio: -30 monete."
+    },
+    "34": {
+      "name": "Mancia",
+      "text": "Un viandante ti lascia 20 monete."
+    },
+    "38": {
+      "name": "Frana",
+      "text": "Una frana ti spinge indietro di 1-4 caselle."
+    },
+    "42": {
+      "name": "Il labirinto",
+      "text": "Ti perdi nel labirinto e torni alla casella 39."
+    },
+    "47": {
+      "name": "Vento",
+      "text": "Il vento ti spinge avanti di 1-3 caselle."
+    },
+    "49": {
+      "name": "Borseggio",
+      "text": "Un borseggiatore ti ruba 40 monete."
+    },
+    "52": {
+      "name": "La prigione",
+      "text": "Finisci in prigione: salti un turno."
+    },
+    "58": {
+      "name": "Lo scheletro",
+      "text": "Lo scheletro ti rimanda alla partenza."
+    }
+  }
+}

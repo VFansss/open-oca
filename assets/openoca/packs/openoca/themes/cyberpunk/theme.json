@@ -65,7 +65,7 @@
       "label": "Glitch"
     },
     "director": {
-      "label": "Sistema"
+      "label": "System"
     },
     "bankruptcy": {
       "label": "Default"
@@ -149,99 +149,99 @@
   "texts": {
     "tile_types": {
       "goose": {
-        "name": "Drone-oca",
-        "text": "Il drone ti trascina avanti dello stesso numero."
+        "name": "Goose drone",
+        "text": "The drone drags you forward by the same number."
       },
       "lucky_die": {
-        "name": "Dado truccato",
-        "text": "Tira ancora il dado."
+        "name": "Loaded die",
+        "text": "Roll the die again."
       },
       "chance": {
         "name": "Glitch"
       },
       "jump": {
-        "name": "Teletrasporto"
+        "name": "Teleport"
       },
       "windfall": {
-        "name": "Accredito"
+        "name": "Credit"
       },
       "expense": {
-        "name": "Addebito"
+        "name": "Debit"
       },
       "push_forward": {
-        "name": "Scala mobile"
+        "name": "Escalator"
       },
       "push_back": {
-        "name": "Posto di blocco"
+        "name": "Checkpoint"
       },
       "rest": {
-        "name": "Sosta"
+        "name": "Rest"
       },
       "well": {
-        "name": "Il pozzo di servizio",
-        "text": "Cadi nel pozzo di servizio: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+        "name": "The service shaft",
+        "text": "You fall into the service shaft: you get out with an even number, or when another player falls in and frees you."
       }
     },
     "tiles": {
       "6": {
-        "name": "Il ponte sospeso",
-        "text": "Il ponte sospeso ti porta fino alla casella 12."
+        "name": "The rope bridge",
+        "text": "The rope bridge takes you to tile 12."
       },
       "8": {
-        "name": "Il mercato nero",
-        "text": "Rivendi pezzi di ricambio: +50 crediti."
+        "name": "The black market",
+        "text": "You sell spare parts: +50 credits."
       },
       "11": {
-        "name": "Scala mobile",
-        "text": "La scala mobile ti porta avanti di 3."
+        "name": "Escalator",
+        "text": "The escalator carries you forward 3."
       },
       "16": {
-        "name": "Olio sulla strada",
-        "text": "Scivoli sull'olio: indietro di 3."
+        "name": "Oil on the road",
+        "text": "You slip on the oil: back 3."
       },
       "19": {
-        "name": "Il ramen bar",
-        "text": "Ti fermi a mangiare ramen: salti un turno."
+        "name": "The ramen bar",
+        "text": "You stop to eat ramen: skip a turn."
       },
       "22": {
-        "name": "Pedaggio digitale",
-        "text": "Paghi il pedaggio: -30 crediti."
+        "name": "Digital toll",
+        "text": "You pay the toll: -30 credits."
       },
       "34": {
-        "name": "La mancia",
-        "text": "Un cliente ti lascia 20 crediti."
+        "name": "The tip",
+        "text": "A customer leaves you 20 credits."
       },
       "38": {
-        "name": "La retata",
-        "text": "Una retata ti spinge indietro di 1-4 caselle."
+        "name": "The raid",
+        "text": "A raid pushes you back 1-4 tiles."
       },
       "42": {
-        "name": "Il labirinto di cavi",
-        "text": "Ti perdi tra i cavi e torni alla casella 39."
+        "name": "The cable maze",
+        "text": "You get lost among the cables and go back to tile 39."
       },
       "47": {
-        "name": "Il getto del ventilatore",
-        "text": "Il ventilatore ti spinge avanti di 1-3 caselle."
+        "name": "The fan's blast",
+        "text": "The fan pushes you forward 1-3 tiles."
       },
       "49": {
-        "name": "Il borseggiatore",
-        "text": "Un borseggiatore ti clona il chip: -40 crediti."
+        "name": "The pickpocket",
+        "text": "A pickpocket clones your chip: -40 credits."
       },
       "52": {
-        "name": "La cella",
-        "text": "Finisci in cella: salti un turno."
+        "name": "The cell",
+        "text": "You end up in a cell: skip a turn."
       },
       "58": {
-        "name": "Il reset",
-        "text": "Un reset di sistema ti rimanda alla partenza."
+        "name": "The reset",
+        "text": "A system reset sends you back to the start."
       }
     },
     "attributes": {
       "money": {
-        "label": "Crediti"
+        "label": "Credits"
       },
       "position": {
-        "label": "Nodo"
+        "label": "Node"
       }
     }
   },

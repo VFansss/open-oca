@@ -84,7 +84,7 @@ describe('match seed (GDD 31, rule 10)', () => {
   });
 
   it('GDD 32 rule 1: the theme named like the pack comes first, as the default; the others by id', () => {
-    expect(themeOrder(['spazio', 'cyberpunk', 'openoca', 'giappone'], 'openoca')).toEqual(['openoca', 'cyberpunk', 'giappone', 'spazio']);
+    expect(themeOrder(['space', 'cyberpunk', 'openoca', 'japan'], 'openoca')).toEqual(['openoca', 'cyberpunk', 'japan', 'space']);
     expect(themeOrder(['mare', 'bosco'], 'openoca')).toEqual(['bosco', 'mare']);
     expect(themeOrder([], 'openoca')).toEqual([]);
   });

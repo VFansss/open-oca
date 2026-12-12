@@ -9,10 +9,11 @@ import { joinPath, readJson, type JsonValue } from './json';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Theme, ThemeEventRef, TileType,
-  type Ref, type Text, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
+  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
+import { applyTranslation, translationOf } from './translate';
 
 /** A tile's relief as the board shows it (art bible, Section 3). */
 export type Relief = 'bonus' | 'neutral' | 'malus' | 'blocking';
@@ -52,6 +53,8 @@ export interface Pack {
   readonly defaultRuleset: string;
   /** The bytes of a file of the pack by its path, for the setup fingerprint (GDD 14, F2). */
   readonly file: (path: string) => Uint8Array | undefined;
+  /** GDD 2 rule 3b: the languages of the pack's translation files, without the default one, sorted. */
+  readonly languages: readonly string[];
 }
 
 /** A Mode as the validator resolved it (GDD 14 rule 20): what is played. */
@@ -176,16 +179,38 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
 
   const readable = checkContainer(root, problems);
 
-  // Stage 2: read every JSON the pack may have.
+  // Stage 2: read every JSON the pack may have; translation files aside (rule 3b).
   const docs = new Map<string, JsonValue>();
+  const translations: { path: string; base: string; lang: string; value: JsonValue }[] = [];
   for (const path of [...readable].sort()) {
     if (!path.endsWith('.json')) continue;
+    const tr = isKnownJson(path) ? null : translationOf(path);
+    if (tr && isKnownJson(tr.base)) {
+      const { value, problems: found } = readJson(root.get(path)!);
+      for (const p of found) problems.error(path, p.path, p.code, p.params);
+      if (value !== undefined && found.length === 0) translations.push({ path, ...tr, value });
+      continue;
+    }
     if (!isKnownJson(path)) { problems.warn(path, '', 'unused_asset'); continue; }
     const { value, problems: found } = readJson(root.get(path)!);
     for (const p of found) problems.error(path, p.path, p.code, p.params);
     if (value !== undefined && found.length === 0) docs.set(path, value);
     // `remove` belongs to derived packs only (GDD 3, rule 8); a full pack, or a merge that left one, is wrong.
     if (value !== undefined && path !== FILES.pack) for (const at of findRemoves(value)) problems.error(path, at, 'remove_in_full_pack');
+  }
+
+  // Stage 2b (rule 3b): each translation file merged into its base, in path order.
+  const manifestDoc = docs.get(FILES.pack);
+  const defaultLang = isObject(manifestDoc) && typeof manifestDoc.default_language === 'string' ? manifestDoc.default_language : null;
+  const languages = new Set<string>();
+  for (const t of translations) {
+    const base = docs.get(t.base);
+    if (base === undefined) { if (root.has(t.base)) continue; problems.error(t.path, '', 'translation_without_file', { file: t.base }); continue; }
+    if (defaultLang === null) continue; // pack.json is wrong: Stage 4 says so
+    if (t.lang === defaultLang) { problems.error(t.path, '', 'translation_default_language', { lang: t.lang }); continue; }
+    const merged = applyTranslation(base, t.value, t.lang, defaultLang);
+    for (const p of merged.problems) problems.error(t.path, p.path, p.code, p.params);
+    if (merged.problems.length === 0) { docs.set(t.base, merged.value); languages.add(t.lang); }
   }
 
   // Stage 3: migrations from older formats.
@@ -268,6 +293,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     audio: audioOf(root, readable),
     modes, rulesets, defaultRuleset,
     file: fileOf(root, readable),
+    languages: [...languages].sort(),
   });
   return { ok: true, pack, hash: pack.hash, problems: problems.list };
 }
@@ -400,7 +426,8 @@ function refFiles(ref: Ref, folder: string, readable: ReadonlySet<string>, probl
     const at = typeof ref === 'string' ? key : joinPath(key, i);
     if (!r.startsWith(`${folder}/`)) { problems.error(file, at, 'resource_wrong_folder', { ref: r, folder }); ok = false; return; }
     const found = r.endsWith('/')
-      ? [...readable].filter(p => p.startsWith(r) && !p.slice(r.length).includes('/') && p.endsWith('.json')).sort()
+      // A folder holds its resources, not their translations (`classic.it.json`, GDD 2 rule 3b).
+      ? [...readable].filter(p => p.startsWith(r) && /^[a-z0-9_-]+\.json$/.test(p.slice(r.length))).sort()
       : readable.has(r) ? [r] : [];
     if (found.length === 0) { problems.error(file, at, 'missing_resource', { ref: r }); ok = false; return; }
     for (const f of found) if (!out.includes(f)) out.push(f);
@@ -570,7 +597,7 @@ function themeEventsOf(ctx: Context, t: string, theme: Theme | undefined, docs: 
         if (seen.has(id)) problems.error(file, joinPath(at, 'id'), 'duplicate_id', { id });
         seen.add(id);
       }
-      const own = isObject(item) && (Object.hasOwn(item, 'effects') || Object.hasOwn(item, 'target') || (Array.isArray(item.options) && item.options.some(isObject)));
+      const own = isObject(item) && (Object.hasOwn(item, 'effects') || Object.hasOwn(item, 'target') || (Array.isArray(item.options) && item.options.some(o => isObject(o) && !Text.safeParse(o).success)));
       if (own) {
         // Rule 13: a common event is called, never changed.
         if (id !== null && byId.has(id)) { problems.error(file, at, 'theme_event_changes_common', { id }); ok = false; return; }
@@ -1146,7 +1173,7 @@ function checkThemeTexts(problems: ProblemList, file: string, texts: ThemeTexts,
     for (const [key, w] of Object.entries(texts.events)) {
       const at = `texts.events.${key}`;
       const ev = all.get(key);
-      if (!ev) { unknown(at, 'evento', key); continue; }
+      if (!ev) { unknown(at, 'events', key); continue; }
       words(at, w);
       if (w.options) {
         const want = ev.options?.length ?? 0;
@@ -1157,17 +1184,17 @@ function checkThemeTexts(problems: ProblemList, file: string, texts: ThemeTexts,
   }
   if (texts.tile_types && to.tileTypes) {
     for (const [key, w] of Object.entries(texts.tile_types)) {
-      if (!(key in to.tileTypes)) unknown(`texts.tile_types.${key}`, 'tipo di casella', key); else words(`texts.tile_types.${key}`, w);
+      if (!(key in to.tileTypes)) unknown(`texts.tile_types.${key}`, 'tile_types', key); else words(`texts.tile_types.${key}`, w);
     }
   }
   if (texts.tiles && to.tiles) {
     for (const [key, w] of Object.entries(texts.tiles)) {
-      if (!(key in to.tiles)) unknown(`texts.tiles.${key}`, 'casella', key); else words(`texts.tiles.${key}`, w);
+      if (!(key in to.tiles)) unknown(`texts.tiles.${key}`, 'tiles', key); else words(`texts.tiles.${key}`, w);
     }
   }
   if (texts.attributes && to.attributes) {
     for (const [key, w] of Object.entries(texts.attributes)) {
-      if (!to.attributes.has(key) && key !== 'position') unknown(`texts.attributes.${key}`, 'attributo', key); else words(`texts.attributes.${key}`, w);
+      if (!to.attributes.has(key) && key !== 'position') unknown(`texts.attributes.${key}`, 'attributes', key); else words(`texts.attributes.${key}`, w);
     }
   }
 }

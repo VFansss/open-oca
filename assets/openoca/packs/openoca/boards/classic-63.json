@@ -9,8 +9,8 @@
     },
     "6": {
       "type": "jump",
-      "name": "Il ponte",
-      "text": "Attraversi il ponte fino alla casella 12.",
+      "name": "The bridge",
+      "text": "You cross the bridge to tile 12.",
       "look": "bridge",
       "effects": [
         {
@@ -24,8 +24,8 @@
     },
     "8": {
       "type": "windfall",
-      "name": "Fiera",
-      "text": "Vendi le uova alla fiera: +50 monete.",
+      "name": "Fair",
+      "text": "You sell the eggs at the fair: +50 coins.",
       "effects": [
         {
           "type": "attribute",
@@ -39,8 +39,8 @@
     },
     "11": {
       "type": "push_forward",
-      "name": "Discesa",
-      "text": "La strada scende: avanti di 3.",
+      "name": "Downhill",
+      "text": "The road goes downhill: forward 3.",
       "effects": [
         {
           "type": "move",
@@ -56,8 +56,8 @@
     },
     "16": {
       "type": "push_back",
-      "name": "Fango",
-      "text": "Scivoli nel fango: indietro di 3.",
+      "name": "Mud",
+      "text": "You slip in the mud: back 3.",
       "effects": [
         {
           "type": "move",
@@ -70,8 +70,8 @@
     },
     "19": {
       "type": "rest",
-      "name": "La locanda",
-      "text": "Ti fermi a mangiare: salti un turno.",
+      "name": "The inn",
+      "text": "You stop to eat: skip a turn.",
       "look": "inn",
       "effects": [
         {
@@ -85,8 +85,8 @@
     },
     "22": {
       "type": "expense",
-      "name": "Pedaggio",
-      "text": "Paghi il pedaggio: -30 monete.",
+      "name": "Toll",
+      "text": "You pay the toll: -30 coins.",
       "effects": [
         {
           "type": "attribute",
@@ -118,8 +118,8 @@
     },
     "34": {
       "type": "windfall",
-      "name": "Mancia",
-      "text": "Un viandante ti lascia 20 monete.",
+      "name": "Tip",
+      "text": "A wanderer leaves you 20 coins.",
       "effects": [
         {
           "type": "attribute",
@@ -136,8 +136,8 @@
     },
     "38": {
       "type": "push_back",
-      "name": "Frana",
-      "text": "Una frana ti spinge indietro di 1-4 caselle.",
+      "name": "Landslide",
+      "text": "A landslide pushes you back 1-4 tiles.",
       "effects": [
         {
           "type": "move",
@@ -154,8 +154,8 @@
     },
     "42": {
       "type": "jump",
-      "name": "Il labirinto",
-      "text": "Ti perdi nel labirinto e torni alla casella 39.",
+      "name": "The maze",
+      "text": "You get lost in the maze and go back to tile 39.",
       "look": "maze",
       "effects": [
         {
@@ -172,8 +172,8 @@
     },
     "47": {
       "type": "push_forward",
-      "name": "Vento",
-      "text": "Il vento ti spinge avanti di 1-3 caselle.",
+      "name": "Wind",
+      "text": "The wind pushes you forward 1-3 tiles.",
       "effects": [
         {
           "type": "move",
@@ -187,8 +187,8 @@
     },
     "49": {
       "type": "expense",
-      "name": "Borseggio",
-      "text": "Un borseggiatore ti ruba 40 monete.",
+      "name": "Pickpocketing",
+      "text": "A pickpocket steals 40 coins from you.",
       "effects": [
         {
           "type": "attribute",
@@ -202,8 +202,8 @@
     },
     "52": {
       "type": "rest",
-      "name": "La prigione",
-      "text": "Finisci in prigione: salti un turno.",
+      "name": "The prison",
+      "text": "You end up in prison: skip a turn.",
       "look": "prison",
       "effects": [
         {
@@ -223,8 +223,8 @@
     },
     "58": {
       "type": "jump",
-      "name": "Lo scheletro",
-      "text": "Lo scheletro ti rimanda alla partenza.",
+      "name": "The skeleton",
+      "text": "The skeleton sends you back to the start.",
       "look": "skull",
       "effects": [
         {

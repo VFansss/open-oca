@@ -2,14 +2,14 @@
   "game_version": "0.1.0",
   "id": "openoca",
   "version": "1.0.0",
-  "name": "Il gioco dell'oca classico",
-  "description": "Le 63 caselle della tradizione, con imprevisti, monete e qualche sorpresa del regista.",
+  "name": "The classic game of the goose",
+  "description": "The 63 tiles of tradition, with surprises, coins and a few surprises from the director.",
   "authors": [
     "open-oca"
   ],
   "license": "CC-BY-4.0",
-  "default_language": "it",
+  "default_language": "en",
   "play": {
-    "ruleset": "regista"
+    "ruleset": "director"
   }
 }

@@ -54,7 +54,7 @@ liste da capo.
 8. **Codice setup reversibile**, non un hash: una parte leggibile da cui si
    ricostruisce il Setup, più un'impronta corta dei soli file usati che serve
    solo a verificare che il pack sia lo stesso. Esempio:
-   `openoca@1.0.0:classica:tour:giappone:p4~5e3d07c2`. Serve a decidere "chi e
+   `openoca@1.0.0:classic:tour:japan:p4~5e3d07c2`. Serve a decidere "chi e
    come sfidare" (Ghost, sistema 33) leggendo il prefisso.
 9. **Traduzioni accanto al file**: `pack.json` dichiara la lingua base;
    `events.es.json` accanto a `events.json` porta solo i testi degli stessi id
@@ -287,10 +287,10 @@ Regolamento predefinito (il primo); un tema non permesso dal Regolamento non si
 vede; i limiti dei giocatori sono quelli del Regolamento.
 
 **29. openoca nell'MVP.** Il pack del gioco passa al formato con libreria:
-un Mode `classica` (il gioco di oggi) e due Ruleset, **`regista`**
-("Con il regista", predefinito: le regole di oggi) e **`originale`**
+un Mode `classic` (il gioco di oggi) e due Ruleset, **`director`**
+("Con il regista", predefinito: le regole di oggi) e **`original`**
 ("Originale": `director: null`). I sei temi hanno il loro `events.json` con i
-testi che oggi stanno in `texts.events`. Il gioco con il Ruleset `regista`
+testi che oggi stanno in `texts.events`. Il gioco con il Ruleset `director`
 deve dare **lo stesso log di oggi** a parità di seed (prova di non
 regressione, AC-01).
 
@@ -330,8 +330,8 @@ N(T) = Σ_{g ∈ G_used} |E_T(g)|
   tema senza `events.json`, gli eventi comuni del gruppo).
 - Intervallo: `N(T) ≥ |G_used|` per un pack valido (regola 14: almeno uno per
   gruppo); nessun massimo, oltre ai limiti di peso del GDD 3.
-- Esempio, openoca con `regista`: `G_used = {events, director, bankruptcy}`,
-  Giappone 16 + 8 + 1 → "Carta di riso · 25 eventi". Con `originale` il regista
+- Esempio, openoca con `director`: `G_used = {events, director, bankruptcy}`,
+  Giappone 16 + 8 + 1 → "Carta di riso · 25 eventi". Con `original` il regista
   è `null`: `G_used = {events, bankruptcy}`, 16 + 1 → "17 eventi".
 
 ### F2. Impronta del codice setup
@@ -408,16 +408,16 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
 |---|---|---|---|---|
 | `max_extends_depth` | costante del validatore (come `MAX_DERIVED_LEVELS`) | 3 | 1–5 | quanto si può stratificare un Mode o un Ruleset; più alto = errori più difficili da leggere |
 | `setup_fingerprint_hex` | costante del codice setup | 8 | 8–16 | lunghezza dell'impronta; più corta di 8 confonde pack diversi, più lunga allunga il codice senza vantaggio per il Ghost |
-| `play.ruleset` | `pack.json` | `regista` per openoca | un Ruleset del pack | il Regolamento proposto la prima volta |
+| `play.ruleset` | `pack.json` | `director` per openoca | un Ruleset del pack | il Regolamento proposto la prima volta |
 | `players`, `theme` di un Ruleset | `rulesets/<id>.json` | — | dentro i limiti del gioco e i temi del Mode | per chi scrive un pack, non per il giocatore |
 
 ## Acceptance Criteria
 
 - **AC-01** — **GIVEN** openoca nel formato con libreria e il Ruleset
-  `regista`, **WHEN** si gioca il record fisso con seed 7, **THEN** il log è
+  `director`, **WHEN** si gioca il record fisso con seed 7, **THEN** il log è
   identico a quello del formato di oggi (stesso hash finale; l'hash del pack
   cambia e si fissa di nuovo).
-- **AC-02** — **GIVEN** il Ruleset `originale`, **WHEN** si gioca una partita,
+- **AC-02** — **GIVEN** il Ruleset `original`, **WHEN** si gioca una partita,
   **THEN** nessuna voce del log ha gruppo `director` e la lobby mostra per
   Giappone "17 eventi".
 - **AC-03** — **GIVEN** la lobby di openoca, **WHEN** si apre, **THEN** c'è il

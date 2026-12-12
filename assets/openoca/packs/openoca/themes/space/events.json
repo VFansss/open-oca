@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "The black hole",
+      "text": "A small black hole promises a shortcut. Do you feed it a crystal?",
+      "options": [
+        "Throw a crystal (-10, forward 2)",
+        "Keep going"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "The alien merchant",
+      "text": "A six-armed merchant offers you the coordinates of a space tunnel for 40 crystals.",
+      "options": [
+        "Buy the coordinates (-40, forward 4)",
+        "No, thanks"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "Meteor storm",
+      "text": "You shelter behind an asteroid until it passes: skip a turn."
+    },
+    {
+      "id": "lost-purse",
+      "title": "The wreck",
+      "text": "You find a drifting wreck. In the hold there are 30 crystals!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "The pilot's bet",
+      "text": "A pilot bets 20 crystals you won't roll another die right away.",
+      "options": [
+        "Accept (-20, roll again)",
+        "Refuse"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "The engine failure",
+      "text": "The engine loses power: you go back 3 tiles."
+    },
+    {
+      "id": "village-feast",
+      "title": "The station's party",
+      "text": "The orbital station celebrates: every player gets 20 crystals."
+    },
+    {
+      "id": "goose-tax",
+      "title": "The empire's tax",
+      "text": "The galactic empire puts a docking tax: every player pays 15 crystals."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "The asteroid belt",
+      "text": "Cutting through the asteroid belt saves ground, but the pirates ask for a toll.",
+      "options": [
+        "Go into the belt (-25, forward 5)",
+        "Stay on course"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "Solar wind",
+      "text": "The solar wind fills the ship's sails: roll the die again."
+    },
+    {
+      "id": "guard-dog",
+      "title": "The sentry drone",
+      "text": "A sentry drone aims its guns in front of the hatch.",
+      "options": [
+        "Run away (back 2)",
+        "Pay the toll (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "The quantum oracle",
+      "text": "A quantum oracle offers you a prediction for 10 crystals.",
+      "options": [
+        "Listen to it (-10, roll again)",
+        "Ignore it"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "The deposit",
+      "text": "The sonar finds a deposit under the crust: 50 crystals!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "The punctured suit",
+      "text": "Your suit leaks air: you stop to fix it and skip a turn."
+    },
+    {
+      "id": "passing-cart",
+      "title": "The shuttle",
+      "text": "A shuttle offers you a ride for 10 crystals.",
+      "options": [
+        "Go up (-10, forward 3)",
+        "Use the thrusters"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "The customs",
+      "text": "Space customs stops you: 25 crystals of duty."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "Rain of crystals",
+      "text": "A comet leaves a trail of crystals: 20 to everyone."
+    },
+    {
+      "id": "headwind",
+      "title": "The gravity field",
+      "text": "A gravity field pushes everyone back 2 tiles."
+    },
+    {
+      "id": "market-day",
+      "title": "The orbital market",
+      "text": "The orbital market brings 10 crystals to everyone."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "The supernova",
+      "text": "A distant supernova makes everyone richer: 15 crystals each."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "The pirates",
+      "text": "Space pirates board every ship: 20 crystals less each."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "The hyperspace",
+      "text": "A jump into hyperspace carries everyone forward 2 tiles."
+    },
+    {
+      "id": "director-toast",
+      "title": "The command's toast",
+      "text": "The command toasts the match: 5 crystals to everyone."
+    },
+    {
+      "id": "pothole",
+      "title": "Debris",
+      "text": "A cloud of debris: everyone goes back 1 tile."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Shipwreck",
+      "text": "You ran out of crystals: back to the start, beginning again with 100 crystals."
+    }
+  ]
+}

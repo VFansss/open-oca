@@ -1,5 +1,5 @@
 {
-  "name": "Carta di riso",
+  "name": "Rice paper",
   "colors": {
     "players": [
       {
@@ -64,10 +64,10 @@
       "label": "Kami"
     },
     "director": {
-      "label": "Il destino"
+      "label": "Destiny"
     },
     "bankruptcy": {
-      "label": "Rovina"
+      "label": "Ruin"
     }
   },
   "scene": {
@@ -145,12 +145,12 @@
   "texts": {
     "tile_types": {
       "goose": {
-        "name": "Gru",
-        "text": "La gru ti porta avanti di nuovo dello stesso numero."
+        "name": "Crane",
+        "text": "The crane carries you forward again by the same number."
       },
       "lucky_die": {
-        "name": "Dado fortunato",
-        "text": "Tira ancora il dado."
+        "name": "Lucky die",
+        "text": "Roll the die again."
       },
       "chance": {
         "name": "Kami"
@@ -159,77 +159,77 @@
         "name": "Torii"
       },
       "windfall": {
-        "name": "Dono"
+        "name": "Gift"
       },
       "expense": {
-        "name": "Offerta"
+        "name": "Offering"
       },
       "push_forward": {
-        "name": "Discesa"
+        "name": "Downhill"
       },
       "push_back": {
-        "name": "Ostacolo"
+        "name": "Obstacle"
       },
       "rest": {
-        "name": "Sosta"
+        "name": "Rest"
       },
       "well": {
-        "name": "La fonte",
-        "text": "Cadi nella fonte: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+        "name": "The spring",
+        "text": "You fall into the spring: you get out with an even number, or when another player falls in and frees you."
       }
     },
     "tiles": {
       "6": {
-        "name": "Il ponte rosso",
-        "text": "Attraversi il ponte rosso fino alla casella 12."
+        "name": "The red bridge",
+        "text": "You cross the red bridge to tile 12."
       },
       "8": {
-        "name": "Il mercato",
-        "text": "Vendi la seta al mercato: +50 ryō."
+        "name": "The market",
+        "text": "You sell the silk at the market: +50 ryō."
       },
       "11": {
-        "name": "La discesa",
-        "text": "La strada scende: avanti di 3."
+        "name": "The downhill",
+        "text": "The road goes downhill: forward 3."
       },
       "16": {
-        "name": "La risaia",
-        "text": "Scivoli nella risaia: indietro di 3."
+        "name": "The rice paddy",
+        "text": "You slip in the rice paddy: back 3."
       },
       "19": {
-        "name": "Il ryokan",
-        "text": "Ti fermi alle terme: salti un turno."
+        "name": "The ryokan",
+        "text": "You stop at the hot springs: skip a turn."
       },
       "22": {
-        "name": "Il pedaggio",
-        "text": "Paghi il pedaggio: -30 ryō."
+        "name": "The toll",
+        "text": "You pay the toll: -30 ryō."
       },
       "34": {
-        "name": "Il regalo",
-        "text": "Un monaco ti lascia 20 ryō."
+        "name": "The gift",
+        "text": "A monk leaves you 20 ryō."
       },
       "38": {
-        "name": "La frana",
-        "text": "Una frana ti spinge indietro di 1-4 caselle."
+        "name": "The landslide",
+        "text": "A landslide pushes you back 1-4 tiles."
       },
       "42": {
-        "name": "Il giardino zen",
-        "text": "Ti perdi nel giardino zen e torni alla casella 39."
+        "name": "The zen garden",
+        "text": "You get lost in the zen garden and go back to tile 39."
       },
       "47": {
-        "name": "Il vento",
-        "text": "Il vento ti spinge avanti di 1-3 caselle."
+        "name": "The wind",
+        "text": "The wind pushes you forward 1-3 tiles."
       },
       "49": {
-        "name": "Il borseggiatore",
-        "text": "Un borseggiatore ti ruba 40 ryō."
+        "name": "The pickpocket",
+        "text": "A pickpocket steals 40 ryō from you."
       },
       "52": {
-        "name": "La prigione",
-        "text": "Finisci in prigione: salti un turno."
+        "name": "The prison",
+        "text": "You end up in prison: skip a turn."
       },
       "58": {
-        "name": "L'oni",
-        "text": "L'oni ti rimanda alla partenza."
+        "name": "The oni",
+        "text": "The oni sends you back to the start."
       }
     },
     "attributes": {
@@ -237,7 +237,7 @@
         "label": "Ryō"
       },
       "position": {
-        "label": "Tappa"
+        "label": "Stage"
       }
     }
   },

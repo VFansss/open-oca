@@ -33,7 +33,7 @@ fixture di oggi restano validi.
 | **Knowledge Risk** | LOW — solo TypeScript e `zod/mini` 4.6.7 già verificati in ADR-0002; nessuna API nuova di Vite, three.js o del browser |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md`; ADR-0001, ADR-0002, ADR-0003; `src/game/pack/` (validate.ts, themed.ts, merge.ts, load.ts) letto il 2026-12-12 |
 | **Post-Cutoff APIs Used** | Nessuna oltre a quelle di ADR-0002 (`strictObject`, `discriminatedUnion`, `config({ jitless: true })`) |
-| **Verification Required** | Stesso log a parità di seed tra il formato di oggi e il Ruleset `regista` (GDD 14, AC-01); validazione di openoca sotto 100 ms |
+| **Verification Required** | Stesso log a parità di seed tra il formato di oggi e il Ruleset `director` (GDD 14, AC-01); validazione di openoca sotto 100 ms |
 
 ## ADR Dependencies
 
@@ -279,14 +279,14 @@ function eventCount(lib: Library, ruleset: string, theme: string): number; // pe
    sui fixture di oggi (devono passare senza cambiarli: GDD 14, AC-11).
 2. `resolveSetup` al posto di `themedPack` per gli eventi in `src/main.ts`;
    `MatchRecord` a `format: 2`.
-3. openoca nel formato con libreria (Mode `classica`, Ruleset `regista` e
-   `originale`, `events.json` dei sei temi); prova AC-01, poi nuovo
+3. openoca nel formato con libreria (Mode `classic`, Ruleset `director` e
+   `original`, `events.json` dei sei temi); prova AC-01, poi nuovo
    `PINNED_SEED7_HASH`.
 4. Lobby: Regolamento e "· N eventi" (GDD 14, regola 28).
 
 ## Validation Criteria
 - GDD 14, AC-01: stesso hash del log a seed 7 tra formato vecchio e Ruleset
-  `regista`.
+  `director`.
 - GDD 14, AC-04–AC-07, AC-10: un pack sbagliato per ogni codice nuovo dà quel
   problema, con file e percorso.
 - GDD 14, AC-08: round trip del codice setup per tutte le combinazioni di openoca.

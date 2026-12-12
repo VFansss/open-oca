@@ -72,7 +72,7 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
 
   // Merge from the full pack upward (rule 5); the result carries the loaded pack's manifest.
   const full = chain[chain.length - 1];
-  const lang = typeof full.manifest.default_language === 'string' ? full.manifest.default_language : 'it';
+  const lang = typeof full.manifest.default_language === 'string' ? full.manifest.default_language : 'en';
   const merged = new Map(full.root);
   for (const derived of chain.slice(0, -1).reverse()) {
     for (const [path, bytes] of derived.root) {
@@ -95,7 +95,7 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
 
 /** The root files and manifest of a pack, or null when it has no readable `pack.json` object. */
 function link(files: PackFiles, problems: ProblemList): Link | null {
-  const root = findRoot(files, new ProblemList('it'));
+  const root = findRoot(files, new ProblemList('en'));
   if (!root) return null;
   const read = readJson(root.get('pack.json')!);
   if (!isObj(read.value)) { if (read.problems.length === 0) problems.error('pack.json', '', 'wrong_type', {}); return null; }

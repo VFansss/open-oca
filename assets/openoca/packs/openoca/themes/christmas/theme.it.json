@@ -1,0 +1,113 @@
+{
+  "name": "Natale sulla neve",
+  "event_groups": {
+    "events": {
+      "label": "Sorpresa"
+    },
+    "director": {
+      "label": "Babbo Natale"
+    },
+    "bankruptcy": {
+      "label": "Carbone"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Renna",
+        "text": "La renna ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Sorpresa"
+      },
+      "jump": {
+        "name": "Slitta"
+      },
+      "windfall": {
+        "name": "Regalo"
+      },
+      "expense": {
+        "name": "Spesa"
+      },
+      "push_forward": {
+        "name": "Discesa"
+      },
+      "push_back": {
+        "name": "Ostacolo"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "Il camino",
+        "text": "Resti incastrato nel camino: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "La pista da slittino",
+        "text": "Scendi con lo slittino fino alla casella 12."
+      },
+      "8": {
+        "name": "Il mercatino",
+        "text": "Vendi i tuoi biscotti al mercatino: +50 torroni."
+      },
+      "11": {
+        "name": "La discesa innevata",
+        "text": "La strada scende: avanti di 3."
+      },
+      "16": {
+        "name": "La pozzanghera gelata",
+        "text": "Scivoli sul ghiaccio: indietro di 3."
+      },
+      "19": {
+        "name": "La cioccolata calda",
+        "text": "Ti fermi per una cioccolata calda: salti un turno."
+      },
+      "22": {
+        "name": "La funivia",
+        "text": "Paghi il biglietto della funivia: -30 torroni."
+      },
+      "34": {
+        "name": "Il regalo",
+        "text": "Un elfo ti lascia 20 torroni."
+      },
+      "38": {
+        "name": "La valanga",
+        "text": "Una valanga ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il labirinto di ghiaccio",
+        "text": "Ti perdi nel labirinto di ghiaccio e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento del Nord",
+        "text": "Il vento ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il Grinch",
+        "text": "Il Grinch ti ruba 40 torroni."
+      },
+      "52": {
+        "name": "La casetta degli elfi",
+        "text": "Gli elfi ti mettono a incartare regali: salti un turno."
+      },
+      "58": {
+        "name": "Il carbone",
+        "text": "Nella calza c'è il carbone: torni alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Torroni"
+      },
+      "position": {
+        "label": "Tappa"
+      }
+    }
+  }
+}

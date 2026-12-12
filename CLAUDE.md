@@ -68,6 +68,17 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 > **First session?** Say "make me a game" (`/prototype`), or run `/start` to begin
 > the guided onboarding flow.
 
+## Language
+
+- **The game is written in English**: code, comments, data (`data/`), packs,
+  ids, test names and test expectations. English is the base language.
+- **Italian is a translation**: `data/ui_strings_it.json` and
+  `data/pack_problems_it.json` beside their `_en` base, and in a pack a
+  `<file>.it.json` beside each file with texts (GDD 2 rule 3b). A new string
+  goes in the English file first, then in the Italian one.
+- Design and production documents (`design/`, `docs/`, `production/`) stay
+  in Italian; so does the conversation with the user.
+
 ## Coding Standards
 
 @.claude/docs/coding-standards.md

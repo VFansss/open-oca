@@ -22,8 +22,14 @@ import { MusicPlayer, type PlayableTrack } from './play/music';
 import { applyShown } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 
-/** The game's strings: a gap throws in development and checks, shows its key in production (GDD 5, rule 3). */
-const i18n = makeTranslator(!import.meta.env.PROD);
+// ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
+const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
+/** The language on screen (GDD 5, rule 1): saved, else the browser's, else English; only with a table. */
+const lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
+document.documentElement.lang = lang;
+
+/** The game's strings in the chosen language: a gap throws in development and checks, shows its key in production (GDD 5, rule 3). */
+const i18n = makeTranslator(!import.meta.env.PROD, lang);
 
 /** Simulation step in seconds: everything moves per second, never per frame. */
 const STEP = 1 / 60;
@@ -38,7 +44,7 @@ const bundled = (id: string): PackFiles => patchPack(bundledPackFiles(id), id);
 /** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
 const baseFiles = (id: string): PackFiles | undefined =>
   loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundled(id) : undefined);
-const loadOptions = { gameVersion: config.gameVersion, language: 'it', bases: baseFiles } as const;
+const loadOptions = { gameVersion: config.gameVersion, language: lang, bases: baseFiles } as const;
 const checked = loadPack(bundled(packId), loadOptions);
 /** The valid packs the lobby offers, by id: the bundled ones, then those loaded from a file. */
 const packs = new Map<string, Pack>(checked.ok ? [[checked.pack.manifest.id, checked.pack]] : []);
@@ -89,11 +95,6 @@ addEventListener('keydown', e => {
 });
 addEventListener('pointerup', () => startAudio());
 
-// ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
-const settings = new SettingsStore(browserStore(), { name: config.seats[0].name, volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
-/** The language on screen (GDD 5, rule 1): saved, else the browser's, else Italian; only with a table. */
-const lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
-document.documentElement.lang = lang;
 
 // ---- Sound: short tones and the soundtrack, started on the first gesture (GDD 23) ----------
 // out: the general volume (0 when muted); under it the effects' gain and the music's.
@@ -233,7 +234,9 @@ function closeOptions(): void {
 }
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
-const baseLimits: SetupLimits = { names: config.seats.map(s => s.name), minPlayers: config.minPlayers };
+/** The seats' default names: the first is the player's, "You" in the language on screen (GDD 5). */
+const seatNames = config.seats.map(s => s.name ?? i18n.t('seat_you_name'));
+const baseLimits: SetupLimits = { names: seatNames, minPlayers: config.minPlayers };
 
 /** The Rulesets of a Mode in lobby order: the pack's default first, then the others by id (GDD 14 rule 28). */
 function rulesetIds(p: Pack, mode: string): string[] {
@@ -268,7 +271,7 @@ let setup: MatchSetup = (() => {
   themeIds = themesOf(pack, ruleset);
   const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '', ruleset);
   const s = restoreSetup(saved, base, limits, themeIds, rulesetIds(pack, rulesetOf(pack, ruleset).mode));
-  return { ...renameSeat(s, limits, 0, settings.value.name), turbo: settings.value.turbo };
+  return { ...renameSeat(s, limits, 0, settings.value.name || seatNames[0]), turbo: settings.value.turbo };
 })();
 
 /**
@@ -356,7 +359,7 @@ function usePack(p: Pack): void {
 async function loadPackFile(file: File): Promise<void> {
   const opened = openZip(new Uint8Array(await file.arrayBuffer()), config.packLimits);
   if (!opened.ok) {
-    packProblems = [problemMessage(opened.problem.code, opened.problem.params, 'it') + (opened.problem.file ? `  (${opened.problem.file})` : '')];
+    packProblems = [problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : '')];
     hud.showMainMenu(menuView());
     return;
   }

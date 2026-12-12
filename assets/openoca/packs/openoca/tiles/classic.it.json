@@ -1,0 +1,35 @@
+{
+  "goose": {
+    "name": "Oca",
+    "text": "Avanzi di nuovo dello stesso numero."
+  },
+  "lucky_die": {
+    "name": "Dado fortunato",
+    "text": "Tira ancora il dado."
+  },
+  "chance": {
+    "name": "Imprevisto"
+  },
+  "jump": {
+    "name": "Salto"
+  },
+  "windfall": {
+    "name": "Guadagno"
+  },
+  "expense": {
+    "name": "Spesa"
+  },
+  "push_forward": {
+    "name": "Spinta"
+  },
+  "push_back": {
+    "name": "Ostacolo"
+  },
+  "rest": {
+    "name": "Sosta"
+  },
+  "well": {
+    "name": "Il pozzo",
+    "text": "Cadi nel pozzo: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+  }
+}

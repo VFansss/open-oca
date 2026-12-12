@@ -1,5 +1,5 @@
 {
-  "name": "Spazio profondo",
+  "name": "Deep space",
   "colors": {
     "players": [
       {
@@ -62,13 +62,13 @@
   },
   "event_groups": {
     "events": {
-      "label": "Anomalia"
+      "label": "Anomaly"
     },
     "director": {
-      "label": "Il comando"
+      "label": "The command"
     },
     "bankruptcy": {
-      "label": "Naufragio"
+      "label": "Shipwreck"
     }
   },
   "scene": {
@@ -148,99 +148,99 @@
   "texts": {
     "tile_types": {
       "goose": {
-        "name": "Cometa",
-        "text": "La cometa ti porta avanti di nuovo dello stesso numero."
+        "name": "Comet",
+        "text": "The comet carries you forward again by the same number."
       },
       "lucky_die": {
-        "name": "Dado quantico",
-        "text": "Tira ancora il dado."
+        "name": "Quantum die",
+        "text": "Roll the die again."
       },
       "chance": {
-        "name": "Anomalia"
+        "name": "Anomaly"
       },
       "jump": {
-        "name": "Tunnel spaziale"
+        "name": "Space tunnel"
       },
       "windfall": {
-        "name": "Carico"
+        "name": "Cargo"
       },
       "expense": {
-        "name": "Riparazione"
+        "name": "Repair"
       },
       "push_forward": {
-        "name": "Spinta"
+        "name": "Push"
       },
       "push_back": {
-        "name": "Ostacolo"
+        "name": "Obstacle"
       },
       "rest": {
-        "name": "Attracco"
+        "name": "Docking"
       },
       "well": {
-        "name": "Il pozzo gravitazionale",
-        "text": "Cadi nel pozzo gravitazionale: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+        "name": "The gravity well",
+        "text": "You fall into the gravity well: you get out with an even number, or when another player falls in and frees you."
       }
     },
     "tiles": {
       "6": {
-        "name": "Il tunnel spaziale",
-        "text": "Il tunnel spaziale ti porta fino alla casella 12."
+        "name": "The space tunnel",
+        "text": "The space tunnel takes you to tile 12."
       },
       "8": {
-        "name": "Il carico",
-        "text": "Vendi il carico alla stazione: +50 cristalli."
+        "name": "The cargo",
+        "text": "You sell the cargo at the station: +50 crystals."
       },
       "11": {
-        "name": "La fionda gravitazionale",
-        "text": "La gravità di una luna ti lancia avanti di 3."
+        "name": "The gravity slingshot",
+        "text": "A moon's gravity flings you forward 3."
       },
       "16": {
-        "name": "La nube di gas",
-        "text": "Rallenti nella nube di gas: indietro di 3."
+        "name": "The gas cloud",
+        "text": "You slow down in the gas cloud: back 3."
       },
       "19": {
-        "name": "La stazione",
-        "text": "Attracchi alla stazione: salti un turno."
+        "name": "The station",
+        "text": "You dock at the station: skip a turn."
       },
       "22": {
-        "name": "Il pedaggio",
-        "text": "Paghi il pedaggio del corridoio: -30 cristalli."
+        "name": "The toll",
+        "text": "You pay the corridor's toll: -30 crystals."
       },
       "34": {
-        "name": "Il bottino",
-        "text": "Un mercante ti lascia 20 cristalli."
+        "name": "The loot",
+        "text": "A merchant leaves you 20 crystals."
       },
       "38": {
-        "name": "La pioggia di meteore",
-        "text": "Le meteore ti spingono indietro di 1-4 caselle."
+        "name": "The meteor shower",
+        "text": "The meteors push you back 1-4 tiles."
       },
       "42": {
-        "name": "La nebulosa",
-        "text": "Ti perdi nella nebulosa e torni alla casella 39."
+        "name": "The nebula",
+        "text": "You get lost in the nebula and go back to tile 39."
       },
       "47": {
-        "name": "Il vento solare",
-        "text": "Il vento solare ti spinge avanti di 1-3 caselle."
+        "name": "The solar wind",
+        "text": "The solar wind pushes you forward 1-3 tiles."
       },
       "49": {
-        "name": "I pirati",
-        "text": "I pirati ti rubano 40 cristalli."
+        "name": "The pirates",
+        "text": "The pirates steal 40 crystals from you."
       },
       "52": {
-        "name": "La quarantena",
-        "text": "Finisci in quarantena: salti un turno."
+        "name": "The quarantine",
+        "text": "You end up in quarantine: skip a turn."
       },
       "58": {
-        "name": "Il buco nero",
-        "text": "Il buco nero ti rimanda alla partenza."
+        "name": "The black hole",
+        "text": "The black hole sends you back to the start."
       }
     },
     "attributes": {
       "money": {
-        "label": "Cristalli"
+        "label": "Crystals"
       },
       "position": {
-        "label": "Settore"
+        "label": "Sector"
       }
     }
   },

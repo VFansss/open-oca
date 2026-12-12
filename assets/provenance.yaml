@@ -34,21 +34,21 @@
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
-- path: assets/openoca/packs/openoca/themes/giappone/music/orient-peace-valley.ogg
+- path: assets/openoca/packs/openoca/themes/japan/music/orient-peace-valley.ogg
   origin: cc0
   tool: "downloaded with curl from https://opengameart.org/sites/default/files/orien1_0.ogg"
   source: {vendor: "Tozan", product: "Orient Peace Valley", url: "https://opengameart.org/content/orient-peace-valley"}
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
-- path: assets/openoca/packs/openoca/themes/natale/music/deck-the-halls.ogg
+- path: assets/openoca/packs/openoca/themes/christmas/music/deck-the-halls.ogg
   origin: licensed
   tool: "downloaded with curl from https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg"
   source: {vendor: "Dizzy Crow", product: "Deck the Halls (Christmas Song)", url: "https://opengameart.org/content/deck-the-halls-christmas-song-203"}
   licence: {id: CC-BY-4.0}
   date: 2026-12-12
   ships: true
-- path: assets/openoca/packs/openoca/themes/spazio/music/weltherrscher-theme-1.ogg
+- path: assets/openoca/packs/openoca/themes/space/music/weltherrscher-theme-1.ogg
   origin: cc0
   tool: "the .ogg of https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip (the LMMS project left out)"
   source: {vendor: "yd (YD)", product: "Weltherrscher Theme 1", url: "https://opengameart.org/content/weltherrscher"}

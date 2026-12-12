@@ -1,0 +1,189 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "Il pozzo dei desideri",
+      "text": "Un vecchio pozzo luccica di monete. Ne lanci una?",
+      "options": [
+        {
+          "label": "Lancia una moneta (-10, avanti di 2)"
+        },
+        {
+          "label": "Tira dritto"
+        }
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "Il mercante ambulante",
+      "text": "Un mercante ti offre una mappa delle scorciatoie per 40 monete.",
+      "options": [
+        {
+          "label": "Compra la mappa (-40, avanti di 4)"
+        },
+        {
+          "label": "No, grazie"
+        }
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "Pioggia improvvisa",
+      "text": "Ti ripari sotto un portico ad aspettare che smetta: salti un turno."
+    },
+    {
+      "id": "lost-purse",
+      "title": "Borsellino smarrito",
+      "text": "Trovi un borsellino per terra. Dentro ci sono 30 monete!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "La scommessa dell'oste",
+      "text": "L'oste scommette 20 monete che non tiri un altro dado subito.",
+      "options": [
+        {
+          "label": "Accetta (-20, tiri ancora)"
+        },
+        {
+          "label": "Rifiuta"
+        }
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "Il ponticello crollato",
+      "text": "Il ponticello davanti a te è crollato: torni indietro di 3 caselle."
+    },
+    {
+      "id": "village-feast",
+      "title": "Festa di paese",
+      "text": "Tutto il paese festeggia: ogni giocatore riceve 20 monete."
+    },
+    {
+      "id": "goose-tax",
+      "title": "La tassa sulle oche",
+      "text": "Il conte impone una tassa sulle oche: ogni giocatore paga 15 monete."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "La scorciatoia nel bosco",
+      "text": "Un sentiero nel bosco promette di farti guadagnare strada, ma i briganti chiedono un pedaggio.",
+      "options": [
+        {
+          "label": "Prendi il bosco (-25, avanti di 5)"
+        },
+        {
+          "label": "Resta sulla strada"
+        }
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "Vento in poppa",
+      "text": "Una folata ti porta via il cappello e tu lo rincorri: tira ancora il dado."
+    },
+    {
+      "id": "guard-dog",
+      "title": "Il cane da guardia",
+      "text": "Un cane ringhia davanti al cancello del contadino.",
+      "options": [
+        {
+          "label": "Scappa (indietro di 2)"
+        },
+        {
+          "label": "Paga il contadino (-20)"
+        }
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "L'indovina",
+      "text": "Un'indovina ti offre di leggerti la mano per 10 monete.",
+      "options": [
+        {
+          "label": "Ascoltala (-10, tiri ancora)"
+        },
+        {
+          "label": "Ignorala"
+        }
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "Il tesoro sepolto",
+      "text": "Inciampi in un forziere mezzo sepolto: 50 monete!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "Scarpe rotte",
+      "text": "Le tue scarpe si sono rotte: ti fermi dal calzolaio e salti un turno."
+    },
+    {
+      "id": "passing-cart",
+      "title": "Il carretto",
+      "text": "Un contadino col carretto ti offre un passaggio per 10 monete.",
+      "options": [
+        {
+          "label": "Sali (-10, avanti di 3)"
+        },
+        {
+          "label": "Vai a piedi"
+        }
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "Il gabelliere",
+      "text": "Il gabelliere ti ferma: 25 monete di dazio."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "Pioggia di monete",
+      "text": "Dal cielo piovono monete: 20 a tutti."
+    },
+    {
+      "id": "headwind",
+      "title": "Vento contrario",
+      "text": "Una raffica fa arretrare tutti di 2 caselle."
+    },
+    {
+      "id": "market-day",
+      "title": "Giorno di mercato",
+      "text": "Il mercato in piazza porta 10 monete a tutti."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "Festa del paese",
+      "text": "La lotteria del paese premia tutti: 15 monete a testa."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "Il ladro di galline",
+      "text": "Un ladro passa di casa in casa: 20 monete in meno a testa."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "Passaggio in carrozza",
+      "text": "Una carrozza porta tutti avanti di 2 caselle."
+    },
+    {
+      "id": "director-toast",
+      "title": "Il brindisi del regista",
+      "text": "Il regista brinda alla partita: 5 monete a tutti."
+    },
+    {
+      "id": "pothole",
+      "title": "Strada dissestata",
+      "text": "La strada è piena di buche: tutti tornano indietro di 1 casella."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Bancarotta",
+      "text": "Hai finito le monete: torni alla partenza e ricominci con 100 monete."
+    }
+  ]
+}

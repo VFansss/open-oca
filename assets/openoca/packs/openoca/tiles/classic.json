@@ -1,7 +1,7 @@
 {
   "goose": {
-    "name": "Oca",
-    "text": "Avanzi di nuovo dello stesso numero.",
+    "name": "Goose",
+    "text": "Move forward again by the same number.",
     "effects": [
       {
         "type": "move_again"
@@ -11,8 +11,8 @@
     "relief": "bonus"
   },
   "lucky_die": {
-    "name": "Dado fortunato",
-    "text": "Tira ancora il dado.",
+    "name": "Lucky die",
+    "text": "Roll the die again.",
     "effects": [
       {
         "type": "reroll"
@@ -22,7 +22,7 @@
     "relief": "bonus"
   },
   "chance": {
-    "name": "Imprevisto",
+    "name": "Chance",
     "effects": [
       {
         "type": "event",
@@ -33,7 +33,7 @@
     "relief": "neutral"
   },
   "jump": {
-    "name": "Salto",
+    "name": "Jump",
     "effects": [
       {
         "type": "move_to",
@@ -44,7 +44,7 @@
     "relief": "by_destination"
   },
   "windfall": {
-    "name": "Guadagno",
+    "name": "Earnings",
     "effects": [
       {
         "type": "attribute",
@@ -56,7 +56,7 @@
     "relief": "bonus"
   },
   "expense": {
-    "name": "Spesa",
+    "name": "Expense",
     "effects": [
       {
         "type": "attribute",
@@ -68,7 +68,7 @@
     "relief": "malus"
   },
   "push_forward": {
-    "name": "Spinta",
+    "name": "Push",
     "effects": [
       {
         "type": "move",
@@ -79,7 +79,7 @@
     "relief": "bonus"
   },
   "push_back": {
-    "name": "Ostacolo",
+    "name": "Obstacle",
     "effects": [
       {
         "type": "move",
@@ -90,7 +90,7 @@
     "relief": "malus"
   },
   "rest": {
-    "name": "Sosta",
+    "name": "Rest",
     "effects": [
       {
         "type": "skip",
@@ -101,8 +101,8 @@
     "relief": "malus"
   },
   "well": {
-    "name": "Il pozzo",
-    "text": "Cadi nel pozzo: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera.",
+    "name": "The well",
+    "text": "You fall into the well: you get out with an even number, or when another player falls in and frees you.",
     "effects": [
       {
         "type": "trap",

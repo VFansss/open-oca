@@ -130,6 +130,30 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
   ([localization.md](localization.md)): nell'MVP nessuno, e un `{parola}` dà
   l'avviso `text_braces`.
 
+**3b. File di traduzione** (decisione 2026-12-12). Accanto a un file del pack
+con dei testi, `<file>.<lingua>.json` (per esempio `themes/japan/theme.it.json`,
+`events/classic.it.json`, `pack.it.json`) porta gli stessi testi in un'altra
+lingua. Ha la **stessa forma** del file base, ma solo i testi:
+- oggetti per chiave; una chiave che il file base non ha è l'errore
+  `translation_unknown_key`;
+- liste per posizione: la traduzione può essere più corta, e `null` salta una
+  voce; una voce con `id` deve avere lo stesso `id` della voce base
+  (`translation_id_mismatch`): l'`id` fa da ancora e non si traduce;
+- ogni stringa tradotta trasforma il testo base in `{ "<default>": "…",
+  "<lingua>": "…" }` (regola 3); tradurre ciò che non è testo, o un testo che
+  ha già quella lingua, è un errore (`translation_not_text`,
+  `translation_twice`).
+
+Il validatore unisce ogni traduzione al suo file base prima di controllarne la
+forma, in ordine di percorso. Una traduzione nella lingua di default del pack
+è l'errore `translation_default_language`; una traduzione di un file del pack
+che non c'è è `translation_without_file`; un file che non traduce un file del
+pack è un file inutilizzato (avviso). Un riferimento a cartella (GDD 14,
+regola 19) prende le risorse, non le loro traduzioni. I file di traduzione
+entrano nell'hash del pack e nell'impronta dei Setup che usano il loro file
+(GDD 14, F2). openoca è scritto in inglese (`default_language: "en"`) con
+l'italiano nei `.it.json`.
+
 **4. Vocabolario degli effetti (chiuso, del motore)**
 
 Caselle ed eventi parlano la stessa lingua. Un pack combina effetti, non ne
@@ -659,6 +683,12 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   chiede il testo, **THEN** si ottiene "Temporale".
 - **AC-11** — **GIVEN** un testo `<b>ciao</b>`, **WHEN** è mostrato, **THEN**
   si vedono i caratteri `<b>` letterali: non è interpretato come HTML.
+- **AC-31** (regola 3b) — **GIVEN** `events.json` in italiano e un
+  `events.en.json` con il titolo inglese dello stesso evento, **WHEN** si
+  valida e si chiede il testo in `en`, **THEN** si ottiene il titolo inglese, e
+  in `de` quello italiano; **GIVEN** una chiave in più, un `id` diverso o una
+  traduzione nella lingua di default, **THEN** c'è l'errore corrispondente con
+  file e percorso.
 
 **Effetti, caselle, tabellone, eventi, attributi (regole 4–8)**
 

@@ -60,8 +60,11 @@ export function setupFingerprint(pack: Pack, ruleset: string, theme: string): st
   const mode = pack.modes.get(rs.mode)!;
   const used = new Map<string, Uint8Array>();
   for (const path of [...rs.files, ...mode.files, ...(mode.themeFiles.get(theme) ?? [])]) {
-    const bytes = pack.file(path);
-    if (bytes) used.set(path, bytes);
+    // A file's translations (GDD 2 rule 3b) are part of it: a changed word changes the fingerprint.
+    for (const p of [path, ...pack.languages.map(l => path.replace(/\.json$/, `.${l}.json`))]) {
+      const bytes = pack.file(p);
+      if (bytes) used.set(p, bytes);
+    }
   }
   return packHash(used).slice(0, SETUP_FINGERPRINT_HEX);
 }

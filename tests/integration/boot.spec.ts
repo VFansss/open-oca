@@ -53,7 +53,7 @@ test('boots to the main menu with no errors @boot', async ({ page }) => {
 // phone the columns stack. "Crediti & Readme" links the source code.
 test('the main menu leads to the lobby and to the credits, and back', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&scene=menu');
-  await expect(page.locator('.mainmenu .newlocal')).toHaveText('Nuova partita locale');
+  await expect(page.locator('.mainmenu .newlocal')).toHaveText('New local match');
   await page.screenshot({ path: 'production/qa/evidence/main-menu-2026-12-06.png' });
   await page.locator('.mainmenu .tocredits').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('credits');
@@ -70,7 +70,7 @@ test('the main menu leads to the lobby and to the credits, and back', async ({ p
 });
 
 for (const [name, size, sideBySide] of [['desktop', { width: 1280, height: 720 }, true], ['phone', { width: 390, height: 844 }, false]] as const) {
-  test(`the lobby has players and match options ${sideBySide ? 'side by side' : 'one under the other'}, "Gioca" under both (${name})`, async ({ page }) => {
+  test(`the lobby has players and match options ${sideBySide ? 'side by side' : 'one under the other'}, "Play" under both (${name})`, async ({ page }) => {
     await page.setViewportSize(size);
     await open(page, 'manual=1&cheap=1');
     const players = (await page.locator('.lobby .players-col').boundingBox())!;
@@ -192,8 +192,8 @@ test('the timeline shows the current loop and the roll button appears on the hum
     g.step(1, true);
   });
   await expect(page.locator('.timeline .loop.current')).toHaveCount(1);
-  await expect(page.locator('.timeline .loop.current .tag')).toHaveText('ora');
-  await expect(page.locator('.timeline .tag')).toHaveText(['ora', 'futuro']);
+  await expect(page.locator('.timeline .loop.current .tag')).toHaveText('now');
+  await expect(page.locator('.timeline .tag')).toHaveText(['now', 'future']);
   await expect(page.locator('.timeline .loop')).toHaveCount(await page.locator('.timeline .loop').count());
   expect(await page.locator('.timeline .loop').count()).toBeGreaterThanOrEqual(4);
   await expect(page.locator('button.roll')).toBeVisible();
@@ -227,7 +227,7 @@ for (const [name, size, rows] of [['phone', { width: 390, height: 844 }, 3], ['d
       const order = await page.locator('.side .players > *').evaluateAll(es => es.map(e => e.className.split(' ')[0]));
       expect(order).toEqual(['player', 'player', 'playersgap', 'player']);
       // The human never drops out (decision 2026-12-12): "Tu" is always the first row.
-      await expect(players.first()).toContainText('(tu)');
+      await expect(players.first()).toContainText('(you)');
     } else {
       await expect(page.locator('.side .players .playersgap')).toHaveCount(0);
     }
@@ -274,7 +274,7 @@ test('a turn that will be skipped carries a no-entry sign on the timeline', asyn
   expect(found).toBe(true);
   const skipped = page.locator('.timeline .loop.skipped').first();
   await expect(skipped.locator('.no svg')).toHaveCount(1);
-  await expect(skipped).toHaveAttribute('title', /Turno saltato/);
+  await expect(skipped).toHaveAttribute('title', /Turn skipped/);
   await expect(page.locator('.timeline .loop:not(.skipped) .no')).toHaveCount(0);
 });
 
@@ -291,13 +291,13 @@ test('an event loop shows its group, not the event, until it is drawn (GDD 20 ru
   });
   expect(found).toBe(true);
   const loop = page.locator('.timeline .loop.event[data-group="events"]:is(.future, .projected)').first();
-  await expect(loop).toHaveAttribute('title', 'Imprevisto');
+  await expect(loop).toHaveAttribute('title', 'Chance');
   // The engine default of the "events" group: the chance icon in its violet, not the director star.
   await expect(loop.locator('.ic svg circle').first()).toHaveAttribute('fill', '#7a55c8');
   await loop.click();
-  await expect(page.locator('.detail h3')).toHaveText('Imprevisto');
+  await expect(page.locator('.detail h3')).toHaveText('Chance');
   // GDD 20, AC-03: the group's name and the surprise line, never the event's title.
-  await expect(page.locator('.detail p')).toContainText('che cosa sarà si scopre quando arriva');
+  await expect(page.locator('.detail p')).toContainText('what it is will be seen when it comes');
   await page.screenshot({ path: 'production/qa/evidence/timeline-event-group-2026-12-06.png' });
 });
 
@@ -314,12 +314,12 @@ test('an option that would bankrupt its player says so on the card (GDD 9, cross
   });
   expect(found).toBe(true);
   const warn = page.locator('.card .warn').first();
-  await expect(warn).toHaveText('⚠ Bancarotta');
-  await expect(warn).toHaveAttribute('title', 'Questa scelta fa scattare: Bancarotta');
+  await expect(warn).toHaveText('⚠ Bankruptcy');
+  await expect(warn).toHaveAttribute('title', 'This choice triggers: Bankruptcy');
   await page.screenshot({ path: 'production/qa/evidence/card-bankruptcy-warning-2026-12-06.png' });
 });
 
-test('the pause button stops the whole match until Riprendi, and Esc does the same', async ({ page }) => {
+test('the pause button stops the whole match until Resume, and Esc does the same', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => {
     const g = window.game!;
@@ -335,8 +335,8 @@ test('the pause button stops the whole match until Riprendi, and Esc does the sa
   expect(box.y).toBeLessThan(40);
   // Act: open the menu in the middle of the roll, then let a lot of time pass.
   await pause.click();
-  await expect(page.locator('.menu .resume')).toHaveText('Riprendi');
-  await expect(page.locator('.menu .quit')).toHaveText('Torna al menu principale');
+  await expect(page.locator('.menu .resume')).toHaveText('Resume');
+  await expect(page.locator('.menu .quit')).toHaveText('Back to the main menu');
   const snap = (): Promise<string> => page.evaluate(() => {
     const s = window.game!.state as { hold: unknown; match: { players: unknown } };
     return JSON.stringify([window.game!.events.length, s.hold, s.match.players, document.querySelector('.die')?.className]);
@@ -358,7 +358,7 @@ test('the pause button stops the whole match until Riprendi, and Esc does the sa
   await expect(page.locator('.menu')).toBeHidden();
 });
 
-test('Torna al menu principale leaves the match for the main menu', async ({ page }) => {
+test('Back to the main menu leaves the match for the main menu', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
   await page.locator('.pausebtn').click();
@@ -369,7 +369,7 @@ test('Torna al menu principale leaves the match for the main menu', async ({ pag
   await expect(page.locator('.menu')).toBeHidden();
   // GDD 22, AC-05: "Nuova partita locale" opens the lobby as it was.
   await page.locator('.mainmenu .newlocal').click();
-  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'AI', 'AI', 'AI', 'Empty', 'Empty']);
 });
 
 test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
@@ -412,7 +412,7 @@ test('an invalid pack shows its problems and the game version, and no match star
   const alert = page.locator('.fatal[role=alert]');
   await expect(alert).toBeVisible();
   await expect(alert).toContainText('missing');
-  await expect(alert).toContainText('Versione del gioco: 0.1.0');
+  await expect(alert).toContainText('Game version: 0.1.0');
   await expect(alert).toContainText('pack.json');
   expect(await page.evaluate(() => window.game?.scene)).toBe('error');
   await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
@@ -478,7 +478,7 @@ test('hyperturbo hides the cards of the turns no human plays, and the match ends
         g.step(1, false);
         const open = (g.state as { cardShown: boolean }).cardShown;
         const who = document.querySelector('.card:not(.hidden) .who')?.textContent ?? '';
-        if (open && !wasOpen && (who.includes('sta scegliendo') || who.includes('Regista'))) aiCards++;
+        if (open && !wasOpen && (who.includes('is choosing') || who.includes('Director'))) aiCards++;
         wasOpen = open;
       }
       return { frames, aiCards };
@@ -493,7 +493,7 @@ test('hyperturbo hides the cards of the turns no human plays, and the match ends
 
 // Request of 2026-12-06: a card to read offers "Avanti" in the card and in the action
 // zone; an AI's options are listed in the card and its pick is marked.
-test('a card to read has "Avanti" in both places, and an AI pick is marked in the card', async ({ page }) => {
+test('a card to read has "Next" in both places, and an AI pick is marked in the card', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   await page.evaluate(() => {
     const g = window.game!;
@@ -525,11 +525,11 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
   await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
   await page.locator('.lobby .turbo').click();
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
-  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'Umano', 'Vuoto', 'Vuoto', 'Vuoto', 'Vuoto']);
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'Human', 'Empty', 'Empty', 'Empty', 'Empty']);
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, true));
 
-  await expect(page.locator('.side .players .player .who > b')).toHaveText(['Tu', 'Zia Carla']);
+  await expect(page.locator('.side .players .player .who > b')).toHaveText(['You', 'Zia Carla']);
   // GDD 13, AC-03: with two humans on one device, nobody is "(tu)".
   await expect(page.locator('.side .players .player .who i')).toHaveCount(0);
   await expect(page.locator('.side .turbo')).toHaveAttribute('data-speed', 'turbo');
@@ -550,7 +550,7 @@ test('the lobby will not start without a second player', async ({ page }) => {
   await expect(page.locator('.lobby .start')).toBeDisabled();
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
-  await expect(page.locator('.lobby .help')).toContainText('almeno 2 giocatori');
+  await expect(page.locator('.lobby .help')).toContainText('At least 2 players');
 });
 
 // Request of 2026-12-06: a card holds the game for its countdown. While it is open
@@ -612,9 +612,9 @@ test('the coins in a player row change only when the screen shows the change', a
 test('the lobby, the first name and turbo survive a reload; a fresh browser gets the defaults (GDD 25, AC-01, AC-02)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');
-  await expect(name0).toHaveValue('Tu');
+  await expect(name0).toHaveValue('You');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'off');
-  await expect(page.locator('.lobby .turbo')).toHaveText('Normale'); // GDD 31 rule 8: the lobby says "Normale", not "Turbo"
+  await expect(page.locator('.lobby .turbo')).toHaveText('Normal'); // GDD 31 rule 8: the lobby says "Normal", not "Turbo"
   await page.screenshot({ path: 'production/qa/evidence/lobby-speed-normal-2026-12-07.png' });
   await name0.fill('Zia Carla');
   await name0.press('Tab');
@@ -626,7 +626,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   await expect(page.locator('.lobby .turbo')).toHaveText('Turbo');
-  await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Umano');
+  await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Human');
 });
 
 /** Every visible text on screen whose contrast with the background behind it is under 4.5:1 (WCAG AA). */
@@ -694,16 +694,16 @@ test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD
   expect(render.triangles).toBeLessThanOrEqual(150_000);
 });
 
-test('the main menu opens "Carica un pack": two columns, file and link, both coming, and Indietro or Esc back to the menu (GDD 3 rule 1, decision 2026-12-12)', async ({ page }) => {
+test('the main menu opens "Load a pack": two columns, file and link, both coming, and Back or Esc back to the menu (GDD 3 rule 1, decision 2026-12-12)', async ({ page }) => {
   for (const [w, h, cols, shot] of [[1280, 800, 2, 'desktop'], [390, 844, 1, 'phone']] as const) {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
     await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // loading from disk waits for the pack format
     await page.locator('.mainmenu .toloadpack').click();
     const panel = page.locator('.loadpackpanel');
-    await expect(panel.locator('h2')).toHaveText('Carica un pack');
-    await expect(panel.locator('.fromdisk h3')).toHaveText('Da un file (in arrivo)');
-    await expect(panel.locator('.fromurl h3')).toHaveText('Da un link (in arrivo)');
+    await expect(panel.locator('h2')).toHaveText('Load a pack');
+    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file (coming soon)');
+    await expect(panel.locator('.fromurl h3')).toHaveText('From a link (coming soon)');
     await expect(panel.locator('.fromurl code')).toContainText('?pack=https://');
     await expect(panel.locator('input, a')).toHaveCount(0); // nothing to use yet
     const tops = await panel.locator('.ways section').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
@@ -771,13 +771,13 @@ test('a player named <b>Ugo</b> reads as text in the message, the player row and
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); g.press('Space'); for (let i = 0; i < 30; i++) g.step(1, false); g.step(1, true); });
   await expect(page.locator('.side .players .player .who > b').first()).toHaveText('<b>Ugo</b>');
   // GDD 13, AC-04: the one human is "(tu)".
-  await expect(page.locator('.side .players .player .who i')).toHaveText(['(tu)']);
+  await expect(page.locator('.side .players .player .who i')).toHaveText(['(you)']);
   await expect.poll(() => page.evaluate(() => {
     const g = window.game!;
     for (let i = 0; i < 20; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
     g.step(1, true);
     return document.querySelector('.toast')!.textContent;
-  }), { timeout: 20_000 }).toContain('<b>Ugo</b> tira');
+  }), { timeout: 20_000 }).toContain('<b>Ugo</b> rolls');
   const html = await page.evaluate(() => ['.toast', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
   expect(html).not.toContain('<b>Ugo</b>');
   expect(html).toContain('&lt;b&gt;Ugo&lt;/b&gt;');
@@ -903,7 +903,7 @@ test('Enter on the main menu opens the lobby, and Enter again starts the match (
   expect(scenes).toEqual(['menu', 'lobby', 'play']);
 });
 
-test('with max_rounds 10 the timeline ends on the "Fine" flag of round 10 (GDD 20, AC-05)', async ({ page }) => {
+test('with max_rounds 10 the timeline ends on the "End" flag of round 10 (GDD 20, AC-05)', async ({ page }) => {
   await page.addInitScript(() => {
     window.GAME_PACK_PATCH = files => {
       const out = new Map(files);
@@ -917,7 +917,7 @@ test('with max_rounds 10 the timeline ends on the "Fine" flag of round 10 (GDD 2
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2, true); });
   const last = page.locator('.timeline .loop').last();
   await expect(last).toHaveClass(/(^| )end( |$)/);
-  await expect(last).toHaveAttribute('title', 'Fine');
+  await expect(last).toHaveAttribute('title', 'End');
   await last.click();
   await expect(page.locator('.detail')).toContainText('10');
 });
@@ -961,17 +961,17 @@ test('a second theme chosen in the lobby recolours the seats at once, and the ma
 
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2, true); });
   const row = await page.locator('.side .players .player').first().evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
-  const loop = await page.locator('.timeline .loop.turn').filter({ hasText: 'Tu' }).first().evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
+  const loop = await page.locator('.timeline .loop.turn').filter({ hasText: 'You' }).first().evaluate(e => (e as HTMLElement).style.getPropertyValue('--c'));
   expect([row.trim().toLowerCase(), loop.trim().toLowerCase()]).toEqual([second.trim().toLowerCase(), second.trim().toLowerCase()]);
 });
 
-test('"Torna alla lobby" after a finished match opens the lobby as it was; "Nuova partita" plays again at once (GDD 31 AC-07, GDD 22 AC-08)', async ({ page }) => {
+test('"Back to the lobby" after a finished match opens the lobby as it was; "New match" plays again at once (GDD 31 AC-07, GDD 22 AC-08)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   await page.locator('.lobby .turbo').click();
   const before = await page.locator('.lobby .seat .kind').allTextContents();
   await playMatch(page);
-  await expect(page.locator('.results .tolobby')).toHaveText('Torna alla lobby');
-  await expect(page.locator('.results .restart')).toHaveText('Nuova partita');
+  await expect(page.locator('.results .tolobby')).toHaveText('Back to the lobby');
+  await expect(page.locator('.results .restart')).toHaveText('New match');
   await page.screenshot({ path: 'production/qa/evidence/results-buttons-2026-12-07.png' });
   await page.locator('.results .tolobby').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
@@ -995,7 +995,7 @@ test('the match duration counts played time only, and shows in the pause menu an
   const played = await seconds();
   expect(played).toBe(90);
   await page.locator('.pausebtn').click();
-  await expect(page.locator('.menu .duration')).toHaveText('Durata: 1:30');
+  await expect(page.locator('.menu .duration')).toHaveText('Duration: 1:30');
   await page.screenshot({ path: 'production/qa/evidence/pause-duration-2026-12-07.png' });
   await page.evaluate(() => window.game!.step(1800, true)); // 30 s in pause
   expect(await seconds()).toBe(played);
@@ -1004,7 +1004,7 @@ test('the match duration counts played time only, and shows in the pause menu an
   expect(state.scene).toBe('results');
   const total = await seconds();
   const m = Math.floor(total / 60), sec = String(Math.floor(total % 60)).padStart(2, '0');
-  await expect(page.locator('.results .duration')).toHaveText(`Durata: ${m}:${sec}`);
+  await expect(page.locator('.results .duration')).toHaveText(`Duration: ${m}:${sec}`);
 });
 
 test('the sun/moon switch is in the main menu and the pause menu, not in the lobby, and the choice survives a reload (GDD 32 rule 8, AC-08)', async ({ page }) => {
@@ -1015,7 +1015,7 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   const hud = page.locator('.hud');
   await expect(hud).toHaveAttribute('data-ui', 'light'); // auto: the system's light
   const toggle = page.locator('.mainmenu .uitoggle');
-  await expect(toggle).toHaveAttribute('aria-label', "Passa all'interfaccia scura");
+  await expect(toggle).toHaveAttribute('aria-label', 'Switch to the dark interface');
   await toggle.click();
   await expect(hud).toHaveAttribute('data-ui', 'dark');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -1033,41 +1033,57 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on Diorama pastello and offers the five other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
+test('the openoca lobby opens on Pastel diorama and offers the five other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('openoca');
   // GDD 14 rule 17: each theme says how many events it brings, 25 with the director.
-  await expect(select.locator('option')).toHaveText(['Diorama pastello', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Natale sulla neve', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+  await expect(select.locator('option')).toHaveText(['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Dark fantasy', 'Rice paper', 'Deep space'].map(n => `${n} · 25 events`));
 });
 
 // GDD 14, AC-03 (rule 28): openoca has one Mode and two Rulesets. The lobby shows
-// Regolamento with "Con il regista" chosen, no Modalità; "Originale" drops the
+// Ruleset with "With the director" chosen, no Mode; "Original" drops the
 // director's events from the count (25 → 17) and is kept for next time.
-test('the openoca lobby offers Regolamento, no Modalità, and the theme counts its events (GDD 14 AC-03)', async ({ page }) => {
+test('the openoca lobby offers Ruleset, no Mode, and the theme counts its events (GDD 14 AC-03)', async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const ruleset = page.locator('.lobby select.ruleset');
   await expect(page.locator('.lobby select.mode')).toHaveCount(0);
-  await expect(ruleset).toHaveValue('regista');
-  await expect(ruleset.locator('option')).toHaveText(['Con il regista', 'Originale']);
-  await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Diorama pastello · 25 eventi');
+  await expect(ruleset).toHaveValue('director');
+  await expect(ruleset.locator('option')).toHaveText(['With the director', 'Original']);
+  await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 25 events');
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
-  await ruleset.selectOption('originale');
-  await expect(page.locator('.lobby select.ruleset')).toHaveValue('originale');
-  await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Diorama pastello · 17 eventi');
+  await ruleset.selectOption('original');
+  await expect(page.locator('.lobby select.ruleset')).toHaveValue('original');
+  await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 17 events');
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
-  await expect(page.locator('.lobby select.ruleset')).toHaveValue('originale');
+  await expect(page.locator('.lobby select.ruleset')).toHaveValue('original');
+});
+
+// GDD 5 rule 1 and GDD 2 rule 3b: an Italian browser gets the Italian tables and the pack's
+// Italian from its .it.json files; the game's own language stays English.
+test.describe('in an Italian browser', () => {
+  test.use({ locale: 'it-IT' });
+  test('the lobby and the pack speak Italian (GDD 5 AC-01, GDD 2 rule 3b)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, 'manual=1&cheap=1&seed=7&ai=3');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+    await expect(page.locator('.lobby h1')).toHaveText('Nuova partita locale');
+    await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
+    await expect(page.locator('.lobby select.ruleset option')).toHaveText(['Con il regista', 'Originale']);
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+    await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
+  });
 });
 
 const THEMES = [
-  { id: 'cyberpunk', date: '2026-12-07', money: 'Crediti', group: 'Glitch' },
-  { id: 'fantasy', date: '2026-12-07', money: 'Oro', group: 'Presagio' },
-  { id: 'giappone', date: '2026-12-07', money: 'Ryō', group: 'Kami' },
-  { id: 'natale', date: '2026-12-12', money: 'Torroni', group: 'Sorpresa' },
-  { id: 'spazio', date: '2026-12-07', money: 'Cristalli', group: 'Anomalia' },
+  { id: 'cyberpunk', date: '2026-12-07', money: 'Credits', group: 'Glitch' },
+  { id: 'fantasy', date: '2026-12-07', money: 'Gold', group: 'Omen' },
+  { id: 'japan', date: '2026-12-12', money: 'Ryō', group: 'Kami' },
+  { id: 'christmas', date: '2026-12-12', money: 'Nougats', group: 'Surprise' },
+  { id: 'space', date: '2026-12-12', money: 'Crystals', group: 'Anomaly' },
 ] as const;
 for (const th of THEMES) {
   test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {

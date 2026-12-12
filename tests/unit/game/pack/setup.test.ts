@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Director, replay } from '../../../../src/game/director';
 import { eventCount, parseSetupCode, resolveSetup, setupFingerprint } from '../../../../src/game/pack/setup';
 import { validatePack, type Pack } from '../../../../src/game/pack/validate';
+import { textIn } from '../../../../src/game/pack/text';
 import { aiAction } from '../../../../src/game/ai';
 import { makeRng } from '../../../../src/game/rng';
 import { bundledPackFiles } from '../../../../src/play/bundled-pack';
@@ -34,42 +35,44 @@ function play(pack: Pack, ruleset: string, theme: string, seed: number): Directo
 }
 
 describe('openoca in the library format (GDD 14 rule 29)', () => {
-  it('has the Mode classica and the Rulesets regista (default) and originale', () => {
+  it('has the Mode classic and the Rulesets director (default) and original', () => {
     const pack = openoca();
-    expect([...pack.modes.keys()]).toEqual(['classica']);
-    expect(pack.defaultRuleset).toBe('regista');
-    expect([...pack.rulesets.keys()].sort()).toEqual(['originale', 'regista']);
-    expect(pack.rulesets.get('originale')!.rules.director).toBeUndefined();
+    expect([...pack.modes.keys()]).toEqual(['classic']);
+    expect(pack.defaultRuleset).toBe('director');
+    expect([...pack.rulesets.keys()].sort()).toEqual(['director', 'original']);
+    expect(pack.rulesets.get('original')!.rules.director).toBeUndefined();
   });
 
-  it('F1: Giappone counts 25 events with the director, 17 without', () => {
+  it('F1: Japan counts 25 events with the director, 17 without', () => {
     const pack = openoca();
-    expect(eventCount(pack, 'regista', 'giappone')).toBe(25);
-    expect(eventCount(pack, 'originale', 'giappone')).toBe(17);
+    expect(eventCount(pack, 'director', 'japan')).toBe(25);
+    expect(eventCount(pack, 'original', 'japan')).toBe(17);
   });
 
   it('a theme\'s events carry its words over the common effects', () => {
     const pack = openoca();
-    const ev = resolveSetup(pack, { ruleset: 'regista', theme: 'giappone', players: 4 }).pack.events.get('events')!;
+    const ev = resolveSetup(pack, { ruleset: 'director', theme: 'japan', players: 4 }).pack.events.get('events')!;
     const common = pack.events.get('events')!;
     expect(ev[0].id).toBe(common[0].id);
-    expect(ev[0].title).toBe('Il santuario');
+    // GDD 2 rule 3b: English in events.json, Italian from events.it.json.
+    expect(textIn(ev[0].title, 'en', 'en')).toBe('The shrine');
+    expect(textIn(ev[0].title, 'it', 'en')).toBe('Il santuario');
     expect(ev[0].options!.map(o => o.effects)).toEqual(common[0].options!.map(o => o.effects));
   });
 
-  it('AC-02: with originale no log entry draws from the director group, over 20 seeds', () => {
+  it('AC-02: with original no log entry draws from the director group, over 20 seeds', () => {
     const pack = openoca();
     for (let seed = 1; seed <= 20; seed++) {
-      const log = play(pack, 'originale', 'giappone', seed).log;
+      const log = play(pack, 'original', 'japan', seed).log;
       expect(log.some(e => 'group' in e && e.group === 'director'), `seed ${seed}`).toBe(false);
     }
   });
 });
 
 describe('the setup code (GDD 14 rule 27)', () => {
-  it('reads like openoca@1.0.0:classica:regista:giappone:p4~<8 hex>', () => {
-    const s = resolveSetup(openoca(), { ruleset: 'regista', theme: 'giappone', players: 4 });
-    expect(s.code).toMatch(/^openoca@1\.0\.0:classica:regista:giappone:p4~[0-9a-f]{8}$/);
+  it('reads like openoca@1.0.0:classic:director:japan:p4~<8 hex>', () => {
+    const s = resolveSetup(openoca(), { ruleset: 'director', theme: 'japan', players: 4 });
+    expect(s.code).toMatch(/^openoca@1\.0\.0:classic:director:japan:p4~[0-9a-f]{8}$/);
   });
 
   it('AC-08: written and read back, gives the same choice for every Ruleset × theme × 2–6 players of openoca', () => {
@@ -79,51 +82,51 @@ describe('the setup code (GDD 14 rule 27)', () => {
       const s = resolveSetup(pack, { ruleset: rs.id, theme, players });
       const back = parseSetupCode(s.code)!;
       expect(back.choice).toEqual({ ruleset: rs.id, theme, players });
-      expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: 'classica', fingerprint: s.fingerprint });
+      expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: 'classic', fingerprint: s.fingerprint });
       n++;
     }
     expect(n).toBe(2 * 6 * 5);
   });
 
   it('anything else is not a setup code', () => {
-    for (const bad of ['', 'openoca@1.0:classica:regista:giappone:p4~5e3d07c2', 'openoca@1.0.0:classica:regista:giappone:p0~5e3d07c2', 'openoca@1.0.0:classica:regista:giappone:p4~5E3D07C2', 'openoca@1.0.0:classica:regista:p4~5e3d07c2']) {
+    for (const bad of ['', 'openoca@1.0:classic:director:japan:p4~5e3d07c2', 'openoca@1.0.0:classic:director:japan:p0~5e3d07c2', 'openoca@1.0.0:classic:director:japan:p4~5E3D07C2', 'openoca@1.0.0:classic:director:p4~5e3d07c2']) {
       expect(parseSetupCode(bad), bad).toBeNull();
     }
   });
 
-  it('AC-09: a change to Spazio\'s theme.json changes the fingerprint with Spazio, not with Giappone', () => {
+  it('AC-09: a change to Space\'s theme.json changes the fingerprint with Space, not with Japan', () => {
     const before = openoca();
     const after = openoca(files => {
-      const path = 'themes/spazio/theme.json';
+      const path = 'themes/space/theme.json';
       const j = JSON.parse(new TextDecoder().decode(files.get(path)!)) as { name: string };
-      j.name = 'Spazio profondo';
+      j.name = 'Space profondo';
       files.set(path, new TextEncoder().encode(JSON.stringify(j)));
     });
-    expect(setupFingerprint(after, 'regista', 'giappone')).toBe(setupFingerprint(before, 'regista', 'giappone'));
-    expect(setupFingerprint(after, 'regista', 'spazio')).not.toBe(setupFingerprint(before, 'regista', 'spazio'));
+    expect(setupFingerprint(after, 'director', 'japan')).toBe(setupFingerprint(before, 'director', 'japan'));
+    expect(setupFingerprint(after, 'director', 'space')).not.toBe(setupFingerprint(before, 'director', 'space'));
     expect(after.hash).not.toBe(before.hash); // the full pack hash sees every file
   });
 
   it('a theme the Ruleset does not allow resolves to its default theme', () => {
     const pack = openoca();
-    const s = resolveSetup(pack, { ruleset: 'regista', theme: 'nessuno', players: 3 });
-    expect(s.choice.theme).toBe(pack.rulesets.get('regista')!.themes[0]);
+    const s = resolveSetup(pack, { ruleset: 'director', theme: 'nessuno', players: 3 });
+    expect(s.choice.theme).toBe(pack.rulesets.get('director')!.themes[0]);
   });
 });
 
 describe('a record names its Setup (ADR-0004; GDD 14 AC-10)', () => {
   it('replays to the same log, the Setup resolved again from its code', () => {
     const pack = openoca();
-    const d = play(pack, 'originale', 'natale', 5);
+    const d = play(pack, 'original', 'christmas', 5);
     const rec = d.record('0.1.0');
     expect(rec.format).toBe(2);
-    expect(rec.setup).toMatch(/^openoca@1\.0\.0:classica:originale:natale:p4~/);
+    expect(rec.setup).toMatch(/^openoca@1\.0\.0:classic:original:christmas:p4~/);
     expect(replay(pack, rec).log).toEqual(d.log);
   });
 
   it('AC-10: a record whose fingerprint differs from the loaded pack\'s is refused with setup_fingerprint_mismatch', () => {
     const pack = openoca();
-    const rec = play(pack, 'regista', 'giappone', 3).record('0.1.0');
+    const rec = play(pack, 'director', 'japan', 3).record('0.1.0');
     const forged = { ...rec, setup: rec.setup!.replace(/~[0-9a-f]{8}$/, '~00000000') };
     expect(() => replay(pack, forged)).toThrow(/setup_fingerprint_mismatch/);
   });

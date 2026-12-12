@@ -16,7 +16,9 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * chain starts from the pack hash); re-pinned 2026-12-12 for the Christmas theme (pack content only: without its
  * folder the old hash cdbd80499afddc14 comes back); re-pinned 2026-12-12 for openoca in the library format (GDD 14
  * rule 29, ADR-0004: pack files moved, same content; the log entries without their hashes are identical to the
- * old format's for seeds 1–20 on all six themes, GDD 14 AC-01). A change of the engine's rules changes it: update it
+ * old format's for seeds 1–20 on all six themes, GDD 14 AC-01); re-pinned 2026-12-12 for openoca in English with
+ * its Italian in .it.json files (GDD 2 rule 3b; theme, Mode and Ruleset ids in English): the log entries without
+ * their hashes are again identical for seeds 1–20, plain and on all six themes. A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'df698dca480c5325';
+export const PINNED_SEED7_HASH = 'b2ffb12f250013bc';

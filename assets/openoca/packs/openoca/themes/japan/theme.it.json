@@ -1,0 +1,113 @@
+{
+  "name": "Carta di riso",
+  "event_groups": {
+    "events": {
+      "label": "Kami"
+    },
+    "director": {
+      "label": "Il destino"
+    },
+    "bankruptcy": {
+      "label": "Rovina"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Gru",
+        "text": "La gru ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Kami"
+      },
+      "jump": {
+        "name": "Torii"
+      },
+      "windfall": {
+        "name": "Dono"
+      },
+      "expense": {
+        "name": "Offerta"
+      },
+      "push_forward": {
+        "name": "Discesa"
+      },
+      "push_back": {
+        "name": "Ostacolo"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "La fonte",
+        "text": "Cadi nella fonte: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il ponte rosso",
+        "text": "Attraversi il ponte rosso fino alla casella 12."
+      },
+      "8": {
+        "name": "Il mercato",
+        "text": "Vendi la seta al mercato: +50 ryō."
+      },
+      "11": {
+        "name": "La discesa",
+        "text": "La strada scende: avanti di 3."
+      },
+      "16": {
+        "name": "La risaia",
+        "text": "Scivoli nella risaia: indietro di 3."
+      },
+      "19": {
+        "name": "Il ryokan",
+        "text": "Ti fermi alle terme: salti un turno."
+      },
+      "22": {
+        "name": "Il pedaggio",
+        "text": "Paghi il pedaggio: -30 ryō."
+      },
+      "34": {
+        "name": "Il regalo",
+        "text": "Un monaco ti lascia 20 ryō."
+      },
+      "38": {
+        "name": "La frana",
+        "text": "Una frana ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il giardino zen",
+        "text": "Ti perdi nel giardino zen e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento",
+        "text": "Il vento ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il borseggiatore",
+        "text": "Un borseggiatore ti ruba 40 ryō."
+      },
+      "52": {
+        "name": "La prigione",
+        "text": "Finisci in prigione: salti un turno."
+      },
+      "58": {
+        "name": "L'oni",
+        "text": "L'oni ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Ryō"
+      },
+      "position": {
+        "label": "Tappa"
+      }
+    }
+  }
+}

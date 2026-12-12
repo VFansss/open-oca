@@ -1,0 +1,113 @@
+{
+  "name": "Spazio profondo",
+  "event_groups": {
+    "events": {
+      "label": "Anomalia"
+    },
+    "director": {
+      "label": "Il comando"
+    },
+    "bankruptcy": {
+      "label": "Naufragio"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Cometa",
+        "text": "La cometa ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado quantico",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Anomalia"
+      },
+      "jump": {
+        "name": "Tunnel spaziale"
+      },
+      "windfall": {
+        "name": "Carico"
+      },
+      "expense": {
+        "name": "Riparazione"
+      },
+      "push_forward": {
+        "name": "Spinta"
+      },
+      "push_back": {
+        "name": "Ostacolo"
+      },
+      "rest": {
+        "name": "Attracco"
+      },
+      "well": {
+        "name": "Il pozzo gravitazionale",
+        "text": "Cadi nel pozzo gravitazionale: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il tunnel spaziale",
+        "text": "Il tunnel spaziale ti porta fino alla casella 12."
+      },
+      "8": {
+        "name": "Il carico",
+        "text": "Vendi il carico alla stazione: +50 cristalli."
+      },
+      "11": {
+        "name": "La fionda gravitazionale",
+        "text": "La gravità di una luna ti lancia avanti di 3."
+      },
+      "16": {
+        "name": "La nube di gas",
+        "text": "Rallenti nella nube di gas: indietro di 3."
+      },
+      "19": {
+        "name": "La stazione",
+        "text": "Attracchi alla stazione: salti un turno."
+      },
+      "22": {
+        "name": "Il pedaggio",
+        "text": "Paghi il pedaggio del corridoio: -30 cristalli."
+      },
+      "34": {
+        "name": "Il bottino",
+        "text": "Un mercante ti lascia 20 cristalli."
+      },
+      "38": {
+        "name": "La pioggia di meteore",
+        "text": "Le meteore ti spingono indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "La nebulosa",
+        "text": "Ti perdi nella nebulosa e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento solare",
+        "text": "Il vento solare ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "I pirati",
+        "text": "I pirati ti rubano 40 cristalli."
+      },
+      "52": {
+        "name": "La quarantena",
+        "text": "Finisci in quarantena: salti un turno."
+      },
+      "58": {
+        "name": "Il buco nero",
+        "text": "Il buco nero ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Cristalli"
+      },
+      "position": {
+        "label": "Settore"
+      }
+    }
+  }
+}

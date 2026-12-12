@@ -273,8 +273,8 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   anche `background` colora il cielo).
 - **AC-07** — **GIVEN** il pack openoca, **WHEN** si apre la lobby, **THEN** il
   tema scelto è "Diorama pastello" (id `openoca`) e il menu offre anche
-  `cyberpunk`, `fantasy`, `giappone`, `natale` ("Natale sulla neve", 2026-12-12),
-  `spazio`, tutti validi D2–D6; su un tema
+  `cyberpunk`, `fantasy`, `japan`, `christmas` ("Natale sulla neve", 2026-12-12),
+  `space`, tutti validi D2–D6; su un tema
   `dark` i numeri delle caselle sono chiari.
 - **AC-08** — **GIVEN** il menu principale o la pausa, **WHEN** si preme il
   sole/luna, **THEN** l'interfaccia passa all'altra luce, la scena va alla notte
@@ -290,7 +290,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 - **AC-11** — **GIVEN** un tema che rinomina un evento che il pack non ha, o dà
   una scelta in meno, **WHEN** si valida, **THEN** errore `theme_text_unknown` o
   `theme_text_options`. Screenshot di giorno e di notte:
-  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`natale`: 2026-12-12).
+  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`christmas`, `japan`, `space`: 2026-12-12, after the ids moved to English).
 - **AC-12** — **GIVEN** il pack `openoca`, **WHEN** si confrontano i suoi temi,
   **THEN** ognuno ha i colori, i simboli e `variant_ink` del Diorama pastello
   nello stesso ordine; **GIVEN** un tema scuro con caselle `#3a3446`, **WHEN** si

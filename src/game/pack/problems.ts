@@ -2,7 +2,8 @@
 // Each problem has a stable game code; the message is built from code and params
 // in the player's language, never taken from a library.
 
-import messagesJson from '../../../data/pack_problems.json';
+import english from '../../../data/pack_problems_en.json';
+import italian from '../../../data/pack_problems_it.json';
 
 /** How bad a problem is: an error stops the pack, a warning does not. */
 export type Severity = 'error' | 'warning';
@@ -23,12 +24,13 @@ export const PROBLEM_CAP = 1000;
 /** Pack strings copied into params are cut to this length. */
 export const PARAM_TEXT_LIMIT = 80;
 
-const MESSAGES = messagesJson as Readonly<Record<string, Readonly<Record<string, string>>>>;
+/** One table per language (data/pack_problems_<lang>.json); English is the base (GDD 5, rule 1). */
+const MESSAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = { en: english, it: italian };
 
 /** Fills a message template; unknown codes fall back to the code itself, so nothing is lost. */
 export function problemMessage(code: string, params: Readonly<Record<string, string | number>>, language: string): string {
-  const table = Object.hasOwn(MESSAGES, language) ? MESSAGES[language] : MESSAGES.it;
-  const template = Object.hasOwn(table, code) ? table[code] : code;
+  const table = Object.hasOwn(MESSAGES, language) ? MESSAGES[language] : MESSAGES.en;
+  const template = Object.hasOwn(table, code) ? table[code] : Object.hasOwn(MESSAGES.en, code) ? MESSAGES.en[code] : code;
   return template.replace(/\{(\w+)\}/g, (all, k: string) => (Object.hasOwn(params, k) ? String(params[k]) : all));
 }
 

@@ -1,5 +1,5 @@
 {
-  "name": "Fantasy oscuro",
+  "name": "Dark fantasy",
   "colors": {
     "players": [
       {
@@ -62,13 +62,13 @@
   },
   "event_groups": {
     "events": {
-      "label": "Presagio"
+      "label": "Omen"
     },
     "director": {
-      "label": "Il fato"
+      "label": "Fate"
     },
     "bankruptcy": {
-      "label": "Rovina"
+      "label": "Ruin"
     }
   },
   "scene": {
@@ -148,99 +148,99 @@
   "texts": {
     "tile_types": {
       "goose": {
-        "name": "Corvo",
-        "text": "Il corvo ti porta avanti di nuovo dello stesso numero."
+        "name": "Raven",
+        "text": "The raven carries you forward again by the same number."
       },
       "lucky_die": {
-        "name": "Dado runico",
-        "text": "Tira ancora il dado."
+        "name": "Rune die",
+        "text": "Roll the die again."
       },
       "chance": {
-        "name": "Presagio"
+        "name": "Omen"
       },
       "jump": {
-        "name": "Portale"
+        "name": "Portal"
       },
       "windfall": {
-        "name": "Bottino"
+        "name": "Loot"
       },
       "expense": {
-        "name": "Tributo"
+        "name": "Tribute"
       },
       "push_forward": {
-        "name": "Sentiero"
+        "name": "Path"
       },
       "push_back": {
-        "name": "Trappola"
+        "name": "Trap"
       },
       "rest": {
-        "name": "Sosta"
+        "name": "Rest"
       },
       "well": {
-        "name": "La cripta",
-        "text": "Cadi nella cripta: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+        "name": "The crypt",
+        "text": "You fall into the crypt: you get out with an even number, or when another player falls in and frees you."
       }
     },
     "tiles": {
       "6": {
-        "name": "Il ponte di pietra",
-        "text": "Attraversi il ponte di pietra fino alla casella 12."
+        "name": "The stone bridge",
+        "text": "You cross the stone bridge to tile 12."
       },
       "8": {
-        "name": "Il bottino",
-        "text": "Vendi una reliquia: +50 oro."
+        "name": "The loot",
+        "text": "You sell a relic: +50 gold."
       },
       "11": {
-        "name": "La discesa",
-        "text": "Il sentiero scende: avanti di 3."
+        "name": "The downhill",
+        "text": "The path goes downhill: forward 3."
       },
       "16": {
-        "name": "La palude",
-        "text": "Affondi nella palude: indietro di 3."
+        "name": "The swamp",
+        "text": "You sink into the swamp: back 3."
       },
       "19": {
-        "name": "La taverna",
-        "text": "Ti fermi in taverna: salti un turno."
+        "name": "The tavern",
+        "text": "You stop at the tavern: skip a turn."
       },
       "22": {
-        "name": "Il pedaggio",
-        "text": "Paghi il pedaggio al barone: -30 oro."
+        "name": "The toll",
+        "text": "You pay the baron's toll: -30 gold."
       },
       "34": {
-        "name": "L'elemosina",
-        "text": "Un pellegrino ti lascia 20 oro."
+        "name": "The alms",
+        "text": "A pilgrim leaves you 20 gold."
       },
       "38": {
-        "name": "La frana",
-        "text": "Una frana ti spinge indietro di 1-4 caselle."
+        "name": "The landslide",
+        "text": "A landslide pushes you back 1-4 tiles."
       },
       "42": {
-        "name": "Il labirinto",
-        "text": "Ti perdi nel labirinto di rovi e torni alla casella 39."
+        "name": "The maze",
+        "text": "You get lost in the bramble maze and go back to tile 39."
       },
       "47": {
-        "name": "Il vento",
-        "text": "Il vento ti spinge avanti di 1-3 caselle."
+        "name": "The wind",
+        "text": "The wind pushes you forward 1-3 tiles."
       },
       "49": {
-        "name": "Il tagliaborse",
-        "text": "Un tagliaborse ti ruba 40 oro."
+        "name": "The cutpurse",
+        "text": "A cutpurse steals 40 gold from you."
       },
       "52": {
-        "name": "Le segrete",
-        "text": "Finisci nelle segrete: salti un turno."
+        "name": "The dungeon",
+        "text": "You end up in the dungeon: skip a turn."
       },
       "58": {
-        "name": "Il negromante",
-        "text": "Il negromante ti rimanda alla partenza."
+        "name": "The necromancer",
+        "text": "The necromancer sends you back to the start."
       }
     },
     "attributes": {
       "money": {
-        "label": "Oro"
+        "label": "Gold"
       },
       "position": {
-        "label": "Passo"
+        "label": "Pass"
       }
     }
   },

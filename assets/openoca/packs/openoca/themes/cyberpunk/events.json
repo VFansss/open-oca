@@ -2,160 +2,160 @@
   "events": [
     {
       "id": "wishing-well",
-      "title": "La fontana dati",
-      "text": "Una vecchia fontana di dati sfrigola di crediti. Ci butti un chip?",
+      "title": "The data fountain",
+      "text": "An old data fountain fizzes with credits. Do you throw in a chip?",
       "options": [
-        "Inserisci un chip (-10, avanti di 2)",
-        "Tira dritto"
+        "Insert a chip (-10, forward 2)",
+        "Keep going"
       ]
     },
     {
       "id": "peddler",
-      "title": "Il ricettatore",
-      "text": "Un ricettatore ti offre una mappa dei tunnel di servizio per 40 crediti.",
+      "title": "The fence",
+      "text": "A fence offers you a map of the service tunnels for 40 credits.",
       "options": [
-        "Compra la mappa (-40, avanti di 4)",
-        "No, grazie"
+        "Buy the map (-40, forward 4)",
+        "No, thanks"
       ]
     },
     {
       "id": "sudden-rain",
-      "title": "Pioggia acida",
-      "text": "Ti ripari sotto un neon ad aspettare che smetta: salti un turno."
+      "title": "Acid rain",
+      "text": "You shelter under a neon sign until it stops: skip a turn."
     },
     {
       "id": "lost-purse",
-      "title": "Chiavetta smarrita",
-      "text": "Trovi una chiavetta per terra. Dentro ci sono 30 crediti!"
+      "title": "Lost key drive",
+      "text": "You find a key drive on the ground. On it there are 30 credits!"
     },
     {
       "id": "innkeeper-bet",
-      "title": "La scommessa del barista",
-      "text": "Il barista androide scommette 20 crediti che non tiri un altro dado subito.",
+      "title": "The barman's bet",
+      "text": "The android barman bets 20 credits you won't roll another die right away.",
       "options": [
-        "Accetta (-20, tiri ancora)",
-        "Rifiuta"
+        "Accept (-20, roll again)",
+        "Refuse"
       ]
     },
     {
       "id": "broken-bridge",
-      "title": "Passerella in tilt",
-      "text": "La passerella sopraelevata va in blocco: torni indietro di 3 caselle."
+      "title": "Skyway jam",
+      "text": "The skyway jams: you go back 3 tiles."
     },
     {
       "id": "village-feast",
-      "title": "Rave di quartiere",
-      "text": "Tutto il quartiere balla: ogni giocatore riceve 20 crediti."
+      "title": "Block rave",
+      "text": "The whole block dances: every player gets 20 credits."
     },
     {
       "id": "goose-tax",
-      "title": "La tassa della corporazione",
-      "text": "La corporazione impone una tassa sui droni: ogni giocatore paga 15 crediti."
+      "title": "The guild's tax",
+      "text": "The guild puts a tax on drones: every player pays 15 credits."
     },
     {
       "id": "forest-shortcut",
-      "title": "La scorciatoia nei condotti",
-      "text": "I condotti di aerazione tagliano la strada, ma una gang chiede un pedaggio.",
+      "title": "The shortcut through the ducts",
+      "text": "The air ducts cut the way short, but a gang asks for a toll.",
       "options": [
-        "Entra nei condotti (-25, avanti di 5)",
-        "Resta in strada"
+        "Go into the ducts (-25, forward 5)",
+        "Stay on the road"
       ]
     },
     {
       "id": "tailwind",
-      "title": "Spinta del maglev",
-      "text": "Il treno a levitazione ti risucchia nella sua scia: tira ancora il dado."
+      "title": "Maglev boost",
+      "text": "The levitation train sucks you into its wake: roll the die again."
     },
     {
       "id": "guard-dog",
-      "title": "Il cane robot",
-      "text": "Un cane robot ringhia davanti al cancello del magazzino.",
+      "title": "The robot dog",
+      "text": "A robot dog growls in front of the warehouse gate.",
       "options": [
-        "Scappa (indietro di 2)",
-        "Paga il guardiano (-20)"
+        "Run away (back 2)",
+        "Pay the guard (-20)"
       ]
     },
     {
       "id": "fortune-teller",
-      "title": "L'oracolo di rete",
-      "text": "Un'IA di strada ti offre una previsione per 10 crediti.",
+      "title": "The network oracle",
+      "text": "A street AI offers you a prediction for 10 credits.",
       "options": [
-        "Ascoltala (-10, tiri ancora)",
-        "Ignorala"
+        "Listen to her (-10, roll again)",
+        "Ignore her"
       ]
     },
     {
       "id": "buried-treasure",
-      "title": "Il portafoglio dimenticato",
-      "text": "Craccki un vecchio portafoglio digitale: 50 crediti!"
+      "title": "The forgotten wallet",
+      "text": "You crack an old digital wallet: 50 credits!"
     },
     {
       "id": "worn-shoes",
-      "title": "Impianto in panne",
-      "text": "Il tuo impianto alle gambe va in errore: ti fermi dal ripara-cyborg e salti un turno."
+      "title": "Implant failure",
+      "text": "Your leg implant fails: you stop at the cyborg repairer and skip a turn."
     },
     {
       "id": "passing-cart",
-      "title": "Il taxi volante",
-      "text": "Un taxi volante ti offre un passaggio per 10 crediti.",
+      "title": "The flying taxi",
+      "text": "A flying taxi offers you a ride for 10 credits.",
       "options": [
-        "Sali (-10, avanti di 3)",
-        "Vai a piedi"
+        "Go up (-10, forward 3)",
+        "Walk"
       ]
     },
     {
       "id": "toll-keeper",
-      "title": "Il varco di sicurezza",
-      "text": "Il varco della corporazione ti scansiona: 25 crediti di pedaggio."
+      "title": "The security gate",
+      "text": "The guild's gate scans you: 25 credits of toll."
     }
   ],
   "director": [
     {
       "id": "lucky-find",
-      "title": "Pioggia di crediti",
-      "text": "Un hacker svuota un conto della corporazione: 20 crediti a tutti."
+      "title": "Rain of credits",
+      "text": "A hacker empties a guild account: 20 credits to everyone."
     },
     {
       "id": "headwind",
       "title": "Blackout",
-      "text": "Salta la corrente in tutto il settore: tutti indietro di 2 caselle."
+      "text": "The power goes out in the whole sector: everyone back 2 tiles."
     },
     {
       "id": "market-day",
-      "title": "Mercato notturno",
-      "text": "Il mercato notturno porta 10 crediti a tutti."
+      "title": "Night market",
+      "text": "The night market brings 10 credits to everyone."
     },
     {
       "id": "stroke-of-luck",
-      "title": "Il jackpot",
-      "text": "La lotteria di quartiere premia tutti: 15 crediti a testa."
+      "title": "The jackpot",
+      "text": "The block lottery rewards everyone: 15 credits each."
     },
     {
       "id": "chicken-thief",
-      "title": "Il virus",
-      "text": "Un virus passa di terminale in terminale: 20 crediti in meno a testa."
+      "title": "The virus",
+      "text": "A virus spreads from terminal to terminal: 20 credits less each."
     },
     {
       "id": "carriage-ride",
-      "title": "Il nastro trasportatore",
-      "text": "Un nastro trasportatore porta tutti avanti di 2 caselle."
+      "title": "The conveyor belt",
+      "text": "A conveyor belt carries everyone forward 2 tiles."
     },
     {
       "id": "director-toast",
-      "title": "Il brindisi del sistema",
-      "text": "Il sistema brinda alla partita: 5 crediti a tutti."
+      "title": "The system's toast",
+      "text": "The system toasts the match: 5 credits to everyone."
     },
     {
       "id": "pothole",
-      "title": "Lavori in corso",
-      "text": "Un drone cantiere blocca la via: tutti tornano indietro di 1 casella."
+      "title": "Roadworks",
+      "text": "A construction drone blocks the way: everyone goes back 1 tile."
     }
   ],
   "bankruptcy": [
     {
       "id": "bankrupt",
       "title": "Default",
-      "text": "Hai finito i crediti: torni alla partenza e ricominci con 100 crediti."
+      "text": "You ran out of credits: back to the start, beginning again with 100 credits."
     }
   ]
 }

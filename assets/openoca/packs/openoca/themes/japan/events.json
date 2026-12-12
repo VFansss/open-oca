@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "The shrine",
+      "text": "A small shrine invites you to a prayer. Do you leave a ryō in the box?",
+      "options": [
+        "Leave a ryō (-10, forward 2)",
+        "Keep going"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "The map seller",
+      "text": "A peddler offers you a map of the mountain paths for 40 ryō.",
+      "options": [
+        "Buy the map (-40, forward 4)",
+        "No, thanks"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "June rain",
+      "text": "You shelter under the eaves of a tea house until it stops: skip a turn."
+    },
+    {
+      "id": "lost-purse",
+      "title": "The lost pouch",
+      "text": "You find a silk pouch on the ground. Inside there are 30 ryō!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "The innkeeper's bet",
+      "text": "The innkeeper bets 20 ryō you won't roll another die right away.",
+      "options": [
+        "Accept (-20, roll again)",
+        "Refuse"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "The bamboo bridge",
+      "text": "The bamboo bridge gives way: you go back 3 tiles."
+    },
+    {
+      "id": "village-feast",
+      "title": "The matsuri",
+      "text": "The village celebrates the matsuri: every player gets 20 ryō."
+    },
+    {
+      "id": "goose-tax",
+      "title": "The daimyō's tax",
+      "text": "The daimyō puts a tax on rice: every player pays 15 ryō."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "The bamboo grove",
+      "text": "A path through the bamboo shortens the way, but a rōnin asks for a toll.",
+      "options": [
+        "Go into the woods (-25, forward 5)",
+        "Keep to the road"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "The divine wind",
+      "text": "A gust of divine wind blows your straw hat away: roll the die again."
+    },
+    {
+      "id": "guard-dog",
+      "title": "The temple dog",
+      "text": "A stone dog comes to life in front of the temple gate.",
+      "options": [
+        "Run away (back 2)",
+        "Make an offering (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "The omikuji",
+      "text": "A priestess offers you an omikuji for 10 ryō.",
+      "options": [
+        "Draw the ticket (-10, roll again)",
+        "Leave it"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "The buried jar",
+      "text": "Under a cherry tree you find a full jar: 50 ryō!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "Broken sandals",
+      "text": "Your sandals break: you stop at the cobbler and skip a turn."
+    },
+    {
+      "id": "passing-cart",
+      "title": "The rickshaw",
+      "text": "A rickshaw puller offers you a ride for 10 ryō.",
+      "options": [
+        "Go up (-10, forward 3)",
+        "Walk"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "The barrier",
+      "text": "The barrier guards stop you: 25 ryō of duty."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "The lucky cat",
+      "text": "The maneki-neko raises its paw: 20 ryō to everyone."
+    },
+    {
+      "id": "headwind",
+      "title": "The typhoon",
+      "text": "A typhoon pushes everyone back 2 tiles."
+    },
+    {
+      "id": "market-day",
+      "title": "The morning market",
+      "text": "The fish market brings 10 ryō to everyone."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "The flower festival",
+      "text": "The hanami rewards everyone: 15 ryō each."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "The fox",
+      "text": "A mischievous fox goes from house to house: 20 ryō less each."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "The river boat",
+      "text": "A boat carries everyone forward 2 tiles."
+    },
+    {
+      "id": "director-toast",
+      "title": "The sake toast",
+      "text": "Destiny toasts the match: 5 ryō to everyone."
+    },
+    {
+      "id": "pothole",
+      "title": "The earthquake",
+      "text": "An earthquake tremor: everyone goes back 1 tile."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Ruin",
+      "text": "You ran out of ryō: back to the start, beginning again with 100 ryō."
+    }
+  ]
+}

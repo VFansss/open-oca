@@ -11,8 +11,9 @@
 
 Ogni parola che il giocatore legge arriva da una tabella per lingua, mai dal
 codice: le stringhe del gioco da `data/ui_strings_<lingua>.json` e
-`data/pack_problems.json`, quelle di caselle ed eventi dal pack, nella forma
-**Testo** definita dal GDD 2. Il sistema sceglie la lingua, riempie i segnaposto,
+`data/pack_problems_<lingua>.json`, quelle di caselle ed eventi dal pack, nella
+forma **Testo** definita dal GDD 2 (regole 3 e 3b). La lingua base è l'inglese;
+l'italiano è una traduzione (decisione 2026-12-12). Il sistema sceglie la lingua, riempie i segnaposto,
 gestisce singolare e plurale e garantisce che nessun testo (del pack o scritto da
 un giocatore) venga mai interpretato come HTML.
 
@@ -27,8 +28,10 @@ delle caselle, titoli e testi degli eventi, etichette delle scelte, nomi dei
 temi) appartengono a chi ha scritto il pack: sono una stringa nella lingua di
 default del pack oppure un oggetto `{ "it": "…", "en": "…" }`. La Localizzazione
 decide quale lingua mostrare, come cadere su un'altra quando una traduzione manca
-e come trattare i valori inseriti nei testi. L'MVP esce in italiano; il sistema è
-pronto per una seconda lingua senza toccare il codice.
+e come trattare i valori inseriti nei testi. Il gioco è scritto in inglese e
+l'MVP esce in inglese e in italiano (decisione 2026-12-12: si lavora in inglese,
+l'italiano sta in file `_it` / `.it.json`); un'altra lingua è un file in più,
+senza toccare il codice.
 
 ## Detailed Design
 
@@ -38,16 +41,18 @@ pronto per una seconda lingua senza toccare il codice.
 1. quella scelta nelle Impostazioni (GDD 25), se il gioco ha la sua tabella;
 2. altrimenti la lingua del browser (le prime due lettere di
    `navigator.language`), se il gioco ha la sua tabella;
-3. altrimenti la **lingua base del gioco**, `it`.
+3. altrimenti la **lingua base del gioco**, `en` (fino al 2026-12-12 era `it`).
 
 La lingua si legge in `ui/` o `main.ts` e si passa a `game/` come parametro:
 `game/` non legge il browser (ADR-0003). Cambiarla in partita ridisegna i testi
 ma non cambia il log né la partita.
 
 **2. Tabelle del gioco.** Una tabella è un file `data/ui_strings_<lingua>.json`
-(chiave → testo) più la sezione `<lingua>` di `data/pack_problems.json`. La
-tabella **base** (`it`) contiene ogni chiave che il codice usa: un test lo
-verifica. Le altre tabelle possono essere parziali.
+(chiave → testo) più `data/pack_problems_<lingua>.json`. La tabella **base**
+(`en`) contiene ogni chiave che il codice usa: un test lo verifica. La tabella
+italiana (`it`) ha le stesse chiavi e gli stessi segnaposto della base: un test
+lo verifica; una lingua futura può essere parziale. Una stringa nuova si scrive
+prima in inglese, poi in italiano.
 
 **3. Ricerca di una stringa del gioco.** `t(chiave, valori)` cerca la chiave
 nella tabella corrente; se manca, nella tabella base. Se manca anche lì è un
@@ -214,8 +219,12 @@ lingua solo quando le tabelle sono almeno due; nell'MVP la scelta non appare.
   si valida, **THEN** c'è un avviso `text_braces` con file e percorso, il pack si
   gioca e il testo mostra `{name}` com'è.
 - **AC-09** — **GIVEN** un pack con un errore, **WHEN** si apre la schermata
-  d'errore, **THEN** ogni riga è il messaggio italiano di `pack_problems.json`, e
-  nessuna contiene testo inglese di Zod.
+  d'errore, **THEN** ogni riga è il messaggio di `pack_problems_<lingua>.json`
+  nella lingua corrente, e nessuna contiene testo inglese di Zod.
+- **AC-11** (2026-12-12) — **GIVEN** un browser in italiano e nessuna lingua
+  salvata, **WHEN** si apre la lobby, **THEN** pulsanti, Regolamento e temi sono
+  in italiano (tabelle `_it` e file `.it.json` del pack); **GIVEN** un browser in
+  tedesco, **THEN** tutto è in inglese.
 - **AC-10** — **GIVEN** un giocatore chiamato `{total}`, **WHEN** tira 4, **THEN**
   il messaggio è "{total} tira 4" (nessuna seconda sostituzione).
 

@@ -103,7 +103,7 @@ test('choosing another theme in the lobby plays its soundtrack, with the banner 
   await expect(page.locator('.trackbanner .tb-artist')).toHaveText('Thomas Bruno');
 });
 
-test('"Opzioni" in the main menu sets the general, music and effects volumes and the mute, saved at once; music at 0 is off (GDD 23 rule 6; AC-06)', async ({ page }) => {
+test('"Options" in the main menu sets the general, music and effects volumes and the mute, saved at once; music at 0 is off (GDD 23 rule 6; AC-06)', async ({ page }) => {
   await open(page, 'scene=menu');
   await gesture(page);
   await page.locator('.mainmenu .tooptions').click();
@@ -124,7 +124,7 @@ test('"Opzioni" in the main menu sets the general, music and effects volumes and
   expect((await state(page)).scene).toBe('menu');
 });
 
-test('the pause menu\'s note opens a music slider; 0 is "Musica spenta"; its "Opzioni" return to the pause menu (GDD 23 rules 6–7; AC-07)', async ({ page }) => {
+test('the pause menu\'s note opens a music slider; 0 is "Music off"; its "Options" return to the pause menu (GDD 23 rules 6–7; AC-07)', async ({ page }) => {
   await open(page, 'scene=lobby');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2); });
   await gesture(page);
@@ -138,7 +138,7 @@ test('the pause menu\'s note opens a music slider; 0 is "Musica spenta"; its "Op
   await expect(pop.locator('output')).toHaveText('30%');
   await page.screenshot({ path: 'production/qa/evidence/pause-music-2026-12-07.png' });
   await pop.locator('input').fill('0');
-  await expect(pop.locator('output')).toHaveText('Musica spenta');
+  await expect(pop.locator('output')).toHaveText('Music off');
   expect(await saved(page)).toMatchObject({ music_volume: 0 });
   expect((await state(page)).music?.playing).toBe(false);
 
@@ -171,7 +171,7 @@ test('the main menu has the same music note as the pause menu; its slider is the
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2); });
   await page.locator('.pausebtn').click();
   await page.locator('.menu .musicbtn').click();
-  await expect(page.locator('.menu .musicpop output')).toHaveText('Musica spenta');
+  await expect(page.locator('.menu .musicpop output')).toHaveText('Music off');
 });
 
 test('the credits name every track with its author, licence and page (GDD 23 rule 8; AC-08)', async ({ page }) => {

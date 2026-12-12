@@ -1,12 +1,12 @@
 [
   {
     "id": "position",
-    "label": "Casella",
+    "label": "Tile",
     "icon": "pawn"
   },
   {
     "id": "money",
-    "label": "Soldi",
+    "label": "Money",
     "initial": 100,
     "min": 0,
     "icon": "coin"

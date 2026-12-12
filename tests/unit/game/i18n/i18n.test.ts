@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pickLanguage, Translator } from '../../../../src/game/i18n';
+import english from '../../../../data/ui_strings_en.json';
 import italian from '../../../../data/ui_strings_it.json';
 
 describe('Translator', () => {
@@ -33,20 +34,25 @@ describe('Translator', () => {
   });
 
   it('AC-05: one and many', () => {
-    const tr = new Translator(italian);
+    const tr = new Translator(english);
+    expect(tr.t('event_skip_next_one', { name: 'Bruna' })).toBe('Bruna will skip a turn');
+    expect(tr.t('event_skip_next_many', { name: 'Bruna', turns: 3 })).toBe('Bruna will skip 3 turns');
+  });
+
+  it('the Italian table translates the English one, over the English base', () => {
+    const tr = new Translator(italian, english);
     expect(tr.t('event_skip_next_one', { name: 'Bruna' })).toBe('Bruna salterà un turno');
-    expect(tr.t('event_skip_next_many', { name: 'Bruna', turns: 3 })).toBe('Bruna salterà 3 turni');
   });
 });
 
 describe('pickLanguage (GDD 5, rule 1)', () => {
-  const tables = ['it'];
-  it('AC-01: no saved language and a German browser give Italian', () => {
-    expect(pickLanguage(null, 'de-DE', tables)).toBe('it');
+  const tables = ['en', 'it'];
+  it('AC-01: no saved language and a German browser give English, the base language', () => {
+    expect(pickLanguage(null, 'de-DE', tables)).toBe('en');
   });
   it('the saved language wins, then the browser\'s, each only with a table', () => {
-    expect(pickLanguage('en', 'it-IT', ['it', 'en'])).toBe('en');
-    expect(pickLanguage(null, 'en-GB', ['it', 'en'])).toBe('en');
-    expect(pickLanguage('fr', 'de', ['it', 'en'])).toBe('it');
+    expect(pickLanguage('en', 'it-IT', tables)).toBe('en');
+    expect(pickLanguage(null, 'it-IT', tables)).toBe('it');
+    expect(pickLanguage('fr', 'de', tables)).toBe('en');
   });
 });

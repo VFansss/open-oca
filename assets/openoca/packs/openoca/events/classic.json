@@ -2,12 +2,12 @@
   "events": [
     {
       "id": "wishing-well",
-      "title": "Il pozzo dei desideri",
-      "text": "Un vecchio pozzo luccica di monete. Ne lanci una?",
+      "title": "The wishing well",
+      "text": "An old well glitters with coins. Do you throw one in?",
       "target": "current",
       "options": [
         {
-          "label": "Lancia una moneta (-10, avanti di 2)",
+          "label": "Throw a coin (-10, forward 2)",
           "effects": [
             {
               "type": "attribute",
@@ -21,19 +21,19 @@
           ]
         },
         {
-          "label": "Tira dritto",
+          "label": "Keep going",
           "effects": []
         }
       ]
     },
     {
       "id": "peddler",
-      "title": "Il mercante ambulante",
-      "text": "Un mercante ti offre una mappa delle scorciatoie per 40 monete.",
+      "title": "The peddler",
+      "text": "A merchant offers you a map of the shortcuts for 40 coins.",
       "target": "current",
       "options": [
         {
-          "label": "Compra la mappa (-40, avanti di 4)",
+          "label": "Buy the map (-40, forward 4)",
           "effects": [
             {
               "type": "attribute",
@@ -47,15 +47,15 @@
           ]
         },
         {
-          "label": "No, grazie",
+          "label": "No, thanks",
           "effects": []
         }
       ]
     },
     {
       "id": "sudden-rain",
-      "title": "Pioggia improvvisa",
-      "text": "Ti ripari sotto un portico ad aspettare che smetta: salti un turno.",
+      "title": "Sudden rain",
+      "text": "You shelter under a porch until it stops: skip a turn.",
       "target": "current",
       "effects": [
         {
@@ -66,8 +66,8 @@
     },
     {
       "id": "lost-purse",
-      "title": "Borsellino smarrito",
-      "text": "Trovi un borsellino per terra. Dentro ci sono 30 monete!",
+      "title": "Lost purse",
+      "text": "You find a purse on the ground. Inside there are 30 coins!",
       "target": "current",
       "effects": [
         {
@@ -79,12 +79,12 @@
     },
     {
       "id": "innkeeper-bet",
-      "title": "La scommessa dell'oste",
-      "text": "L'oste scommette 20 monete che non tiri un altro dado subito.",
+      "title": "The tavern keeper's bet",
+      "text": "The innkeeper bets 20 coins you won't roll another die right away.",
       "target": "current",
       "options": [
         {
-          "label": "Accetta (-20, tiri ancora)",
+          "label": "Accept (-20, roll again)",
           "effects": [
             {
               "type": "attribute",
@@ -97,15 +97,15 @@
           ]
         },
         {
-          "label": "Rifiuta",
+          "label": "Refuse",
           "effects": []
         }
       ]
     },
     {
       "id": "broken-bridge",
-      "title": "Il ponticello crollato",
-      "text": "Il ponticello davanti a te è crollato: torni indietro di 3 caselle.",
+      "title": "The fallen footbridge",
+      "text": "The footbridge ahead of you has fallen: you go back 3 tiles.",
       "target": "current",
       "effects": [
         {
@@ -116,8 +116,8 @@
     },
     {
       "id": "village-feast",
-      "title": "Festa di paese",
-      "text": "Tutto il paese festeggia: ogni giocatore riceve 20 monete.",
+      "title": "Village festival",
+      "text": "The whole village celebrates: every player gets 20 coins.",
       "target": "all",
       "effects": [
         {
@@ -129,8 +129,8 @@
     },
     {
       "id": "goose-tax",
-      "title": "La tassa sulle oche",
-      "text": "Il conte impone una tassa sulle oche: ogni giocatore paga 15 monete.",
+      "title": "The goose tax",
+      "text": "The count puts a tax on geese: every player pays 15 coins.",
       "target": "all",
       "effects": [
         {
@@ -142,12 +142,12 @@
     },
     {
       "id": "forest-shortcut",
-      "title": "La scorciatoia nel bosco",
-      "text": "Un sentiero nel bosco promette di farti guadagnare strada, ma i briganti chiedono un pedaggio.",
+      "title": "The shortcut through the woods",
+      "text": "A path through the woods promises to save you ground, but the brigands ask for a toll.",
       "target": "current",
       "options": [
         {
-          "label": "Prendi il bosco (-25, avanti di 5)",
+          "label": "Take the woods (-25, forward 5)",
           "effects": [
             {
               "type": "attribute",
@@ -161,15 +161,15 @@
           ]
         },
         {
-          "label": "Resta sulla strada",
+          "label": "Keep to the road",
           "effects": []
         }
       ]
     },
     {
       "id": "tailwind",
-      "title": "Vento in poppa",
-      "text": "Una folata ti porta via il cappello e tu lo rincorri: tira ancora il dado.",
+      "title": "Tailwind",
+      "text": "A gust blows your hat away and you chase it: roll the die again.",
       "target": "current",
       "effects": [
         {
@@ -179,12 +179,12 @@
     },
     {
       "id": "guard-dog",
-      "title": "Il cane da guardia",
-      "text": "Un cane ringhia davanti al cancello del contadino.",
+      "title": "The watchdog",
+      "text": "A dog growls in front of the farmer's gate.",
       "target": "current",
       "options": [
         {
-          "label": "Scappa (indietro di 2)",
+          "label": "Run away (back 2)",
           "effects": [
             {
               "type": "move",
@@ -193,7 +193,7 @@
           ]
         },
         {
-          "label": "Paga il contadino (-20)",
+          "label": "Pay the farmer (-20)",
           "effects": [
             {
               "type": "attribute",
@@ -206,12 +206,12 @@
     },
     {
       "id": "fortune-teller",
-      "title": "L'indovina",
-      "text": "Un'indovina ti offre di leggerti la mano per 10 monete.",
+      "title": "The fortune teller",
+      "text": "A fortune teller offers to read your palm for 10 coins.",
       "target": "current",
       "options": [
         {
-          "label": "Ascoltala (-10, tiri ancora)",
+          "label": "Listen to her (-10, roll again)",
           "effects": [
             {
               "type": "attribute",
@@ -224,15 +224,15 @@
           ]
         },
         {
-          "label": "Ignorala",
+          "label": "Ignore her",
           "effects": []
         }
       ]
     },
     {
       "id": "buried-treasure",
-      "title": "Il tesoro sepolto",
-      "text": "Inciampi in un forziere mezzo sepolto: 50 monete!",
+      "title": "The buried treasure",
+      "text": "You trip over a half-buried chest: 50 coins!",
       "target": "current",
       "effects": [
         {
@@ -244,8 +244,8 @@
     },
     {
       "id": "worn-shoes",
-      "title": "Scarpe rotte",
-      "text": "Le tue scarpe si sono rotte: ti fermi dal calzolaio e salti un turno.",
+      "title": "Broken shoes",
+      "text": "Your shoes have broken: you stop at the cobbler and skip a turn.",
       "target": "current",
       "effects": [
         {
@@ -256,12 +256,12 @@
     },
     {
       "id": "passing-cart",
-      "title": "Il carretto",
-      "text": "Un contadino col carretto ti offre un passaggio per 10 monete.",
+      "title": "The cart",
+      "text": "A farmer with a cart offers you a ride for 10 coins.",
       "target": "current",
       "options": [
         {
-          "label": "Sali (-10, avanti di 3)",
+          "label": "Go up (-10, forward 3)",
           "effects": [
             {
               "type": "attribute",
@@ -275,15 +275,15 @@
           ]
         },
         {
-          "label": "Vai a piedi",
+          "label": "Walk",
           "effects": []
         }
       ]
     },
     {
       "id": "toll-keeper",
-      "title": "Il gabelliere",
-      "text": "Il gabelliere ti ferma: 25 monete di dazio.",
+      "title": "The tax collector",
+      "text": "The tax collector stops you: 25 coins of duty.",
       "target": "current",
       "effects": [
         {
@@ -297,8 +297,8 @@
   "director": [
     {
       "id": "lucky-find",
-      "title": "Pioggia di monete",
-      "text": "Dal cielo piovono monete: 20 a tutti.",
+      "title": "Rain of coins",
+      "text": "Coins rain from the sky: 20 to everyone.",
       "target": "all",
       "effects": [
         {
@@ -310,8 +310,8 @@
     },
     {
       "id": "headwind",
-      "title": "Vento contrario",
-      "text": "Una raffica fa arretrare tutti di 2 caselle.",
+      "title": "Headwind",
+      "text": "A gust pushes everyone back 2 tiles.",
       "target": "all",
       "effects": [
         {
@@ -322,8 +322,8 @@
     },
     {
       "id": "market-day",
-      "title": "Giorno di mercato",
-      "text": "Il mercato in piazza porta 10 monete a tutti.",
+      "title": "Market day",
+      "text": "The market in the square brings 10 coins to everyone.",
       "target": "all",
       "effects": [
         {
@@ -335,8 +335,8 @@
     },
     {
       "id": "stroke-of-luck",
-      "title": "Festa del paese",
-      "text": "La lotteria del paese premia tutti: 15 monete a testa.",
+      "title": "Village fair",
+      "text": "The village lottery rewards everyone: 15 coins each.",
       "target": "all",
       "effects": [
         {
@@ -348,8 +348,8 @@
     },
     {
       "id": "chicken-thief",
-      "title": "Il ladro di galline",
-      "text": "Un ladro passa di casa in casa: 20 monete in meno a testa.",
+      "title": "The chicken thief",
+      "text": "A thief goes from house to house: 20 coins less each.",
       "target": "all",
       "effects": [
         {
@@ -361,8 +361,8 @@
     },
     {
       "id": "carriage-ride",
-      "title": "Passaggio in carrozza",
-      "text": "Una carrozza porta tutti avanti di 2 caselle.",
+      "title": "Carriage ride",
+      "text": "A carriage carries everyone forward 2 tiles.",
       "target": "all",
       "effects": [
         {
@@ -373,8 +373,8 @@
     },
     {
       "id": "director-toast",
-      "title": "Il brindisi del regista",
-      "text": "Il regista brinda alla partita: 5 monete a tutti.",
+      "title": "The director's toast",
+      "text": "The director toasts the match: 5 coins to everyone.",
       "target": "all",
       "effects": [
         {
@@ -386,8 +386,8 @@
     },
     {
       "id": "pothole",
-      "title": "Strada dissestata",
-      "text": "La strada è piena di buche: tutti tornano indietro di 1 casella.",
+      "title": "Rough road",
+      "text": "The road is full of potholes: everyone goes back 1 tile.",
       "target": "all",
       "effects": [
         {
@@ -400,8 +400,8 @@
   "bankruptcy": [
     {
       "id": "bankrupt",
-      "title": "Bancarotta",
-      "text": "Hai finito le monete: torni alla partenza e ricominci con 100 monete.",
+      "title": "Bankruptcy",
+      "text": "You ran out of coins: back to the start, beginning again with 100 coins.",
       "target": "current",
       "effects": [
         {

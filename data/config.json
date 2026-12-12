@@ -9,7 +9,7 @@
   "ai_count": { "value": 3, "min": 1, "max": 5, "step": 1 },
   "min_players": { "value": 2, "min": 2, "max": 6, "step": 1 },
   "seats": [
-    { "name": "Tu", "color": "#e8838f", "dark": "#a9505c" },
+    { "color": "#e8838f", "dark": "#a9505c" },
     { "name": "Bruna", "color": "#7fb8e0", "dark": "#4b7fa6" },
     { "name": "Ottavio", "color": "#9ccf8a", "dark": "#62925a" },
     { "name": "Gemma", "color": "#f2c46d", "dark": "#b58a37" },

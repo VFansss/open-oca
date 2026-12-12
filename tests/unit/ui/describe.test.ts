@@ -12,7 +12,7 @@ const ev = (e: object): GameEvent => ({ seq: 0, round: 1, loopId: 0, ...e }) as 
 
 suite('describe', () => {
   it('names the roll', () => {
-    expect(describeEvent(ev({ type: 'rolled', playerId: 'a', dice: [4], total: 4 }), name, pack, i18n, read)).toBe('Anna tira 4');
+    expect(describeEvent(ev({ type: 'rolled', playerId: 'a', dice: [4], total: 4 }), name, pack, i18n, read)).toBe('Anna rolls 4');
   });
 
   it('shows an attribute change with its sign and the pack label', () => {
@@ -26,8 +26,8 @@ suite('describe', () => {
 
   it('tells a bounce and a release by name', () => {
     expect(describeEvent(ev({ type: 'moved', playerId: 'a', from: 60, to: 61, path: [61, 62, 63, 62, 61], bounced: true, cause: 'roll' }), name, pack, i18n, read))
-      .toContain('rimbalza alla casella 61');
-    expect(describeEvent(ev({ type: 'released', playerId: 'a', by: 'b' }), name, pack, i18n, read)).toBe('Bruno libera Anna!');
+      .toContain('bounces back to tile 61');
+    expect(describeEvent(ev({ type: 'released', playerId: 'a', by: 'b' }), name, pack, i18n, read)).toBe('Bruno frees Anna!');
   });
 
   it('tells a lone trapped player is released and a kicked player is gone', () => {
@@ -36,7 +36,7 @@ suite('describe', () => {
   });
 
   it('announces the winner', () => {
-    expect(describeEvent(ev({ type: 'matchOver', reason: 'win', ranking: ['b', 'a'], dropped: [] }), name, pack, i18n, read)).toBe('Partita finita: vince Bruno!');
+    expect(describeEvent(ev({ type: 'matchOver', reason: 'win', ranking: ['b', 'a'], dropped: [] }), name, pack, i18n, read)).toBe('Match over: Bruno wins!');
   });
 });
 
@@ -54,19 +54,19 @@ suite('describe: why a pawn moves', () => {
   });
 
   it('a tile without text still names the player and the tile', () => {
-    expect(at({ type: 'landed', playerId: 'b', index: 7, tileType: 'fx' })).toBe('Bruno — Effetto (casella 7)');
+    expect(at({ type: 'landed', playerId: 'b', index: 7, tileType: 'fx' })).toBe('Bruno — Effetto (tile 7)');
   });
 
   it('the goose jump says why, how far and where to', () => {
     expect(at({ type: 'moved', playerId: 'a', from: 5, to: 10, path: [6, 7, 8, 9, 10], bounced: false, cause: 'tile:5' }))
-      .toBe('Oca: Anna avanza di 5, fino alla casella 10');
+      .toBe('Oca: Anna moves forward 5, to tile 10');
   });
 
   it('a move back from a tile or an event names its cause', () => {
     expect(at({ type: 'moved', playerId: 'b', from: 7, to: 4, path: [6, 5, 4], bounced: false, cause: 'tile:7' }))
-      .toBe('Effetto: Bruno torna indietro di 3, alla casella 4');
+      .toBe('Effetto: Bruno moves back 3, to tile 4');
     expect(at({ type: 'moved', playerId: 'b', from: 7, to: 5, path: [6, 5], bounced: false, cause: 'event:storm' }))
-      .toBe('Tempesta: Bruno torna indietro di 2, alla casella 5');
+      .toBe('Tempesta: Bruno moves back 2, to tile 5');
   });
 
   it('a plain roll move says nothing more', () => {

@@ -1,7 +1,7 @@
 {
-  "id": "classica",
-  "name": "Classica",
-  "description": "Il gioco dell'oca di sempre: 63 caselle, imprevisti, monete.",
+  "id": "classic",
+  "name": "Classic",
+  "description": "The game of the goose as it always was: 63 tiles, surprises, coins.",
   "board": "boards/classic-63.json",
   "tiles": "tiles/",
   "attributes": "attributes/",

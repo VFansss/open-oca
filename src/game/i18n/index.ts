@@ -1,7 +1,9 @@
 // Localization: every player-facing string comes from a strings table
-// (data/ui_strings_<lang>.json), never from the code. Pack text (tiles, cards) is
-// the pack's own and is shown as the pack wrote it.
+// (data/ui_strings_<lang>.json), never from the code. English is the base language:
+// ui_strings_en.json has every key, the other tables translate it (GDD 5, rule 1).
+// Pack text (tiles, cards) is the pack's own, in its languages (GDD 2, rules 3 and 3b).
 
+import english from '../../../data/ui_strings_en.json';
 import italian from '../../../data/ui_strings_it.json';
 
 /** A strings table: key → text with {placeholders}. */
@@ -11,7 +13,7 @@ export type Strings = Readonly<Record<string, string>>;
 export class Translator {
   /**
    * @param table the current language's table
-   * @param base the base language's table (Italian), used for keys the current one lacks
+   * @param base the base language's table (English), used for keys the current one lacks
    * @param strict true in development and tests: a gap throws; false in production: it shows and goes on
    */
   constructor(
@@ -44,20 +46,25 @@ export class Translator {
 
 /**
  * The language to show (GDD 5, rule 1): the saved one, else the browser's first two
- * letters, each only when the game has its table; else the base language `it`.
+ * letters, each only when the game has its table; else the base language `en`.
  */
 export function pickLanguage(saved: string | null, browser: string | null, tables: readonly string[]): string {
   for (const want of [saved, browser?.slice(0, 2).toLowerCase() ?? null]) if (want && tables.includes(want)) return want;
-  return 'it';
+  return BASE_LANGUAGE;
 }
+
+/** The base language: its table has every key, and it is the fallback for a missing one. */
+export const BASE_LANGUAGE = 'en';
+
+const TABLES: Readonly<Record<string, Strings>> = { en: english, it: italian };
 
 /** The languages with a table of the game's strings. */
-export const LANGUAGES: readonly string[] = ['it'];
+export const LANGUAGES: readonly string[] = Object.keys(TABLES);
 
-/** The game's translator (Italian for now), strict outside production builds. */
-export function makeTranslator(strict: boolean): Translator {
-  return new Translator(italian, italian, strict);
+/** The game's translator in `language` over the English base, strict outside production builds. */
+export function makeTranslator(strict: boolean, language: string = BASE_LANGUAGE): Translator {
+  return new Translator(TABLES[language] ?? english, english, strict);
 }
 
-/** The game's translator for checks and tools: strict. */
-export const i18n = new Translator(italian);
+/** The game's translator for checks and tools: English, strict. */
+export const i18n = new Translator(english);

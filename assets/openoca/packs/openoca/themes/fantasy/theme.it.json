@@ -1,0 +1,113 @@
+{
+  "name": "Fantasy oscuro",
+  "event_groups": {
+    "events": {
+      "label": "Presagio"
+    },
+    "director": {
+      "label": "Il fato"
+    },
+    "bankruptcy": {
+      "label": "Rovina"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Corvo",
+        "text": "Il corvo ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado runico",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Presagio"
+      },
+      "jump": {
+        "name": "Portale"
+      },
+      "windfall": {
+        "name": "Bottino"
+      },
+      "expense": {
+        "name": "Tributo"
+      },
+      "push_forward": {
+        "name": "Sentiero"
+      },
+      "push_back": {
+        "name": "Trappola"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "La cripta",
+        "text": "Cadi nella cripta: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il ponte di pietra",
+        "text": "Attraversi il ponte di pietra fino alla casella 12."
+      },
+      "8": {
+        "name": "Il bottino",
+        "text": "Vendi una reliquia: +50 oro."
+      },
+      "11": {
+        "name": "La discesa",
+        "text": "Il sentiero scende: avanti di 3."
+      },
+      "16": {
+        "name": "La palude",
+        "text": "Affondi nella palude: indietro di 3."
+      },
+      "19": {
+        "name": "La taverna",
+        "text": "Ti fermi in taverna: salti un turno."
+      },
+      "22": {
+        "name": "Il pedaggio",
+        "text": "Paghi il pedaggio al barone: -30 oro."
+      },
+      "34": {
+        "name": "L'elemosina",
+        "text": "Un pellegrino ti lascia 20 oro."
+      },
+      "38": {
+        "name": "La frana",
+        "text": "Una frana ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il labirinto",
+        "text": "Ti perdi nel labirinto di rovi e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il vento",
+        "text": "Il vento ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il tagliaborse",
+        "text": "Un tagliaborse ti ruba 40 oro."
+      },
+      "52": {
+        "name": "Le segrete",
+        "text": "Finisci nelle segrete: salti un turno."
+      },
+      "58": {
+        "name": "Il negromante",
+        "text": "Il negromante ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Oro"
+      },
+      "position": {
+        "label": "Passo"
+      }
+    }
+  }
+}

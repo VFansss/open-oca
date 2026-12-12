@@ -14,7 +14,8 @@ import type { SpiralTuning } from './world/world';
 export interface Tunable { value: number; min: number; max: number; step: number }
 
 /** A seat's look: its name and colours. */
-export interface SeatStyle { name: string; color: string; dark: string }
+/** A seat's colours and default name; a seat without one (the first) is the player's, named by the strings table (`seat_you_name`). */
+export interface SeatStyle { name?: string; color: string; dark: string }
 
 /** Camera tuning. */
 export interface CameraTuning {

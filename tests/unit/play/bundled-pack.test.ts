@@ -8,16 +8,19 @@ describe('bundled packs', () => {
   it('ships the openoca pack as a folder', () => {
     expect(bundledPackIds()).toContain('openoca');
     expect([...bundledPackFiles('openoca').keys()].sort()).toEqual([
-      // GDD 14 rule 29: the library, one Mode and two Rulesets, each theme with its events.
-      'attributes/base.json', 'boards/classic-63.json', 'events/classic.json', 'modes/classica.json', 'pack.json', 'rules/classic.json',
-      'rulesets/originale.json', 'rulesets/regista.json',
-      'themes/cyberpunk/events.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.json',
-      'themes/fantasy/events.json', 'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.json',
-      'themes/giappone/events.json', 'themes/giappone/music/orient-peace-valley.ogg', 'themes/giappone/theme.json',
-      'themes/natale/events.json', 'themes/natale/music/deck-the-halls.ogg', 'themes/natale/theme.json',
-      'themes/openoca/events.json', 'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.json',
-      'themes/spazio/events.json', 'themes/spazio/music/weltherrscher-theme-1.ogg', 'themes/spazio/theme.json',
-      'tiles/classic.json',
+      // GDD 14 rule 29: the library, one Mode and two Rulesets, each theme with its events;
+      // GDD 2 rule 3b: English in each file, Italian in the .it.json beside it.
+      'attributes/base.it.json', 'attributes/base.json', 'boards/classic-63.it.json', 'boards/classic-63.json',
+      'events/classic.it.json', 'events/classic.json', 'modes/classic.it.json', 'modes/classic.json',
+      'pack.it.json', 'pack.json', 'rules/classic.json',
+      'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/original.it.json', 'rulesets/original.json',
+      'themes/christmas/events.it.json', 'themes/christmas/events.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json', 'themes/christmas/theme.json',
+      'themes/cyberpunk/events.it.json', 'themes/cyberpunk/events.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
+      'themes/fantasy/events.it.json', 'themes/fantasy/events.json', 'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.it.json', 'themes/fantasy/theme.json',
+      'themes/japan/events.it.json', 'themes/japan/events.json', 'themes/japan/music/orient-peace-valley.ogg', 'themes/japan/theme.it.json', 'themes/japan/theme.json',
+      'themes/openoca/events.json', 'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.it.json', 'themes/openoca/theme.json',
+      'themes/space/events.it.json', 'themes/space/events.json', 'themes/space/music/weltherrscher-theme-1.ogg', 'themes/space/theme.it.json', 'themes/space/theme.json',
+      'tiles/classic.it.json', 'tiles/classic.json',
     ]);
   });
 
@@ -52,7 +55,7 @@ describe('bundled packs', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     expect(r.problems).toEqual([]);
     if (!r.ok) return;
-    expect([...r.pack.themes.keys()].sort()).toEqual(['cyberpunk', 'fantasy', 'giappone', 'natale', 'openoca', 'spazio']);
-    expect([...r.pack.themes].filter(([, t]) => t.colors.dark).map(([id]) => id).sort()).toEqual(['cyberpunk', 'fantasy', 'spazio']);
+    expect([...r.pack.themes.keys()].sort()).toEqual(['christmas', 'cyberpunk', 'fantasy', 'japan', 'openoca', 'space']);
+    expect([...r.pack.themes].filter(([, t]) => t.colors.dark).map(([id]) => id).sort()).toEqual(['cyberpunk', 'fantasy', 'space']);
   });
 });

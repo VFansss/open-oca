@@ -1,0 +1,113 @@
+{
+  "name": "Neon cyberpunk",
+  "event_groups": {
+    "events": {
+      "label": "Glitch"
+    },
+    "director": {
+      "label": "Sistema"
+    },
+    "bankruptcy": {
+      "label": "Default"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Drone-oca",
+        "text": "Il drone ti trascina avanti dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado truccato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Glitch"
+      },
+      "jump": {
+        "name": "Teletrasporto"
+      },
+      "windfall": {
+        "name": "Accredito"
+      },
+      "expense": {
+        "name": "Addebito"
+      },
+      "push_forward": {
+        "name": "Scala mobile"
+      },
+      "push_back": {
+        "name": "Posto di blocco"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "Il pozzo di servizio",
+        "text": "Cadi nel pozzo di servizio: ne esci con un numero pari, oppure quando un altro giocatore ci cade e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il ponte sospeso",
+        "text": "Il ponte sospeso ti porta fino alla casella 12."
+      },
+      "8": {
+        "name": "Il mercato nero",
+        "text": "Rivendi pezzi di ricambio: +50 crediti."
+      },
+      "11": {
+        "name": "Scala mobile",
+        "text": "La scala mobile ti porta avanti di 3."
+      },
+      "16": {
+        "name": "Olio sulla strada",
+        "text": "Scivoli sull'olio: indietro di 3."
+      },
+      "19": {
+        "name": "Il ramen bar",
+        "text": "Ti fermi a mangiare ramen: salti un turno."
+      },
+      "22": {
+        "name": "Pedaggio digitale",
+        "text": "Paghi il pedaggio: -30 crediti."
+      },
+      "34": {
+        "name": "La mancia",
+        "text": "Un cliente ti lascia 20 crediti."
+      },
+      "38": {
+        "name": "La retata",
+        "text": "Una retata ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Il labirinto di cavi",
+        "text": "Ti perdi tra i cavi e torni alla casella 39."
+      },
+      "47": {
+        "name": "Il getto del ventilatore",
+        "text": "Il ventilatore ti spinge avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il borseggiatore",
+        "text": "Un borseggiatore ti clona il chip: -40 crediti."
+      },
+      "52": {
+        "name": "La cella",
+        "text": "Finisci in cella: salti un turno."
+      },
+      "58": {
+        "name": "Il reset",
+        "text": "Un reset di sistema ti rimanda alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Crediti"
+      },
+      "position": {
+        "label": "Nodo"
+      }
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "The nativity scene",
+      "text": "In front of the village nativity scene there is an offering box. Do you leave a nougat?",
+      "options": [
+        "Leave a nougat (-10, forward 2)",
+        "Keep going"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "The chestnut seller",
+      "text": "The chestnut seller offers you a shortcut between the stalls for 40 nougats.",
+      "options": [
+        "Pay (-40, forward 4)",
+        "No, thanks"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "The snowstorm",
+      "text": "A snowstorm shuts you in at home by the fireplace: skip a turn."
+    },
+    {
+      "id": "lost-purse",
+      "title": "The forgotten stocking",
+      "text": "You find a stocking hanging from a lamppost. Inside there are 30 nougats!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "The tombola",
+      "text": "Your uncle bets 20 nougats you won't get tombola on the first draw.",
+      "options": [
+        "Accept (-20, roll again)",
+        "Refuse"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "Thin ice",
+      "text": "The frozen pond creaks: you go back 3 tiles."
+    },
+    {
+      "id": "village-feast",
+      "title": "The Christmas Eve dinner",
+      "text": "The village holds Christmas Eve dinner in the square: every player gets 20 nougats."
+    },
+    {
+      "id": "goose-tax",
+      "title": "Last-minute presents",
+      "text": "Everyone rushes to buy presents: every player pays 15 nougats."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "The fir wood",
+      "text": "A path among the firs shortens the way, but an elf asks for a toll.",
+      "options": [
+        "Go into the woods (-25, forward 5)",
+        "Keep to the road"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "The snowball",
+      "text": "A snowball hits your cap: roll the die again."
+    },
+    {
+      "id": "guard-dog",
+      "title": "The snowman",
+      "text": "A snowman comes to life and bars your way.",
+      "options": [
+        "Run away (back 2)",
+        "Give it a carrot (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "The fortune cookie",
+      "text": "An elf offers you a gingerbread cookie with a note for 10 nougats.",
+      "options": [
+        "Take the cookie (-10, roll again)",
+        "Leave it"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "The parcel under the snow",
+      "text": "Under a snowdrift you find a present: 50 nougats!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "Wet boots",
+      "text": "Your boots are soaked: you stop to dry them and skip a turn."
+    },
+    {
+      "id": "passing-cart",
+      "title": "The sleigh",
+      "text": "A dog sled offers you a ride for 10 nougats.",
+      "options": [
+        "Go up (-10, forward 3)",
+        "Walk"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "The Christmas market",
+      "text": "At the Christmas market you can't resist: 25 nougats on mulled wine and cookies."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "The Christmas star",
+      "text": "The Christmas star passes by: 20 nougats to everyone."
+    },
+    {
+      "id": "headwind",
+      "title": "The blizzard",
+      "text": "A blizzard pushes everyone back 2 tiles."
+    },
+    {
+      "id": "market-day",
+      "title": "The panettone",
+      "text": "The baker hands out slices of panettone: 10 nougats to everyone."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "The letter to Santa",
+      "text": "The letters have reached the North Pole: 15 nougats each."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "The Grinch",
+      "text": "The Grinch goes from house to house: 20 nougats less each."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "The reindeer",
+      "text": "The reindeer pull everyone forward 2 tiles."
+    },
+    {
+      "id": "director-toast",
+      "title": "Santa Claus's toast",
+      "text": "Santa Claus toasts the match: 5 nougats to everyone."
+    },
+    {
+      "id": "pothole",
+      "title": "The ice sheet",
+      "text": "Everyone slips on the ice: back 1 tile."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Coal",
+      "text": "You ran out of nougats: in your stocking there is only coal. Back to the start, beginning again with 100 nougats."
+    }
+  ]
+}
