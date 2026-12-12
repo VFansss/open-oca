@@ -631,6 +631,9 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
 
 /** Every visible text on screen whose contrast with the background behind it is under 4.5:1 (WCAG AA). */
 async function lowContrast(page: Page): Promise<string[]> {
+  // The light/dark switch fades colours with a real-time CSS transition (hud-style.ts): measure
+  // after it ends, or a loaded machine reads half-faded colours (BUG-001).
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => null))));
   return page.evaluate(() => {
     const rgb = (c: string): number[] | null => {
       const m = c.match(/rgba?\(([^)]+)\)/);
@@ -752,6 +755,25 @@ test('a player named <b>Ugo</b> reads as text in the message, the player row and
   const html = await page.evaluate(() => ['.toast', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
   expect(html).not.toContain('<b>Ugo</b>');
   expect(html).toContain('&lt;b&gt;Ugo&lt;/b&gt;');
+});
+
+// ADR-0002 (revised 2026-12-12): a player's name is text everywhere. Before the html tag
+// (src/ui/safe-html.ts) the timeline detail's "Turno di …" put the name into the page as markup.
+test('a player named <b>ciao</b> reads as text in the timeline detail and on the player list', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1');
+  const name = page.locator('.lobby .seat .name[data-i="1"]');
+  await name.fill('<b>ciao</b>');
+  await name.press('Tab');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
+  // The timeline loop of that player's turn: open its detail.
+  const loop = page.locator('.timeline .loop.turn').filter({ hasText: '<b>ciao</b>' }).first();
+  await loop.click();
+  const detail = page.locator('.detail');
+  await expect(detail).toBeVisible();
+  await expect(detail.locator('h3')).toContainText('<b>ciao</b>');
+  expect(await page.locator('.detail b, .side .players b, .timeline b').evaluateAll(bs => bs.filter(b => b.textContent === 'ciao').length)).toBe(0);
+  await page.screenshot({ path: 'production/qa/evidence/player-name-literal-2026-12-12.png' });
+  expect(errors).toEqual([]);
 });
 
 test('pack texts set to <b>ciao</b> read as text in the lobby, the credits, the event card and the player list (GDD 2, AC-11)', async ({ page }) => {

@@ -18,9 +18,10 @@
 
 | Id | Gravità | Che cosa | Dove | Trovato |
 |---|---|---|---|---|
-| BUG-001 | S4 | Il test e2e "the fantasy theme … by day and by night" a volte trova testi a basso contrasto di notte quando gira con tutta la suite (passa 3 volte su 3 da solo): la foto arriva prima che la scena finisca di passare alla notte | `tests/integration/boot.spec.ts`, test dei temi | 2026-12-12 |
 
 ## Chiusi
 
 | Id | Gravità | Che cosa | Commit | Test |
 |---|---|---|---|---|
+| BUG-001 | S4 | I test e2e dei temi di notte a volte trovavano testi a basso contrasto con tutta la suite (fantasy, giappone): misuravano a metà della transizione CSS di 0,4 s dei colori, che va in tempo reale mentre il test fa avanzare solo il tempo del gioco | il commit "fix: the interface writes markup only through the html tag" (2026-12-12) | `lowContrast` aspetta la fine delle transizioni; 15/15 con 6 processi in parallelo |
+| BUG-002 | S2 | Un nome di giocatore con markup (`<b>ciao</b>`) diventava HTML vero nel dettaglio della timeline ("Turno di …") e nella card letta per un altro giocatore: l'HUD usava `innerHTML` con un `esc()` a mano, dimenticato lì | il commit "fix: the interface writes markup only through the html tag" (2026-12-12) | e2e "a player named <b>ciao</b> reads as text…", visto fallire sulla build vecchia; `html-sinks.test.ts` |

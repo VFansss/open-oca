@@ -2,7 +2,7 @@
 
 > **Engine**: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 (r186), Vitest 5.0.5, Playwright 1.64.1
 > **Last Updated**: 2026-12-05
-> **Manifest Version**: 2026-12-05
+> **Manifest Version**: 2026-12-12
 > **ADRs Covered**: ADR-0001, ADR-0002, ADR-0003
 > **Status**: Active — regenerate with `/create-control-manifest update` when ADRs change
 
@@ -54,7 +54,7 @@ valgono per tutti i livelli e stanno nelle Global Rules.
 - **Gli SVG passano da un tokenizzatore XML nostro e da un'allowlist** di elementi e attributi (fuori lista = errore) — source: ADR-0002
 - **I problemi hanno un tetto di 1 000** con un ultimo problema `too_many_problems`; le stringhe del pack copiate nei `params` si troncano a 80 caratteri — source: ADR-0002
 - **Il pack valido esce congelato in profondità**, con il suo `hash` — source: ADR-0002
-- **I testi dei pack si mostrano solo con `textContent`** (vale per tutto il codice) — source: ADR-0002
+- **I testi dei pack si mostrano solo con `textContent` o dentro il tag `html` di `src/ui/safe-html.ts`** (vale per tutto il codice; revisione 2026-12-12) — source: ADR-0002
 - **Ogni migrazione è una funzione pura**, legata alla versione del gioco che ha cambiato il formato, applicata in catena — source: ADR-0002
 - **`TextDecoder` (UTF-8 con `fatal: true`) e `TextEncoder`** sono le uniche API di piattaforma ammesse in `src/game/`, dichiarate solo in `src/game/platform.d.ts` — source: ADR-0001, ADR-0002, ADR-0003
 - **Zod entra con `npm ci --ignore-scripts`** e lockfile committato — source: ADR-0002
@@ -87,7 +87,7 @@ valgono per tutti i livelli e stanno nelle Global Rules.
 - **Never usare `JSON.parse` su un file di pack** — source: ADR-0002
 - **Never cercare un id del pack in un oggetto semplice** — source: ADR-0002
 - **Never usare Ajv / JSON Schema né Zod classico (`zod`, `zod/v4`)**: `new Function` contro la CSP, peso 22–93 kB contro ~7,5 kB — source: ADR-0002
-- **Never mettere testi dei pack in `innerHTML` o simili** — source: ADR-0002
+- **Never scrivere `innerHTML`, `outerHTML`, `insertAdjacentHTML` o `document.write` fuori da `src/ui/safe-html.ts`** (test `html-sinks`) — source: ADR-0002
 - **Never accettare nel SVG `<script>`, `<foreignObject>`, attributi `on*`, `href` esterni, `<!DOCTYPE>` o entità** — source: ADR-0002
 - **Never importare un sistema di `game/` per percorso interno**, creare cicli tra sistemi o usare import senza effetto (`import './x'`) in `game/` — source: ADR-0003
 - **Never usare alias di percorso**: import relativi — source: ADR-0003

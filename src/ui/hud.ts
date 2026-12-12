@@ -20,6 +20,7 @@ import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
 import { groupLook } from './group-look';
+import { html, setHtml, type SafeHtml } from './safe-html';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
@@ -135,14 +136,6 @@ export function compactScreen(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
 }
 
-/**
- * Pack texts are plain text, never HTML (GDD 2, rule 3; AC-11): every pack string
- * that goes into markup passes through here first.
- */
-export function esc(s: string): string {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
-
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -223,13 +216,13 @@ export class Hud {
     this.die = el('div', 'die hidden', this.root);
     this.actions = el('div', 'actions', this.root);
     this.roll = el('button', 'roll hidden', this.actions);
-    this.roll.innerHTML = `${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`;
+    setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`);
     this.roll.addEventListener('click', () => this.cb.onRoll());
     this.card = el('div', 'card hidden', this.root);
     this.toastEl = el('div', 'toast hidden', this.root);
     this.perfHint = el('div', 'perfhint hidden', this.root);
     this.perfHint.setAttribute('role', 'status');
-    this.perfHint.innerHTML = `<span>${tr.t('perf_hint')}</span><button class="on">${tr.t('perf_hint_on')}</button><button class="no" aria-label="${tr.t('perf_hint_close')}">✕</button>`;
+    setHtml(this.perfHint, html`<span>${tr.t('perf_hint')}</span><button class="on">${tr.t('perf_hint_on')}</button><button class="no" aria-label="${tr.t('perf_hint_close')}">✕</button>`);
     this.perfHint.querySelector('.on')!.addEventListener('click', () => { this.perfHint.classList.add('hidden'); this.cb.onPerformance(); });
     this.perfHint.querySelector('.no')!.addEventListener('click', () => this.perfHint.classList.add('hidden'));
     // The frame-rate display (GDD 27 rule 12), bottom right, off unless the options turn it on.
@@ -242,20 +235,20 @@ export class Hud {
     this.detail.addEventListener('click', () => this.closeDetail());
     // The game menu: a pause button top left, and its panel over the table (request 19).
     this.pauseBtn = el('button', 'pausebtn hidden', this.root);
-    this.pauseBtn.innerHTML = `${pauseSvg()}<kbd>${tr.t('pause_hint')}</kbd>`;
+    setHtml(this.pauseBtn, html`${pauseSvg()}<kbd>${tr.t('pause_hint')}</kbd>`);
     this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
     this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
     this.menu = el('div', 'screen menu hidden', this.root);
     this.menu.setAttribute('role', 'dialog');
     this.menu.setAttribute('aria-modal', 'true');
-    this.menu.innerHTML = `<div class="panel"><h2>${tr.t('pause_title')}</h2>
+    setHtml(this.menu, html`<div class="panel"><h2>${tr.t('pause_title')}</h2>
       <p class="sub"></p>
       <p class="duration"></p>
       <button class="primary resume">${tr.t('resume')}</button>
       <button class="options">${tr.t('pause_options')}</button>
       <button class="quit">${tr.t('quit_to_menu')}</button>
-      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`;
+      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
     this.bindUiToggle(this.menu);
     this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
@@ -265,7 +258,7 @@ export class Hud {
     this.banner = el('div', 'trackbanner', this.root);
     this.banner.setAttribute('role', 'status');
     this.banner.style.setProperty('--slide', `${cfg.screenTiming.trackBannerSlideSeconds}s`);
-    this.banner.innerHTML = `<span class="tb-badge">${noteSvg()}</span><span class="tb-text"><b class="tb-title"></b><span class="tb-artist"></span><span class="tb-album"></span></span><span class="tb-tag" aria-hidden="true">${tr.t('music_tag')}</span>`;
+    setHtml(this.banner, html`<span class="tb-badge">${noteSvg()}</span><span class="tb-text"><b class="tb-title"></b><span class="tb-artist"></span><span class="tb-album"></span></span><span class="tb-tag" aria-hidden="true">${tr.t('music_tag')}</span>`);
   }
 
   /**
@@ -292,9 +285,9 @@ export class Hud {
   }
 
   /** The note button and its music slider, left of the sun/moon switch (GDD 23 rule 7). */
-  private musicQuick(): string {
+  private musicQuick(): SafeHtml {
     const t = this.tr.t.bind(this.tr);
-    return `<button class="musicbtn" aria-expanded="false" aria-label="${t('music_quick')}" title="${t('music_quick')}">${noteSvg()}</button>
+    return html`<button class="musicbtn" aria-expanded="false" aria-label="${t('music_quick')}" title="${t('music_quick')}">${noteSvg()}</button>
       <div class="musicpop hidden" role="group" aria-label="${t('music_quick')}">
         <input type="range" min="0" max="100" step="5" aria-label="${t('options_music')}"><output></output>
       </div>`;
@@ -330,13 +323,13 @@ export class Hud {
     const t = this.tr.t.bind(this.tr);
     this.options = from;
     if (from === 'pause') this.menu.classList.add('hidden');
-    const row = (kind: VolumeKind, label: string): string => {
+    const row = (kind: VolumeKind, label: string): SafeHtml => {
       const v = Math.round(view[kind] * 100);
-      return `<label class="vol"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${v}" data-kind="${kind}"><output>${t('options_percent', { value: v })}</output></label>`;
+      return html`<label class="vol"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${v}" data-kind="${kind}"><output>${t('options_percent', { value: v })}</output></label>`;
     };
-    const toggle = (kind: GraphicsKind, label: string, hint: string): string =>
-      `<label class="toggle"><input type="checkbox" data-kind="${kind}"${view[kind] ? ' checked' : ''}><span>${label}<small>${hint}</small></span></label>`;
-    this.screen.innerHTML = `
+    const toggle = (kind: GraphicsKind, label: string, hint: string): SafeHtml =>
+      html`<label class="toggle"><input type="checkbox" data-kind="${kind}"${view[kind] ? ' checked' : ''}><span>${label}<small>${hint}</small></span></label>`;
+    setHtml(this.screen, html`
       <div class="panel optionspanel" role="dialog" aria-modal="true">
         <h2>${t('options_title')}</h2>
         <h3>${t('options_audio')}</h3>
@@ -349,7 +342,7 @@ export class Hud {
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('options_help')}</p>
-      </div>`;
+      </div>`);
     this.screen.querySelectorAll<HTMLInputElement>('.vol input').forEach(input => input.addEventListener('input', () => {
       const v = Number(input.value) / 100;
       input.nextElementSibling!.textContent = t('options_percent', { value: Math.round(v * 100) });
@@ -425,14 +418,14 @@ export class Hud {
     const t = this.tr.t.bind(this.tr);
     this.options = null;
     const title = view.presents
-      ? `<p class="presents">${t('menu_presents')}</p><h1>${esc(view.packName)}</h1>`
-      : '<h1>Open Oca</h1>';
+      ? html`<p class="presents">${t('menu_presents')}</p><h1>${view.packName}</h1>`
+      : html`<h1>Open Oca</h1>`;
     // The title already names the pack ("Open Oca", or the pack under "Open Oca presents"):
     // a chooser shows only when there is more than one pack to choose from.
     const packs = view.packs.length > 1
-      ? `<select class="pack" aria-label="${t('lobby_pack')}">${view.packs.map(p => `<option value="${esc(p.id)}"${p.id === view.packId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`
+      ? html`<select class="pack" aria-label="${t('lobby_pack')}">${view.packs.map(p => html`<option value="${p.id}"${p.id === view.packId ? ' selected' : ''}>${p.name}</option>`)}</select>`
       : '';
-    this.screen.innerHTML = `
+    setHtml(this.screen, html`
       <div class="panel title mainmenu">
         <div class="logo">${this.titleArt()}</div>
         ${title}
@@ -444,11 +437,11 @@ export class Hud {
         </nav>
         <div class="packarea">${packs}
           <label class="entry loadpack">${t('lobby_load_pack')}<input type="file" accept=".zip,application/zip" hidden></label></div>
-        ${view.packProblems.length ? `<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+        ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
         ${this.uiToggle()}${this.musicQuick()}
-      </div>`;
+      </div>`);
     this.bindUiToggle(this.screen);
     this.bindMusicQuick(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
@@ -465,24 +458,24 @@ export class Hud {
   /** "Crediti & Readme": what the game is, where its code lives, what it is made with. */
   showCredits(packName: string, music: readonly TrackCredit[] = []): void {
     const t = this.tr.t.bind(this.tr);
-    const url = esc(this.cfg.sourceUrl);
+    const url = this.cfg.sourceUrl;
     // The soundtrack's authors, with the licence and the page each track comes from (GDD 23 rule 8).
     const tracks = music.map(m => {
-      const line = esc(t('credits_track', { title: m.title, artist: m.artist, album: m.album ? t('credits_album', { album: m.album }) : '', license: m.license }));
-      const link = m.source ? ` <a href="${esc(m.source)}" target="_blank" rel="noopener noreferrer">${esc(m.source.replace(/^https:\/\//, ''))}</a>` : '';
-      return `<li>${line}${link}</li>`;
-    }).join('');
-    this.screen.innerHTML = `
+      const line = t('credits_track', { title: m.title, artist: m.artist, album: m.album ? t('credits_album', { album: m.album }) : '', license: m.license });
+      const link = m.source ? html` <a href="${m.source}" target="_blank" rel="noopener noreferrer">${m.source.replace(/^https:\/\//, '')}</a>` : '';
+      return html`<li>${line}${link}</li>`;
+    });
+    setHtml(this.screen, html`
       <div class="panel creditspanel">
         <h2>${t('credits_title')}</h2>
-        <p class="readme">${esc(t('credits_readme'))}</p>
+        <p class="readme">${t('credits_readme')}</p>
         <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-        <p class="sub">${t('credits_made')}<br>${esc(t('credits_pack', { name: packName }))}</p>
-        ${tracks ? `<h3>${t('credits_music')}</h3><ul class="music">${tracks}</ul>` : ''}
+        <p class="sub">${t('credits_made')}<br>${t('credits_pack', { name: packName })}</p>
+        ${tracks.length ? html`<h3>${t('credits_music')}</h3><ul class="music">${tracks}</ul>` : ''}
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
-      </div>`;
+      </div>`);
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
   }
@@ -498,17 +491,17 @@ export class Hud {
     const rows = setup.seats.map((x, i) => {
       const c = view.colors[i % view.colors.length];
       const level = x.kind === 'ai'
-        ? `<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => `<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`).join('')}</select>`
+        ? html`<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => html`<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`)}</select>`
         : '';
-      return `<li class="seat k-${x.kind}" style="--c:${c.color}">
+      return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
         ${pawnSvg(i, c.color, c.dark)}
-        <input class="name" data-i="${i}" value="${esc(x.name)}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' ? ' disabled' : ''}>
+        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' ? ' disabled' : ''}>
         <button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>${level}</li>`;
-    }).join('');
+    });
     const themes = view.themes.length > 1
-      ? `<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => `<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${esc(th.name)}</option>`).join('')}</select></label>`
-      : `<p class="row"><span>${t('lobby_theme')}</span><b>${esc(view.themes[0]?.name ?? '')}</b></p>`;
-    this.screen.innerHTML = `
+      ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${th.name}</option>`)}</select></label>`
+      : html`<p class="row"><span>${t('lobby_theme')}</span><b>${view.themes[0]?.name ?? ''}</b></p>`;
+    setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t('lobby_title')}</h1>
         <div class="cols">
@@ -518,7 +511,7 @@ export class Hud {
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
-            <p class="row packrow"><span>${t('lobby_pack')}</span><b>${esc(view.packName)}</b></p>
+            <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
             <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
             ${themes}
           </section>
@@ -528,7 +521,7 @@ export class Hud {
           <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
         </div>
         <p class="help">${view.canStart ? t('title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
-      </div>`;
+      </div>`);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
     each<HTMLButtonElement>('.seat .kind', 'click', (_, i) => this.cb.onSeatKind(i));
@@ -561,7 +554,7 @@ export class Hud {
   }
 
   /** The sun/moon switch: shows the light in use; a press asks for the other one. */
-  private uiToggle(): string { return '<button class="uitoggle"></button>'; }
+  private uiToggle(): SafeHtml { return html`<button class="uitoggle"></button>`; }
 
   private bindUiToggle(parent: HTMLElement): void {
     const b = parent.querySelector<HTMLButtonElement>('.uitoggle')!;
@@ -571,7 +564,7 @@ export class Hud {
 
   private paintUiToggle(b: HTMLButtonElement): void {
     const label = this.tr.t(this.dark ? 'ui_to_light' : 'ui_to_dark');
-    b.innerHTML = this.dark ? moonSvg() : sunSvg();
+    setHtml(b, this.dark ? moonSvg() : sunSvg());
     b.setAttribute('aria-label', label);
     b.title = label;
     b.setAttribute('aria-pressed', String(this.dark));
@@ -583,20 +576,20 @@ export class Hud {
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return `<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${esc(s.name)}</span>
-        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${esc(this.read(attr.label).toLowerCase())}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
-    }).join('');
-    this.screen.innerHTML = `<div class="panel results"><h2>${t('results_title')}</h2>
+      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}</span>
+        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
+    });
+    setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
       <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p><ol>${list}</ol>
       <div class="startrow"><button class="entry tolobby">${t('results_lobby')}</button>
-      <button class="primary restart">${t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`;
+      <button class="primary restart">${t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
     this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
     this.screen.classList.remove('hidden');
   }
 
   /** Hides the title or results screen. */
-  hideScreen(): void { this.screen.classList.add('hidden'); this.screen.innerHTML = ''; }
+  hideScreen(): void { this.screen.classList.add('hidden'); this.screen.replaceChildren(); }
 
   // ── Table ────────────────────────────────────────────────────────────────────────
 
@@ -611,20 +604,19 @@ export class Hud {
     const limit = compact ? this.cfg.hud.playersVisiblePhone : this.cfg.hud.playersVisibleDesktop;
     const pick = crampedRows(rows, turnId, this.viewer(rows, turnId), limit);
     const shown = pick.ids.map(id => rows.find(r => r.id === id)!);
-    const gap = `<div class="playersgap" role="note" aria-label="${t('players_hidden_label', { n: pick.hidden })}"><span aria-hidden="true">⋮</span> ${t('players_hidden', { n: pick.hidden })}</div>`;
-    this.players.innerHTML = shown.map((r, k) => {
+    const gap = html`<div class="playersgap" role="note" aria-label="${t('players_hidden_label', { n: pick.hidden })}"><span aria-hidden="true">⋮</span> ${t('players_hidden', { n: pick.hidden })}</div>`;
+    setHtml(this.players, html`${shown.map((r, k) => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
       const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read);
-      const attrs = chips.map(c => `<span class="attr${c.label ? ' long' : ''}">${c.label ? `<span class="lb">${esc(c.label)}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`).join('')
-        + (more > 0 ? `<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : '');
+      const attrs = html`${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
-      return `<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
+      return html`<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
-        <div class="who"><b>${esc(s.name)}</b>${s.human && humans === 1 ? ` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
+        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
-    }).join('');
+    })}`);
     for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {
       b.addEventListener('click', ev => {
         ev.stopPropagation();
@@ -650,7 +642,7 @@ export class Hud {
     this.round = round;
     // Where the loops on screen are now, to slide from there to the new layout.
     const before = new Map([...this.track.querySelectorAll<HTMLElement>('.loop')].map(b => [b.dataset.key!, b.getBoundingClientRect()]));
-    this.track.innerHTML = '';
+    this.track.replaceChildren();
     const t = this.tr.t.bind(this.tr);
     const firstFuture = items.find(i => i.status === 'future' || i.status === 'projected');
     for (const it of items) {
@@ -660,8 +652,8 @@ export class Hud {
       // "ora" over the current loop, "futuro" over the first one to come (systems-index, request 3).
       const tag = it.status === 'current' ? t('timeline_now') : it === firstFuture ? t('timeline_future') : '';
       // A turn its player will not play carries a no-entry sign (request 17).
-      const no = it.skipped ? `<span class="no" aria-hidden="true">${noEntrySvg(this.cfg.skipColor)}</span>` : '';
-      b.innerHTML = `${tag ? `<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${esc(label)}</span>${no}`;
+      const no = it.skipped ? html`<span class="no" aria-hidden="true">${noEntrySvg(this.cfg.skipColor)}</span>` : '';
+      setHtml(b, html`${tag ? html`<span class="tag">${tag}</span>` : ''}<span class="ic">${icon}</span><span class="lb">${label}</span>${no}`);
       b.title = it.skipped ? `${label} — ${t('turn_skipped')}` : label;
       b.dataset.key = it.key;
       if (it.group !== undefined) b.dataset.group = it.group;
@@ -708,7 +700,7 @@ export class Hud {
   /** Shows a die face; `rolling` shakes it. Null hides it. */
   showDie(face: number | null, rolling = false): void {
     if (face === null) { this.die.classList.add('hidden'); return; }
-    this.die.innerHTML = dieSvg(face, '#4a3f52');
+    setHtml(this.die, dieSvg(face, '#4a3f52'));
     this.die.classList.remove('hidden');
     this.die.classList.toggle('rolling', rolling);
   }
@@ -719,33 +711,33 @@ export class Hud {
    * either place to press (consistency request, 2026-12-06).
    */
   showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = []): void {
-    const read = (x: Text): string => esc(this.read(x));
+    const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
-    const warn = (k: number): string => (warnings[k] ?? []).map(g => {
+    const warn = (k: number): SafeHtml[] => (warnings[k] ?? []).map(g => {
       const look = this.groupInfo(g);
-      return `<span class="warn" style="--w:${look.color}" title="${esc(t('option_warning', { group: look.label }))}">⚠ ${esc(look.label)}</span>`;
-    }).join('');
+      return html`<span class="warn" style="--w:${look.color}" title="${t('option_warning', { group: look.label })}">⚠ ${look.label}</span>`;
+    });
     this.card.style.setProperty('--c', color);
-    const actions: { html: string; cls: string; act: () => void }[] = mode.kind === 'answer'
+    const actions: { html: SafeHtml; cls: string; act: () => void }[] = mode.kind === 'answer'
       ? card.options
-        ? card.options.map((o, k) => ({ html: `<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
-        : [{ html: `<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
+        ? card.options.map((o, k) => ({ html: html`<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
+        : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
-      : [{ html: `<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
+      : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
     const choices = mode.kind === 'read' && card.options
-      ? `<ol class="choices">${card.options.map((o, k) => `<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`).join('')}</ol>` : '';
-    const who = mode.kind === 'read' ? `<p class="who">${mode.who}</p>` : '';
-    const bar = mode.kind === 'read' ? '<div class="bar"><span></span></div>' : '';
-    this.card.innerHTML = `<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`;
+      ? html`<ol class="choices">${card.options.map((o, k) => html`<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`)}</ol>` : '';
+    const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>` : '';
+    const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
+    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
     this.clearAnswers();
     const inCard = this.card.querySelector<HTMLElement>('.opts')!;
     actions.forEach((a, k) => {
       for (const host of [inCard, this.actions]) {
         const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
         b.style.setProperty('--c', color);
-        b.innerHTML = a.html;
+        setHtml(b, a.html);
         b.addEventListener('click', a.act);
       }
     });
@@ -769,13 +761,13 @@ export class Hud {
   setTurbo(speed: Speed): void {
     const b = turboButton(speed, k => this.tr.t(k), this.tr.t('turbo_hint'));
     const tmp = document.createElement('div');
-    tmp.innerHTML = b;
+    setHtml(tmp, b);
     const fresh = tmp.firstElementChild!;
     this.turbo.className = fresh.className;
     this.turbo.dataset.speed = speed;
     this.turbo.title = fresh.getAttribute('title') ?? '';
     this.turbo.setAttribute('aria-label', fresh.getAttribute('aria-label') ?? '');
-    this.turbo.innerHTML = fresh.innerHTML;
+    this.turbo.replaceChildren(...fresh.childNodes);
   }
 
   /** True when the card on screen is one to read, which advances on its own. */
@@ -841,23 +833,21 @@ export class Hud {
     if (!it) return this.closeDetail();
     const t = this.tr.t.bind(this.tr);
     const { color, icon, label } = this.look(it);
-    let body: string;
+    let body: SafeHtml;
     if (it.kind === 'end') {
-      body = `<h3>${t('end_title')}</h3><p>${t('end_text', { round: it.round, left: Math.max(0, it.round - this.round) })}</p>`;
+      body = html`<h3>${t('end_title')}</h3><p>${t('end_text', { round: it.round, left: Math.max(0, it.round - this.round) })}</p>`;
     } else if (it.kind !== 'turn') {
-      const read = (x: Text): string => esc(this.read(x));
-      body = it.event ? `<h3>${read(it.event.title)}</h3><p>${read(it.event.text)}</p>`
-        : `<h3>${it.kind === 'event' ? label : t('surprise')}</h3><p>${t('surprise_text', { name: it.subject ? this.seat(it.subject).name : t('everyone') })}</p>`;
+      const read = (x: Text): string => this.read(x);
+      body = it.event ? html`<h3>${read(it.event.title)}</h3><p>${read(it.event.text)}</p>`
+        : html`<h3>${it.kind === 'event' ? label : t('surprise')}</h3><p>${t('surprise_text', { name: it.subject ? this.seat(it.subject).name : t('everyone') })}</p>`;
     } else {
       const r = this.rows.find(x => x.id === it.subject);
       const state = it.skipped ? t('turn_skipped') : it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
-      const attrs = r ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${esc(attributeLabel(this.pack, a.id, this.read))} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
-      body = `<h3>${t('turn_of', { name: label })}</h3>`
-        + `<p>${t('event_round', { round: it.round })} · ${state}</p>`
-        + (r ? `<p>${t('tile_label', { pos: r.pos })}${attrs ? ` · ${attrs}` : ''}</p>` : '');
+      const attrs = r ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${attributeLabel(this.pack, a.id, this.read)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
+      body = html`<h3>${t('turn_of', { name: label })}</h3><p>${t('event_round', { round: it.round })} · ${state}</p>${r ? html`<p>${t('tile_label', { pos: r.pos })}${attrs ? ` · ${attrs}` : ''}</p>` : ''}`;
     }
     this.detail.style.setProperty('--c', color);
-    this.detail.innerHTML = `<span class="ic">${icon}</span>${body}`;
+    setHtml(this.detail, html`<span class="ic">${icon}</span>${body}`);
     this.detail.classList.remove('hidden');
     this.openKey = key;
     this.track.querySelectorAll('.loop').forEach(b => b.classList.toggle('open', (b as HTMLElement).dataset.key === key));
@@ -869,7 +859,7 @@ export class Hud {
     this.track.querySelectorAll('.loop.open').forEach(b => b.classList.remove('open'));
   }
 
-  private look(it: TimelineItem): { color: string; icon: string; label: string } {
+  private look(it: TimelineItem): { color: string; icon: SafeHtml; label: string } {
     const t = this.tr.t.bind(this.tr);
     if (it.kind === 'end') return { color: this.cfg.endColor, icon: flagSvg(this.cfg.endColor), label: t('end') };
     if (it.kind !== 'turn') {
@@ -877,7 +867,7 @@ export class Hud {
       // An event loop shows its group, never its event, until the event is drawn (GDD 20, rule 5).
       if (it.kind === 'event' && it.group !== undefined) {
         const g = this.groupInfo(it.group);
-        return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: escaped where it goes into innerHTML
+        return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: the html tag escapes it
       }
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
@@ -895,21 +885,20 @@ export class Hud {
     return this.seats.find(s => s.id === id)!;
   }
 
-  private titleArt(): string {
-    return (this.palette?.players ?? this.cfg.seats).slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark)).join('');
+  private titleArt(): SafeHtml[] {
+    return (this.palette?.players ?? this.cfg.seats).slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark));
   }
 }
 
-const BOLT = '<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 0 1 9h4l-1 7 6-9H6z" fill="currentColor"/></svg>';
+const BOLT = html`<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 0 1 9h4l-1 7 6-9H6z" fill="currentColor"/></svg>`;
 
 /**
  * The turbo button (GDD 30 rule 5, GDD 21 rule 8): "Turbo" when off, one bolt in turbo, two in
  * hyperturbo; a press goes to the next state. `hint` is the key, shown on large screens. `offKey`
  * names the off state's text: the lobby reads "Normale" there (decision 2026-12-07).
  */
-export function turboButton(speed: Speed, t: (key: string) => string, hint = '', offKey = 'turbo'): string {
-  const bolts = speed === 'hyper' ? BOLT + BOLT : speed === 'turbo' ? BOLT : '';
+export function turboButton(speed: Speed, t: (key: string) => string, hint = '', offKey = 'turbo'): SafeHtml {
+  const bolts = speed === 'hyper' ? [BOLT, BOLT] : speed === 'turbo' ? [BOLT] : [];
   const label = t(`turbo_${speed}`);
-  return `<button class="turbo${speed === 'off' ? '' : ' on'}${speed === 'hyper' ? ' hyper' : ''}" data-speed="${speed}" aria-label="${label}" title="${label}">`
-    + `<span>${t(speed === 'off' ? offKey : 'turbo')}</span>${bolts ? `<span class="bolts">${bolts}</span>` : ''}${hint ? `<kbd>${hint}</kbd>` : ''}</button>`;
+  return html`<button class="turbo${speed === 'off' ? '' : ' on'}${speed === 'hyper' ? ' hyper' : ''}" data-speed="${speed}" aria-label="${label}" title="${label}"><span>${t(speed === 'off' ? offKey : 'turbo')}</span>${bolts.length ? html`<span class="bolts">${bolts}</span>` : ''}${hint ? html`<kbd>${hint}</kbd>` : ''}</button>`;
 }

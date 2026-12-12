@@ -7,7 +7,7 @@ Accepted
 2026-12-05
 
 ## Last Verified
-2026-12-05
+2026-12-12 (regola dei testi nella presentazione rivista: `html` di `src/ui/safe-html.ts`)
 
 ## Decision Makers
 Utente (scelta di Zod), Claude (stesura e prova tecnica)
@@ -181,8 +181,15 @@ function validatePack(files: PackFiles, opts: { gameVersion: string; language: s
 - Un'eccezione interna **must** diventare un problema `internal_error` sul
   file corrente; il validatore **must never** propagare un'eccezione.
 - Il pack valido **must** essere congelato in profondità prima di uscire.
-- I testi dei pack **must never** finire in `innerHTML` o simili: la
-  presentazione usa solo `textContent` (vale per tutto il codice, non solo qui).
+- I testi dei pack **must never** diventare markup. La presentazione **must**
+  scriverli con `textContent`, oppure dentro il tag `html` di
+  `src/ui/safe-html.ts`, che rende testo ogni valore non costruito a sua volta
+  con `html` (revisione 2026-12-12, decisione dell'utente: "teniamo la strada
+  safe"). `setHtml` di quel file è l'unica scrittura di `innerHTML` in `src/`;
+  `innerHTML`, `outerHTML`, `insertAdjacentHTML` e `document.write` altrove
+  sono vietati (`tests/unit/architecture/html-sinks.test.ts`). Prima della
+  revisione l'HUD usava `innerHTML` con un `esc()` a mano, e due nomi di
+  giocatore erano sfuggiti (`production/qa/bugs.md`, BUG-002).
 - Ogni migrazione **must** essere una funzione pura legata alla versione del
   gioco che ha cambiato il formato, applicata in catena.
 - `TextDecoder` (UTF-8 con `fatal: true`) e `TextEncoder` sono le uniche API
@@ -290,6 +297,9 @@ una serie di pack sbagliati con i problemi attesi.
 - Il pack openoca si valida in meno di 100 ms in Chromium con CPU rallentata
   ×4.
 - `zod/mini` nel bundle di produzione ≤ 10 kB gzip.
+- Nessuna scrittura di markup in `src/` fuori da `src/ui/safe-html.ts`
+  (`html-sinks.test.ts`); un nome di giocatore `<b>ciao</b>` si legge come testo
+  nella timeline, nella card e nella lista (e2e).
 
 ## Related
 - ADR-0001 (dipendenza)
