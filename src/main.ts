@@ -536,8 +536,15 @@ function toCredits(): void {
   hud.showCredits(read(pack.manifest.name), musicCredits());
 }
 
-/** True when a button has the keyboard focus: its own Enter clicks it, so the screen's Enter waits. */
-const buttonFocused = (): boolean => document.activeElement instanceof HTMLButtonElement;
+/**
+ * True when a visible button has the keyboard focus: its own Enter clicks it, so the screen's
+ * Enter waits. A button that was just hidden (the pause menu's quit) keeps the focus until the
+ * browser next renders; it is not on screen, so it does not count.
+ */
+const buttonFocused = (): boolean => {
+  const el = document.activeElement;
+  return el instanceof HTMLButtonElement && el.getClientRects().length > 0;
+};
 
 /** Log entries that belong to a card on screen; any other one closes it. */
 const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'triggerFired', 'launched', 'launchDemoted']);

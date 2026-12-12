@@ -372,6 +372,25 @@ test('Back to the main menu leaves the match for the main menu', async ({ page }
   await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'AI', 'AI', 'AI', 'Empty', 'Empty']);
 });
 
+// Regression (performance AC-09 flaked, 2026-12-12): the quit button keeps the focus while it
+// hides until the browser next renders; an Enter read before that went to a hidden button and
+// was lost, so the main menu did not open the lobby. Click, Enter and step in one task, no render.
+test('Enter right after "Back to the main menu" opens the lobby, even before the next render', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
+  await page.locator('.pausebtn').click();
+  const scene = await page.evaluate(() => {
+    const g = window.game!;
+    const quit = document.querySelector<HTMLButtonElement>('.menu .quit')!;
+    quit.focus();
+    quit.click();
+    g.press('Enter');
+    g.step(1, false);
+    return g.scene;
+  });
+  expect(scene).toBe('lobby');
+});
+
 test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   // Arrange: play the human's turns until a card waits for the human's answer.

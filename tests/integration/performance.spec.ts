@@ -36,7 +36,7 @@ test('AC-07: waiting for the human with nothing moving, the table draws at most 
   expect(drawn).toBeLessThanOrEqual(62);
 });
 
-test('AC-09: frames of 30 ms for the first 10 s show the performance hint once; Attiva turns the mode on and saves it', async ({ page }) => {
+test('AC-09: frames of 30 ms for the first 10 s show the performance hint once; Turn on turns the mode on and saves it', async ({ page }) => {
   // A clock at twice the real speed: every 16 ms frame looks like 33 ms to the game.
   await page.addInitScript(() => { window.GAME_CLOCK = { now: () => (performance.now() / 1000) * 2 }; });
   await openLive(page, 'cheap=1&seed=7&ai=1');
@@ -51,6 +51,8 @@ test('AC-09: frames of 30 ms for the first 10 s show the performance hint once; 
 });
 
 test('AC-09: a hint closed with ✕ does not come back in the same visit, not even in a new match', async ({ page }) => {
+  // Up to 15 s for the hint, two scene changes, then 7 s of a new match: more than the default 30 s.
+  test.setTimeout(60_000);
   await page.addInitScript(() => { window.GAME_CLOCK = { now: () => (performance.now() / 1000) * 2 }; });
   await openLive(page, 'cheap=1&seed=7&ai=1');
   await page.evaluate(() => window.game!.press('Enter'));
@@ -74,14 +76,14 @@ async function openOptions(page: Page, query: string): Promise<void> {
 }
 const savedSettings = (page: Page): Promise<Record<string, unknown>> => page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings') ?? '{}'));
 
-test('AC-10: "Mostra FPS" in the options puts the frame rate in a corner, saved; off takes it away (rule 12)', async ({ page }) => {
+test('AC-10: "Show FPS" in the options puts the frame rate in a corner, saved; off takes it away (rule 12)', async ({ page }) => {
   await openOptions(page, 'cheap=1&seed=7&ai=1');
   const fps = page.locator('.hud .fps');
   await expect(fps).toBeHidden();
   await page.locator('.optionspanel .toggle input[data-kind="show_fps"]').check();
   expect(await savedSettings(page)).toMatchObject({ show_fps: true });
   await expect(fps).toBeVisible();
-  await expect(fps).toHaveText(/^\d+ FPS · max \d+ ms( · a riposo)?$/);
+  await expect(fps).toHaveText(/^\d+ FPS · max \d+ ms( · idle)?$/);
   const box = (await fps.boundingBox())!, view = page.viewportSize()!;
   expect(box.x + box.width).toBeGreaterThan(view.width - 20); // top right
   expect(box.y).toBeLessThan(20);
@@ -98,7 +100,7 @@ test('AC-10: "Mostra FPS" in the options puts the frame rate in a corner, saved;
 
 test.describe('on a screen with two pixels per point', () => {
   test.use({ deviceScaleFactor: 2 });
-  test('AC-11: "Modalità performance" in the options lowers the pixel ratio at once and back, saved (rules 5, 12)', async ({ page }) => {
+  test('AC-11: "Performance mode" in the options lowers the pixel ratio at once and back, saved (rules 5, 12)', async ({ page }) => {
     await openOptions(page, 'manual=1&seed=7&ai=1');
     const ratio = async (): Promise<number> => ((await page.evaluate(() => window.game!.state)) as { render: { pixelRatio: number } }).render.pixelRatio;
     expect(await ratio()).toBe(2);
