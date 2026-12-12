@@ -19,7 +19,7 @@ import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
-import { applyShown } from './ui/shown-rows';
+import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
@@ -429,7 +429,7 @@ function rows(): PlayerRow[] {
 }
 
 /** The players' rows as the screen has shown them: what the HUD draws during a match. */
-let shownRows: PlayerRow[] = [];
+let shownRows = new ShownRows([]);
 
 /** The current match's seed (GDD 31, rule 10): random, except in checks. */
 let seed = 0;
@@ -462,12 +462,12 @@ function startMatch(): void {
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
-  shownRows = rows();
+  shownRows = new ShownRows(rows());
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
   director.start();
-  hud.updatePlayers(shownRows, null);
+  hud.updatePlayers(shownRows.rows, null);
   updateTimeline();
   scene = 'play';
   tone(523, 0.12);
@@ -608,10 +608,10 @@ function show(e: GameEvent): void {
       tone(784, 0.3);
       break;
   }
-  applyShown(shownRows, e);
+  shownRows.show(e);
   if (line && !quiet && e.type !== 'rolled') hud.toast(line);
   if (e.type === 'rolled' && line && !quiet) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
-  hud.updatePlayers(shownRows, d.current && controller ? currentViewPlayer() : null);
+  hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
 }
 
@@ -674,6 +674,8 @@ function step(): void {
     matchSteps++;
     c.step(STEP);
     const hold = c.hold;
+    // A row shows the tile of arrival once the pawn is there (GDD 21 AC-05).
+    if (shownRows.settle(hold?.event ?? null)) hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null);
     // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
     if (hud.readingCard) hud.setProgress(!readingHold(hold) ? 1 : c.aiChoice(hold!.event) ? 0 : hold!.elapsed / hold!.total);
     board!.update(STEP);
@@ -754,7 +756,7 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
-      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio() } : null,
+      render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,
       focus: board?.focusOnScreen() ?? null,

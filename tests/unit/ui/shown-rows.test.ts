@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Director } from '../../../src/game/director';
 import type { PlayerRow } from '../../../src/ui/hud';
-import { applyShown } from '../../../src/ui/shown-rows';
+import { applyShown, ShownRows } from '../../../src/ui/shown-rows';
 import { die, makePack, scriptedRng, textEvent } from '../game/fixtures';
 
 const rowsOf = (d: Director): PlayerRow[] => d.players.map(p => ({
@@ -34,5 +34,26 @@ describe('applyShown', () => {
     for (const e of d.log) applyShown(start, e);
     expect(start).toEqual(rowsOf(d));
     expect(start[0].attrs.money).toBe(75);
+  });
+});
+
+describe('ShownRows (GDD 21 AC-05, GDD 30 AC-06)', () => {
+  it('keeps the tile a pawn left while its move holds the screen, and shows the new one after', () => {
+    const { d, start } = fined();
+    const shown = new ShownRows(start);
+    const moved = d.log.find(e => e.type === 'moved')!;
+    for (const e of d.log.slice(0, d.log.indexOf(moved) + 1)) shown.show(e);
+    expect(shown.settle(moved)).toBe(false);
+    expect(shown.rows[0].pos).toBe(0);
+    expect(shown.settle(null)).toBe(true);
+    expect(shown.rows[0].pos).toBe(2);
+  });
+
+  it('applies a held move before the next event, so the whole log ends where the director is', () => {
+    const { d, start } = fined();
+    const shown = new ShownRows(start);
+    for (const e of d.log) shown.show(e);
+    shown.settle(null);
+    expect(shown.rows).toEqual(rowsOf(d));
   });
 });

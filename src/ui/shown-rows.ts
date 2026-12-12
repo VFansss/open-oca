@@ -20,3 +20,30 @@ export function applyShown(rows: PlayerRow[], e: GameEvent): void {
     case 'finished': { const r = row(e.playerId); if (r) { r.finishedRank = e.rank; r.trapped = null; } break; }
   }
 }
+
+/**
+ * The rows as shown, with a move held back while its pawn walks (GDD 21 AC-05, GDD 30 AC-06):
+ * a row keeps the tile its pawn left until the screen ends that move.
+ */
+export class ShownRows {
+  private walking: GameEvent | null = null;
+
+  constructor(readonly rows: PlayerRow[]) {}
+
+  /** The screen starts showing `e`: a move waits for its walk, anything else applies now. */
+  show(e: GameEvent): void {
+    this.settle(null);
+    if (e.type === 'moved') this.walking = e; else applyShown(this.rows, e);
+  }
+
+  /**
+   * The event now holding the screen (null for none): a held move applies once something else
+   * holds it. Returns true when a row changed.
+   */
+  settle(holding: GameEvent | null): boolean {
+    if (!this.walking || holding === this.walking) return false;
+    applyShown(this.rows, this.walking);
+    this.walking = null;
+    return true;
+  }
+}
