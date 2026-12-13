@@ -149,6 +149,10 @@ tema: [modes-rulesets.md](modes-rulesets.md) regola 28), 25 Impostazioni, 32 Tem
 **A valle:** 1 Regista (i giocatori), 22 Schermate, 6 Rete e 28 Ruoli (VS,
 Alpha).
 
+**Rete (6), bozza 2026-12-13:** un posto può essere **Online** (un amico su un
+altro dispositivo): il ciclo è Umano → IA → Online → Vuoto, il primo posto solo
+Umano ↔ IA; con un posto online "Gioca" apre la stanza ([network.md](network.md)).
+
 ## Visual/Audio Requirements
 
 - Pannello centrale sopra il tabellone, titolo "Nuova partita locale", **due
