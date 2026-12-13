@@ -1,6 +1,6 @@
 # Milestone: 3 — Alpha
 
-> **Stato**: BOZZA (2026-12-06) — da confermare con l'utente
+> **Stato**: BOZZA (2026-12-06; criteri aggiornati come checklist il 2026-12-13 con ciò che il Vertical Slice ha già portato) — da confermare con l'utente
 
 ## Overview
 
@@ -17,10 +17,13 @@ non manca nessuna funzione: resta da lucidare.
 
 ## Success Criteria
 
-- [ ] Ogni sistema Alpha di `design/gdd/systems-index.md` (16, 28, 29, 33) ha GDD, epic e storie `Complete`
-- [ ] Uno spettatore entra in una partita in corso da un link e la segue senza poter agire
-- [ ] L'oca master gestisce la stanza (espelle, passa il ruolo, mette in pausa) e lancia un evento durante la partita
-- [ ] Una partita registrata si rigioca come ghost e dà lo stesso log (ADR-0001)
+Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `[ ]` da fare.
+
+- [ ] Ogni sistema Alpha (16, 28, 29, 33) ha il suo GDD ed è costruito *(niente epic né storie: "build over ceremony", decisione 2026-12-07)*
+- [x] Uno spettatore entra in una partita in corso da un link e la segue senza poter agire *(fatto nel Vertical Slice: chi entra senza posto guarda, "Spettatori: N"; GDD 6 AC-24)*
+- [~] L'oca master gestisce la stanza: espelle ✅ e fa giocare l'IA al posto di chi è uscito ✅ (GDD 6 regola 8d); **passa il ruolo** e **mette in pausa per tutti** da fare
+- [ ] L'oca master lancia un evento durante la partita (sistema 29)
+- [ ] Una partita registrata si rigioca come ghost e dà lo stesso log (sistema 33; il record e il replay ci sono già, ADR-0001)
 - [ ] Nessun bug S1 aperto; i bug S2 hanno un piano
 - [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati
 
