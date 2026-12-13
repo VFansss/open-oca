@@ -59,17 +59,24 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    ospita è collegato (al massimo `room_max_hours`, ADR-0013). Un vecchio link
    `#join=` dice che l'invito non è più valido.
 3b. **Entrare online** *(richiesta dell'utente del 2026-12-13)*. "Gioca online" nel
-   menu principale offre **Crea una stanza** (si diventa il regista: primo passo
-   Modalità come in locale, GDD 31 regola 1b, poi la lobby della stanza) ed
-   **Entra in una stanza** (si scrive il codice, con o senza trattino e in
-   maiuscole o minuscole, o si incolla il link; altro testo dice che non è un
-   codice e resta lì).
+   menu principale chiede in alto **il tuo nome** (salvato: la volta dopo è già
+   scritto; mai lo "Tu" locale). Sotto, due colonne: **Consulta le lobby
+   disponibili** (in arrivo, disattivata finché il server non elenca le stanze
+   pubbliche) ed **Entra tramite codice o link** (si scrive il codice, con o senza
+   trattino e in maiuscole o minuscole, o si incolla il link; altro testo dice che
+   non è un codice e resta lì). Poi "— oppure —" e **Crea una stanza**: serve il
+   nome (senza, la schermata lo chiede e resta lì); si diventa il regista, il proprio
+   posto prende quel nome, primo passo Modalità come in locale (GDD 31 regola 1b),
+   poi la lobby della stanza. **Online niente turbo**: tutti giocano a velocità
+   normale, quindi né la lobby né la partita mostrano il pulsante (né il tasto T).
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
    con in alto la **barra della stanza**: gli ospiti presenti che non hanno ancora
-   preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), il **codice
-   stanza** con il link e "Copia il link". Il nome di un ospite è quello che ha scritto; chi non ne ha
-   scritto uno è "Ospite N" (l'N-esimo entrato). Il posto di chi ospita lasciato
-   col nome predefinito "Tu" diventa "Padrone di casa" online, perché "Tu" sullo
+   preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), una riga "Fai partecipare i tuoi amici usando il codice o un link invito" e
+   sotto due colonne, il **codice stanza** con "Copia codice" e il **link invito**
+   con "Copia link". Il nome di un ospite è quello che ha scritto; chi non ne ha
+   scritto uno è "Ospite N" (l'N-esimo entrato). Il posto di chi ospita, se
+   resta col nome predefinito "Tu" (una stanza aperta senza passare da "Gioca
+   online"), diventa "Padrone di casa" online, perché "Tu" sullo
    schermo di un altro indicherebbe la persona sbagliata.
 4b. **Prendere posto** *(richiesta dell'utente del 2026-12-13)*. Un ospite entra
    nella **stanza**, non in un posto. Prende posto in due modi: lo sceglie lui

@@ -117,11 +117,13 @@ function roomCard(room: RoomCard, t: Translator['t']): SafeHtml {
   }
   if (room.status === 'creating' || !room.code || !room.link) return html`<div class="roomcard"><p class="status">${t('room_creating')}</p></div>`;
   return html`<div class="roomcard">
-      <div class="coderow"><span class="label">${t('room_code')}</span><b class="code" aria-label="${t('room_code')}">${room.code}</b>
-        <button class="entry copycode">${t('room_copy_code')}</button></div>
-      <div class="invite"><input class="link" readonly value="${room.link}" aria-label="${t('room_link')}">
-        <button class="entry copy">${t('room_copy')}</button></div>
       <p class="status">${t('room_share')}</p>
+      <div class="ways">
+        <div class="coderow"><span class="label">${t('room_code')}</span><b class="code" aria-label="${t('room_code')}">${room.code}</b>
+          <button class="entry copycode">${t('room_copy_code')}</button></div>
+        <div class="invite"><span class="label">${t('room_link')}</span><input class="link" readonly value="${room.link}" aria-label="${t('room_link')}">
+          <button class="entry copy">${t('room_copy')}</button></div>
+      </div>
     </div>`;
 }
 
@@ -233,13 +235,16 @@ export const ONLINE_CSS = `
 .roombar .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
 .roombar .present li.mine { border-color: var(--accent-edge); }
 .roombar .roomcard { border-top: 1px dashed var(--line2); margin-top: 8px; padding-top: 8px; }
-.roombar .coderow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.roombar .roomcard > .status { font-size: 15px; font-weight: 600; color: var(--ink); }
+.roombar .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 6px; }
+.roombar .coderow, .roombar .invite { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.roombar .invite .link { width: 100%; box-sizing: border-box; flex: none; min-height: 36px; }
+@media (max-width: 560px) { .roombar .ways { grid-template-columns: 1fr; } }
 .roombar .code { font: 700 26px ui-monospace, monospace; letter-spacing: 3px; color: var(--ink); user-select: all; }
 .wins { font-size: 13px; font-weight: 700; color: var(--ink2); margin-left: 6px; white-space: nowrap; }
 .room .seat .who, .join .seat .who { flex: 1; text-align: left; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
-.roombar .invite { display: flex; gap: 6px; margin-top: 6px; }
 .roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
 .roombar .entry.copy, .roombar .entry.copycode, .roombar .entry.retry, .join .entry.sit, .join .entry.stand, .lobby .entry.free { font-size: 14px; padding: 4px 12px; min-height: 36px; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }

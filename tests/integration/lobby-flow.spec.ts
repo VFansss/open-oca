@@ -97,20 +97,38 @@ test('the local lobby has no online seats; the keyboard goes menu → first step
   expect((await state(page)).scene).toBe('play');
 });
 
-test('"Play online" offers to create a room (then the first step, online) or to join one with a pasted link (GDD 6 AC-14)', async ({ page }) => {
+test('"Play online" asks the name once, then offers to create a room (then the first step, online) or to join one with a pasted link (GDD 6 AC-14)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page, 'manual=1&cheap=1&lang=en');
   await page.locator('.mainmenu .toonline').click();
   expect((await state(page)).scene).toBe('online');
+  // No name yet: the field is empty (never the local "You"), and the lobbies are still to come.
+  await expect(page.locator('.online-entry .myname')).toHaveValue('');
+  await expect(page.locator('.online-entry .lobbies button')).toBeDisabled();
   await page.screenshot({ path: 'production/qa/evidence/online-entry-2026-12-13.png' });
   // Something that is not an invite says so and stays.
   await page.locator('.online-entry .invite').fill('hello');
   await page.locator('.online-entry .join-room').click();
-  await expect(page.locator('.online-entry .bad')).toBeVisible();
+  await expect(page.locator('.online-entry .badcode')).toBeVisible();
   expect((await state(page)).scene).toBe('online');
+  // A room needs a name: without one the screen asks for it and stays.
+  await page.locator('.online-entry .create-room').click();
+  await expect(page.locator('.online-entry .noname')).toBeVisible();
+  await expect(page.locator('.online-entry .myname')).toBeFocused();
+  expect((await state(page)).scene).toBe('online');
+  await page.locator('.online-entry .myname').fill('Alessia');
   await page.locator('.online-entry .create-room').click();
   expect((await state(page)).scene).toBe('pick');
   await expect(page.locator('.picker h1')).toHaveText('New online room');
   await page.locator('.picker .next').click();
   await expect(page.locator('.lobby h1')).toHaveText('Online room');
+  // The host's seat carries the name, and online there is no turbo: everyone plays at normal speed.
+  await expect(page.locator('.lobby .seats .name').first()).toHaveValue('Alessia');
+  await expect(page.locator('.lobby .turbo')).toHaveCount(0);
+  await expect(page.locator('.lobby .help')).not.toContainText('turbo');
+  // The name is kept: next time the screen has it already.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await page.locator('.mainmenu .toonline').click();
+  await expect(page.locator('.online-entry .myname')).toHaveValue('Alessia');
 });

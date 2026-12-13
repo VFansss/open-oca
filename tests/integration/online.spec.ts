@@ -23,7 +23,7 @@ const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.pn
 
 interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean }
 interface Online { role: string; state?: string; seat?: string | null; seats?: RoomSeat[]; present?: { id: string; name: string }[] }
-interface State { scene: string; hash: string | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
+interface State { scene: string; hash: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
 
 const state = (p: Page): Promise<State> => p.evaluate(() => window.game!.state as unknown as State);
 
@@ -138,6 +138,9 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   // The match: both play their own seat until the results.
   await host.locator('.lobby .start').click();
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  // Online everyone plays at normal speed: no turbo, on either side (GDD 6 rule 3b).
+  await expect(host.locator('.side .turbo')).toBeHidden();
+  await expect(guest.locator('.side .turbo')).toBeHidden();
   await playOut(host, guest, async i => { if (shots && i === 40) await guest.screenshot({ path: shot('online-guest-table') }); });
   expect((await state(guest)).online?.state).toBe('playing');
   if (shots) await guest.screenshot({ path: shot('online-guest-results') });
@@ -185,12 +188,15 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   await expect(host.locator('.lobby .start')).toBeEnabled();
   const guest = await joinByCode(host, browser);
   await expect(host.locator('.roombar .present .guest')).toHaveText('Guest 1');
+  // The host's theme is the match's: on the guest's screen its look and its music (GDD 23 rule 3).
+  await host.locator('.lobby .theme').selectOption('cyberpunk');
   await host.locator('.lobby .start').click();
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
   expect((await state(guest)).online?.seat).toBeNull();
   for (let i = 0; i < 20; i++) await Promise.all([play(host), play(guest)]);
   const [h, g] = await Promise.all([state(host), state(guest)]);
   expect(g.hash).toBe(h.hash);
+  expect([g.theme, g.music?.title]).toEqual(['cyberpunk', h.music?.title]);
   await hostCtx.close();
   await guest.context().close();
 });
@@ -304,7 +310,7 @@ test('an old invite link, a room that does not exist and an unreachable server e
   await page.locator('.mainmenu .toonline').click();
   await page.locator('.online-entry .invite').fill('hello');
   await page.locator('.online-entry .join-room').click();
-  await expect(page.locator('.online-entry .bad')).toBeVisible();
+  await expect(page.locator('.online-entry .badcode')).toBeVisible();
 
   // A host whose server does not answer: the bar says so, with "Try again".
   await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?scene=online-lobby&manual=1&ai=1&lang=en&relay=${encodeURIComponent('http://127.0.0.1:9')}`);

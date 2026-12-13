@@ -144,7 +144,19 @@ export const PICKER_CSS = `
 .online-entry .ways section { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .online-entry .ways h3 { margin: 0; font-size: 17px; }
 .online-entry .ways p { margin: 0; color: var(--ink2); font-size: 14px; }
-.online-entry .ways textarea { font: 12px monospace; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 6px; resize: vertical; pointer-events: auto; }
+.online-entry input { font: 600 16px system-ui, sans-serif; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px 10px; min-width: 0; pointer-events: auto; }
+.online-entry input::placeholder { color: var(--muted); font-weight: 400; }
+.online-entry input:focus-visible { outline: 3px solid var(--accent-edge); outline-offset: 1px; }
+.online-entry .invite { font-family: ui-monospace, monospace; letter-spacing: 1px; }
+.online-entry .namerow { display: flex; align-items: center; gap: 10px; margin-top: 12px; text-align: left; }
+.online-entry .namerow span { font-weight: 700; white-space: nowrap; }
+.online-entry .namerow input { flex: 1; }
+.online-entry .ways .soon { opacity: .6; }
+.online-entry .ways section .entry, .online-entry .ways section .primary { margin-top: auto; }
+.online-entry .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 12px; }
+.online-entry .or::before, .online-entry .or::after { content: ''; flex: 1; border-top: 2px solid var(--line2); }
+.online-entry .createrow { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 14px; }
+.online-entry .createrow p { margin: 0; color: var(--ink2); font-size: 14px; }
 .online-entry .bad { color: #b23a48; font-weight: 700; margin: 0; }
 .lobby .chosenrow { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: var(--field); border: 2px solid var(--line2); border-radius: 12px; padding: 6px 10px; margin-bottom: 10px; text-align: left; }
 .lobby .chosenrow b { font-size: 16px; }
@@ -156,42 +168,62 @@ export const PICKER_CSS = `
 }
 `;
 
-/** What the "Play online" screen asks for: create a room, or join one with its code. */
+/** What the "Play online" screen asks for: the player's name, then join a room or create one. */
 export interface OnlineEntryHandlers {
-  onCreate(): void;
+  /** Creates a room with the name typed; false when there is no name (the screen asks for it). */
+  onCreate(name: string): boolean;
   /** The room code or link typed or pasted; false when it is not one. */
-  onJoin(invite: string): boolean;
+  onJoin(invite: string, name: string): boolean;
+  /** The name changed: kept for next time. */
+  onName(name: string): void;
   onBack(): void;
 }
 
-/** "Play online" (request of 2026-12-13): create a room and be its director, or join one. */
-export function showOnlineEntry(screen: HTMLElement, tr: Translator, on: OnlineEntryHandlers): void {
+/**
+ * "Play online" (GDD 6 rule 3b): the player's name (kept, so asked once), then the open rooms
+ * (coming with the lobbies) beside joining with a code or link, and under them, creating a room.
+ */
+export function showOnlineEntry(screen: HTMLElement, tr: Translator, name: string, on: OnlineEntryHandlers): void {
   const t = tr.t.bind(tr);
   setHtml(screen, html`
     <div class="panel online-entry">
       <h2>${t('online_title')}</h2>
+      <label class="namerow"><span>${t('join_name')}</span>
+        <input class="myname" maxlength="16" autocomplete="nickname" value="${name}" placeholder="${t('join_name_hint')}"></label>
+      <p class="bad noname hidden" role="alert">${t('online_name_needed')}</p>
       <div class="ways">
-        <section class="create">
-          <h3>${t('online_create')}</h3>
-          <p>${t('online_create_desc')}</p>
-          <button class="primary create-room">${t('online_create')}</button>
+        <section class="lobbies soon">
+          <h3>${t('online_lobbies')}</h3>
+          <p>${t('online_lobbies_desc')}</p>
+          <button class="entry" disabled>${t('online_soon')}</button>
         </section>
         <section class="join">
           <h3>${t('online_join')}</h3>
           <p>${t('online_join_desc')}</p>
           <input class="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('online_invite')}" aria-label="${t('online_invite')}">
-          <p class="bad hidden" role="alert">${t('join_bad_invite')}</p>
-          <button class="entry join-room">${t('online_join')}</button>
+          <p class="bad badcode hidden" role="alert">${t('join_bad_invite')}</p>
+          <button class="entry join-room">${t('join_go')}</button>
         </section>
+      </div>
+      <div class="or">${t('online_or')}</div>
+      <div class="createrow">
+        <button class="primary create-room">${t('online_create')}</button>
+        <p>${t('online_create_desc')}</p>
       </div>
       <button class="entry back">${t('back')}</button>
     </div>`);
-  screen.querySelector('.create-room')!.addEventListener('click', () => on.onCreate());
-  const field = screen.querySelector<HTMLInputElement>('.online-entry .invite')!;
-  const join = (): void => { screen.querySelector('.online-entry .bad')!.classList.toggle('hidden', on.onJoin(field.value)); };
-  screen.querySelector('.join-room')!.addEventListener('click', join);
-  field.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
-  screen.querySelector('.online-entry .back')!.addEventListener('click', () => on.onBack());
+  const q = <T extends HTMLElement>(sel: string): T => screen.querySelector<T>(`.online-entry ${sel}`)!;
+  const nameField = q<HTMLInputElement>('.myname'), code = q<HTMLInputElement>('.invite');
+  nameField.addEventListener('change', () => on.onName(nameField.value));
+  q('.create-room').addEventListener('click', () => {
+    const ok = on.onCreate(nameField.value);
+    q('.noname').classList.toggle('hidden', ok);
+    if (!ok) nameField.focus();
+  });
+  const join = (): void => { q('.badcode').classList.toggle('hidden', on.onJoin(code.value, nameField.value)); };
+  q('.join-room').addEventListener('click', join);
+  code.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+  q('.back').addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
-  screen.querySelector<HTMLElement>('.create-room')!.focus({ preventScroll: true });
+  (name ? q<HTMLElement>('.create-room') : nameField).focus({ preventScroll: true });
 }

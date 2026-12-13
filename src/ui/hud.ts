@@ -701,7 +701,7 @@ export class Hud {
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
-            <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
+            ${view.online ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>`}
             ${rotation}${themeRow}
             ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
@@ -710,7 +710,7 @@ export class Hud {
           <button class="entry back">${t('back')}</button>
           <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
         </div>
-        <p class="help">${view.canStart ? t('title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
+        <p class="help">${view.canStart ? t(view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
@@ -726,7 +726,7 @@ export class Hud {
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
-    this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
+    this.screen.querySelector('.lobby .turbo')?.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onLobbyBack());
     this.screen.classList.remove('hidden');
@@ -738,9 +738,10 @@ export class Hud {
     showPicker(this.screen, this.tr, view, on);
   }
 
-  /** "Play online": create a room or join one (GDD 6 rule 3b). */
-  showOnlineEntry(on: OnlineEntryHandlers): void {
-    showOnlineEntry(this.screen, this.tr, on);
+  /** "Play online": the player's name, then create a room or join one (GDD 6 rule 3b). */
+  showOnlineEntry(name: string, on: OnlineEntryHandlers): void {
+    this.options = null;
+    showOnlineEntry(this.screen, this.tr, name, on);
   }
 
   /** The host's online room over the match (GDD 6 rule 8): the bar, and the seats in play, one left by its guest to give. */
@@ -984,8 +985,12 @@ export class Hud {
     if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100)}%`;
   }
 
-  /** Shows the turbo's state on the button under the players: "Turbo", "Turbo ⚡" or "Turbo ⚡⚡". */
-  setTurbo(speed: Speed): void {
+  /**
+   * Shows the turbo's state on the button under the players: "Turbo", "Turbo ⚡" or "Turbo ⚡⚡".
+   * `shown` false hides it: online everyone plays at normal speed (GDD 6 rule 3b).
+   */
+  setTurbo(speed: Speed, shown = true): void {
+    this.turbo.hidden = !shown;
     const b = turboButton(speed, k => this.tr.t(k), this.tr.t('turbo_hint'));
     const tmp = document.createElement('div');
     setHtml(tmp, b);

@@ -12,7 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { canStart, cycleSeat, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { canStart, cycleSeat, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
@@ -565,9 +565,21 @@ async function loadPackFile(file: File): Promise<void> {
  * this match and the next; never the others' screens.
  */
 function toggleTurbo(): void {
+  // Online everyone plays at normal speed: the button is hidden there (GDD 6 rule 3b).
+  if (playingOnline()) return;
   changeSetup({ ...setup, turbo: nextSpeed(setup.turbo) });
-  if (controller) controller.speed = setup.turbo;
-  hud.setTurbo(setup.turbo);
+  if (controller) controller.speed = speed();
+  hud.setTurbo(speed());
+}
+
+/** True in an online room, as its host or a guest. */
+function playingOnline(): boolean {
+  return lobbyOnline || onlineHost !== null || onlineGuest !== null;
+}
+
+/** This screen's speed: the lobby's turbo offline, always normal online (GDD 6 rule 3b). */
+function speed(): Speed {
+  return playingOnline() ? 'off' : setup.turbo;
 }
 
 // ---- Pause menu (request 19) ---------------------------------------------------------------
@@ -688,9 +700,9 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show }, net);
-  controller.speed = setup.turbo;
+  controller.speed = speed();
   controller.readingScale = settings.value.reading_scale;
-  hud.setTurbo(setup.turbo);
+  hud.setTurbo(speed(), !playingOnline());
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
@@ -851,7 +863,7 @@ function toJoin(code: string): void {
   offTable();
   // The hello carries only a name the player set: "You" would name someone else on the host's screen,
   // so without one the seat keeps the lobby's name.
-  const g = new OnlineGuest(config.gameVersion, guestReplay, () => settings.value.name, d => guestMatch(d), () => showJoinScreen(), settings.value.debug);
+  const g = new OnlineGuest(config.gameVersion, guestReplay, () => ownName(), d => guestMatch(d), () => showJoinScreen(), settings.value.debug);
   onlineGuest = g;
   joinCode = code;
   showJoinScreen();
@@ -893,6 +905,8 @@ function guestMatch(d: Director): void {
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
   hud.setTheme(currentTheme().ui);
+  // The host's theme brings its soundtrack too (GDD 23 rule 3).
+  themeMusic();
   seed = r.seed;
   // A guest who watches plays no seat here (GDD 6 rule 8).
   const mine = g.session.seat;
@@ -921,7 +935,7 @@ function showJoinScreen(): void {
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
   hud.showJoin({
-    state, code: formatRoomCode(joinCode), name: settings.value.name, error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
+    state, code: formatRoomCode(joinCode), name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
     seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
   }, {
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
@@ -1066,11 +1080,38 @@ function toOnline(): void {
   wins.clear();
   scene = 'online';
   offTable();
-  hud.showOnlineEntry({
-    onCreate: () => toPicker(true),
-    onJoin: text => { const code = roomCodeFrom(text); if (code) toJoin(code); return code !== null; },
+  hud.showOnlineEntry(ownName(), {
+    onName: name => keepName(name),
+    onCreate: name => {
+      if (!keepName(name)) return false;
+      // The host's own seat takes the name, so the room shows it, not a stand-in (GDD 6 rule 3b).
+      changeSetup(renameSeat(setup, limits, 0, ownName()));
+      toPicker(true);
+      return true;
+    },
+    onJoin: (text, name) => {
+      const code = roomCodeFrom(text);
+      if (code) { keepName(name); toJoin(code); }
+      return code !== null;
+    },
     onBack: () => toMenu(),
   });
+}
+
+/**
+ * The name this player goes by online: the one they typed and kept, or '' when they never
+ * typed one (the local stand-in, "You", is not a name to show others).
+ */
+function ownName(): string {
+  const n = settings.value.name.trim();
+  return n === i18n.t('seat_you_name') || n === seatNames[0] ? '' : n;
+}
+
+/** Keeps a typed name for next time (GDD 6 rule 3b); false when it is empty. */
+function keepName(name: string): boolean {
+  const n = name.trim().slice(0, 16);
+  if (n) settings.set({ name: n });
+  return n !== '';
 }
 
 function toLobby(): void {
@@ -1159,7 +1200,7 @@ function show(e: GameEvent): void {
       break;
     case 'moved':
       // In turbo the pawn hops as fast as the screen goes on, so it lands before the next event.
-      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (setup.turbo !== 'off' ? config.timing.turboSpeed : 1), e.cause);
+      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (speed() !== 'off' ? config.timing.turboSpeed : 1), e.cause);
       b.movePill(e.from, e.to);
       break;
     case 'landed':
