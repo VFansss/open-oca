@@ -12,6 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { StallWatch } from './play/stall';
 import { comebackToken } from './play/comeback';
+import { fetchLobbies, listingOf, LobbyCache, type LobbiesRead } from './play/lobbies';
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
@@ -180,7 +181,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
 
 // ---- The match ---------------------------------------------------------------------------
 /** The screen on show (GDD 22): the main menu, the lobby, the credits, the ways to load a pack, a match, its results, or an error. */
-let scene: 'menu' | 'pick' | 'online' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
+let scene: 'menu' | 'pick' | 'online' | 'publicrooms' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
 /** The online room this page hosts, or the one it joined (GDD 6); null in a local match. */
 let onlineHost: OnlineHost | null = null;
 let onlineGuest: OnlineGuest | null = null;
@@ -851,15 +852,16 @@ function openRoom(): void {
   const pageUrl = location.href.split('#')[0];
   const h = new OnlineHost(config.gameVersion, roomHooks, relay, pageUrl, () => roomChanged(), settings.value.debug);
   onlineHost = h;
+  roomPublic = false;
   void h.open();
 }
 
 /** The bar of the room: the guests without a seat, the room's code and link. */
-function roomBarView(): { present: ReturnType<HostSession['present']>; room: ReturnType<OnlineHost['view']> | null } {
-  return { present: onlineHost?.session.present() ?? [], room: onlineHost?.view() ?? null };
+function roomBarView(): { present: ReturnType<HostSession['present']>; room: ReturnType<OnlineHost['view']> | null; public: boolean } {
+  return { present: onlineHost?.session.present() ?? [], room: onlineHost?.view() ?? null, public: roomPublic };
 }
-function barHandlers(h: OnlineHost): { onRetry(): void } {
-  return { onRetry: () => void h.open() };
+function barHandlers(h: OnlineHost): { onRetry(): void; onPublic(on: boolean): void } {
+  return { onRetry: () => void h.open(), onPublic: on => { roomPublic = on; publishRoom(); } };
 }
 
 /**
@@ -943,6 +945,57 @@ function leaveOnline(): void {
 // `py build.py dev` and `serve` build with VITE_ROOM_SERVER=local: their rooms stay on this
 // machine's server, not on the deployed one in data/config.json (ADR-0013 decision 7).
 const relay = { base: relayBase(params.get('relay'), import.meta.env.VITE_ROOM_SERVER === 'local' ? '' : config.network.relayUrl, location) };
+
+/**
+ * The public rooms (GDD 6 rule 3c): read when "Play online" opens (it also says whether the
+ * server answers and how many play), shown by "Public rooms" while fresh, read again on "Refresh".
+ */
+const lobbies = new LobbyCache(config.network.lobbyCacheSeconds * 1000, Date.now, () => fetchLobbies(relay.base));
+/** True when the host ticked "Public": the room is in the list. A new room starts private. */
+let roomPublic = false;
+
+/** The line under "Play online" for a read. */
+function netStatus(r: LobbiesRead): Parameters<typeof hud.setNetStatus>[0] {
+  return 'error' in r ? { state: 'down', error: r.error } : { state: 'up', players: r.playing.players, rooms: r.playing.rooms, publicRooms: r.rooms.length };
+}
+
+/** "Public rooms": what was read on "Play online" if fresh, else a new read; `fresh` always reads. */
+function toPublicRooms(fresh = false): void {
+  scene = 'publicrooms';
+  offTable();
+  const on = {
+    onJoin: (code: string) => toJoin(code),
+    onRefresh: () => toPublicRooms(true),
+    onBack: () => toOnline(),
+  };
+  const ready = lobbies.last && !fresh ? null : 'reading';
+  if (ready) hud.showPublicRooms({ state: 'reading' }, on);
+  void (fresh ? lobbies.refresh() : lobbies.get()).then(r => {
+    if (scene !== 'publicrooms') return;
+    if ('error' in r) { hud.showPublicRooms({ state: 'error', error: r.error }, on); return; }
+    const time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(r.at);
+    hud.showPublicRooms({ state: 'ok', readAt: time, rooms: r.rooms.map(x => ({ code: x.code, host: x.host, title: listedTitle(x.ruleset, x.title), players: x.players, free: x.free, inMatch: x.inMatch })) }, on);
+  });
+}
+
+/** A listed room's "Mode · Ruleset": in this page's language when its pack has that Ruleset. */
+function listedTitle(ruleset: string, title: string): string {
+  const r = pack.rulesets.get(ruleset);
+  const mode = r ? pack.modes.get(r.mode) : undefined;
+  return r && mode ? `${read(mode.name)} · ${read(r.name)}` : title;
+}
+
+/** The host's listing for the server, every frame: only a change is sent (GDD 6 rule 3c). */
+function publishRoom(): void {
+  const h = onlineHost;
+  if (!h) return;
+  if (!roomPublic) { h.list(null); return; }
+  const v = chosenView(), d = h.session.match;
+  h.list(listingOf({
+    seats: h.session.seats(), host: ownName() || i18n.t('online_host_name'), ruleset: setup.ruleset,
+    title: `${v.title} ${v.detail}`.trim(), inMatch: d !== null && d.phase !== 'over',
+  }));
+}
 
 /** Opens the join screen for room `code` (GDD 6, rule 3): the player picks a name, then goes in. */
 function toJoin(code: string): void {
@@ -1192,8 +1245,11 @@ function toOnline(): void {
       if (code) { keepName(name); toJoin(code); }
       return code !== null;
     },
+    onLobbies: () => toPublicRooms(),
     onBack: () => toMenu(),
   });
+  // Read at once: the status line says whether the server answers, the list is ready for "Public rooms".
+  void lobbies.prefetch().then(r => { if (scene === 'online') hud.setNetStatus(netStatus(r)); });
 }
 
 /**
@@ -1410,6 +1466,7 @@ function playInput(c: MatchController, d: Director): void {
 
 function step(): void {
   pollPad();
+  publishRoom();
   if (pressed('KeyM')) {
     muted = !muted; settings.set({ muted }); applyVolumes();
     if (hud.optionsFrom) openOptions();
@@ -1421,6 +1478,8 @@ function step(): void {
     else if (pressed('Enter') && !buttonFocused()) pickNext();
   } else if (scene === 'online') {
     if (pressed('Escape')) toMenu();
+  } else if (scene === 'publicrooms') {
+    if (pressed('Escape')) toOnline();
   } else if (scene === 'credits' || scene === 'loadpack') {
     if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
   } else if (scene === 'options') {

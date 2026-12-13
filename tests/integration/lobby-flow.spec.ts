@@ -103,9 +103,11 @@ test('"Play online" asks the name once, then offers to create a room (then the f
   await open(page, 'manual=1&cheap=1&lang=en&relay=http://127.0.0.1:9');
   await page.locator('.mainmenu .toonline').click();
   expect((await state(page)).scene).toBe('online');
-  // No name yet: the field is empty (never the local "You"), and the lobbies are still to come.
+  // No name yet: the field is empty (never the local "You"). The public rooms can be opened; this
+  // page's server is not there, and the status line says so (GDD 6 rule 3c).
   await expect(page.locator('.online-entry .myname')).toHaveValue('');
-  await expect(page.locator('.online-entry .lobbies button')).toBeDisabled();
+  await expect(page.locator('.online-entry .open-lobbies')).toBeEnabled();
+  await expect(page.locator('.online-entry .netstatus')).toHaveClass(/\bdown\b/);
   await page.screenshot({ path: 'production/qa/evidence/online-entry-2026-12-13.png' });
   // Something that is not an invite says so and stays.
   await page.locator('.online-entry .invite').fill('hello');

@@ -148,6 +148,11 @@ export const PICKER_CSS = `
 .online-entry input::placeholder { color: var(--muted); font-weight: 400; }
 .online-entry input:focus-visible { outline: 3px solid var(--accent-edge); outline-offset: 1px; }
 .online-entry .invite { font-family: ui-monospace, monospace; letter-spacing: 1px; }
+.online-entry .netstatus { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--ink2); }
+.online-entry .netstatus.up::before, .online-entry .netstatus.down::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+.online-entry .netstatus.up::before { background: #3f9b5a; }
+.online-entry .netstatus.down { color: #b23a48; }
+.online-entry .netstatus.down::before { background: #b23a48; }
 .online-entry .namerow { display: flex; align-items: center; gap: 10px; margin-top: 12px; text-align: left; }
 .online-entry .namerow span { font-weight: 700; white-space: nowrap; }
 .online-entry .namerow input { flex: 1; }
@@ -176,6 +181,8 @@ export interface OnlineEntryHandlers {
   onJoin(invite: string, name: string): boolean;
   /** The name changed: kept for next time. */
   onName(name: string): void;
+  /** "See the public rooms" (GDD 6 rule 3c). */
+  onLobbies(): void;
   onBack(): void;
 }
 
@@ -183,19 +190,41 @@ export interface OnlineEntryHandlers {
  * "Play online" (GDD 6 rule 3b): the player's name (kept, so asked once), then the open rooms
  * (coming with the lobbies) beside joining with a code or link, and under them, creating a room.
  */
+/** The line under "Play online": checking, up with how many play, or down (GDD 6 rule 3c). */
+export type NetStatusView =
+  | { readonly state: 'checking' }
+  | { readonly state: 'up'; readonly players: number; readonly rooms: number; readonly publicRooms: number }
+  | { readonly state: 'down'; readonly error: string };
+
+/** Writes the status line of the "Play online" screen in `screen`, if it is shown. */
+export function setNetStatus(screen: HTMLElement, tr: Translator, v: NetStatusView): void {
+  const line = screen.querySelector<HTMLElement>('.online-entry .netstatus');
+  if (!line) return;
+  line.className = `netstatus ${v.state}`;
+  line.textContent = v.state === 'checking' ? tr.t('online_checking')
+    : v.state === 'up' ? tr.t('online_up', {
+      players: tr.t(v.players === 1 ? 'online_players_one' : 'online_players', { n: v.players }),
+      rooms: tr.t(v.rooms === 1 ? 'online_rooms_one' : 'online_rooms', { n: v.rooms }),
+    })
+    : tr.t('online_down');
+  const count = screen.querySelector<HTMLElement>('.online-entry .open-lobbies');
+  if (count) count.textContent = v.state === 'up' ? tr.t('online_lobbies_count', { n: v.publicRooms }) : tr.t('online_lobbies_open');
+}
+
 export function showOnlineEntry(screen: HTMLElement, tr: Translator, name: string, on: OnlineEntryHandlers): void {
   const t = tr.t.bind(tr);
   setHtml(screen, html`
     <div class="panel online-entry">
       <h2>${t('online_title')}</h2>
+      <p class="netstatus checking" role="status" aria-live="polite">${t('online_checking')}</p>
       <label class="namerow"><span>${t('join_name')}</span>
         <input class="myname" maxlength="16" autocomplete="nickname" value="${name}" placeholder="${t('join_name_hint')}"></label>
       <p class="bad noname hidden" role="alert">${t('online_name_needed')}</p>
       <div class="ways">
-        <section class="lobbies soon">
+        <section class="lobbies">
           <h3>${t('online_lobbies')}</h3>
           <p>${t('online_lobbies_desc')}</p>
-          <button class="entry" disabled>${t('online_soon')}</button>
+          <button class="entry open-lobbies">${t('online_lobbies_open')}</button>
         </section>
         <section class="join">
           <h3>${t('online_join')}</h3>
@@ -224,6 +253,9 @@ export function showOnlineEntry(screen: HTMLElement, tr: Translator, name: strin
   q('.join-room').addEventListener('click', join);
   code.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
   q('.back').addEventListener('click', () => on.onBack());
+  q('.open-lobbies').addEventListener('click', () => { keepTyped(); on.onLobbies(); });
   screen.classList.remove('hidden');
   (name ? q<HTMLElement>('.create-room') : nameField).focus({ preventScroll: true });
+  /** The name typed is kept on the way to the list. */
+  function keepTyped(): void { on.onName(nameField.value); }
 }

@@ -61,14 +61,33 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
 3b. **Entrare online** *(richiesta dell'utente del 2026-12-13)*. "Gioca online" nel
    menu principale chiede in alto **il tuo nome** (salvato: la volta dopo è già
    scritto; mai lo "Tu" locale). Sotto, due colonne: **Consulta le lobby
-   disponibili** (in arrivo, disattivata finché il server non elenca le stanze
-   pubbliche) ed **Entra tramite codice o link** (si scrive il codice, con o senza
+   disponibili** (regola 3c) ed **Entra tramite codice o link** (si scrive il codice, con o senza
    trattino e in maiuscole o minuscole, o si incolla il link; altro testo dice che
    non è un codice e resta lì). Poi "— oppure —" e **Crea una stanza**: serve il
    nome (senza, la schermata lo chiede e resta lì); si diventa il regista, il proprio
    posto prende quel nome, primo passo Modalità come in locale (GDD 31 regola 1b),
    poi la lobby della stanza. **Online niente turbo**: tutti giocano a velocità
    normale, quindi né la lobby né la partita mostrano il pulsante (né il tasto T).
+3c. **Stanze pubbliche** *(richieste dell'utente del 2026-12-13)*. Una stanza è
+   **privata** finché chi ospita non spunta **"Pubblica"** nella barra della
+   stanza (nella lobby e sopra il tavolo). Una stanza pubblica compare nell'elenco
+   con il nome di chi ospita, Modalità · Ruleset (nella lingua di chi guarda se ha
+   quel pack), quanti ci sono, quanti posti si possono prendere e se è "In attesa"
+   o "In partita". Compare finché c'è un posto da prendere: libero, lasciato da un
+   ospite, o un ingresso in corsa (8b); piena, sparisce. "Entra" apre la stanza
+   come il suo link. Il codice resta per le stanze private.
+   - **"Gioca online" legge subito l'elenco** (`GET /lobbies`): una sola chiamata
+     dice se i servizi online rispondono (pallino verde "Servizi online attivi ·
+     N giocatori in M stanze", contando tutte le stanze, anche private; rosso "I
+     servizi online non rispondono") e quante stanze pubbliche ci sono ("Vedi le
+     stanze pubbliche (N)").
+   - **"Stanze pubbliche" mostra quella lettura** se ha meno di
+     `lobby_cache_seconds` (30); altrimenti la rifà. **Poi non si aggiorna da
+     sola**: lo dice in un riquadro ("Questo elenco non si aggiorna da solo.
+     Premi «Aggiorna»…") con "Letto alle HH:MM:SS" e il pulsante **Aggiorna**, che
+     legge sempre di nuovo. Ogni lettura costa due richieste al server.
+   - Chi ospita manda il riepilogo alla sua stanza solo quando cambia; la stanza
+     lo passa all'hub al più ogni `list_min_seconds` (2, `server/config.json`).
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
    con in alto la **barra della stanza**: gli ospiti presenti che non hanno ancora
    preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), una riga "Fai partecipare i tuoi amici usando il codice o un link invito" e
@@ -309,6 +328,9 @@ In `data/config.json`, blocco `network`:
 | `relay_url` | indirizzo `https://` del server (il Worker su Cloudflare) | URL | il server della stanza (ADR-0013); `?relay=` lo cambia per le prove |
 | `ice_servers` | `["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]` | lista di URL | STUN per il passaggio al diretto; vuota = solo indirizzi locali |
 | `direct_seconds` | 10 | 3–60 | quanto si prova il diretto prima di restare sul relay (quando si farà: ADR-0013 decisione 3) |
+| `lobby_cache_seconds` | 30 | 5–300 | per quanto "Stanze pubbliche" mostra l'elenco letto da "Gioca online" invece di rileggerlo (regola 3c) |
+| `lobby.max_rooms` (server) | 50 | 10–200 | quante stanze pubbliche dà al massimo `GET /lobbies`, le più recenti |
+| `lobby.list_min_seconds` (server) | 2 | 1–30 | ogni quanto al massimo una stanza passa il suo riepilogo all'hub |
 | `stall_seconds` | 10 | 5–60 | quanto un posto di un altro dispositivo può tenere ferma la partita prima che chi ospita possa andare avanti al posto suo (regola 8c) |
 
 Per i test, `?ice=none` usa una lista vuota.
@@ -356,6 +378,8 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-24 | Chi entra a partita in corso vede subito la partita com'è (non il replay); chi guarda è contato in "Spettatori: N" sotto i giocatori, solo se N ≥ 1 | e2e `online.spec.ts` (ingresso in corsa) ✅; `match-controller.test.ts` ✅ |
 | AC-25 | Online la carta di un altro dispositivo dice "In attesa di X…" senza pulsanti; dopo `stall_seconds` chi ospita ha "Vai avanti al posto suo" e la partita va avanti | e2e `online.spec.ts` ✅, `ai.test.ts` (`standInAction`), `stall.test.ts` ✅; `online-host-nudge-2026-12-13.png` |
 | AC-26 | Un ospite esce: chi ospita fa giocare l'IA e la partita supera i suoi turni senza nessuno; lo stesso browser riapre il link e si risiede subito; chi ospita lo espelle (due pressioni), lui guarda e la partita finisce su un solo hash | `session.test.ts`, `match-controller.test.ts`, `comeback.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-standin-2026-12-13.png` |
+| AC-27 | Una stanza è privata finché chi ospita non spunta "Pubblica"; allora "Gioca online" di un altro dice che i servizi sono attivi e quante stanze pubbliche ci sono, "Stanze pubbliche" la mostra senza un'altra lettura, "Aggiorna" rilegge, "Entra" porta nella stanza; tolta la spunta, dopo un aggiornamento non c'è più | `lobby.test.ts`, `room.test.ts`, `hub.test.ts` (server), `lobbies.test.ts` ✅; e2e `online.spec.ts`, server Bun e Cloudflare ✅; `online-entry-status-2026-12-13.png`, `online-public-rooms-2026-12-13.png`, `online-host-public-2026-12-13.png` |
+| AC-28 | Senza server "Gioca online" dice "I servizi online non rispondono, per ora." e "Stanze pubbliche" dice perché, con "Aggiorna" | e2e `online.spec.ts`, `lobby-flow.spec.ts` ✅; `online-entry-down-2026-12-13.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

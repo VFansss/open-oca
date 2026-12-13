@@ -4,7 +4,7 @@
 // are the server's own (server/src/core/protocol.ts), imported as they are.
 
 import serverConfig from '../../server/config.json';
-import { formatRoomCode, normalizeRoomCode, parseServerFrame, RELAY_VERSION, type LinkPath, type NoteKind } from '../../server/src/core/protocol';
+import { formatRoomCode, normalizeRoomCode, parseServerFrame, RELAY_VERSION, type LinkPath, type Listing, type NoteKind } from '../../server/src/core/protocol';
 import { NetLog } from './net-log';
 
 /** One link between the host and a guest, as the sessions use it. */
@@ -204,6 +204,11 @@ export class RelayHost extends RelaySocket {
   /** Tells the server about the match, for its monitor only (GDD 6 rule 13). */
   note(kind: NoteKind, players?: number): void {
     this.put(players === undefined ? { r: 'note', kind } : { r: 'note', kind, players });
+  }
+
+  /** Makes the room public with `listing`, or private (null): the server's list (GDD 6 rule 3c). */
+  list(listing: Listing | null): void {
+    this.put({ r: 'list', listing });
   }
 
   /** Tells the server which path a guest's link takes (ADR-0013 decision 3). */

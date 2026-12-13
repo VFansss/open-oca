@@ -6,6 +6,7 @@
 import type { Action, Director, MatchRecord } from './game/director';
 import { GuestSession, HostSession, type HostMessage, type RefuseReason, type RoomHooks } from './game/net';
 import { createRoom, formatRoomCode, RelayGuest, RelayHost, roomLink, type NoteKind, type OpenSocket, type PeerLink, type RelayError } from './play/relay';
+import type { Listing } from './play/lobbies';
 
 /** Where the room server is, and (for tests) how to reach it. */
 export interface RelaySettings {
@@ -43,6 +44,9 @@ export class OnlineHost {
   private relay: RelayHost | null = null;
   private readonly links = new Map<string, PeerLink>();
   private closed = false;
+  /** The room's listing when public, null when private; what the server has, as JSON. */
+  private listing: Listing | null = null;
+  private sentListing = 'null';
 
   constructor(
     gameVersion: string,
@@ -87,7 +91,7 @@ export class OnlineHost {
     if ('error' in r) { this.status = 'error'; this.error = r.error; this.onChange(); return; }
     const relay = new RelayHost(this.server.base, r.code, r.hostKey, this.server.open);
     this.relay = relay;
-    relay.onOpen = () => { this.code = r.code; this.status = 'open'; this.onChange(); };
+    relay.onOpen = () => { this.code = r.code; this.status = 'open'; this.sentListing = 'null'; this.pushList(); this.onChange(); };
     relay.onGuest = (id, link) => this.wire(id, link);
     relay.onClosed = () => {
       if (this.relay !== relay || this.closed) return;
@@ -96,6 +100,23 @@ export class OnlineHost {
       this.onChange();
     };
     this.onChange();
+  }
+
+  /**
+   * The room public with `listing`, or private (GDD 6 rule 3c). Only a change reaches the
+   * server, so it can be called on every frame; a new room (after an error) gets it again.
+   */
+  list(listing: Listing | null): void {
+    this.listing = listing;
+    this.pushList();
+  }
+
+  private pushList(): void {
+    if (this.status !== 'open' || !this.relay) return;
+    const json = JSON.stringify(this.listing);
+    if (json === this.sentListing) return;
+    this.sentListing = json;
+    this.relay.list(this.listing);
   }
 
   /** Tells the server about the match, for its monitor only (GDD 6 rule 13). */

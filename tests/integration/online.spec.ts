@@ -258,6 +258,90 @@ test('a seat left mid-match is taken by a new guest who watched, and the match g
   await second.context().close();
 });
 
+// GDD 6 rule 3c (requests of 2026-12-13): a room is private unless its host ticks "Public".
+// "Play online" reads the list at once (one call: the server's status and how many play);
+// "Public rooms" shows that read while fresh, and reads again only on "Refresh", which it says.
+test('a public room is in the list "Play online" read at once; the list reads again only on Refresh; a tap goes in', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await roomLink(host, '.lobby');
+  const box = host.locator('.lobby .roombar .public');
+  await expect(box).not.toBeChecked(); // private unless the host says otherwise
+  await box.check();
+  await host.evaluate(() => window.game!.step(1, true));
+  await host.screenshot({ path: shot('online-host-public') });
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await ctx.newPage();
+  const guestErrors = errorsOf(guest);
+  let reads = 0;
+  guest.on('request', r => { if (new URL(r.url()).pathname === '/lobbies') reads++; });
+  await guest.goto(build('manual=1&lang=en'));
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  // The server takes the listing at most every list_min_seconds: give it time before the first read.
+  await guest.waitForTimeout(2500);
+  await guest.locator('.mainmenu .toonline').click();
+  const status = guest.locator('.online-entry .netstatus');
+  await expect(status).toHaveText(/^Online services are up · \d+ playing in \d+ rooms?$/);
+  await expect(status).toHaveClass(/\bup\b/);
+  await expect(guest.locator('.online-entry .open-lobbies')).toHaveText(/See the public rooms \(\d+\)/);
+  expect(reads).toBe(1);
+  await guest.screenshot({ path: shot('online-entry-status') });
+
+  // "Public rooms" right after: the read already made, no new call.
+  await guest.locator('.online-entry .open-lobbies').click();
+  const list = guest.locator('.publicrooms');
+  await expect(list.locator('.manual')).toContainText('This list does not refresh by itself');
+  await expect(list.locator('.readat')).toHaveText(/^Read at /);
+  const room = list.locator('.pubroom', { hasText: 'Host' }).first();
+  await expect(room).toContainText('Classic · With the director');
+  await expect(room).toContainText('Waiting');
+  expect(reads).toBe(1);
+  await guest.screenshot({ path: shot('online-public-rooms') });
+  await list.locator('.refresh').click();
+  await expect.poll(() => reads).toBe(2);
+  await expect(list.locator('.pubroom').first()).toBeVisible();
+
+  // A tap goes in: the join screen of that room.
+  await room.locator('.go').click();
+  await guest.locator('.join .go').click();
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
+  await expect(host.locator('.roombar .present .guest')).toHaveCount(1);
+
+  // Private again: after a refresh the room is gone.
+  await box.uncheck();
+  await host.evaluate(() => window.game!.step(1, true));
+  await host.waitForTimeout(2500);
+  await host.evaluate(() => window.game!.step(1, true));
+  const other = await ctx.newPage();
+  await other.goto(build('manual=1&lang=en'));
+  await expect.poll(() => other.evaluate(() => typeof window.game?.step)).toBe('function');
+  await other.locator('.mainmenu .toonline').click();
+  await other.locator('.online-entry .open-lobbies').click();
+  await expect(other.locator('.publicrooms .refresh')).toBeEnabled();
+  await expect(other.locator('.publicrooms .pubroom', { hasText: 'Host' })).toHaveCount(0);
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await ctx.close();
+});
+
+test('"Play online" says when the online services do not answer, and the list says why', async ({ page }) => {
+  await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?manual=1&lang=en&relay=${encodeURIComponent('http://127.0.0.1:9')}`);
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await page.locator('.mainmenu .toonline').click();
+  await expect(page.locator('.online-entry .netstatus')).toHaveText('The online services do not answer right now.');
+  await expect(page.locator('.online-entry .netstatus')).toHaveClass(/\bdown\b/);
+  await page.screenshot({ path: shot('online-entry-down') });
+  await page.locator('.online-entry .open-lobbies').click();
+  await expect(page.locator('.publicrooms .bad')).toBeVisible();
+  await expect(page.locator('.publicrooms .refresh')).toBeEnabled();
+});
+
 // GDD 6 rule 8d (request of 2026-12-13): a guest who drops out does not hold the match up. The
 // host lets the AI play the seat; the same browser coming back sits on it again at once; the host
 // can also remove a seat for good, its turns skipped, its guest watching.

@@ -25,12 +25,16 @@ export interface RoomCard {
 export interface RoomBarView {
   readonly present: readonly RoomGuest[];
   readonly room: RoomCard | null;
+  /** The host's "Public" box (GDD 6 rule 3c): ticked or not; left out on a guest's screen. */
+  readonly public?: boolean;
 }
 
 /** What the host's bar asks for. */
 export interface RoomBarHandlers {
   /** A new room, after the last one failed or closed. */
   onRetry(): void;
+  /** The host ticked or cleared "Public". */
+  onPublic?(on: boolean): void;
 }
 
 /** A seat as the host's room over the match shows it. */
@@ -167,8 +171,15 @@ export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
     : html`<li class="none">${t('room_nobody')}</li>`;
   return html`<div class="roombar">
       <div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present}</ul></div>
-      ${view.room ? roomCard(view.room, t) : ''}${netLog(view.room?.log ?? null, t)}
+      ${view.room ? roomCard(view.room, t) : ''}${publicBox(view, t)}${netLog(view.room?.log ?? null, t)}
     </div>`;
+}
+
+/** The host's "Public" box, once the room is open (GDD 6 rule 3c): private unless ticked. */
+function publicBox(view: RoomBarView, t: Translator['t']): SafeHtml | '' {
+  if (view.public === undefined || view.room?.status !== 'open') return '';
+  return html`<label class="publicrow"><input type="checkbox" class="public"${view.public ? html` checked` : ''}>
+    <span><b>${t('room_public')}</b> ${t('room_public_desc')}</span></label>`;
 }
 
 /** Wires the bar drawn by `roomBar` inside `root`. */
@@ -183,6 +194,62 @@ export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
   const copyCode = root.querySelector('.roombar .copycode');
   copyCode?.addEventListener('click', () => copy(null, root.querySelector('.roombar .code')?.textContent ?? '', copyCode));
   root.querySelector('.roombar .retry')?.addEventListener('click', () => on.onRetry());
+  const pub = root.querySelector<HTMLInputElement>('.roombar .public');
+  pub?.addEventListener('change', () => on.onPublic?.(pub.checked));
+}
+
+/** A public room as the list shows it. */
+export interface PublicRoomView {
+  readonly code: string;
+  readonly host: string;
+  /** "Mode · Ruleset", in this page's language when it has the pack. */
+  readonly title: string;
+  readonly players: number;
+  readonly free: number;
+  readonly inMatch: boolean;
+}
+
+/** What "Public rooms" shows: reading, the rooms read at a time, or why not. */
+export type PublicRoomsView =
+  | { readonly state: 'reading' }
+  | { readonly state: 'ok'; readonly rooms: readonly PublicRoomView[]; readonly readAt: string }
+  | { readonly state: 'error'; readonly error: string };
+
+/** What "Public rooms" asks for. */
+export interface PublicRoomsHandlers {
+  onJoin(code: string): void;
+  onRefresh(): void;
+  onBack(): void;
+}
+
+/**
+ * "Public rooms" (GDD 6 rule 3c): the rooms anyone can go into, with a tap. The list does not
+ * refresh by itself, and says so: "Refresh" reads it again.
+ */
+export function showPublicRooms(screen: HTMLElement, tr: Translator, view: PublicRoomsView, on: PublicRoomsHandlers): void {
+  const t = tr.t.bind(tr);
+  let body: SafeHtml;
+  if (view.state === 'reading') body = html`<p class="sub reading">${t('lobbies_reading')}</p>`;
+  else if (view.state === 'error') body = html`<p class="bad" role="alert">${t(view.error)}</p>`;
+  else if (!view.rooms.length) body = html`<p class="sub empty">${t('lobbies_empty')}</p>`;
+  else body = html`<ul class="rooms">${view.rooms.map(r => html`<li class="pubroom" data-code="${r.code}">
+      <div class="what"><b class="host">${r.host}</b><span class="title">${r.title}</span></div>
+      <span class="state${r.inMatch ? ' on' : ''}">${t(r.inMatch ? 'lobbies_in_match' : 'lobbies_waiting')}</span>
+      <span class="seats">${t('lobbies_seats', { players: r.players, free: r.free })}</span>
+      <button class="entry go" data-code="${r.code}">${t('lobbies_join')}</button></li>`)}</ul>`;
+  const readAt = view.state === 'ok' ? html`<span class="readat">${t('lobbies_read_at', { time: view.readAt })}</span>` : '';
+  setHtml(screen, html`
+    <div class="panel publicrooms">
+      <h2>${t('lobbies_title')}</h2>
+      <div class="manual" role="note"><p>${t('lobbies_manual')}</p>
+        <div class="refreshrow"><button class="primary refresh"${view.state === 'reading' ? html` disabled` : ''}>⟳ ${t('lobbies_refresh')}</button>${readAt}</div></div>
+      ${body}
+      <button class="entry back">${t('back')}</button>
+    </div>`);
+  screen.querySelectorAll<HTMLButtonElement>('.publicrooms .go').forEach(b => b.addEventListener('click', () => on.onJoin(b.dataset.code!)));
+  screen.querySelector('.publicrooms .refresh')!.addEventListener('click', () => on.onRefresh());
+  screen.querySelector('.publicrooms .back')!.addEventListener('click', () => on.onBack());
+  screen.classList.remove('hidden');
 }
 
 /**
@@ -297,6 +364,25 @@ export const ONLINE_CSS = `
 .room .seat .who, .join .seat .who { flex: 1; text-align: left; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
+.roombar .publicrow { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); text-align: left; font-size: 14px; color: var(--ink2); cursor: pointer; pointer-events: auto; }
+.roombar .publicrow input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent-edge); flex: none; }
+.roombar .publicrow b { color: var(--ink); }
+.publicrooms { width: min(640px, 94vw); }
+.publicrooms .manual { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; text-align: left; }
+.publicrooms .manual p { margin: 0 0 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
+.publicrooms .refreshrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.publicrooms .refresh { min-width: 10em; }
+.publicrooms .readat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.publicrooms .rooms { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50dvh; overflow-y: auto; pointer-events: auto; }
+.publicrooms .pubroom { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "what state go" "what seats go"; align-items: center; gap: 2px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; text-align: left; }
+.publicrooms .what { grid-area: what; display: flex; flex-direction: column; min-width: 0; }
+.publicrooms .what .host { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.publicrooms .what .title { font-size: 13px; color: var(--ink2); }
+.publicrooms .state { grid-area: state; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: right; }
+.publicrooms .state.on { color: var(--accent-edge); }
+.publicrooms .seats { grid-area: seats; font-size: 13px; color: var(--ink2); text-align: right; white-space: nowrap; }
+.publicrooms .go { grid-area: go; }
+.publicrooms .empty, .publicrooms .reading { margin: 8px 0 14px; }
 .room .seat.standin .status { color: var(--ink2); }
 .room .seattools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .room .entry.standin, .room .entry.kick { font-size: 13px; padding: 4px 10px; min-height: 34px; }

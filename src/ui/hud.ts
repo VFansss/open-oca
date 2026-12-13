@@ -15,8 +15,8 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { PICKER_CSS, showOnlineEntry, showPicker, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
-import { ONLINE_CSS, roomBar, showHostRoom, showJoin, winsBadge, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
+import { ONLINE_CSS, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -791,6 +791,17 @@ export class Hud {
   showOnlineEntry(name: string, on: OnlineEntryHandlers): void {
     this.options = null;
     showOnlineEntry(this.screen, this.tr, name, on);
+  }
+
+  /** The status line of "Play online": checking, up with how many play, or down (GDD 6 rule 3c). */
+  setNetStatus(v: NetStatusView): void {
+    setNetStatus(this.screen, this.tr, v);
+  }
+
+  /** "Public rooms" (GDD 6 rule 3c): the list, read once and then only on "Refresh". */
+  showPublicRooms(view: PublicRoomsView, on: PublicRoomsHandlers): void {
+    this.options = null;
+    showPublicRooms(this.screen, this.tr, view, on);
   }
 
   /** The host's online room over the match (GDD 6 rule 8): the bar, and the seats in play, one left by its guest to give. */
