@@ -39,7 +39,7 @@ protocollo 2) non cambiano: il relay trasporta i loro messaggi senza leggerli.
 | **Layer** | Gioco: `src/play/relay.ts` (client), `src/online.ts`, schermate. Server: `server/` (pacchetto Node a sé) |
 | **Knowledge Risk** | MEDIUM — Durable Objects con SQLite e WebSocket Hibernation, binding `ratelimits`, `node:sqlite` sono recenti o post-cutoff: le firme si verificano sulla documentazione al momento di scrivere ciascun adattatore |
 | **References Consulted** | ADR-0009, ADR-0012; docs Cloudflare: prezzi e limiti Durable Objects (Free: 100.000 richieste/giorno, messaggi WebSocket compresi, oltre il limite errore e nessun addebito), limiti Workers, binding rate limit; misura del protocollo 2 sul 2026-12-13 (130–240 messaggi e 11–21 kB per partita a 4 con 2 ospiti) |
-| **Post-Cutoff APIs Used** | Durable Objects SQLite (`ctx.storage.sql`), WebSocket Hibernation (`ctx.acceptWebSocket`, `webSocketMessage`), binding `ratelimits`, `node:sqlite` — da verificare come sopra |
+| **Post-Cutoff APIs Used** | Durable Objects SQLite (`ctx.storage.sql`), WebSocket Hibernation (`ctx.acceptWebSocket`, `webSocketMessage`, attachment), RPC tra Worker e Durable Object, `node:sqlite` — verificati con `wrangler dev` 4.169.0 (workerd 1.20261127) e Node 26 il 2026-12-13 |
 | **Verification Required** | Il gioco collegato al server da reti diverse (casa, 4G, VPN) su dispositivi veri; il conteggio di richieste del monitor confrontato con la dashboard di Cloudflare |
 
 ## ADR Dependencies
@@ -132,8 +132,10 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
    del relay) e riceve dall'esterno l'orologio, il caso, i socket e una porta SQL
    (`exec(sql, ...params) → rows`). Due adattatori:
    - **Cloudflare** (`server/src/cloudflare/`): un Worker per le rotte, un
-     Durable Object per stanza (WebSocket Hibernation), un Durable Object per il
-     monitor (SQLite), il binding `ratelimits` per i limiti per IP.
+     Durable Object per stanza (WebSocket Hibernation: una stanza ferma non
+     consuma durata), un Durable Object "hub" con i limiti per IP e il monitor
+     (SQLite). I limiti sono il nostro `Gate`, lo stesso di Node: il binding
+     `ratelimits` di Cloudflare ha finestre di 10 o 60 secondi, non di un'ora.
    - **Node** (`server/src/node/`): un processo con `ws` e `node:sqlite`; è il
      server di sviluppo e delle e2e del gioco, e il self-hosting (Dockerfile).
 7. **Il gioco.** `data/config.json` `network.relay_url` (`wss://…`); `?relay=`

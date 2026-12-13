@@ -150,6 +150,13 @@ export class Room {
     if (now - this.lastReport >= this.cfg.monitor.reportMs) this.flush();
   }
 
+  /** When the room next needs a tick: a report due, the idle limit, or the age limit. */
+  nextTick(): number {
+    const l = this.cfg.limits;
+    const close = Math.min(this.state.createdAt + l.roomMaxMs, this.lastActivity + l.roomIdleMs);
+    return this.pending ? Math.min(close, this.lastReport + this.cfg.monitor.reportMs) : close;
+  }
+
   /** True when counts or events wait for the next report. */
   get pending(): boolean {
     return this.events.length > 0 || this.counts.requests > 0;

@@ -1,0 +1,17 @@
+// The Cloudflare adapter of the room server (ADR-0013 decision 6). Free plan: past its daily
+// limits requests fail, nothing is charged; the server's own ceiling (config.json) stops first.
+// Secrets (not here): MONITOR_TOKEN, set with `npx wrangler secret put MONITOR_TOKEN`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "open-oca-server",
+  "main": "src/cloudflare/worker.ts",
+  "compatibility_date": "2026-11-27",
+  "durable_objects": {
+    "bindings": [
+      { "name": "HUB", "class_name": "HubObject" },
+      { "name": "ROOMS", "class_name": "RoomObject" }
+    ]
+  },
+  // SQLite-backed Durable Objects: the only kind the Free plan has.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubObject", "RoomObject"] }]
+}

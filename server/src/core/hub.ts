@@ -27,8 +27,10 @@ export class Hub {
    */
   createRoom(ip: string, taken: (code: string) => boolean = () => false): RoomState | { refused: LimitKind } {
     const now = this.now();
+    // The ceiling is checked before this request is counted: `dailySoftLimit` rooms' worth, not one fewer.
+    const busy = this.monitor.busy();
     this.monitor.add({ requests: 1 }, now);
-    if (this.monitor.busy()) return this.refuse('daily', now);
+    if (busy) return this.refuse('daily', now);
     let code = newRoomCode(this.random(this.cfg.codeLength));
     while (taken(code)) code = newRoomCode(this.random(this.cfg.codeLength));
     const limit = this.gate.room(ip, code, now);

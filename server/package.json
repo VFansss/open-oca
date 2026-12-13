@@ -8,12 +8,24 @@
     "node": "^22.13 || ^24 || >=26"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json --noEmit",
-    "test": "vitest run"
+    "typecheck": "wrangler types src/cloudflare/worker-configuration.d.ts && tsc --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.cloudflare.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "test": "vitest run",
+    "build:node": "esbuild src/node/main.ts --bundle --platform=node --format=esm --target=node22 --external:bufferutil --external:utf-8-validate --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/node.mjs",
+    "start": "node dist/node.mjs",
+    "dev:node": "npm run build:node && node --env-file-if-exists=.dev.vars dist/node.mjs",
+    "dev:cloudflare": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test:cloudflare": "vitest run --config vitest.cloudflare.config.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
     "typescript": "7.0.2",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "wrangler": "4.169.0"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
   }
 }
