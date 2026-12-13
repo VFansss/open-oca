@@ -1,4 +1,4 @@
-// The invite and reply codes of a match over the network (GDD 6, rule 3; ADR-0005):
+// The invite and reply codes of a match over the network (GDD 6, rule 3; ADR-0009):
 // a WebRTC session description, compressed and written in URL-safe characters, so
 // it fits in a link (`#join=<code>`) or a message the players copy by hand. No
 // signaling server: the host's offer travels in the link, the guest's answer back.

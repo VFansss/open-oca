@@ -1,12 +1,12 @@
 # Rete e regia
 
-> **Status**: In Design — **bozza da approvare** (scritta da Claude il 2026-12-13, su "Decidi tu, rivedo io" dell'utente)
+> **Status**: Approved (2026-12-13, dall'utente; scritta da Claude su "Decidi tu, rivedo io")
 > **Author**: Claude (stesura), utente (decisioni: P2P via link, segnalazione senza server)
 > **Last Updated**: 2026-12-13
 > **Last Verified**: 2026-12-13 (POC costruita e verificata sul branch `feature/vertical-slice`)
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-13 — Lean mode
-> **Architettura**: [ADR-0005](../../docs/architecture/adr-0005-network-p2p-lockstep.md) (Proposed)
+> **Architettura**: [ADR-0009](../../docs/architecture/adr-0009-network-p2p-lockstep.md) (Accepted)
 
 ## Summary
 

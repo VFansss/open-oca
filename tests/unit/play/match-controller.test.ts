@@ -347,7 +347,7 @@ describe('turbo is the screen only (GDD 25 AC-07)', () => {
   });
 });
 
-describe('a match over the network (GDD 6, ADR-0005)', () => {
+describe('a match over the network (GDD 6, ADR-0009)', () => {
   const twoHumans = (): Director => {
     const d = new Director({ pack: makePack({ length: 30 }), players: seats(2).map(s => ({ ...s, controller: 'human' as const })), rng: scriptedRng([die(3), die(2)]), seed: 1, matchId: 'm' });
     d.start();

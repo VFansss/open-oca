@@ -1,4 +1,4 @@
-// Playwright: a match over the network (GDD 6, ADR-0005) between two browser contexts,
+// Playwright: a match over the network (GDD 6, ADR-0009) between two browser contexts,
 // through the real screens: the host's room writes the invite link, the guest opens it
 // and gets a reply code, the host pastes it, both play to the results on one chain hash.
 // No server: the offer travels in the link, the answer back by hand; `?ice=none` uses only

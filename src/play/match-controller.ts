@@ -58,7 +58,7 @@ export interface PlaybackSink {
 export type ControllerState = 'playing' | 'caughtUp' | 'done';
 
 /**
- * How a match over the network changes the controller (GDD 6, ADR-0005). Left out, every
+ * How a match over the network changes the controller (GDD 6, ADR-0009). Left out, every
  * human seat plays on this device, the AI seats act here and inputs go to the director.
  */
 export interface NetHooks {

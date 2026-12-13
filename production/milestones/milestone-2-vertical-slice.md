@@ -38,8 +38,8 @@ dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 
 | Feature | Design Doc | Status |
 |---|---|---|
-| Spike tecnico P2P: WebRTC, STUN, quando serve TURN, NAT reali (systems-index, rischio del sistema 6) | ADR-0005 (Proposed) | spike e POC fatti 2026-12-13 (in locale, Chromium e Firefox); **NAT reali da provare sui dispositivi** |
-| Rete e regia: stanza P2P, regista interim, log numerato condiviso, riconnessione | GDD 6 [network.md](../../design/gdd/network.md) (bozza da approvare) | POC costruita 2026-12-13 |
+| Spike tecnico P2P: WebRTC, STUN, quando serve TURN, NAT reali (systems-index, rischio del sistema 6) | ADR-0009 (Accepted) | spike e POC fatti 2026-12-13 (in locale, Chromium e Firefox); **NAT reali da provare sui dispositivi** |
+| Rete e regia: stanza P2P, regista interim, log numerato condiviso, riconnessione | GDD 6 [network.md](../../design/gdd/network.md) (Approved 2026-12-13) | POC costruita 2026-12-13 |
 | Ingresso da link: invito alla stanza, pack e Setup dal link | pack-loading.md (AC-11), GDD 6 | da costruire |
 | Illuminazione e ciclo giorno/notte | GDD 19 (da scrivere) | da progettare |
 | Accessibilità | GDD 24 (da scrivere) | da progettare |

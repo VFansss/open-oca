@@ -1,4 +1,4 @@
-// The network system's door (GDD 6, ADR-0005): the protocol and the two sessions.
+// The network system's door (GDD 6, ADR-0009): the protocol and the two sessions.
 // Pure and synchronous like the rest of src/game: the WebRTC transport is in src/play.
 
 export { cleanName, parseGuestMessage, parseHostMessage, PROTOCOL_VERSION } from './protocol';

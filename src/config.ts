@@ -53,7 +53,7 @@ export interface PackLimits {
   compressionRatio: number; ratioFromKb: number;
 }
 
-/** A match over the network (GDD 6, ADR-0005). */
+/** A match over the network (GDD 6, ADR-0009). */
 export interface NetworkTuning {
   /** STUN (or TURN) server URLs the peers find their public address with. */
   iceServers: string[];
@@ -73,7 +73,7 @@ export interface GameConfig {
   sourceUrl: string;
   /** The bundled pack played when the page names none. */
   pack: string;
-  /** A match over the network (GDD 6, ADR-0005). */
+  /** A match over the network (GDD 6, ADR-0009). */
   network: NetworkTuning;
   volume: number;
   /** The music's and the effects' volumes when nothing is saved (GDD 23 rule 6). */

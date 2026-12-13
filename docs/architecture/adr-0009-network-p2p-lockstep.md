@@ -1,13 +1,13 @@
-# ADR-0005: Rete P2P — lockstep con chi ospita come autorità, segnalazione a mano
+# ADR-0009: Rete P2P — lockstep con chi ospita come autorità, segnalazione a mano
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-13
 
 ## Last Verified
-2026-12-13 (POC costruita e verificata: commit bd30973, c16640c, 225a8e3 su `feature/vertical-slice`)
+2026-12-13 (POC costruita e verificata: commit bd30973, c16640c, 225a8e3 su `feature/vertical-slice`, dove l'ADR si chiamava ancora ADR-0005; accettato dall'utente il 2026-12-13)
 
 ## Decision Makers
 Utente (P2P da link, 2026-12-12; segnalazione senza server e "Decidi tu, rivedo io", 2026-12-13), Claude (stesura e POC)
@@ -40,7 +40,7 @@ sincrone in `src/game/net/`; il trasporto WebRTC è in `src/play/`.
 | **Depends On** | ADR-0001 (log numerato, record, `replay`, hash di catena: sono il protocollo); ADR-0003 (confine headless di `src/game`, regole di import); ADR-0004 (codice setup nel record) |
 | **Enables** | GDD 6 Rete e regia; playtest in multiplayer della Vertical Slice; in seguito spettatori (GDD 16) e ruoli della stanza (GDD 28) |
 | **Blocks** | Le storie del GDD 6 oltre la POC |
-| **Ordering Note** | Nota di numerazione: ADR-0004 e `pack-format.md` citano "ADR-0005" per il caricamento dei pack, un ADR mai scritto. Questo prende il numero 0005; quei riferimenti vanno corretti (al futuro ADR del caricamento) quando questo è accettato |
+| **Ordering Note** | Numero 0009: 0005–0008 erano prenotati in `architecture.md` (caricamento dei pack, rendering mobile, localizzazione, log bus). Nei commit della POC questo ADR compare come "ADR-0005" |
 
 ## Context
 

@@ -1,4 +1,4 @@
-// A match over the network on this page (GDD 6, ADR-0005): the sessions of src/game/net
+// A match over the network on this page (GDD 6, ADR-0009): the sessions of src/game/net
 // joined to WebRTC links (src/play/peer.ts). The host keeps one link per online seat;
 // the guest one link to the host. main.ts draws the screens from what these report.
 

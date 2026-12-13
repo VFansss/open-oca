@@ -1,4 +1,4 @@
-// GDD 6 rule 3 and ADR-0005: the invite and reply codes carry an SDP intact, fit in a
+// GDD 6 rule 3 and ADR-0009: the invite and reply codes carry an SDP intact, fit in a
 // link, and anything that is not a code reads as null.
 import { describe, expect, it } from 'vitest';
 import { decodeSignal, encodeSignal, inviteLink, joinCode } from '../../../src/play/signal-code';

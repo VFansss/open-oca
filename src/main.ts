@@ -503,7 +503,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   tone(523, 0.12);
 }
 
-// ---- A match over the network (GDD 6, ADR-0005) ------------------------------------------
+// ---- A match over the network (GDD 6, ADR-0009) ------------------------------------------
 /** The lobby's "Gioca": a local match at once; with online seats, the room first. */
 function startOrRoom(): void {
   if (!canStart(setup, limits)) return;

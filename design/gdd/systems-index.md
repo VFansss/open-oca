@@ -130,7 +130,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 3 | Caricamento pack e override | Core | MVP | Designed | [pack-loading.md](pack-loading.md) | 2 |
 | 4 | Attributi ed entità | Economy | MVP | Designed | [attributes.md](attributes.md) | 2 |
 | 5 | Localizzazione dei testi (inferred) | Core | MVP | Designed | [localization.md](localization.md) | 2, 25 |
-| 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | In Design (bozza 2026-12-13, POC costruita) | [network.md](network.md) | 1, 13 |
+| 6 | Rete e regia (P2P, interim, headless) | Core | Vertical Slice | Approved (2026-12-13; POC costruita) | [network.md](network.md) | 1, 13 |
 | 7 | Tabellone e caselle | Gameplay | MVP | Designed | [board.md](board.md) | 2, 4 |
 | 8 | Dado e movimento | Gameplay | MVP | Designed | [dice-movement.md](dice-movement.md) | 1, 2, 4, 7 |
 | 9 | Imprevisti e carte | Gameplay | MVP | Designed | [events-cards.md](events-cards.md) | 1, 2, 4, 7 |

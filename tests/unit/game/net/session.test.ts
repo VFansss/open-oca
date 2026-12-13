@@ -1,4 +1,4 @@
-// GDD 6 (network) and ADR-0005: host-authoritative lockstep between a HostSession and
+// GDD 6 (network) and ADR-0009: host-authoritative lockstep between a HostSession and
 // GuestSessions over a loopback, with the real director and the shipped pack.
 import { describe, expect, it } from 'vitest';
 import { aiAction, type AiTuning } from '../../../../src/game/ai';

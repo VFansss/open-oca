@@ -1,4 +1,4 @@
-// One WebRTC data channel between the host and one guest (GDD 6, ADR-0005). No
+// One WebRTC data channel between the host and one guest (GDD 6, ADR-0009). No
 // signaling server: the host writes an offer code, the guest answers with a reply
 // code, each carried by hand (the invite link, a chat message). ICE is not trickled:
 // each side waits for its addresses before writing its code, so one code each way

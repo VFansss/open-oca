@@ -1,5 +1,5 @@
 // The messages of a match over the network (design/gdd/network.md, GDD 6;
-// docs/architecture/adr-0005-network-p2p-lockstep.md). Plain JSON objects, one per
+// docs/architecture/adr-0009-network-p2p-lockstep.md). Plain JSON objects, one per
 // data-channel message, checked on arrival: a peer's bytes are never trusted.
 
 import * as z from 'zod/mini';
