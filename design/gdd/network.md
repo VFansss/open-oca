@@ -141,8 +141,9 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    come un'IA difficile, senza errori). Solo chi ospita: gli altri non possono
    muovere posti non loro.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
-   ferma solo l'input di chi l'ha aperto. Per chi ospita ha "Stanza online"
-   (regola 8b): la stanza sopra il tavolo mostra anche Modalità e Ruleset, e
+   ferma solo l'input di chi l'ha aperto. Ha "Stanza online" per chi ospita
+   (regola 8b) e, dal 2026-12-13, anche per gli ospiti: codice e link da
+   passare, chi c'è e i posti. La stanza sopra il tavolo mostra anche Modalità e Ruleset, e
    finché è aperta non ci sono il pulsante di pausa né l'orologio dietro.
 10. **Versioni.** Il primo messaggio dell'ospite (*hello*) porta la versione del
     protocollo e del gioco; una diversa è rifiutata con un messaggio che lo dice.

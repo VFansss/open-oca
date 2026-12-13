@@ -17,7 +17,7 @@ export const HUD_CSS = `
 .hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
 
 /* The online room over the match: no pause button or clock behind it (no pause → room → pause loop). */
-.hud:has(> .screen:not(.hidden) .panel.room) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.room) .clockchip { display: none; }
+.hud:has(> .screen:not(.hidden) .panel.overmatch) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.overmatch) .topinfo { display: none; }
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
@@ -28,7 +28,14 @@ export const HUD_CSS = `
   padding: 0 6px 0 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink2); box-shadow: 0 2px 6px rgba(70,55,60,.15); }
 .pausebtn svg { width: 28px; height: 28px; }
 /* GDD 19 rule 9: the match's hour, beside the pause button. */
-.clockchip { position: absolute; top: 18px; left: 92px; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
+.topinfo { position: absolute; top: 18px; left: 92px; display: flex; align-items: center; gap: 6px; }
+.infobtn { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
+.infobtn svg { width: 20px; height: 20px; }
+.infobtn:hover, .infobtn:focus-visible { color: var(--ink); border-color: var(--line2); }
+.matchinfo dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 4px 0 6px; text-align: left; }
+.matchinfo dt { color: var(--muted); font-size: 13px; align-self: center; }
+.matchinfo dd { margin: 0; font-weight: 600; }
+.clockchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
 .clockchip svg { width: 18px; height: 18px; }
 .lobby .clockfields { flex-direction: row !important; flex-wrap: wrap; gap: 8px !important; }
@@ -40,9 +47,9 @@ export const HUD_CSS = `
 .lobby .matches li { margin: 2px 0; }
 .results .playlistpos { margin: 0 0 4px; font-weight: 700; color: var(--ink2); }
 .pausebtn kbd { margin-right: 0; }
-.menu { z-index: 5; background: rgba(60,52,70,.45); }
-.menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-.menu .panel h2 { margin: 0; }
+.menu, .sheet { z-index: 5; background: rgba(60,52,70,.45); }
+.menu .panel, .sheet .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.menu .panel h2, .sheet .panel h2 { margin: 0; }
 .menu .panel .sub { margin: 0 0 4px; }
 .menu .quit, .menu .options, .menu .openroom { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
 .nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); }
@@ -239,7 +246,7 @@ export const HUD_CSS = `
   .hud { font-size: 13px; }
   .lobby .cols { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pausebtn { top: 6px; left: 6px; }
-  .clockchip { top: 14px; left: 58px; }
+  .topinfo { top: 14px; left: 58px; }
   .pausebtn kbd, .menu .help { display: none; }
   .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }

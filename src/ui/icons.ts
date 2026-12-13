@@ -64,6 +64,12 @@ export function pauseSvg(): SafeHtml {
     <rect x="18" y="7" width="5" height="18" rx="1.5" fill="currentColor"/></svg>`;
 }
 
+/** An "i" in a circle: what this match is (its mode, theme, clock). */
+export function infoSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.8" y="10.4" width="2.4" height="7" rx="1.1" fill="currentColor"/></svg>`;
+}
+
 /** A no-entry sign: a turn its player will not play. */
 export function noEntrySvg(color: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="rgba(255,255,255,.55)" stroke="${color}" stroke-width="3.5"/>

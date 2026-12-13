@@ -104,6 +104,12 @@ Dopo l'hyperturbo si torna a spento. È uguale su desktop e telefono, e in lobby
 **10. Pausa.** Pulsante con il simbolo ⏸ e `Esc`/`P`; apre il menu di pausa (GDD
 22).
 
+**10b. Questa partita** (richiesta del 2026-12-13). Accanto al pulsante di pausa,
+con l'orologio, un pulsante "i" apre un pannello in sola lettura: pack,
+playlist (se c'è), Modalità · Ruleset, tema, ora del giorno, giocatori (quante
+IA), velocità (solo in locale: online la decide chi ospita) e il codice della
+stanza online. Nessun campo da cambiare; `Esc` o "Chiudi" lo chiudono.
+
 **11. Solo visualizzazione.** L'HUD non importa il mondo 3D e non scrive nello
 stato del regista; ogni pulsante chiama un callback (`HudCallbacks`). Ogni testo
 viene dalla tabella delle stringhe o dal pack; nomi e testi del pack sono
@@ -219,6 +225,12 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   desktop le 6 righe senza segnaposto (`crampedRows` in
   `tests/unit/ui/cramped-rows.test.ts`; e2e e screenshot
   `players-cramped-*-2026-12-07.png`).
+
+- **AC-10** — **GIVEN** una partita locale su desktop e su telefono, **WHEN** si
+  preme "i" accanto all'orologio, **THEN** il pannello mostra pack, Modalità ·
+  Ruleset, tema, ora del giorno e giocatori, senza campi; `Esc` lo chiude e la
+  partita non è in pausa. Online mostra anche la stanza e non la velocità
+  (e2e `lobby-flow.spec.ts`, `online.spec.ts`; `match-info-*-2026-12-13.png`).
 
 ## Open Questions
 

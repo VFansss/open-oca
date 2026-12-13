@@ -29,7 +29,8 @@ import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { TapCounter } from './play/taps';
 import type { HostSession, RoomHooks, RoomSeat } from './game/net';
-import { formatRoomCode, hashRoom, relayBase, roomCodeFrom } from './play/relay';
+import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
+import { describeClock } from './ui/clock-controls';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -186,6 +187,10 @@ let onlineGuest: OnlineGuest | null = null;
 let roomInMatch = false;
 /** A guest watching the match sees the room over it when a seat waits for a player (GDD 6 rule 8); false once it goes back to the table. */
 let watchRoom = true;
+/** A guest opened the room over the match from its pause menu (GDD 6 rule 9). */
+let guestRoomOpen = false;
+/** The clock of the match on the table, as it was chosen (the host's for a guest): for the match's settings. */
+let matchClockSetting: ClockSetting | null = null;
 /**
  * The matches won by each player who stays in the lobby (GDD 31 rule 13): only for boasting.
  * A guest is `g:<id>`, a seat of this device `s:<index>`; emptied at the main menu and in a new room.
@@ -230,7 +235,13 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onTurbo: () => toggleTurbo(),
   onPause: () => setPaused(true),
   onResume: () => setPaused(false),
-  onOpenRoom: () => { setPaused(false); roomInMatch = true; showRoom(); },
+  onOpenRoom: () => {
+    setPaused(false);
+    if (onlineGuest) { guestRoomOpen = true; showJoinScreen(); return; }
+    roomInMatch = true;
+    showRoom();
+  },
+  onMatchInfo: () => hud.showMatchInfo(matchInfo()),
   onQuit: () => { setPaused(false); toMenu(); },
   onPerformance: () => performanceOn(),
   onNewLocal: () => toPicker(false),
@@ -374,6 +385,12 @@ function menuView(): MenuView {
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
     debug: settings.value.debug,
   };
+}
+
+/** The match's Mode · Ruleset, as the room shows it (a guest plays the host's: no playlist). */
+function rulesetView(): { title: string; detail: string } {
+  const r = rulesetOf(pack, setup.ruleset);
+  return { title: read(pack.modes.get(r.mode)!.name), detail: `· ${read(r.name)}` };
 }
 
 /** The first step's choice as the lobby and the room show it: the playlist, or Mode · Ruleset (GDD 31 rule 1b). */
@@ -605,7 +622,7 @@ const pauseStopsMatch = (): boolean => !onlineHost && !onlineGuest;
 /** Opens or closes the pause menu, in a match only. */
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
-  hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds(), onlineHost !== null);
+  hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds(), onlineHost !== null || onlineGuest !== null);
   if (paused) hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 }
 
@@ -691,6 +708,7 @@ function startMatch(): void {
   const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: setup.theme, players: players.length });
   // GDD 19 rules 4, 6: the Ruleset's clock or the lobby's; without one, the interface's switch is the hour.
   const ck = matchClock(setup, rulesetOf(pack, setup.ruleset).time);
+  matchClockSetting = ck;
   dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
   const timeOfDay = dayClock ? dayClock.first.period : uiDark() ? 'night' : 'day';
   const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
@@ -849,6 +867,27 @@ function nudgeHost(c: MatchController, d: Director): void {
   });
 }
 
+/** What this match is, to read (the "i" beside the clock): pack, mode, theme, clock, players, speed, room. */
+function matchInfo(): { label: string; value: string }[] {
+  const t = i18n.t.bind(i18n);
+  const d = director;
+  // A guest plays the host's match: its Mode and Ruleset (no playlist: the host keeps that).
+  const list = !onlineGuest && playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
+  const ruleset = rulesetOf(pack, setup.ruleset);
+  const rows = [
+    { label: t('lobby_pack'), value: read(pack.manifest.name) },
+    ...(list && playlistRun ? [{ label: t('pick_playlist'), value: t('results_playlist', { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(list.name) }) }] : []),
+    { label: t('lobby_chosen'), value: `${read(pack.modes.get(ruleset.mode)!.name)} · ${read(ruleset.name)}` },
+    { label: t('lobby_theme'), value: read(currentTheme().name) },
+    { label: t('lobby_clock'), value: describeClock(matchClockSetting, t) },
+  ];
+  if (d) rows.push({ label: t('lobby_players'), value: t('info_players', { n: d.players.length, ai: d.players.filter(p => p.controller === 'ai').length }) });
+  if (!playingOnline()) rows.push({ label: t('lobby_turbo'), value: setup.turbo === 'off' ? t('speed_normal') : t(`turbo_${setup.turbo}`).split(':')[0] });
+  const code = onlineHost?.view().code ?? (onlineGuest ? formatRoomCode(joinCode) : null);
+  if (code) rows.push({ label: t('info_room'), value: code });
+  return rows;
+}
+
 /** How many in the online room have no seat: they watch the match (GDD 6 rule 4b). */
 function spectators(): number {
   return onlineHost?.session.present().length ?? onlineGuest?.session.present.length ?? 0;
@@ -908,7 +947,7 @@ let joinCode = '';
 function toOldInvite(): void {
   scene = 'join';
   offTable();
-  hud.showJoin({ state: 'error', code: '', name: '', error: 'join_old_invite', you: null, present: [], inMatch: false, log: null, seats: [] }, {
+  hud.showJoin({ state: 'error', code: '', link: '', chosen: null, name: '', error: 'join_old_invite', you: null, present: [], inMatch: false, log: null, seats: [] }, {
     onName: () => {}, onGo: () => {}, onSit: () => {}, onStand: () => {},
     onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
   });
@@ -933,6 +972,7 @@ function guestMatch(d: Director): void {
   const chosen = code ? resolveSetup(p, code.choice) : null;
   // GDD 19 rule 8: the host's clock, followed from its time commands.
   const ck = parseClock(r.config.clock);
+  matchClockSetting = ck;
   dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
   if (code) setup = { ...setup, ruleset: code.choice.ruleset, theme: code.choice.theme };
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
@@ -966,11 +1006,12 @@ function showJoinScreen(): void {
   const st = g.session.state;
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
   if ((scene === 'play' || scene === 'results') && (error || st === 'room')) { scene = 'join'; offTable(); }
-  const over = scene === 'play' && offer;
+  const over = scene === 'play' && (offer || guestRoomOpen);
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
   hud.showJoin({
-    state, code: formatRoomCode(joinCode), name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
+    state, code: formatRoomCode(joinCode), link: roomLink(location.href, joinCode), chosen: g.started && guestRecord ? { ...rulesetView(), playlist: false } : null,
+    name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
     seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
   }, {
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
@@ -978,7 +1019,12 @@ function showJoinScreen(): void {
     onSit: seat => g.sit(seat),
     onStand: () => g.stand(),
     onBack: () => {
-      if (over) { watchRoom = false; hud.hideScreen(); return; }
+      if (over) {
+        // From the pause menu the room only closes; offered for a seat, it is not offered again.
+        if (guestRoomOpen) guestRoomOpen = false; else watchRoom = false;
+        hud.hideScreen();
+        return;
+      }
       history.replaceState(null, '', location.href.split('#')[0]);
       toMenu();
     },
@@ -1374,6 +1420,8 @@ function step(): void {
     const c = controller!, d = director!;
     // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
     if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
+    // Esc over the match's settings closes them (the "i" beside the clock).
+    else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused && !roomInMatch) playInput(c, d);

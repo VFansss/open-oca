@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
-interface State { scene: string; ruleset: string; playlist: { id: string } | null }
+interface State { scene: string; ruleset: string; playlist: { id: string } | null; paused: boolean }
 const state = (page: Page): Promise<State> => page.evaluate(() => window.game!.state as unknown as State);
 
 async function open(page: Page, query: string): Promise<string[]> {
@@ -133,3 +133,27 @@ test('"Play online" asks the name once, then offers to create a room (then the f
   await page.locator('.mainmenu .toonline').click();
   await expect(page.locator('.online-entry .myname')).toHaveValue('Alessia');
 });
+
+// GDD 22: the "i" beside the clock shows what this match is, to read; Esc or Close closes it.
+for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 664 }]] as const) {
+  test(`the "i" beside the clock shows the match's settings, to read (${label})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1&lang=en&ai=1&scene=lobby');
+    await page.locator('.lobby .start').click();
+    await page.evaluate(() => window.game!.step(30, true));
+    expect((await state(page)).scene).toBe('play');
+    await page.locator('.topinfo .infobtn').click();
+    const info = page.locator('.matchinfo');
+    await expect(info).toBeVisible();
+    await expect(info.locator('dt')).toContainText(['Pack', 'Mode', 'Theme', 'Time of day', 'Players']);
+    await expect(info).toContainText('Classic');
+    await expect(info).not.toContainText('Room');
+    // Nothing to change here: no field, no select.
+    await expect(info.locator('input, select')).toHaveCount(0);
+    await page.screenshot({ path: `production/qa/evidence/match-info-${label}-2026-12-13.png` });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.game!.step(1, true));
+    await expect(info).toBeHidden();
+    expect((await state(page)).paused).toBe(false);
+  });
+}

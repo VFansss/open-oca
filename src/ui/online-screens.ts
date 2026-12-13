@@ -60,6 +60,10 @@ export interface JoinView {
   readonly state: 'ask' | 'connecting' | 'room' | 'error';
   /** The room's code as shown (`K7Q-2MF`). */
   readonly code: string;
+  /** The room's link, to pass on to a friend. */
+  readonly link: string;
+  /** The match's Mode · Ruleset, once the host's match is known; null before. */
+  readonly chosen: { readonly title: string; readonly detail: string; readonly playlist: boolean } | null;
   /** The name the player set, or empty: the host then gives one. */
   readonly name: string;
   /** The room: its seats (with their colours) and the guests without a seat. */
@@ -119,6 +123,11 @@ function wireNetLogs(root: HTMLElement): void {
 /** A trophy count, only when there is one (GDD 31 rule 13: only for boasting). */
 export function winsBadge(wins: number, t: Translator['t']): SafeHtml | '' {
   return wins > 0 ? html`<span class="wins" title="${t('room_wins', { n: wins })}">🏆 ${wins}</span>` : '';
+}
+
+/** What the match is, in the room (GDD 31 rule 1b): Mode · Ruleset, or the playlist. */
+function chosenRow(chosen: { title: string; detail: string; playlist: boolean }, t: Translator['t']): SafeHtml {
+  return html`<div class="chosenrow"><div><small>${t(chosen.playlist ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${chosen.title}</b>${chosen.detail ? html` <span>${chosen.detail}</span>` : ''}</div></div>`;
 }
 
 /** The room's code, its link with "Copy", or what keeps it from being there (GDD 6 rules 3, 4, 12). */
@@ -182,10 +191,10 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
     return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}</li>`;
   });
   setHtml(screen, html`
-    <div class="panel lobby room">
+    <div class="panel lobby room overmatch">
       <h1>${t('room_title')}</h1>
       ${roomBar(bar, t)}
-      <div class="chosenrow"><div><small>${t(chosen.playlist ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${chosen.title}</b>${chosen.detail ? html` <span>${chosen.detail}</span>` : ''}</div></div>
+      ${chosenRow(chosen, t)}
       <p class="sub">${t('room_in_match')}</p>
       <ul class="seats">${rows}</ul>
       <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
@@ -215,7 +224,10 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
     const present = view.present.map(g => html`<li class="guest${g.id === view.you ? ' mine' : ''}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`);
-    body = html`<div class="roombar"><div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present.length ? present : html`<li class="none">${t('room_nobody')}</li>`}</ul></div></div>
+    // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
+    body = html`<div class="roombar"><div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present.length ? present : html`<li class="none">${t('room_nobody')}</li>`}</ul></div>
+      ${roomCard({ status: 'open', code: view.code, link: view.link, error: null, log: null }, t)}</div>
+      ${view.chosen ? chosenRow(view.chosen, t) : ''}
       <p class="sub">${t(view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
       <ul class="seats">${rows}</ul>`;
   } else {
@@ -224,13 +236,13 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       <button class="primary go">${t('join_go')}</button>`;
   }
   setHtml(screen, html`
-    <div class="panel lobby join">
+    <div class="panel lobby join${view.inMatch ? ' overmatch' : ''}">
       <h1>${t(view.state === 'room' ? 'room_title' : 'join_title')}</h1>
       ${body}
       ${netLog(view.log, t)}
       <div class="startrow"><button class="entry back">${t(view.inMatch ? 'room_to_match' : 'back')}</button></div>
     </div>`);
-  wireNetLogs(screen);
+  wireRoomBar(screen, { onRetry: () => {} });
   const name = screen.querySelector<HTMLInputElement>('.join .name');
   name?.addEventListener('change', () => on.onName(name.value));
   screen.querySelector('.join .go')?.addEventListener('click', () => { if (name) on.onName(name.value); on.onGo(); });

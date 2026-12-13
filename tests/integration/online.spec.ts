@@ -193,6 +193,21 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   await host.locator('.lobby .start').click();
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
   expect((await state(guest)).online?.seat).toBeNull();
+  // The guest opens the room from its pause menu too: the code and link to pass on, what is played.
+  await guest.keyboard.press('Escape');
+  await guest.evaluate(() => window.game!.step(1, true));
+  await guest.locator('.menu .openroom').click();
+  await expect(guest.locator('.join.overmatch .roombar .code')).toHaveText(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  await expect(guest.locator('.join.overmatch .roombar .link')).toHaveValue(/#room=/);
+  await expect(guest.locator('.join .chosenrow')).toContainText('Classic');
+  await expect(guest.locator('.pausebtn')).toBeHidden();
+  await guest.screenshot({ path: shot('online-guest-room-over-match') });
+  await guest.locator('.join .back').click();
+  await expect(guest.locator('.join')).toHaveCount(0);
+  await guest.locator('.topinfo .infobtn').click();
+  await expect(guest.locator('.matchinfo')).toContainText('Room');
+  await expect(guest.locator('.matchinfo')).not.toContainText('Speed');
+  await guest.locator('.matchinfo .close').click();
   for (let i = 0; i < 20; i++) await Promise.all([play(host), play(guest)]);
   const [h, g] = await Promise.all([state(host), state(guest)]);
   expect(g.hash).toBe(h.hash);

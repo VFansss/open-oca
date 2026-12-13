@@ -17,7 +17,7 @@ import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, showOnlineEntry, showPicker, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, roomBar, showHostRoom, showJoin, winsBadge, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -81,8 +81,10 @@ export interface HudCallbacks {
   onResume(): void;
   /** The lobby's Back: the first step in a local lobby; out of the room in an online one. */
   onLobbyBack(): void;
-  /** The host's room over the match, from the pause menu: a friend comes in mid-match (GDD 6 rule 8). */
+  /** The room over the match, from the pause menu: the host's, or a guest's own view of it (GDD 6 rule 8). */
   onOpenRoom(): void;
+  /** The "i" beside the clock: what this match is, to read (GDD 22). */
+  onMatchInfo(): void;
   /** Pause menu: leaves the match for the main menu. */
   onQuit(): void;
   /** The performance-mode hint's button (GDD 27, rule 10). */
@@ -245,6 +247,10 @@ export class Hud {
   private readonly pauseBtn: HTMLElement;
   /** The match's hour (GDD 19 rule 9), beside the pause button; hidden without a clock. */
   private readonly clockChip: HTMLElement;
+  private readonly topInfo: HTMLElement;
+  private readonly infoBtn: HTMLElement;
+  /** The match's settings, to read (the "i" beside the clock). */
+  private readonly info: HTMLElement;
   /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
   private readonly nudge: HTMLElement;
   private clockShown = false;
@@ -344,7 +350,18 @@ export class Hud {
     this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
     this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
-    this.clockChip = el('div', 'clockchip hidden', this.root);
+    // Beside the pause button: the match's hour (GDD 19 rule 9) and the "i" of the match's settings.
+    this.topInfo = el('div', 'topinfo hidden', this.root);
+    this.clockChip = el('div', 'clockchip hidden', this.topInfo);
+    this.infoBtn = el('button', 'infobtn', this.topInfo);
+    setHtml(this.infoBtn, infoSvg());
+    this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
+    this.infoBtn.title = tr.t('info_open');
+    this.infoBtn.addEventListener('click', () => this.cb.onMatchInfo());
+    this.info = el('div', 'screen sheet matchinfo hidden', this.root);
+    this.info.setAttribute('role', 'dialog');
+    this.info.setAttribute('aria-modal', 'true');
+    this.info.addEventListener('click', e => { if (e.target === this.info) this.closeMatchInfo(); });
     this.nudge = el('div', 'nudge hidden', this.root);
     this.nudge.setAttribute('role', 'alert');
     this.menu = el('div', 'screen menu hidden', this.root);
@@ -557,7 +574,8 @@ export class Hud {
 
   /** Shows or hides the in-match parts (players, timeline). */
   showTable(on: boolean): void {
-    for (const e of [this.side, this.timeline, this.pauseBtn]) e.classList.toggle('hidden', !on);
+    for (const e of [this.side, this.timeline, this.pauseBtn, this.topInfo]) e.classList.toggle('hidden', !on);
+    if (!on) this.closeMatchInfo();
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     if (!on) this.showPauseMenu(false);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
@@ -845,6 +863,23 @@ export class Hud {
     this.nudge.querySelector('.nudgego')!.addEventListener('click', () => onGo());
     this.nudge.classList.remove('hidden');
   }
+
+  /** Shows what this match is, to read: a label and a value per row; "Close" or Esc closes it. */
+  showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[]): void {
+    const t = this.tr.t.bind(this.tr);
+    setHtml(this.info, html`<div class="panel"><h2>${t('info_title')}</h2>
+      <dl>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
+      <button class="primary close">${t('info_close')}</button></div>`);
+    this.info.querySelector('.close')!.addEventListener('click', () => this.closeMatchInfo());
+    this.info.classList.remove('hidden');
+    this.info.querySelector<HTMLElement>('.close')!.focus({ preventScroll: true });
+  }
+
+  /** Closes the match's settings. */
+  closeMatchInfo(): void { this.info.classList.add('hidden'); }
+
+  /** True while the match's settings are shown. */
+  get matchInfoShown(): boolean { return !this.info.classList.contains('hidden'); }
 
   /** How many in the room watch without a seat: shown under the players only when there are some. */
   setSpectators(n: number): void {
