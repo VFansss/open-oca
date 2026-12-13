@@ -77,8 +77,22 @@ describe('Monitor', () => {
     expect(monitor.live()).toMatchObject({ rooms: 2, guests: 5, direct: 1, relay: 4 });
     monitor.ingest(report(clock.t, 'A', { live: null }));
     expect(monitor.live().rooms).toBe(1);
+    // A quiet room (a lobby where nobody plays) sends no report, and is still open.
     clock.advance(4 * CONFIG.monitor.reportMs);
+    expect(monitor.live().rooms).toBe(1);
+    // No room outlives room_max_hours: one not heard from since is gone (it ended without saying so).
+    clock.advance(CONFIG.monitor.liveMs);
     expect(monitor.live().rooms).toBe(0);
+  });
+
+  it('keeps the rooms open now when the monitor starts again on the same storage (a Durable Object evicted)', () => {
+    const clock = new Clock(Date.UTC(2026, 11, 13, 10, 30));
+    const sql = memorySql();
+    new Monitor(sql, CONFIG.monitor, clock.now).ingest(report(clock.t, 'A'));
+    const again = new Monitor(sql, CONFIG.monitor, clock.now);
+    expect(again.live()).toMatchObject({ rooms: 1, guests: 2, direct: 1, relay: 1 });
+    again.ingest(report(clock.t, 'A', { live: null }));
+    expect(new Monitor(sql, CONFIG.monitor, clock.now).live().rooms).toBe(0);
   });
 
   it('forgets the hours older than the kept days', () => {

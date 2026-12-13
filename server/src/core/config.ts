@@ -20,6 +20,8 @@ export interface MonitorSettings {
   readonly days: number;
   readonly recentEvents: number;
   readonly reportMs: number;
+  /** A room not heard from for this long is no longer live: no room lives longer (room_max_hours). */
+  readonly liveMs: number;
   /** The provider's daily request limit (Cloudflare Free: 100,000). */
   readonly providerDailyRequests: number;
   /** Past this many requests today, no new rooms (the matches under way go on). */
@@ -66,6 +68,7 @@ export function mapServerConfig(r: RawServerConfig): ServerConfig {
       days: m.days,
       recentEvents: m.recent_events,
       reportMs: m.report_seconds * 1000,
+      liveMs: l.room_max_hours * 3_600_000,
       providerDailyRequests: m.provider_daily_requests,
       dailySoftLimit: m.daily_soft_limit,
     },

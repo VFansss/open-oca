@@ -3,7 +3,7 @@
 // (a Durable Object's storage, `node:sqlite`), so it is the same code on Cloudflare and Node.
 
 import type { MonitorSettings } from './config';
-import type { Counts, MonitorEvent, MonitorEventKind, RoomLive, RoomReport } from './events';
+import type { Counts, MonitorEvent, MonitorEventKind, RoomReport } from './events';
 
 /** The one thing the monitor needs from a database. */
 export interface Sql {
@@ -39,16 +39,14 @@ export interface Live {
 }
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
-/** A room not heard from in this many report periods is no longer live. */
-const LIVE_PERIODS = 3;
 
 const dayStart = (t: number): number => Math.floor(t / DAY) * DAY;
 const hourOf = (t: number): number => Math.floor(t / HOUR);
 
 export class Monitor {
-  private readonly rooms = new Map<string, { live: RoomLive; at: number }>();
-
   constructor(private readonly sql: Sql, private readonly cfg: MonitorSettings, private readonly now: () => number) {
+    // The live view is stored too: on Cloudflare the hub is evicted when idle, and memory with it.
+    sql.exec('CREATE TABLE IF NOT EXISTS live (room TEXT PRIMARY KEY, guests INTEGER NOT NULL, direct INTEGER NOT NULL, relay INTEGER NOT NULL, at INTEGER NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS hourly (hour INTEGER NOT NULL, metric TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (hour, metric))');
     sql.exec('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT)');
   }
@@ -57,7 +55,12 @@ export class Monitor {
   ingest(r: RoomReport): void {
     this.add(r.counts, r.at);
     for (const e of r.events) this.record(e);
-    if (r.live) this.rooms.set(r.room, { live: r.live, at: r.at }); else this.rooms.delete(r.room);
+    if (r.live) {
+      this.sql.exec('INSERT INTO live (room, guests, direct, relay, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (room) DO UPDATE SET guests = excluded.guests, direct = excluded.direct, relay = excluded.relay, at = excluded.at',
+        r.room, r.live.guests, r.live.direct, r.live.relay, r.at);
+    } else {
+      this.sql.exec('DELETE FROM live WHERE room = ?', r.room);
+    }
   }
 
   /** Adds counters to the hour of `at` (the server's own requests, a report's counts). */
@@ -88,11 +91,11 @@ export class Monitor {
   /** The rooms open now, from their last reports. */
   live(): Live {
     const now = this.now();
-    let rooms = 0, guests = 0, direct = 0, relay = 0;
-    for (const [code, r] of this.rooms) {
-      if (now - r.at > LIVE_PERIODS * this.cfg.reportMs) { this.rooms.delete(code); continue; }
-      rooms++; guests += r.live.guests; direct += r.live.direct; relay += r.live.relay;
-    }
+    // A quiet room sends no report and is still open; one not heard from for longer than a room
+    // can live ended without saying so (a crash).
+    this.sql.exec('DELETE FROM live WHERE at < ?', now - this.cfg.liveMs);
+    const row = this.sql.exec('SELECT COUNT(*) AS rooms, COALESCE(SUM(guests), 0) AS guests, COALESCE(SUM(direct), 0) AS direct, COALESCE(SUM(relay), 0) AS relay FROM live')[0] ?? {};
+    const rooms = Number(row.rooms ?? 0), guests = Number(row.guests ?? 0), direct = Number(row.direct ?? 0), relay = Number(row.relay ?? 0);
     return { at: now, rooms, guests, direct, relay, requestsToday: this.requestsToday(), providerLimit: this.cfg.providerDailyRequests, softLimit: this.cfg.dailySoftLimit };
   }
 
