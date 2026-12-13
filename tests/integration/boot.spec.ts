@@ -538,8 +538,8 @@ test('a card to read has "Next" in both places, and an AI pick is marked in the 
 test('the lobby sets two humans, a name and turbo, and each human rolls on their turn', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const kind = (i: number) => page.locator(`.lobby .seat .kind[data-i="${i}"]`);
-  await kind(1).click(); await kind(1).click(); // AI → empty → human
-  await kind(2).click(); await kind(3).click(); // AI → empty
+  await kind(1).click(); await kind(1).click(); await kind(1).click(); // AI → online → empty → human
+  await kind(2).click(); await kind(2).click(); await kind(3).click(); await kind(3).click(); // AI → online → empty
   await page.locator('.lobby .seat .name[data-i="1"]').fill('Zia Carla');
   await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
   await page.locator('.lobby .turbo').click();
@@ -565,7 +565,8 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
 
 test('the lobby will not start without a second player', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
-  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → empty
+  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → online
+  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // online → empty
   await expect(page.locator('.lobby .start')).toBeDisabled();
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');

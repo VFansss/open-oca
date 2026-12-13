@@ -3,14 +3,14 @@
 // the checks drive is in hook.ts. Implements design/game-brief.md, Build order step 1.
 
 import { config } from './config';
-import { Director, type GameEvent, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, loadPack, musicPath, problemMessage, resolveSetup, rulesetOf, textIn, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
+import { darkVariant, eventCount, loadPack, musicPath, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
-import { MatchController, type Hold } from './play/match-controller';
-import { canStart, cycleSeat, defaultSetup, matchSeed, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { MatchController, type Hold, type NetHooks } from './play/match-controller';
+import { canStart, cycleSeat, defaultSetup, isOnline, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
@@ -21,6 +21,8 @@ import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo, type 
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
+import { guestError, OnlineGuest, OnlineHost } from './online';
+import { joinCode } from './play/signal-code';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -166,7 +168,14 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
 
 // ---- The match ---------------------------------------------------------------------------
 /** The screen on show (GDD 22): the main menu, the lobby, the credits, the ways to load a pack, a match, its results, or an error. */
-let scene: 'menu' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'play' | 'results' | 'error' = 'menu';
+let scene: 'menu' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
+/** The online room this page hosts, or the one it joined (GDD 6); null in a local match. */
+let onlineHost: OnlineHost | null = null;
+let onlineGuest: OnlineGuest | null = null;
+/** The host's room shown over the match, to invite a guest again (GDD 6, rule 7). */
+let roomInMatch = false;
+/** The human seats played on this device; null when every human seat is (a local match). */
+let localSeats: ReadonlySet<string> | null = null;
 let director: Director | null = null;
 let controller: MatchController | null = null;
 let board: BoardScene | null = null;
@@ -179,7 +188,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onChoose: option => { if (humanAct('choose', option)) hud.hideCard(); },
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
-  onStart: () => startMatch(),
+  onStart: () => startOrRoom(),
   onSeatKind: i => changeSetup(cycleSeat(setup, i)),
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
@@ -189,7 +198,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onPack: id => { const p = packs.get(id); if (p) { packProblems = []; usePack(p); } },
   onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
-  onRestart: () => startMatch(),
+  onRestart: () => { if (onlineHost || onlineGuest) toLobby(); else startMatch(); },
   onToLobby: () => toLobby(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
@@ -392,10 +401,10 @@ let paused = false;
 let matchSteps = 0;
 const matchSeconds = (): number => matchSteps * STEP;
 /**
- * Whether the pause menu stops the match. Every player plays on this device today, so it
- * does; in a match over the network the menu opens and the match goes on for the others.
+ * Whether the pause menu stops the match: in a local match it does; in a match over the
+ * network (GDD 6) the menu opens and the match goes on for the others.
  */
-const pauseStopsMatch = (): boolean => true;
+const pauseStopsMatch = (): boolean => !onlineHost && !onlineGuest;
 
 /** Opens or closes the pause menu, in a match only. */
 function setPaused(on: boolean): void {
@@ -405,6 +414,12 @@ function setPaused(on: boolean): void {
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
+
+/** True when `id` is a human seat played on this device (in a match over the network, not every human seat is). */
+function localHuman(id: string | undefined): boolean {
+  const p = id === undefined ? undefined : director?.players.find(x => x.id === id);
+  return p?.controller === 'human' && (!localSeats || localSeats.has(p.id));
+}
 
 /** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
 function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
@@ -416,8 +431,10 @@ function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
 
 /** The seats of the lobby's players: each keeps its seat's pawn and theme colour. */
 function makeSeats(): SeatInfo[] {
+  const online = onlineIds(setup);
   return playersOf(setup).map(p => ({
-    id: p.id, name: p.name, ...palette[p.seat % palette.length], styleIndex: p.seat, human: p.controller === 'human',
+    id: p.id, name: onlineHost?.session.seats.find(s => s.id === p.id)?.name ?? p.name, ...palette[p.seat % palette.length],
+    styleIndex: p.seat, human: p.controller === 'human' && !online.includes(p.id),
   }));
 }
 
@@ -442,35 +459,156 @@ function matchId(): string {
 
 function startMatch(): void {
   if (!canStart(setup, limits)) return;
+  if (onlineHost && !onlineHost.session.ready) return;
   seats = makeSeats();
-  const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => p);
+  // Online, each guest's seat has the name its guest gave (GDD 6, rule 4).
+  const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => ({ ...p, name: seats.find(s => s.id === p.id)!.name }));
   const asked = Number(params.get('seed'));
   seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
     () => crypto.getRandomValues(new Uint32Array(1))[0]);
   // GDD 14 rule 26: the lobby's choice resolved into the Setup the director plays, named by its code.
   const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: setup.theme, players: players.length });
-  played = chosen.pack;
+  const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code });
+  const online = onlineIds(setup);
+  localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
+  beginMatch(d, chosen.pack, localSeats ? { localSeats } : {}, () => onlineHost?.session.start(d));
+}
+
+/** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. */
+function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}): void {
+  played = pk;
   hud.setPack(played);
-  director = new Director({ pack: played, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code });
+  director = d;
   board?.dispose();
   board = makeBoard();
   if (!board) return;
   resizer.fit();
-  controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show });
+  controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show }, net);
   controller.speed = setup.turbo;
   hud.setTurbo(setup.turbo);
   hud.setSeats(seats);
   hud.hideScreen();
   hud.showTable(true);
+  // A guest's replica comes started, with the match so far: the screen catches up from its log.
+  if (d.log.length === 0) d.start();
+  started();
   shownRows = new ShownRows(rows());
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
-  director.start();
+  roomInMatch = false;
   hud.updatePlayers(shownRows.rows, null);
   updateTimeline();
   scene = 'play';
   tone(523, 0.12);
+}
+
+// ---- A match over the network (GDD 6, ADR-0005) ------------------------------------------
+/** The lobby's "Gioca": a local match at once; with online seats, the room first. */
+function startOrRoom(): void {
+  if (!canStart(setup, limits)) return;
+  if (!isOnline(setup)) { startMatch(); return; }
+  const online = onlineIds(setup);
+  const pageUrl = location.href.split('#')[0];
+  // "You" means someone else on a guest's screen: a host seat left with that default name is "Host" online.
+  const you = i18n.t('seat_you_name');
+  const named = (p: { name: string }): string => p.name === you ? i18n.t('online_host_name') : p.name;
+  onlineHost = new OnlineHost(config.gameVersion, playersOf(setup).map(p => ({ id: p.id, name: named(p), online: online.includes(p.id) })), network, pageUrl, () => showRoom());
+  onlineHost.inviteAll();
+  scene = 'room';
+  offTable();
+  showRoom();
+}
+
+/** Draws the host's room: before the match, or over it to invite a guest again. */
+function showRoom(): void {
+  const h = onlineHost;
+  if (!h) return;
+  // A guest who leaves mid-match brings the room up over the table, with a new invite at hand (GDD 6, rule 7).
+  if (scene === 'play' && !roomInMatch && h.session.seats.some(s => s.online && s.state === 'away')) roomInMatch = true;
+  if (scene !== 'room' && !(scene === 'play' && roomInMatch)) return;
+  const players = playersOf(setup);
+  const view = players.map(p => {
+    const look = palette[p.seat % palette.length];
+    const s = h.session.seats.find(x => x.id === p.id)!;
+    return { name: s.name, color: look.color, dark: look.dark, styleIndex: p.seat, online: s.online, ...h.seat(p.id) };
+  });
+  hud.showRoom(view, h.session.ready, scene === 'play', {
+    onReply: (i, code) => void h.reply(players[i].id, code),
+    onReinvite: i => void h.invite(players[i].id),
+    onStart: () => startMatch(),
+    onBack: () => { if (scene === 'play') { roomInMatch = false; hud.hideScreen(); } else toLobby(); },
+  });
+}
+
+/** Leaves any online room: the guests or the host are told, the links closed. */
+function leaveOnline(): void {
+  onlineHost?.close();
+  onlineGuest?.close();
+  onlineHost = null;
+  onlineGuest = null;
+  localSeats = null;
+  roomInMatch = false;
+}
+
+/** The ICE servers: data/config.json's; `?ice=none` (checks) uses none, only the addresses of this machine. */
+const network = params.get('ice') === 'none' ? { ...config.network, iceServers: [] } : config.network;
+
+/** The guest's name: the one saved, else "You" in the language on screen. */
+const guestName = (): string => settings.value.name || i18n.t('seat_you_name');
+
+/** Opens the page as a guest, from the invite in its address (GDD 6, rule 3). */
+function toJoin(invite: string): void {
+  scene = 'join';
+  offTable();
+  const g = new OnlineGuest(config.gameVersion, guestReplay, guestName, d => guestMatch(d), () => showJoinScreen());
+  onlineGuest = g;
+  showJoinScreen();
+  void g.join(invite, network);
+}
+
+/** The record the guest last replayed: its Setup gives the table's theme. */
+let guestRecord: MatchRecord | null = null;
+/** Builds the guest's replica from the host's record, with the bundled pack it names. */
+function guestReplay(record: MatchRecord): Director {
+  const p = packs.get(record.pack.id);
+  if (!p) throw new Error(`no pack ${record.pack.id}`);
+  guestRecord = record;
+  return replay(p, record);
+}
+
+/** A replica from the host: on the table, this guest's seat the only one played here. */
+function guestMatch(d: Director): void {
+  const g = onlineGuest!, r = guestRecord!;
+  const p = packs.get(r.pack.id)!;
+  if (p !== pack) { pack = p; hud.setPack(p); }
+  const code = r.setup ? parseSetupCode(r.setup) : null;
+  const chosen = code ? resolveSetup(p, code.choice) : null;
+  if (code) setup = { ...setup, ruleset: code.choice.ruleset, theme: code.choice.theme };
+  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
+  hud.setPalette(directorColor, palette, groups);
+  hud.setTheme(currentTheme().ui);
+  seed = r.seed;
+  localSeats = new Set([g.session.seat!]);
+  seats = d.players.map(x => {
+    const i = Number(x.id.slice(1)) || 0;
+    return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === g.session.seat };
+  });
+  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a) });
+}
+
+/** Draws the guest's screen, or brings it back over the table when the link to the host is gone. */
+function showJoinScreen(): void {
+  const g = onlineGuest;
+  if (!g) return;
+  const error = g.badInvite ? 'join_bad_invite' : guestError(g.session.state, g.session.reason, g.lost);
+  if (scene === 'play' && error) { scene = 'join'; offTable(); }
+  if (scene !== 'join') return;
+  const state = error ? 'error' : !g.reply ? 'preparing' : g.session.state === 'room' ? 'room' : 'reply';
+  hud.showJoin({ state, reply: g.reply, name: guestName(), seats: g.session.seats.map(s => ({ name: s.name, connected: s.connected })), error }, {
+    onName: name => settings.set({ name: name.trim().slice(0, 16) }),
+    onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
+  });
 }
 
 /** Replaces the game with a full-screen message the player can read; used when the game cannot run. */
@@ -517,6 +655,7 @@ function offTable(): void {
 
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
 function toMenu(): void {
+  leaveOnline();
   scene = 'menu';
   offTable();
   hud.showMainMenu(menuView());
@@ -524,6 +663,7 @@ function toMenu(): void {
 
 /** The lobby of a new local match, with the setup kept from the last one (GDD 31, rule 11). */
 function toLobby(): void {
+  leaveOnline();
   scene = 'lobby';
   offTable();
   showLobby();
@@ -581,7 +721,7 @@ function show(e: GameEvent): void {
     case 'eventShown': {
       const ev = d.eventOf(e.loopId);
       if (!ev || quiet) break;
-      const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && d.actor?.controller === 'human';
+      const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && localHuman(d.actor?.id);
       const all = ev.target === 'all';
       const subject = all ? null : e.targets[0] ?? null;
       const color = subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor;
@@ -600,7 +740,7 @@ function show(e: GameEvent): void {
     case 'attribute': {
       const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
-      const own = d.players.find(p => p.id === e.entity)?.controller === 'human';
+      const own = localHuman(e.entity);
       if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
       break;
     }
@@ -661,7 +801,9 @@ function step(): void {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
     if (pressed('Escape')) toMenu();
-    else if (pressed('Enter') && !buttonFocused()) startMatch();
+    else if (pressed('Enter') && !buttonFocused()) startOrRoom();
+  } else if (scene === 'room' || scene === 'join') {
+    if (pressed('Escape')) toMenu();
   } else if (scene === 'results') {
     if (pressed('Enter') && !buttonFocused()) toLobby();
   } else if (scene === 'play') {
@@ -670,9 +812,10 @@ function step(): void {
     if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
-    if (!paused) playInput(c, d);
+    if (!paused && !roomInMatch) playInput(c, d);
     matchSteps++;
     c.step(STEP);
+    onlineHost?.flush();
     const hold = c.hold;
     // A row shows the tile of arrival once the pawn is there (GDD 21 AC-05).
     if (shownRows.settle(hold?.event ?? null)) hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null);
@@ -755,6 +898,9 @@ install({
   get state() {
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
+      hash: director?.hash ?? null,
+      online: onlineHost ? { role: 'host', seats: onlineHost.session.seats.map(x => ({ id: x.id, state: x.state, ...onlineHost!.seat(x.id) })), ready: onlineHost.session.ready }
+        : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, reply: onlineGuest.reply, lost: onlineGuest.lost } : null,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
@@ -791,7 +937,9 @@ if (!checked.ok) {
   applyTheme(true);
   if (board) {
     // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
-    if (params.get('scene') === 'lobby') toLobby(); else toMenu();
+    const invite = joinCode(location.hash);
+    if (invite) toJoin(invite);
+    else if (params.get('scene') === 'lobby') toLobby(); else toMenu();
     resizer.fit();
   }
 }

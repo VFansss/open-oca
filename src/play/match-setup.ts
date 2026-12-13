@@ -4,8 +4,8 @@
 
 import type { AiLevel, PlayerSetup } from '../game/director';
 
-/** What sits on a seat. */
-export type SeatKind = 'human' | 'ai' | 'empty';
+/** What sits on a seat: a human here, an AI, a human on another device (GDD 6), or nobody. */
+export type SeatKind = 'human' | 'ai' | 'online' | 'empty';
 
 /** One seat of the lobby. */
 export interface SeatSetup {
@@ -51,8 +51,8 @@ export interface SetupLimits {
   readonly humans?: readonly [number, number];
 }
 
-/** The kinds a seat cycles through when its button is pressed. The first seat is never empty. */
-const CYCLE: readonly SeatKind[] = ['human', 'ai', 'empty'];
+/** The kinds a seat cycles through when its button is pressed. The first seat is the host's: never online, never empty. */
+const CYCLE: readonly SeatKind[] = ['human', 'ai', 'online', 'empty'];
 
 /** The starting setup: one human on the first seat, then `aiCount` AIs, the rest empty. */
 export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string, ruleset = ''): MatchSetup {
@@ -65,11 +65,11 @@ export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string
   };
 }
 
-/** The seat `i` with its next kind: human → AI → empty → human; the first seat skips empty. */
+/** The seat `i` with its next kind: human → AI → online → empty → human; the first seat goes human ↔ AI. */
 export function cycleSeat(s: MatchSetup, i: number): MatchSetup {
   const seat = s.seats[i];
   let next = CYCLE[(CYCLE.indexOf(seat.kind) + 1) % CYCLE.length];
-  if (i === 0 && next === 'empty') next = 'human';
+  if (i === 0 && (next === 'online' || next === 'empty')) next = 'human';
   return withSeat(s, i, { ...seat, kind: next });
 }
 
@@ -87,7 +87,8 @@ export function setAiLevel(s: MatchSetup, i: number, aiLevel: AiLevel): MatchSet
 /** True when the setup can start: players within the limits, and at least one human (within the Ruleset's, when it has some). */
 export function canStart(s: MatchSetup, limits: SetupLimits): boolean {
   const taken = s.seats.filter(x => x.kind !== 'empty');
-  const humans = taken.filter(x => x.kind === 'human').length;
+  // A guest online is a human player (GDD 6): the Ruleset's human limits count it.
+  const humans = taken.filter(x => x.kind === 'human' || x.kind === 'online').length;
   const [hMin, hMax] = limits.humans ?? [1, Infinity];
   return taken.length >= limits.minPlayers && taken.length <= (limits.maxPlayers ?? Infinity) && humans >= Math.max(1, hMin) && humans <= hMax;
 }
@@ -98,8 +99,18 @@ export function canStart(s: MatchSetup, limits: SetupLimits): boolean {
  */
 export function playersOf(s: MatchSetup): Array<PlayerSetup & { readonly seat: number }> {
   return s.seats.flatMap((x, i) => x.kind === 'empty' ? [] : [{
-    id: `p${i}`, name: x.name, controller: x.kind, aiLevel: x.aiLevel, seat: i,
+    id: `p${i}`, name: x.name, controller: x.kind === 'ai' ? 'ai' : 'human', aiLevel: x.aiLevel, seat: i,
   }]);
+}
+
+/** True when a seat is played from another device: the match is hosted online (GDD 6). */
+export function isOnline(s: MatchSetup): boolean {
+  return s.seats.some(x => x.kind === 'online');
+}
+
+/** The ids `playersOf` gives the online seats. */
+export function onlineIds(s: MatchSetup): string[] {
+  return s.seats.flatMap((x, i) => x.kind === 'online' ? [`p${i}`] : []);
 }
 
 /**
@@ -112,7 +123,7 @@ export function matchSeed(asked: number | null, manual: boolean, fixed: number, 
   return manual ? fixed >>> 0 : random() >>> 0;
 }
 
-const KINDS: readonly SeatKind[] = ['human', 'ai', 'empty'];
+const KINDS: readonly SeatKind[] = ['human', 'ai', 'online', 'empty'];
 const LEVELS: readonly AiLevel[] = ['easy', 'normal', 'hard'];
 
 /**
@@ -138,7 +149,7 @@ export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimi
     const x = list[i] as Partial<Record<keyof SeatSetup, unknown>> | undefined;
     if (typeof x !== 'object' || x === null) return def;
     let kind = KINDS.includes(x.kind as SeatKind) ? x.kind as SeatKind : def.kind;
-    if (i === 0 && kind === 'empty') kind = 'human';
+    if (i === 0 && (kind === 'empty' || kind === 'online')) kind = 'human';
     const name = typeof x.name === 'string' ? x.name.trim().slice(0, 16) : '';
     const aiLevel = LEVELS.includes(x.aiLevel as AiLevel) ? x.aiLevel as AiLevel : def.aiLevel;
     return { kind, name: name || limits.names[i], aiLevel };

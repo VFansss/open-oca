@@ -15,6 +15,7 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
+import { ONLINE_CSS, showHostRoom, showJoin, type JoinHandlers, type JoinView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -213,7 +214,7 @@ export class Hud {
     private readonly cb: HudCallbacks,
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -582,6 +583,16 @@ export class Hud {
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
+  }
+
+  /** The host's online room (GDD 6): invites, replies, and Start once every guest is in. */
+  showRoom(seats: readonly RoomSeatView[], canStart: boolean, inMatch: boolean, on: RoomHandlers): void {
+    showHostRoom(this.screen, this.tr, seats, canStart, inMatch, on);
+  }
+
+  /** The guest's join screen (GDD 6). */
+  showJoin(view: JoinView, on: JoinHandlers): void {
+    showJoin(this.screen, this.tr, view, on);
   }
 
   /**

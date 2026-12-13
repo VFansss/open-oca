@@ -53,6 +53,14 @@ export interface PackLimits {
   compressionRatio: number; ratioFromKb: number;
 }
 
+/** A match over the network (GDD 6, ADR-0005). */
+export interface NetworkTuning {
+  /** STUN (or TURN) server URLs the peers find their public address with. */
+  iceServers: string[];
+  /** The longest the browser gathers addresses before the invite or reply code is written. */
+  gatherSeconds: number;
+}
+
 /** Graphics settings. */
 export interface GraphicsTuning { shadows: boolean; shadowMapSize: number; maxPixelRatio: number }
 
@@ -65,6 +73,8 @@ export interface GameConfig {
   sourceUrl: string;
   /** The bundled pack played when the page names none. */
   pack: string;
+  /** A match over the network (GDD 6, ADR-0005). */
+  network: NetworkTuning;
   volume: number;
   /** The music's and the effects' volumes when nothing is saved (GDD 23 rule 6). */
   musicVolume: number;
@@ -103,6 +113,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     gameVersion: r.game_version,
     sourceUrl: r.source_url,
     pack: r.pack,
+    network: { iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
     volume: r.volume.value,
     musicVolume: r.music_volume.value,
     sfxVolume: r.sfx_volume.value,

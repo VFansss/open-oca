@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, defaultSetup, matchSeed, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
+import { canStart, cycleSeat, defaultSetup, isOnline, matchSeed, onlineIds, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -19,16 +19,31 @@ describe('match setup', () => {
     expect(defaultSetup(LIMITS, 9, 't').seats.map(x => x.kind)).toEqual(['human', 'ai', 'ai', 'ai']);
   });
 
-  it('a seat cycles human → AI → empty → human; the first seat is never empty', () => {
+  it('a seat cycles human → AI → online → empty → human; the first seat is never online or empty', () => {
     let s = defaultSetup(LIMITS, 0, 't');
     s = cycleSeat(s, 1);
     expect(s.seats[1].kind).toBe('human');
     s = cycleSeat(s, 1);
     expect(s.seats[1].kind).toBe('ai');
     s = cycleSeat(s, 1);
+    expect(s.seats[1].kind).toBe('online'); // GDD 6: a friend on another device
+    s = cycleSeat(s, 1);
     expect(s.seats[1].kind).toBe('empty');
-    s = cycleSeat(cycleSeat(s, 0), 0);
+    s = cycleSeat(s, 0);
+    expect(s.seats[0].kind).toBe('ai');
+    s = cycleSeat(s, 0);
     expect(s.seats[0].kind).toBe('human');
+  });
+
+  it('an online seat plays as a human, counts as one and makes the match hosted online', () => {
+    let s = defaultSetup(LIMITS, 0, 't');
+    expect(isOnline(s)).toBe(false);
+    s = cycleSeat(cycleSeat(cycleSeat(s, 1), 1), 1); // seat 1: empty → human → AI → online
+    expect(isOnline(s)).toBe(true);
+    expect(onlineIds(s)).toEqual(['p1']);
+    expect(playersOf(s)[1]).toMatchObject({ id: 'p1', controller: 'human' });
+    expect(canStart(s, LIMITS)).toBe(true);
+    expect(canStart(s, { ...LIMITS, humans: [2, 2] })).toBe(true);
   });
 
   it('a blank name falls back to the seat default; a long one is cut to 16 characters', () => {
@@ -50,7 +65,7 @@ describe('match setup', () => {
 
   it('gives the director the taken seats in order, ids by seat, with controller and AI level', () => {
     let s = defaultSetup(LIMITS, 3, 't');
-    s = cycleSeat(s, 2); // Ottavio: ai → empty
+    s = cycleSeat(cycleSeat(s, 2), 2); // Ottavio: ai → online → empty
     s = setAiLevel(s, 3, 'hard');
     expect(playersOf(s)).toEqual([
       { id: 'p0', name: 'Tu', controller: 'human', aiLevel: 'normal', seat: 0 },
