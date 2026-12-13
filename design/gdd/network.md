@@ -6,33 +6,34 @@
 > **Last Verified**: 2026-12-13 (POC costruita e verificata sul branch `feature/vertical-slice`)
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-13 — Lean mode
-> **Architettura**: [ADR-0009](../../docs/architecture/adr-0009-network-p2p-lockstep.md) (Accepted)
+> **Architettura**: [ADR-0009](../../docs/architecture/adr-0009-network-p2p-lockstep.md) (lockstep, Accepted), [ADR-0013](../../docs/architecture/adr-0013-relay-server.md) (server della stanza, Accepted)
+> **Rivisto**: 2026-12-13 — il trasporto passa da P2P con segnalazione a mano al server della stanza (relay, poi diretto); regole 1, 3, 3b, 4, 12, 13
 
 ## Summary
 
-Una partita online tra amici, senza server e senza account: chi apre la stanza
+Una partita online tra amici, senza account: chi apre la stanza
 ("chi ospita") fa da regista, gli altri entrano da un link. Il dispositivo di chi
 ospita è l'unico che decide; gli ospiti rigiocano le sue azioni e controllano
-di arrivare allo stesso hash (ADR-0001).
+di arrivare allo stesso hash (ADR-0001). I messaggi passano dal server della
+stanza (ADR-0013), e in diretto tra i due browser quando la rete lo permette.
 
 > **Quick reference** — Layer: `Core` · Priority: `Vertical Slice` · Key deps: `1 Regista, 13 Giocatori, 31 Lobby`
 
 ## Overview
 
-La lobby ha un tipo di posto in più, **Online**: un amico che gioca da un altro
-dispositivo. Con almeno un posto online, "Gioca" apre la **stanza**: per ogni
-posto online c'è un link di invito da mandare (chat, messaggio) e un campo dove
-incollare il **codice di risposta** che l'amico rimanda. Quando tutti sono
-collegati, chi ospita avvia la partita. Il collegamento è WebRTC da browser a
-browser; l'invito e la risposta viaggiano a mano, quindi non serve nessun
-server di segnalazione (decisione dell'utente, 2026-12-13). Il regista gira solo
+Chi crea una stanza riceve un **codice stanza** (`K7Q-2MF`) e un link da
+mandare agli amici (chat, messaggio): chi lo apre, o scrive il codice, entra
+nella stanza e prende posto. Quando vuole, chi ospita avvia la partita. Tutto
+passa da un piccolo server nostro (ADR-0013), che funziona su ogni rete; quando
+la rete lo permette, ogni ospite passa in silenzio a un collegamento diretto
+WebRTC con chi ospita. Il regista gira solo
 da chi ospita, con le IA; ogni ospite tiene una copia della partita che segue
 le azioni di chi ospita, una per una, e se ne accorge subito se diverge.
 
 ## Player Fantasy
 
 "Ti mando un link, giochiamo." Nessuna installazione, nessun account, nessuna
-attesa: si apre il link, si rimanda un codice, si gioca. Chi ospita è il padrone
+attesa: si apre il link e si gioca. Chi ospita è il padrone
 di casa: ha la partita sul suo dispositivo, vede chi è collegato e può
 richiamare chi è caduto. Chi entra vede la stessa partita, con il suo pedone
 segnato "(tu)", e tocca a lui solo quando è il suo turno.
@@ -42,30 +43,31 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
 ### Core Rules
 
 1. **Topologia.** Stella: chi ospita è collegato a ogni ospite, gli ospiti non
-   sono collegati tra loro. Un canale dati WebRTC per posto online, ordinato e
-   affidabile; un messaggio JSON per messaggio del canale.
+   sono collegati tra loro. Ogni collegamento parte **sul relay** del server
+   (WebSocket) e passa al **diretto** (canale dati WebRTC) se si apre (ADR-0013
+   decisione 3); in tutti e due i casi è ordinato e affidabile, un messaggio
+   JSON alla volta, e il gioco non sa quale dei due sta usando.
 2. **Autorità.** Solo chi ospita ha il regista che decide (GDD 1) e muove le IA.
    È fidato per la partita (tra amici, rischio accettato nel systems-index);
    non sono fidati i byte degli ospiti: ogni messaggio è controllato (forma,
    posto, regista) prima di avere effetto.
-3. **Invito senza server.** Per ogni amico chi ospita preme **Invita un amico**:
-   prepara una connessione e ne scrive l'**offerta** come codice nel link
-   (`<pagina>#join=<codice>`). L'ospite apre il link, la sua pagina scrive la
-   **risposta** come codice da copiare; chi ospita la incolla sotto l'invito. Gli
-   indirizzi (ICE) sono raccolti prima di scrivere ciascun codice, senza trickle,
-   così basta un codice per verso. Il codice è l'SDP compresso (deflate) in
-   base64url, lettere e cifre sicure in un URL (~600 caratteri). Un invito non
-   ancora risposto si può annullare.
+3. **Codice stanza** *(2026-12-13, ADR-0013; sostituisce l'invito a mano)*.
+   Creare la stanza chiede al server un **codice** di 6 caratteri senza simboli
+   ambigui, mostrato `K7Q-2MF`, e un link `<pagina>#room=K7Q2MF`. **Un link per
+   tutti**: chi ospita lo copia e lo manda a chi vuole, quando vuole, anche a
+   partita in corso. Niente codici da rimandare. La stanza vive finché chi
+   ospita è collegato (al massimo `room_max_hours`, ADR-0013). Un vecchio link
+   `#join=` dice che l'invito non è più valido.
 3b. **Entrare online** *(richiesta dell'utente del 2026-12-13)*. "Gioca online" nel
    menu principale offre **Crea una stanza** (si diventa il regista: primo passo
    Modalità come in locale, GDD 31 regola 1b, poi la lobby della stanza) ed
-   **Entra in una stanza** (si incolla il link di invito, o la sola parte
-   `#join=`, o il codice; altro testo dice che non è un invito e resta lì).
+   **Entra in una stanza** (si scrive il codice, con o senza trattino e in
+   maiuscole o minuscole, o si incolla il link; altro testo dice che non è un
+   codice e resta lì).
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
    con in alto la **barra della stanza**: gli ospiti presenti che non hanno ancora
-   preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), "Invita un amico"
-   e gli inviti in attesa (*Preparo l'invito* → link e campo per la risposta →
-   *Collegamento*). Il nome di un ospite è quello che ha scritto; chi non ne ha
+   preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), il **codice
+   stanza** con il link e "Copia il link". Il nome di un ospite è quello che ha scritto; chi non ne ha
    scritto uno è "Ospite N" (l'N-esimo entrato). Il posto di chi ospita lasciato
    col nome predefinito "Tu" diventa "Padrone di casa" online, perché "Tu" sullo
    schermo di un altro indicherebbe la persona sbagliata.
@@ -99,7 +101,7 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    regista non accetta; il rifiuto non cambia nulla.
 8. **Uscire e rientrare.** Se il canale di un ospite si chiude a partita in
    corso, il suo posto resta *Disconnesso*, in attesa, e la stanza compare sopra
-   il tavolo di chi ospita (la barra con "Invita un amico" e i posti in gioco).
+   il tavolo di chi ospita (la barra con il codice stanza e i posti in gioco).
    La partita continua finché non tocca a quel posto, poi aspetta. Il posto lo
    riprende **chiunque nella stanza**: chi guarda lo vede offerto sopra il tavolo
    ("Siediti qui"), chi ospita può darlo a un ospite della barra ("Dai il posto
@@ -115,7 +117,7 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    via, dal round successivo, con l'etichetta **"Entrato in corsa"** nelle righe
    dei giocatori e in classifica; la partita dopo non ce l'ha più. Chi ospita
    apre la stanza a partita in corso anche dal menu di pausa (**Stanza online**)
-   per invitare qualcuno; chi guarda vede i posti che può prendere sopra il
+   per vedere il codice e chi è entrato; chi guarda vede i posti che può prendere sopra il
    tavolo. Prima del benvenuto di un nuovo arrivato chi ospita manda agli altri
    il batch in sospeso, così nessun batch ripete un'azione del suo record.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
@@ -128,25 +130,23 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     schermata della stanza, ciascuno sul posto che aveva; i posti di chi era uscito
     tornano liberi. "Nuova partita" riparte subito con gli stessi posti. Solo
     tornare al menu principale chiude la stanza (gli ospiti sono avvisati).
-12. **Perché non si collega** *(richiesta dell'utente del 2026-12-13)*. Ogni
-    connessione conta gli indirizzi che ciascun lato ha messo nel suo codice:
-    **nascosti** (`.local`: il browser nasconde l'indirizzo del dispositivo,
-    raggiungibile solo sulla stessa rete locale), **locali** (LAN o VPN in
-    chiaro), **pubblici** (trovati dal server STUN), **di inoltro** (TURN). Se la
-    connessione fallisce prima di aprirsi, **sempre** (non solo in debug) chi
-    ospita vede al posto dell'invito, e l'ospite al posto di "connessione persa",
-    il motivo in parole semplici:
-    - un lato aveva un inoltro → "nemmeno attraverso il server di inoltro";
-    - nessun lato ha un indirizzo pubblico e uno aveva solo indirizzi nascosti →
-      "il browser ha nascosto l'indirizzo e lo STUN non ha risposto: sulla stessa
-      rete o VPN togli l'occultamento, tra reti diverse serve un TURN";
-    - nessun indirizzo pubblico, solo locali → "serve un TURN";
-    - indirizzi pubblici c'erano → "le due reti non lasciano passare un
-      collegamento diretto: serve un TURN".
-    Chi ospita chiude l'invito fallito con ✕. **In modalità debug** (GDD 22 regola
-    5d) l'invito e la schermata dell'ospite mostrano anche il **diario** della
-    connessione (server ICE, indirizzi dei due lati, ogni cambio di stato di ICE,
-    della connessione e del canale, con i secondi dall'inizio) e "Copia il log".
+12. **Perché non si collega** *(2026-12-13)*. Ogni errore di collegamento dice
+    il motivo in parole semplici, sempre: server non raggiungibile (niente
+    internet, o il server è giù), stanza inesistente o chiusa, stanza piena,
+    troppe richieste da questa rete (un limite del server), server pieno per
+    oggi (riprova domani), versione del gioco diversa. Un collegamento diretto
+    che non si apre non è un errore: si resta sul relay e il giocatore non se ne
+    accorge. **In modalità debug** (GDD 22 regola 5d) la stanza di chi ospita e
+    la schermata dell'ospite mostrano il **diario** del collegamento (server,
+    stato del relay, percorso di ogni ospite, relay o diretto, i tentativi del
+    diretto con gli indirizzi trovati per tipo: nascosti `.local`, locali,
+    pubblici, con i secondi dall'inizio) e "Copia il log".
+13. **Il server** *(ADR-0013)*. Tiene le stanze e inoltra i messaggi; non legge
+    la partita. Applica limiti per rete (IP), per collegamento e per giorno
+    (decisione 4 dell'ADR) e tiene il **monitoraggio** (live, oggi, 7 e 30
+    giorni, ultimi eventi), senza salvare IP, nomi o messaggi. Chi ospita gli
+    segnala inizio e fine delle partite e il percorso di ogni ospite (relay o
+    diretto), solo per il monitoraggio.
 
 ### Messaggi (protocollo 2)
 
@@ -192,30 +192,34 @@ invito).
   questo dispositivo; sugli ospiti le IA non agiscono (lo fa chi ospita).
 - **Mode e Ruleset (14):** il codice setup nel record dice all'ospite Ruleset e
   tema; i limiti di umani contano anche i posti online.
-- **Schermate (22):** la stanza è la lobby di chi ospita; l'ospite ha la sua
-  schermata: codice di risposta, poi la stanza con i posti.
+- **Schermate (22):** la stanza è la lobby di chi ospita, con il codice; l'ospite
+  ha la sua schermata della stanza con i posti.
 
 ## Formulas
 
 Nessuna formula di gioco. Le sole quantità sono di rete:
 
-- **Lunghezza del codice** ≈ `ceil(4/3 · deflate(SDP))`; con un candidato host
-  l'SDP è ~590 byte (spike del 2026-12-13), il codice resta sotto i 700
-  caratteri. Ogni candidato in più (STUN) aggiunge ~80 caratteri.
-- **Tempo per scrivere un codice** ≤ `gather_seconds` (5 s): poi il codice porta
-  gli indirizzi raccolti fino a lì.
+- **Codici stanza possibili:** 30⁶ ≈ 729 milioni (alfabeto di 30 simboli senza
+  0/O, 1/I/L); indovinarne uno è impraticabile con i limiti del server.
+- **Richieste al server** (piano Free di Cloudflare: 100.000 al giorno, ADR-0013):
+  ogni messaggio che entra nel server ne conta una; una partita a 4 con 2
+  ospiti tutta sul relay ne usa 130–240 (misura del 2026-12-13), quindi qualche
+  centinaio di partite al giorno, di più quando gli ospiti passano al diretto.
 - **Banda:** un messaggio `actions` per passo con azioni nuove; una partita ha
   qualche centinaio di azioni, ognuna < 100 byte. Il benvenuto contiene il record
   intero (pochi KB).
 
 ## Edge Cases
 
-- **Codice incompleto o sbagliato** (copiato a metà): l'ospite vede "Questo link
-  di invito è rotto o incompleto"; chi ospita "Questo non è un codice di
-  risposta" sotto il posto.
-- **Lo stesso link aperto due volte, o ricaricato:** l'offerta è già usata; la
-  seconda risposta non si collega. Chi ospita fa un nuovo invito. Un secondo
-  hello sullo stesso collegamento è rifiutato (`bad_message`).
+- **Codice sbagliato o stanza chiusa:** l'ospite vede "Questa stanza non esiste
+  o è chiusa" e può riprovare.
+- **Lo stesso link aperto due volte, o ricaricato:** è un secondo ospite (o lo
+  stesso che rientra): entra nella stanza come ogni altro. Un secondo hello
+  sullo stesso collegamento è rifiutato (`bad_message`).
+- **Server non raggiungibile:** "Crea una stanza" ed "Entra" dicono che il server
+  non risponde; il gioco in locale non cambia.
+- **Il diretto si apre e poi cade:** l'ospite rientra dal relay come chi è
+  caduto (regola 8) e ritrova la partita.
 - **Due ospiti chiedono lo stesso posto:** vince il primo messaggio che arriva a
   chi ospita; il secondo riceve `seat_taken` e resta nella stanza senza posto.
 - **Un ospite chiede un posto non libero, o in partita un posto non in gioco o
@@ -232,8 +236,8 @@ Nessuna formula di gioco. Le sole quantità sono di rete:
   (versione) o al benvenuto (`replay` fallisce: desincronizzazione).
 - **Desincronizzazione:** l'ospite vede che la partita non corrisponde più e
   chiede un nuovo invito; chi ospita non è disturbato.
-- **Chi ospita chiude la pagina:** la partita finisce per tutti (gli ospiti vedono
-  "Il collegamento con chi ospita si è interrotto"). Nessuna migrazione del
+- **Chi ospita chiude la pagina:** il server chiude la stanza e la partita finisce
+  per tutti (gli ospiti vedono "Il collegamento con chi ospita si è interrotto"). Nessuna migrazione del
   regista nella Vertical Slice.
 - **Tocca a un ospite disconnesso:** la partita aspetta. Nessun timeout né kick
   automatico nella POC (vedi Open Questions).
@@ -261,10 +265,27 @@ In `data/config.json`, blocco `network`:
 
 | Chiave | Valore | Intervallo | Effetto |
 |---|---|---|---|
-| `ice_servers` | `["stun:stun.l.google.com:19302"]` | lista di URL | server STUN (o TURN) per trovare l'indirizzo pubblico; vuota = solo rete locale |
-| `gather_seconds` | 5 | 1–30 | attesa massima degli indirizzi prima di scrivere un codice |
+| `relay_url` | indirizzo `wss://` del server | URL | il server della stanza (ADR-0013); `?relay=` lo cambia per le prove |
+| `ice_servers` | `["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]` | lista di URL | STUN per il passaggio al diretto; vuota = solo indirizzi locali |
+| `direct_seconds` | 10 | 3–60 | quanto si prova il diretto prima di restare sul relay |
 
 Per i test, `?ice=none` usa una lista vuota.
+
+In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
+
+| Chiave | Valore | Intervallo | Effetto |
+|---|---|---|---|
+| `rooms_per_ip_per_hour` | 10 | 1–100 | stanze create da una rete in un'ora |
+| `open_rooms_per_ip` | 3 | 1–20 | stanze aperte insieme da una rete |
+| `connections_per_ip_per_minute` | 30 | 5–300 | collegamenti aperti da una rete in un minuto |
+| `guests_per_room` | 12 | 1–32 | ospiti in una stanza, seduti o no |
+| `messages_per_second` / `burst` | 20 / 60 | 1–100 / 1–500 | messaggi di un collegamento; oltre: rifiutati, poi chiuso |
+| `message_max_kb` | 256 | 16–1024 | un messaggio (il benvenuto porta il record) |
+| `room_idle_minutes` | 30 | 5–240 | stanza senza messaggi chiusa |
+| `room_max_hours` | 8 | 1–48 | vita massima di una stanza |
+| `daily_soft_limit` | 80.000 | — | richieste stimate oltre cui non si creano stanze (limite del fornitore: 100.000) |
+| `report_seconds` | 60 | 10–600 | ogni quanto una stanza manda i conteggi al monitor |
+| `monitor_days` / `recent_events` | 30 / 1000 | — | storia dei contatori; eventi tenuti per l'auditing |
 
 ## Acceptance Criteria
 
@@ -275,32 +296,34 @@ Per i test, `?ice=none` usa una lista vuota.
 | AC-03 | Un ospite con un'altra versione del protocollo o del gioco è rifiutato e la stanza non è pronta | `session.test.ts` ✅ |
 | AC-04 | Un'azione a un seq diverso o un hash diverso portano l'ospite in desincronizzazione | `session.test.ts` ✅ |
 | AC-05 | Un ospite uscito a metà lascia il posto in attesa; un altro ospite della stanza lo prende, riparte dall'hash di chi ospita e la partita finisce con un solo hash | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `online-guest-watch-seat-2026-12-13.png` |
-| AC-06 | Il codice di invito e di risposta riporta l'SDP esatto, è sicuro in un URL, regge spazi e a capo incollati; un codice tagliato o estraneo è rifiutato | `tests/unit/play/signal-code.test.ts` ✅ |
+| AC-06 | *(sostituito il 2026-12-13 da AC-20)* Il codice di invito e di risposta riporta l'SDP esatto | `tests/unit/play/signal-code.test.ts` ✅ (tolto con la segnalazione a mano) |
 | AC-07 | Dalle schermate vere: host e ospite su due browser giocano dal link alla classifica sullo stesso hash | e2e `online.spec.ts` (Chromium↔Chromium e Chromium↔Firefox) ✅; screenshot `production/qa/evidence/online-*-2026-12-13.png` |
 | AC-08 | Chi ospita avvia sempre, anche senza ospiti seduti; un ospite senza posto guarda la partita sullo stesso hash | `session.test.ts` ✅; e2e `online.spec.ts` ✅ |
-| AC-09 | Un link di invito rotto lo dice e riporta al menu | e2e `online.spec.ts` ✅ |
+| AC-09 | Un codice o un link di stanza che non esiste lo dice e lascia riprovare | e2e `online.spec.ts` — da rifare sul server |
 | AC-10 | Connessione tra reti diverse (casa ↔ 4G) riuscita in ≥ 9 tentativi su 10 | **prova manuale sui dispositivi** (quality gate della milestone) — da fare |
 | AC-11 | 10 partite online tra dispositivi veri senza desincronizzazione | **prova manuale** — da fare |
 | AC-15 | Un ospite entra nella stanza senza posto e compare nella barra di chi ospita; prende un posto libero da sé, lo lascia, e chi ospita lo fa sedere; il posto mostra il suo nome | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-lobby-seated-2026-12-13.png`, `online-guest-room-2026-12-13.png` |
 | AC-16 | Dopo la classifica "Torna alla lobby" tiene aperta la stanza: chi ospita torna alla lobby con gli ospiti seduti, gli ospiti alla loro stanza | e2e `online.spec.ts` ✅; `online-lobby-wins-2026-12-13.png` |
 | AC-17 | A partita in corso chi ospita apre la stanza dalla pausa e invita un amico; l'amico si siede su un posto libero, entra dal via con l'etichetta "Entrato in corsa" (righe e classifica), tutti finiscono sullo stesso hash; nella partita dopo l'etichetta non c'è | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `late-join-host-rows-2026-12-13.png`, `late-join-results-2026-12-13.png` |
-| AC-18 | Il motivo di un fallimento si ricava dagli indirizzi dei due lati (inoltro, solo nascosti, solo locali, pubblici) e l'ospite lo vede al posto di "connessione persa" | `tests/unit/play/net-log.test.ts` ✅, `tests/unit/online.test.ts` ✅; il fallimento vero: **prova manuale** tra due reti |
-| AC-19 | In modalità debug l'invito di chi ospita e la schermata dell'ospite mostrano il diario (indirizzi dei due lati, stati, "channel: open") con "Copia il log"; senza debug il diario non c'è | e2e `debug-mode.spec.ts` ✅; `debug-guest-netlog-2026-12-13.png` |
+| AC-18 | Ogni errore di collegamento (server irraggiungibile, stanza inesistente, piena, limite, server pieno, versione) mostra il suo motivo | `server/tests/` e e2e — da fare |
+| AC-19 | In modalità debug la stanza di chi ospita e la schermata dell'ospite mostrano il diario (relay, percorso di ogni ospite, tentativi del diretto) con "Copia il log"; senza debug il diario non c'è | e2e `debug-mode.spec.ts` — da rifare sul server (oggi ✅ sul P2P) |
+| AC-20 | Chi ospita crea una stanza e riceve codice e link; due ospiti entrano uno dal link e uno dal codice scritto in minuscolo senza trattino, senza codici da rimandare, e la partita finisce sullo stesso hash | `server/tests/` e e2e `online.spec.ts` contro l'adattatore Node — da fare |
+| AC-21 | Il passaggio al diretto non perde, non ripete e non scambia nessun messaggio; se il diretto non si apre si resta sul relay; il monitor conta diretti e relay | test di unità del passaggio e e2e — da fare |
+| AC-22 | Il server rifiuta, con il motivo, chi supera un limite (stanze per rete, collegamenti, messaggi al secondo, dimensione, ospiti per stanza, tetto giornaliero), e le partite in corso continuano quando scatta il tetto giornaliero | `server/tests/` — da fare |
+| AC-23 | `/monitor` con il token mostra live, oggi, 7 e 30 giorni e gli ultimi eventi, uguali su Node e su Cloudflare; senza token risponde 401; nessun IP, nome o messaggio nei dati | `server/tests/` e prova sul deploy — da fare |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions
 
-1. **TURN.** Con solo STUN alcune reti (NAT simmetrico, 4G di alcuni operatori,
-   reti aziendali) non si collegano. Serve un TURN (a pagamento o
-   self-hosted)? Si decide dopo le prove AC-10.
+1. ~~**TURN.**~~ Chiusa il 2026-12-13 (ADR-0013): niente TURN, il relay del
+   server prende il suo posto.
 2. **Timeout e kick.** Il systems-index prevede il kick dopo 2 minuti di
    irraggiungibilità e il GDD 1 un `timeout` di chi tiene l'orologio: nella POC la
    partita aspetta per sempre. Quanto aspettare, e poi IA o kick?
 3. **Migrazione di chi ospita.** Se chi ospita cade la partita finisce. Va bene
    per la Vertical Slice?
-4. **Un link per amico.** Oggi ogni amico ha il suo link e il suo codice di
-   risposta. Con 5 amici sono 10 copia-incolla: serve un server di segnalazione
-   minimo, o un QR code per il telefono accanto?
+4. ~~**Un link per amico.**~~ Chiusa il 2026-12-13 (ADR-0013): un codice stanza
+   e un link per tutti. Resta l'idea di un QR code per il telefono accanto.
 5. **Desincronizzazione:** oggi chiede un nuovo invito; chi ospita potrebbe
    rimandare da solo il benvenuto.
 6. **Pack non incluso:** l'ospite deve avere lo stesso pack; finché il pack non
