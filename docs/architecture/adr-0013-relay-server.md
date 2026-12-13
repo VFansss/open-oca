@@ -91,7 +91,9 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
    ospite → chi ospita e chi ospita → un ospite. Gli ospiti non si vedono tra
    loro (stella, GDD 6 regola 1). I messaggi del gioco viaggiano dentro una
    busta e il server non li legge.
-3. **Poi il diretto (opzionale per ogni collegamento).** Aperto il relay, chi
+3. **Poi il diretto: rimandato, "nice to have"** *(decisione dell'utente del
+   2026-12-13: serve solo se il traffico sul relay pesa sulla quota, e il monitor
+   lo direbbe; per un gioco a turni il relay basta)*. Quando si farà: aperto il relay, chi
    ospita e l'ospite provano WebRTC con trickle ICE, scambiandosi offerta,
    risposta e candidati come buste `sig` sul relay; STUN da `config.json`,
    nessun TURN. Se il canale dati si apre entro `direct_seconds`, ciascun lato
@@ -143,7 +145,7 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
      del lavoro, dopo il deploy su Cloudflare). I controlli, che girano su Node, lo avviano come processo figlio.
      Era Node (`ws`, `node:sqlite`, un bundle esbuild) fino al 2026-12-13:
      l'utente preferisce Bun, e toglie una dipendenza e il passo di build.
-7. **Il gioco.** `data/config.json` `network.relay_url` (`wss://…`); `?relay=`
+7. **Il gioco.** `data/config.json` `network.relay_url` (`https://…`, l'indirizzo del Worker); `?relay=`
    lo cambia per le prove. `src/play/relay.ts` dà a `OnlineHost` e
    `OnlineGuest` un `PeerLink` per ospite come oggi. WebRTC torna (in un
    `src/play/peer.ts` riscritto) solo per il passaggio al diretto. La segnalazione a mano
@@ -216,8 +218,10 @@ il traffico che passa dal TURN non si vede né si limita per volume, e il codice
 di risposta da incollare resta. Scartata.
 
 ### Alternative 2: solo relay, niente diretto
-Più semplice. Scartata su richiesta dell'utente: il diretto, quando riesce,
-non consuma la quota del server; il passaggio è un'aggiunta sopra il relay.
+Più semplice. È quello che c'è oggi: il diretto, quando riesce, non consuma la
+quota del server, ma serve solo con molto traffico. Il 2026-12-13 l'utente lo ha
+messo tra i "nice to have" (decisione 3): il passaggio resta un'aggiunta sopra il
+relay, da fare se il monitor mostra che la quota pesa.
 
 ### Alternative 3: prima il diretto, poi il relay se fallisce
 Chi è su una rete difficile aspetterebbe il timeout a ogni ingresso. Scartata:
@@ -239,7 +243,7 @@ riorganizza quando arriva un terzo pezzo.
 
 ### Negative
 - L'online dipende dal server: senza internet o con il server giù non si gioca in rete.
-- Due trasporti (relay e diretto) da mantenere e provare.
+- Se arriva il diretto: due trasporti (relay e diretto) da mantenere e provare.
 - Il monitor stima le richieste: il conto ufficiale resta quello del fornitore.
 
 ### Risks
