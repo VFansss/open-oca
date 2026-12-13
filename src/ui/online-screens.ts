@@ -1,36 +1,35 @@
 // The screens of a match over the network (GDD 6, UI rules). Guests join the room, not a
 // seat (rule 4b): the host's lobby has a bar at the top with the guests who have no seat yet
-// and the invites not yet answered; the guest's screen shows its reply code, then the room
-// with "Sit here" on the free seats. Display only: the handlers are main.ts's.
+// and the room's code and link; the guest's screen asks a name, then shows the room with
+// "Sit here" on the free seats. Display only: the handlers are main.ts's.
 
 import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
 import { pawnSvg } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
-/** An invite not yet answered, as the host's bar shows it. */
-export interface InviteCard {
-  readonly id: string;
-  readonly status: 'preparing' | 'invite' | 'connecting' | 'failed';
+/** The host's room on the server, as its bar shows it (GDD 6 rules 3 and 4). */
+export interface RoomCard {
+  readonly status: 'creating' | 'open' | 'error';
+  /** The code as shown (`K7Q-2MF`). */
+  readonly code: string | null;
   readonly link: string | null;
-  readonly badReply: boolean;
-  /** Why the connection failed (status `failed`): a ui_strings key (GDD 6 rule 12). */
-  readonly failure: string | null;
+  /** Why the room is not there: a ui_strings key (GDD 6 rule 12). */
+  readonly error: string | null;
   /** The connection's diary, in the debug mode only. */
   readonly log: string | null;
 }
 
-/** What the host's bar shows: the guests without a seat and the invites. */
+/** What the host's bar shows: the guests without a seat and the room. */
 export interface RoomBarView {
   readonly present: readonly RoomGuest[];
-  readonly invites: readonly InviteCard[];
+  readonly room: RoomCard | null;
 }
 
 /** What the host's bar asks for. */
 export interface RoomBarHandlers {
-  onInvite(): void;
-  onReply(invite: string, code: string): void;
-  onCancel(invite: string): void;
+  /** A new room, after the last one failed or closed. */
+  onRetry(): void;
 }
 
 /** A seat as the host's room over the match shows it. */
@@ -56,8 +55,10 @@ export interface RoomHandlers extends RoomBarHandlers {
 
 /** What the guest's join screen shows. */
 export interface JoinView {
-  readonly state: 'preparing' | 'reply' | 'room' | 'error';
-  readonly reply: string | null;
+  /** `ask`: the name, then "Go in"; `connecting`; `room`; `error`. */
+  readonly state: 'ask' | 'connecting' | 'room' | 'error';
+  /** The room's code as shown (`K7Q-2MF`). */
+  readonly code: string;
   /** The name the player set, or empty: the host then gives one. */
   readonly name: string;
   /** The room: its seats (with their colours) and the guests without a seat. */
@@ -75,6 +76,8 @@ export interface JoinView {
 
 export interface JoinHandlers {
   onName(name: string): void;
+  /** Goes into the room with the name chosen. */
+  onGo(): void;
   onSit(seat: string): void;
   onStand(): void;
   onBack(): void;
@@ -106,59 +109,46 @@ export function winsBadge(wins: number, t: Translator['t']): SafeHtml | '' {
   return wins > 0 ? html`<span class="wins" title="${t('room_wins', { n: wins })}">🏆 ${wins}</span>` : '';
 }
 
+/** The room's code, its link with "Copy", or what keeps it from being there (GDD 6 rules 3, 4, 12). */
+function roomCard(room: RoomCard, t: Translator['t']): SafeHtml {
+  if (room.status === 'error') {
+    return html`<div class="roomcard"><p class="bad" role="alert">${t(room.error ?? 'online_error')}</p>
+      <button class="entry retry">${t('room_retry')}</button></div>`;
+  }
+  if (room.status === 'creating' || !room.code || !room.link) return html`<div class="roomcard"><p class="status">${t('room_creating')}</p></div>`;
+  return html`<div class="roomcard">
+      <div class="coderow"><span class="label">${t('room_code')}</span><b class="code" aria-label="${t('room_code')}">${room.code}</b>
+        <button class="entry copycode">${t('room_copy_code')}</button></div>
+      <div class="invite"><input class="link" readonly value="${room.link}" aria-label="${t('room_link')}">
+        <button class="entry copy">${t('room_copy')}</button></div>
+      <p class="status">${t('room_share')}</p>
+    </div>`;
+}
+
 /**
- * The host's bar (GDD 6 rule 4b): the guests in the room without a seat, "Invite a friend",
- * and each invite not yet answered with its link and the field for the guest's reply.
+ * The host's bar (GDD 6 rule 4b): the guests in the room without a seat, and the room's code
+ * and link to give friends.
  */
 export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
   const present = view.present.length
     ? view.present.map(g => html`<li class="guest" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
     : html`<li class="none">${t('room_nobody')}</li>`;
-  const invites = view.invites.map(v => html`<li class="invitecard" data-invite="${v.id}">
-      ${v.status === 'failed' ? html`<div class="answer"><p class="bad">${t(v.failure ?? 'join_lost')}</p>
-          <button class="entry cancel" aria-label="${t('room_cancel')}">✕</button></div>`
-      : v.link ? html`<div class="invite">
-          <input class="link" readonly value="${v.link}" aria-label="${t('room_link')}">
-          <button class="entry copy">${t('room_copy')}</button>
-        </div>
-        <div class="answer">
-          <textarea class="reply" rows="2" placeholder="${t('room_reply')}" aria-label="${t('room_reply')}"></textarea>
-          <button class="entry connect">${t('room_connect')}</button>
-          <button class="entry cancel" aria-label="${t('room_cancel')}">✕</button>
-        </div>${v.badReply ? html`<p class="bad">${t('room_bad_reply')}</p>` : ''}`
-      : html`<p class="status">${t(`room_state_${v.status}`)}</p>`}${netLog(v.log, t)}</li>`);
   return html`<div class="roombar">
-      <div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present}</ul>
-        <button class="entry invitebtn">${t('room_invite')}</button></div>
-      ${invites.length ? html`<ul class="invites">${invites}</ul>` : ''}
+      <div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present}</ul></div>
+      ${view.room ? roomCard(view.room, t) : ''}${netLog(view.room?.log ?? null, t)}
     </div>`;
 }
 
-/** Wires the bar drawn by `roomBar` inside `root`. A reply being typed survives a redraw (`typed`). */
-export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers, typed: ReadonlyMap<string, string>): void {
+/** Wires the bar drawn by `roomBar` inside `root`. */
+export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
   wireNetLogs(root);
-  root.querySelector('.roombar .invitebtn')?.addEventListener('click', () => on.onInvite());
-  root.querySelectorAll<HTMLElement>('.roombar .invitecard').forEach(card => {
-    const id = card.dataset.invite!;
-    const reply = card.querySelector<HTMLTextAreaElement>('.reply');
-    if (reply) reply.value = typed.get(id) ?? '';
-    card.querySelector('.copy')?.addEventListener('click', () => {
-      const link = card.querySelector<HTMLInputElement>('.link')!;
-      copy(link, link.value);
-    });
-    card.querySelector('.connect')?.addEventListener('click', () => on.onReply(id, reply?.value ?? ''));
-    card.querySelector('.cancel')?.addEventListener('click', () => on.onCancel(id));
+  const link = root.querySelector<HTMLInputElement>('.roombar .link');
+  root.querySelector('.roombar .copy')?.addEventListener('click', () => { if (link) copy(link, link.value); });
+  root.querySelector('.roombar .copycode')?.addEventListener('click', () => {
+    const code = root.querySelector('.roombar .code')?.textContent ?? '';
+    void navigator.clipboard?.writeText(code).catch(() => {});
   });
-}
-
-/** The replies being typed in the bar under `root`, by invite, to keep across a redraw. */
-export function typedReplies(root: HTMLElement): Map<string, string> {
-  const typed = new Map<string, string>();
-  root.querySelectorAll<HTMLElement>('.roombar .invitecard').forEach(c => {
-    const f = c.querySelector<HTMLTextAreaElement>('.reply');
-    if (f?.value) typed.set(c.dataset.invite!, f.value);
-  });
-  return typed;
+  root.querySelector('.roombar .retry')?.addEventListener('click', () => on.onRetry());
 }
 
 /**
@@ -167,7 +157,6 @@ export function typedReplies(root: HTMLElement): Map<string, string> {
  */
 export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonly RoomSeatView[], bar: RoomBarView, on: RoomHandlers): void {
   const t = tr.t.bind(tr);
-  const typed = typedReplies(screen);
   const rows = seats.map(s => {
     const status = s.kind === 'guest' ? t(s.away ? 'room_state_away' : 'room_state_connected') : t(`room_kind_${s.kind}`);
     const give = s.open && bar.present.length
@@ -183,7 +172,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       <ul class="seats">${rows}</ul>
       <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
     </div>`);
-  wireRoomBar(screen, on, typed);
+  wireRoomBar(screen, on);
   screen.querySelectorAll<HTMLSelectElement>('.room .giveseat').forEach(sel => sel.addEventListener('change', () => {
     if (sel.value) on.onSeat(sel.value, sel.dataset.seat!);
   }));
@@ -191,12 +180,12 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
   screen.classList.remove('hidden');
 }
 
-/** The guest's screen: the reply code to send back, then the room, where it takes a seat. */
+/** The guest's screen: its name and "Go in", then the room, where it takes a seat. */
 export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on: JoinHandlers): void {
   const t = tr.t.bind(tr);
   let body: SafeHtml;
   if (view.state === 'error') body = html`<p class="bad">${t(view.error ?? 'join_lost')}</p>`;
-  else if (view.state === 'preparing') body = html`<p class="sub">${t('join_preparing')}</p>`;
+  else if (view.state === 'connecting') body = html`<p class="sub">${t('join_connecting', { code: view.code })}</p>`;
   else if (view.state === 'room') {
     const mine = view.seats.find(s => s.guest === view.you && view.you !== null);
     const rows = view.seats.map(s => {
@@ -212,10 +201,9 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       <p class="sub">${t(view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
       <ul class="seats">${rows}</ul>`;
   } else {
-    body = html`<p class="sub">${t('join_intro')}</p>
+    body = html`<p class="sub">${t('join_ask', { code: view.code })}</p>
       <label class="row"><span>${t('join_name')}</span><input class="name" maxlength="16" value="${view.name}" placeholder="${t('join_name_hint')}"></label>
-      <textarea class="replycode" readonly rows="4" aria-label="${t('join_copy')}">${view.reply ?? ''}</textarea>
-      <button class="primary copy">${t('join_copy')}</button>`;
+      <button class="primary go">${t('join_go')}</button>`;
   }
   setHtml(screen, html`
     <div class="panel lobby join">
@@ -225,9 +213,10 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       <div class="startrow"><button class="entry back">${t(view.inMatch ? 'room_to_match' : 'back')}</button></div>
     </div>`);
   wireNetLogs(screen);
-  const field = screen.querySelector<HTMLTextAreaElement>('.join .replycode');
-  screen.querySelector('.join .copy')?.addEventListener('click', () => { if (field) copy(field, view.reply ?? ''); });
-  screen.querySelector<HTMLInputElement>('.join .name')?.addEventListener('change', e => on.onName((e.target as HTMLInputElement).value));
+  const name = screen.querySelector<HTMLInputElement>('.join .name');
+  name?.addEventListener('change', () => on.onName(name.value));
+  screen.querySelector('.join .go')?.addEventListener('click', () => { if (name) on.onName(name.value); on.onGo(); });
+  name?.addEventListener('keydown', e => { if (e.key === 'Enter') { on.onName(name.value); on.onGo(); } });
   screen.querySelectorAll<HTMLElement>('.join .sit').forEach(b => b.addEventListener('click', () => on.onSit(b.dataset.seat!)));
   screen.querySelector('.join .stand')?.addEventListener('click', () => on.onStand());
   screen.querySelector('.join .back')!.addEventListener('click', () => on.onBack());
@@ -243,19 +232,18 @@ export const ONLINE_CSS = `
 .roombar .present li { border: 2px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
 .roombar .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
 .roombar .present li.mine { border-color: var(--accent-edge); }
-.roombar .invitebtn { min-height: 36px; padding: 4px 14px; font-size: 14px; }
-.roombar .invites { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.roombar .invitecard { border-top: 1px dashed var(--line2); padding-top: 8px; }
+.roombar .roomcard { border-top: 1px dashed var(--line2); margin-top: 8px; padding-top: 8px; }
+.roombar .coderow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.roombar .code { font: 700 26px ui-monospace, monospace; letter-spacing: 3px; color: var(--ink); user-select: all; }
 .wins { font-size: 13px; font-weight: 700; color: var(--ink2); margin-left: 6px; white-space: nowrap; }
 .room .seat .who, .join .seat .who { flex: 1; text-align: left; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
-.roombar .invite, .roombar .answer { display: flex; gap: 6px; margin-top: 6px; }
-.roombar .link, .roombar .reply, .join .replycode, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
-.roombar .reply { resize: vertical; }
-.roombar .entry.copy, .roombar .entry.connect, .roombar .entry.cancel, .join .entry.sit, .join .entry.stand, .lobby .entry.free { font-size: 14px; padding: 4px 12px; min-height: 36px; }
+.roombar .invite { display: flex; gap: 6px; margin-top: 6px; }
+.roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
+.roombar .entry.copy, .roombar .entry.copycode, .roombar .entry.retry, .join .entry.sit, .join .entry.stand, .lobby .entry.free { font-size: 14px; padding: 4px 12px; min-height: 36px; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }
-.join .replycode { width: 100%; box-sizing: border-box; word-break: break-all; margin: 8px 0; }
+.join .go { margin-top: 10px; }
 .join .name { font: 600 16px system-ui, sans-serif; }
 .join .seats, .room .seats { list-style: none; padding: 0; }
 .join .seat.mine { outline: 3px solid var(--accent-edge); outline-offset: -3px; border-radius: 10px; }

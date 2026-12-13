@@ -27,7 +27,7 @@ import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { TapCounter } from './play/taps';
 import type { HostSession, RoomHooks, RoomSeat } from './game/net';
-import { inviteFrom, joinCode } from './play/signal-code';
+import { formatRoomCode, hashRoom, roomCodeFrom } from './play/relay';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -654,7 +654,7 @@ function matchId(): string {
 function startMatch(): void {
   if (!canStart(setup, limits)) return;
   // A new match from the results: the guests who left the last one are gone, their seats free (GDD 6 rule 8).
-  if (onlineHost?.session.match) onlineHost.session.endMatch();
+  if (onlineHost?.session.match) { onlineHost.session.endMatch(); onlineHost.note('match_end'); }
   if (!canStart(setup, limits)) { toLobby(); return; }
   // GDD 14 rule 30: the lobby's Play starts the playlist at its first match.
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
@@ -675,7 +675,7 @@ function startMatch(): void {
   const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
   const online = onlineIds(setup);
   localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
-  beginMatch(d, chosen.pack, localSeats ? { localSeats } : {}, () => onlineHost?.session.start(d));
+  beginMatch(d, chosen.pack, localSeats ? { localSeats } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
 }
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. */
@@ -755,7 +755,10 @@ const roomHooks: RoomHooks = {
     if (!roomSeats()[i].open) return false;
     // Mid-match a free seat is a late join: a new player on the start tile, from the next round (GDD 1 rule 18).
     const d = onlineHost?.session.match;
-    if (d && x.kind === 'empty' && !d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: seat, name: g.name, controller: 'human' } } })) return false;
+    if (d && x.kind === 'empty') {
+      if (!d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: seat, name: g.name, controller: 'human' } } })) return false;
+      onlineHost?.note('late_join');
+    }
     changeSetup(seatGuest(setup, limits, i, guest, g.name, inPlay));
     return true;
   },
@@ -795,19 +798,17 @@ function openRoom(): void {
   if (onlineHost) return;
   wins.clear();
   const pageUrl = location.href.split('#')[0];
-  onlineHost = new OnlineHost(config.gameVersion, roomHooks, network, pageUrl, () => roomChanged(), settings.value.debug);
+  const h = new OnlineHost(config.gameVersion, roomHooks, relay, pageUrl, () => roomChanged(), settings.value.debug);
+  onlineHost = h;
+  void h.open();
 }
 
-/** The bar of the room: the guests without a seat, the invites not yet answered. */
-function roomBarView(): { present: ReturnType<HostSession['present']>; invites: ReturnType<OnlineHost['invites']> } {
-  return { present: onlineHost?.session.present() ?? [], invites: onlineHost?.invites() ?? [] };
+/** The bar of the room: the guests without a seat, the room's code and link. */
+function roomBarView(): { present: ReturnType<HostSession['present']>; room: ReturnType<OnlineHost['view']> | null } {
+  return { present: onlineHost?.session.present() ?? [], room: onlineHost?.view() ?? null };
 }
-function barHandlers(h: OnlineHost): { onInvite(): void; onReply(id: string, code: string): void; onCancel(id: string): void } {
-  return {
-    onInvite: () => void h.invite(),
-    onReply: (id, code) => void h.reply(id, code),
-    onCancel: id => h.cancel(id),
-  };
+function barHandlers(h: OnlineHost): { onRetry(): void } {
+  return { onRetry: () => void h.open() };
 }
 
 /** Something the room shows changed: the lobby, or the room over the match, again. */
@@ -841,19 +842,34 @@ function leaveOnline(): void {
   roomInMatch = false;
 }
 
-/** The ICE servers: data/config.json's; `?ice=none` (checks) uses none, only the addresses of this machine. */
-const network = params.get('ice') === 'none' ? { ...config.network, iceServers: [] } : config.network;
+/**
+ * The room server (ADR-0013): `?relay=` (checks) or data/config.json's; in development, when
+ * none is set, the Bun server of `server/` on this machine (`npm run dev:bun` there).
+ */
+const relay = { base: params.get('relay') ?? (config.network.relayUrl || (import.meta.env.DEV ? `http://${location.hostname}:8787` : '')) };
 
-/** Opens the page as a guest, from the invite in its address (GDD 6, rule 3). */
-function toJoin(invite: string): void {
+/** Opens the join screen for room `code` (GDD 6, rule 3): the player picks a name, then goes in. */
+function toJoin(code: string): void {
   scene = 'join';
   offTable();
   // The hello carries only a name the player set: "You" would name someone else on the host's screen,
   // so without one the seat keeps the lobby's name.
   const g = new OnlineGuest(config.gameVersion, guestReplay, () => settings.value.name, d => guestMatch(d), () => showJoinScreen(), settings.value.debug);
   onlineGuest = g;
+  joinCode = code;
   showJoinScreen();
-  void g.join(invite, network);
+}
+/** The room the join screen is for. */
+let joinCode = '';
+
+/** An invite link of the peer-to-peer kind (`#join=`), which no longer works: the page says so. */
+function toOldInvite(): void {
+  scene = 'join';
+  offTable();
+  hud.showJoin({ state: 'error', code: '', name: '', error: 'join_old_invite', you: null, present: [], inMatch: false, log: null, seats: [] }, {
+    onName: () => {}, onGo: () => {}, onSit: () => {}, onStand: () => {},
+    onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
+  });
 }
 
 /** The record the guest last replayed: its Setup gives the table's theme. */
@@ -900,18 +916,19 @@ function guestMatch(d: Director): void {
 function showJoinScreen(): void {
   const g = onlineGuest;
   if (!g) return;
-  const error = g.badInvite ? 'join_bad_invite' : guestError(g.session.state, g.session.reason, g.lost, g.failure);
+  const error = guestError(g.session.state, g.session.reason, g.lost, g.relayError);
   const st = g.session.state;
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
   if ((scene === 'play' || scene === 'results') && (error || st === 'room')) { scene = 'join'; offTable(); }
   const over = scene === 'play' && offer;
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
-  const state = error ? 'error' : !g.reply ? 'preparing' : st === 'room' || st === 'playing' ? 'room' : 'reply';
+  const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
   hud.showJoin({
-    state, reply: g.reply, name: settings.value.name, error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
+    state, code: formatRoomCode(joinCode), name: settings.value.name, error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
     seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
   }, {
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
+    onGo: () => g.join(joinCode, relay),
     onSit: seat => g.sit(seat),
     onStand: () => g.stand(),
     onBack: () => {
@@ -1045,7 +1062,7 @@ function pickNext(): void {
   showLobby();
 }
 
-/** "Play online": create a room and be its director, or join one with an invite (GDD 6 rule 3b). */
+/** "Play online": create a room and be its director, or join one with its code (GDD 6 rule 3b). */
 function toOnline(): void {
   leaveOnline();
   // Out of a room its wins are gone (GDD 31 rule 13).
@@ -1054,7 +1071,7 @@ function toOnline(): void {
   offTable();
   hud.showOnlineEntry({
     onCreate: () => toPicker(true),
-    onJoin: text => { const code = inviteFrom(text); if (code) toJoin(code); return code !== null; },
+    onJoin: text => { const code = roomCodeFrom(text); if (code) toJoin(code); return code !== null; },
     onBack: () => toMenu(),
   });
 }
@@ -1063,6 +1080,7 @@ function toLobby(): void {
   // A guest's lobby is the room on its own screen; the host's room stays open, its guests in it (GDD 6 rule 4b).
   if (onlineGuest) { scene = 'join'; offTable(); showJoinScreen(); return; }
   if (onlineHost) {
+    if (onlineHost.session.match) onlineHost.note('match_end');
     onlineHost.session.endMatch();
     playlistRun = null;
     playlistNext = null;
@@ -1365,8 +1383,8 @@ install({
       // GDD 24: what the accessibility settings do on this screen.
       access: { still: still(), readingScale: controller?.readingScale ?? null, palette: palette.map(p => p.color),
         hold: controller?.hold ? { type: controller.hold.event.type, total: controller.hold.total } : null },
-      online: onlineHost ? { role: 'host', seats: roomSeats(), present: onlineHost.session.present(), invites: onlineHost.invites(), guests: onlineHost.session.guests.map(g => ({ ...g })), roomInMatch }
-        : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, you: onlineGuest.session.you, seats: onlineGuest.session.seats, present: onlineGuest.session.present, reply: onlineGuest.reply, lost: onlineGuest.lost } : null,
+      online: onlineHost ? { role: 'host', seats: roomSeats(), present: onlineHost.session.present(), room: onlineHost.view(), guests: onlineHost.session.guests.map(g => ({ ...g })), roomInMatch }
+        : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, you: onlineGuest.session.you, seats: onlineGuest.session.seats, present: onlineGuest.session.present, started: onlineGuest.started, error: onlineGuest.relayError, lost: onlineGuest.lost } : null,
       wins: Object.fromEntries(wins),
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
@@ -1404,8 +1422,9 @@ if (!checked.ok) {
   applyTheme(true);
   if (board) {
     // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
-    const invite = joinCode(location.hash);
-    if (invite) toJoin(invite);
+    const asked = hashRoom(location.hash);
+    if (asked === 'old') toOldInvite();
+    else if (asked) toJoin(asked.code);
     else if (params.get('scene') === 'lobby') toLobby();
     // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
     else if (params.get('scene') === 'online-lobby') { lobbyOnline = true; openRoom(); backToLobby(); }

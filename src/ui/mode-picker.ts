@@ -156,10 +156,10 @@ export const PICKER_CSS = `
 }
 `;
 
-/** What the "Play online" screen asks for: create a room, or join one with an invite. */
+/** What the "Play online" screen asks for: create a room, or join one with its code. */
 export interface OnlineEntryHandlers {
   onCreate(): void;
-  /** The invite link or code pasted; false when it is not one. */
+  /** The room code or link typed or pasted; false when it is not one. */
   onJoin(invite: string): boolean;
   onBack(): void;
 }
@@ -179,7 +179,7 @@ export function showOnlineEntry(screen: HTMLElement, tr: Translator, on: OnlineE
         <section class="join">
           <h3>${t('online_join')}</h3>
           <p>${t('online_join_desc')}</p>
-          <textarea class="invite" rows="3" placeholder="${t('online_invite')}" aria-label="${t('online_invite')}"></textarea>
+          <input class="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('online_invite')}" aria-label="${t('online_invite')}">
           <p class="bad hidden" role="alert">${t('join_bad_invite')}</p>
           <button class="entry join-room">${t('online_join')}</button>
         </section>
@@ -187,10 +187,10 @@ export function showOnlineEntry(screen: HTMLElement, tr: Translator, on: OnlineE
       <button class="entry back">${t('back')}</button>
     </div>`);
   screen.querySelector('.create-room')!.addEventListener('click', () => on.onCreate());
-  screen.querySelector('.join-room')!.addEventListener('click', () => {
-    const ok = on.onJoin(screen.querySelector<HTMLTextAreaElement>('.online-entry .invite')!.value);
-    screen.querySelector('.online-entry .bad')!.classList.toggle('hidden', ok);
-  });
+  const field = screen.querySelector<HTMLInputElement>('.online-entry .invite')!;
+  const join = (): void => { screen.querySelector('.online-entry .bad')!.classList.toggle('hidden', on.onJoin(field.value)); };
+  screen.querySelector('.join-room')!.addEventListener('click', join);
+  field.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
   screen.querySelector('.online-entry .back')!.addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
   screen.querySelector<HTMLElement>('.create-room')!.focus({ preventScroll: true });

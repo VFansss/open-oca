@@ -1,5 +1,8 @@
 // Playwright runs tests/integration/ against dist-single/index.html, opened from
 // disk: no dev server and no port (npm run test:e2e builds it first).
+// The online checks (a room server and two browsers, minutes each) are not in this run: they
+// have their own, playwright.online.config.ts (npm run test:e2e:online), for changes to the
+// online code.
 import { defineConfig, devices, type Project } from '@playwright/test';
 import { firefox, webkit } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
@@ -38,7 +41,10 @@ for (const [name, type, device] of [['firefox', firefox, 'Desktop Firefox'], ['w
   else console.warn(`[playwright] ${name} not installed: the determinism check runs on Chromium only (npx playwright install ${name})`);
 }
 
-const chromium: Project['use'] = {
+/** The specs of the online run (playwright.online.config.ts), left out of this one. */
+export const ONLINE_SPECS = ['online.spec.ts', 'debug-mode.spec.ts'];
+
+export const chromium: Project['use'] = {
   viewport: { width: 1280, height: 720 },
   launchOptions: {
     executablePath: checkBrowser(),
@@ -57,7 +63,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { viewport: { width: 1280, height: 720 } },
   projects: [
-    { name: 'chromium', testIgnore: PERFORMANCE, use: chromium },
+    { name: 'chromium', testIgnore: [PERFORMANCE, ...ONLINE_SPECS], use: chromium },
     ...crossBrowsers,
     { name: 'performance', testMatch: PERFORMANCE, use: chromium, dependencies: ['chromium', ...crossBrowsers.map(p => p.name!)] },
   ],

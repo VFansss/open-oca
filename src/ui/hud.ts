@@ -16,7 +16,7 @@ import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, showOnlineEntry, showPicker, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
-import { ONLINE_CSS, roomBar, showHostRoom, showJoin, typedReplies, winsBadge, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { ONLINE_CSS, roomBar, showHostRoom, showJoin, winsBadge, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -81,7 +81,7 @@ export interface HudCallbacks {
   onResume(): void;
   /** The lobby's Back: the first step in a local lobby; out of the room in an online one. */
   onLobbyBack(): void;
-  /** The host's room over the match, from the pause menu: invite a friend mid-match (GDD 6 rule 8). */
+  /** The host's room over the match, from the pause menu: a friend comes in mid-match (GDD 6 rule 8). */
   onOpenRoom(): void;
   /** Pause menu: leaves the match for the main menu. */
   onQuit(): void;
@@ -174,7 +174,7 @@ export interface LobbyView {
   readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
   /** The matches each seat's player has won while in this lobby (GDD 31 rule 13: only for boasting). */
   readonly wins: readonly number[];
-  /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and its invites. */
+  /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
   readonly room: LobbyRoom | null;
 }
 
@@ -687,7 +687,6 @@ export class Hud {
       : '';
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
-    const typed = typedReplies(this.screen);
     setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
@@ -718,7 +717,7 @@ export class Hud {
     each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
     const room = view.room;
     if (room) {
-      wireRoomBar(this.screen, room.on, typed);
+      wireRoomBar(this.screen, room.on);
       each<HTMLButtonElement>('.seat .free', 'click', (_, i) => room.on.onFree(i));
       each<HTMLSelectElement>('.seat .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
     }

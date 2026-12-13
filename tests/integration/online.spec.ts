@@ -1,16 +1,23 @@
-// Playwright: a match over the network (GDD 6, ADR-0009) between two browser contexts,
-// through the real screens: the host's lobby is the room; "Invite a friend" writes a link, the
-// guest opens it and gets a reply code, the host pastes it; the guest takes a seat (or the host
-// gives it one), and both play to the results on one chain hash.
-// No server: the offer travels in the link, the answer back by hand; `?ice=none` uses only
-// this machine's addresses (no STUN), so the check runs offline.
+// Playwright: a match over the network (GDD 6, ADR-0009, ADR-0013) between two browser
+// contexts, through the real screens: the host's lobby is the room, with its code and link; the
+// guest opens the link, gives a name and goes in; it takes a seat (or the host gives it one),
+// and both play to the results on one chain hash.
+// The room server is server/'s Bun adapter in its own process (relay-server.ts), on a free port
+// of this machine, so the check runs offline; the pages reach it through `?relay=`.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { firefox } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { BunProcess } from '../../server/tests/adapters/bun-process';
+import { startRelay } from './relay-server';
 
-const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+let server: BunProcess;
+test.beforeAll(async () => { server = await startRelay(); });
+test.afterAll(async () => { await server.close(); });
+
+/** The page with `query`, its room server this file's. */
+const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}&relay=${encodeURIComponent(server.url)}`;
 const DAY = '2026-12-13';
 const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.png`;
 
@@ -37,31 +44,41 @@ const play = (p: Page): Promise<void> => p.evaluate(() => {
   g.step(20, false);
 });
 
-/** The room's newest invite link, once written (GDD 6 rule 4b: "Invite a friend"). */
-async function newInvite(host: Page, where: string): Promise<string> {
-  await host.locator(`${where} .invitebtn`).click();
-  const link = host.locator(`${where} .invitecard .link`).last();
-  await expect(link).toHaveValue(/#join=a[A-Za-z0-9_-]+$/, { timeout: 20_000 });
+/** The room's link, once the server has opened the room (GDD 6 rules 3 and 4). */
+async function roomLink(host: Page, where: string): Promise<string> {
+  const link = host.locator(`${where} .roombar .link`);
+  await expect(link).toHaveValue(/#room=[2-9A-Z]{6}$/, { timeout: 20_000 });
+  await expect(host.locator(`${where} .roombar .code`)).toHaveText(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
   return link.inputValue();
 }
 
-/** A guest opens `link` in `browser`, names itself, and the host pastes its reply: it is in the room. */
-async function joinRoom(host: Page, where: string, browser: Browser, link: string, name: string | null, shots = false): Promise<Page> {
+/** A guest opens `link` in `browser`, names itself and goes in: it is in the room. */
+async function joinRoom(browser: Browser, link: string, name: string | null, shots = false): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const guest = await ctx.newPage();
   await guest.goto(link);
   await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
-  await expect(guest.locator('.join .replycode')).not.toHaveValue('', { timeout: 20_000 });
-  if (name) {
-    await guest.locator('.join .name').fill(name);
-    await guest.locator('.join .name').dispatchEvent('change');
-  }
-  const reply = await guest.locator('.join .replycode').inputValue();
-  expect(reply).toMatch(/^a[A-Za-z0-9_-]+$/);
-  if (shots) await guest.screenshot({ path: shot('online-guest-reply') });
-  await host.locator(`${where} .invitecard .reply`).last().fill(reply);
-  await host.locator(`${where} .invitecard .connect`).last().click();
+  await expect(guest.locator('.join .go')).toBeVisible({ timeout: 20_000 });
+  if (name) await guest.locator('.join .name').fill(name);
+  if (shots) await guest.screenshot({ path: shot('online-guest-ask') });
+  await guest.locator('.join .go').click();
   await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).not.toBe('joining');
+  return guest;
+}
+
+/** A guest types the room's code on "Play online", lower case and without its dash (GDD 6 rule 3b). */
+async function joinByCode(host: Page, browser: Browser): Promise<Page> {
+  await roomLink(host, '.lobby');
+  const code = (await host.locator('.lobby .roombar .code').textContent())!.replace('-', '').toLowerCase();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await ctx.newPage();
+  await guest.goto(build('manual=1&lang=en'));
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  await guest.locator('.mainmenu .toonline').click();
+  await guest.locator('.online-entry .invite').fill(code);
+  await guest.locator('.online-entry .join-room').click();
+  await guest.locator('.join .go').click();
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
   return guest;
 }
 
@@ -89,14 +106,14 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   const hostErrors = errorsOf(host);
 
   // The host's room is its lobby: seat 0 the host, two AIs, the last seat free (GDD 6 rule 4b).
-  await host.goto(build('scene=online-lobby&manual=1&ai=2&ice=none&seed=11&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=11&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(host.locator('.lobby .roombar')).toBeVisible();
-  const link = await newInvite(host, '.lobby');
+  const link = await roomLink(host, '.lobby');
   if (shots) await host.screenshot({ path: shot('online-host-room') });
 
   // The guest comes into the room without a seat: the host's bar shows it.
-  const guest = await joinRoom(host, '.lobby', guestBrowser, link, 'Bea', shots);
+  const guest = await joinRoom(guestBrowser, link, 'Bea', shots);
   const guestErrors = errorsOf(guest);
   await expect(host.locator('.roombar .present .guest')).toHaveText('Bea');
   expect((await state(guest)).online?.state).toBe('room');
@@ -145,7 +162,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await guest.context().close();
 }
 
-test('a host and a guest on two browsers play a match from an invite link and end on the same hash', async ({ browser }) => {
+test('a host and a guest on two browsers play a match from the room link and end on the same hash', async ({ browser }) => {
   test.setTimeout(240_000);
   await onlineMatch(browser, browser, true);
 });
@@ -163,10 +180,10 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   test.setTimeout(120_000);
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
-  await host.goto(build('scene=online-lobby&manual=1&ai=1&ice=none&seed=3&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=1&seed=3&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(host.locator('.lobby .start')).toBeEnabled();
-  const guest = await joinRoom(host, '.lobby', browser, await newInvite(host, '.lobby'), null);
+  const guest = await joinByCode(host, browser);
   await expect(host.locator('.roombar .present .guest')).toHaveText('Guest 1');
   await host.locator('.lobby .start').click();
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
@@ -184,9 +201,9 @@ test('a seat left mid-match is taken by a new guest who watched, and the match g
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
   const hostErrors = errorsOf(host);
-  await host.goto(build('scene=online-lobby&manual=1&ai=2&ice=none&seed=5&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
-  const first = await joinRoom(host, '.lobby', browser, await newInvite(host, '.lobby'), null);
+  const first = await joinRoom(browser, await roomLink(host, '.lobby'), null);
   await first.locator('.join .sit[data-seat="p3"]').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
   await host.locator('.lobby .start').click();
@@ -203,7 +220,7 @@ test('a seat left mid-match is taken by a new guest who watched, and the match g
   await host.screenshot({ path: shot('online-host-guest-left') });
 
   // A new guest comes in mid-match: it watches, sees the waiting seat and takes it.
-  const second = await joinRoom(host, '.room', browser, await newInvite(host, '.room'), 'Ciro');
+  const second = await joinRoom(browser, await roomLink(host, '.room'), 'Ciro');
   await expect.poll(async () => (await state(second)).scene, { timeout: 20_000 }).toBe('play');
   await expect(second.locator('.join .sit[data-seat="p3"]')).toBeVisible({ timeout: 20_000 });
   await second.screenshot({ path: shot('online-guest-watch-seat') });
@@ -227,17 +244,17 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
   const hostErrors = errorsOf(host);
-  await host.goto(build('scene=online-lobby&manual=1&ai=1&ice=none&seed=4&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=1&seed=4&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await host.locator('.lobby .start').click();
   await expect.poll(async () => (await state(host)).scene).toBe('play');
   for (let i = 0; i < 20; i++) await play(host);
 
-  // The host opens the room from the pause menu and invites a friend mid-match.
+  // The host opens the room from the pause menu; a friend comes in mid-match with its link.
   await host.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
   await host.locator('.menu .openroom').click();
   await expect(host.locator('.room')).toBeVisible();
-  const late = await joinRoom(host, '.room', browser, await newInvite(host, '.room'), 'Dora');
+  const late = await joinRoom(browser, await roomLink(host, '.room'), 'Dora');
   const lateErrors = errorsOf(late);
   await expect.poll(async () => (await state(late)).scene, { timeout: 20_000 }).toBe('play');
   await expect(late.locator('.join .sit[data-seat="p2"]')).toBeVisible({ timeout: 20_000 });
@@ -267,9 +284,31 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   await late.context().close();
 });
 
-test('a broken invite link says so and offers the way back', async ({ page }) => {
-  await page.goto(build('manual=1&ice=none&lang=en') + '#join=aNotARealCode');
-  await expect(page.locator('.join .bad')).toHaveText(/broken or incomplete/, { timeout: 20_000 });
+// GDD 6 rule 12: what keeps a player out of a room, said plainly, with the way back.
+test('an old invite link, a room that does not exist and an unreachable server each say why', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto(build('manual=1&lang=en') + '#join=aNotARealCode');
+  await expect(page.locator('.join .bad')).toHaveText(/old kind/, { timeout: 20_000 });
   await page.locator('.join .back').click();
   await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('menu');
+
+  // A code typed on "Play online" for a room nobody opened.
+  await page.locator('.mainmenu .toonline').click();
+  await page.locator('.online-entry .invite').fill('k7q-2mf');
+  await page.locator('.online-entry .join-room').click();
+  await page.locator('.join .go').click();
+  await expect(page.locator('.join .bad')).toHaveText(/no open room with this code/, { timeout: 20_000 });
+  await page.locator('.join .back').click();
+
+  // Not a code at all: the entry screen says so and stays.
+  await page.locator('.mainmenu .toonline').click();
+  await page.locator('.online-entry .invite').fill('hello');
+  await page.locator('.online-entry .join-room').click();
+  await expect(page.locator('.online-entry .bad')).toBeVisible();
+
+  // A host whose server does not answer: the bar says so, with "Try again".
+  await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?scene=online-lobby&manual=1&ai=1&lang=en&relay=${encodeURIComponent('http://127.0.0.1:9')}`);
+  await expect(page.locator('.lobby .roombar .bad')).toHaveText(/cannot be reached/, { timeout: 20_000 });
+  await expect(page.locator('.lobby .roombar .retry')).toBeVisible();
+  await page.screenshot({ path: shot('online-host-unreachable') });
 });

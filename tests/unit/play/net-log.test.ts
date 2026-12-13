@@ -1,7 +1,7 @@
-// design/gdd/network.md rule 12: what a connection found and why it failed, in plain words.
-// The addresses come from the SDP each side writes; the reason from what both sides found.
+// design/gdd/network.md rule 12: what a connection found, for the debug mode's diary.
+// The addresses come from the SDP each side writes.
 import { describe, expect, it } from 'vitest';
-import { candidateKinds, failureReason, NetLog, type CandidateCount } from '../../../src/play/net-log';
+import { candidateKinds, NetLog, type CandidateCount } from '../../../src/play/net-log';
 
 const SDP = [
   'v=0',
@@ -22,28 +22,6 @@ describe('candidateKinds', () => {
 
   it('finds nothing in an SDP with no candidates', () => {
     expect(candidateKinds('v=0\r\ns=-\r\n')).toEqual(count({}));
-  });
-});
-
-describe('failureReason', () => {
-  it('blames the relay when either side had one', () => {
-    expect(failureReason(count({ relay: 1, public: 1 }), count({ public: 1 }))).toBe('net_fail_relay');
-  });
-
-  it('names hidden addresses when no side found a public one and a side only had hidden ones', () => {
-    expect(failureReason(count({ hidden: 2 }), count({ local: 1 }))).toBe('net_fail_hidden');
-  });
-
-  it('says no public address was found when both sides had only local ones', () => {
-    expect(failureReason(count({ local: 1 }), count({ local: 2 }))).toBe('net_fail_no_public');
-  });
-
-  it('says the networks refused a direct connection when public addresses were there', () => {
-    expect(failureReason(count({ public: 1, hidden: 1 }), count({ public: 1 }))).toBe('net_fail_direct');
-  });
-
-  it('judges from this side alone when the other side is not known', () => {
-    expect(failureReason(count({ hidden: 1 }), null)).toBe('net_fail_hidden');
   });
 });
 

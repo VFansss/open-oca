@@ -1,6 +1,5 @@
-// What a WebRTC connection found and did, for the debug mode, and why it failed, for everyone
-// (design/gdd/network.md rule 12). The addresses are read from the SDP each side writes:
-// browsers hide a device's own address behind a random `.local` name (mDNS), which another
+// What a connection found and did, for the debug mode's diary (design/gdd/network.md rule 12).
+// The addresses are read from the SDP each side writes: browsers hide a device's own address behind a random `.local` name (mDNS), which another
 // device resolves only on the same local network.
 
 /** The addresses one side offered, by kind. */
@@ -27,19 +26,6 @@ export function candidateKinds(sdp: string): CandidateCount {
     else if (type === 'relay') c.relay++;
   }
   return c;
-}
-
-/**
- * Why a connection that never opened failed, as a ui_strings key: what the two sides offered
- * says which wall it hit. `remote` is null when this side never saw the other's code.
- */
-export function failureReason(local: CandidateCount, remote: CandidateCount | null): string {
-  const sides = remote ? [local, remote] : [local];
-  if (sides.some(s => s.relay > 0)) return 'net_fail_relay';
-  if (sides.every(s => s.public === 0)) {
-    return sides.some(s => s.hidden > 0 && s.local === 0) ? 'net_fail_hidden' : 'net_fail_no_public';
-  }
-  return 'net_fail_direct';
 }
 
 /** A connection's diary, each line stamped with the seconds since it started. */

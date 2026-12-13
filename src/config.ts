@@ -63,8 +63,10 @@ export interface DebugTuning {
   tapWindowSeconds: number;
 }
 
-/** A match over the network (GDD 6, ADR-0009). */
+/** A match over the network (GDD 6, ADR-0009, ADR-0013). */
 export interface NetworkTuning {
+  /** The room server (ADR-0013), `https://…`; empty until it is deployed. */
+  relayUrl: string;
   /** STUN (or TURN) server URLs the peers find their public address with. */
   iceServers: string[];
   /** The longest the browser gathers addresses before the invite or reply code is written. */
@@ -148,7 +150,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     gameVersion: r.game_version,
     sourceUrl: r.source_url,
     pack: r.pack,
-    network: { iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
+    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
     debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),
