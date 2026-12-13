@@ -191,6 +191,10 @@ const wins = new Map<string, number>();
 /** The human seats played on this device; null when every human seat is (a local match). */
 let localSeats: ReadonlySet<string> | null = null;
 let director: Director | null = null;
+/** The match's clock, null when the interface's switch is the hour. */
+let dayClock: MatchClock | null = null;
+/** The period the screen last showed, for the toast when it changes (GDD 19 rule 9). */
+let shownPeriod: string | null = null;
 let controller: MatchController | null = null;
 let board: BoardScene | null = null;
 let seats: SeatInfo[] = [];
@@ -1085,10 +1089,7 @@ const buttonFocused = (): boolean => {
 const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'triggerFired', 'launched', 'launchDemoted']);
 
 // ---- The time of day (GDD 19) ---------------------------------------------------------------
-/** The match's clock, null when the interface's switch is the hour. */
-let dayClock: MatchClock | null = null;
-/** The period the screen last showed, for the toast when it changes (GDD 19 rule 9). */
-let shownPeriod: string | null = null;
+// dayClock and shownPeriod are declared with the match state above: applyUiTheme() reads them at boot.
 
 /**
  * One step of the match's clock: the one who holds it (here, or the host) turns a new hour
