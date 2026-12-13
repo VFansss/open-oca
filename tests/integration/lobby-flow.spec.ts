@@ -159,3 +159,24 @@ for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone'
     expect((await state(page)).paused).toBe(false);
   });
 }
+
+// A short, wide handheld (request of 2026-12-13, a 16:9 console in landscape): a panel taller
+// than the screen starts at the top of it and scrolls with the screen, so every button is reached.
+test('on a short landscape screen the menus start at the top and scroll to their last button', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&relay=' + encodeURIComponent('http://127.0.0.1:9'));
+  const top = (sel: string): Promise<number> => page.locator(sel).evaluate(e => e.getBoundingClientRect().top);
+  expect(await top('.mainmenu')).toBeGreaterThanOrEqual(0);
+  await page.locator('.mainmenu .toonline').click();
+  await expect(page.locator('.online-entry')).toBeVisible();
+  expect(await top('.online-entry')).toBeGreaterThanOrEqual(0);
+  const create = page.locator('.online-entry .create-room');
+  const screen = page.locator('.screen:not(.hidden)').filter({ has: page.locator('.online-entry') });
+  await screen.evaluate(e => e.scrollTo(0, e.scrollHeight));
+  await expect(create).toBeInViewport();
+  await page.screenshot({ path: 'production/qa/evidence/handheld-online-entry-2026-12-13.png' });
+  // The relay here answers nobody on purpose: only that failed request may be logged.
+  expect(errors.filter(e => !e.startsWith('Failed to load resource'))).toEqual([]);
+  await ctx.close();
+});

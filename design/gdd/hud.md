@@ -110,6 +110,12 @@ playlist (se c'è), Modalità · Ruleset, tema, ora del giorno, giocatori (quant
 IA), velocità (solo in locale: online la decide chi ospita) e il codice della
 stanza online. Nessun campo da cambiare; `Esc` o "Chiudi" lo chiudono.
 
+**10c. Schermi bassi e larghi** (richiesta del 2026-12-13, dal Retroid Pocket 6
+in orizzontale). Un pannello più alto dello schermo (menu, "Gioca online",
+opzioni, lobby) parte dall'alto e scorre con lo schermo, così ogni pulsante si
+raggiunge. Sotto i 480 px di altezza in orizzontale i pannelli sono più stretti
+(margini, titolo, pulsanti) e "Gioca online" tiene le due colonne.
+
 **11. Solo visualizzazione.** L'HUD non importa il mondo 3D e non scrive nello
 stato del regista; ogni pulsante chiama un callback (`HudCallbacks`). Ogni testo
 viene dalla tabella delle stringhe o dal pack; nomi e testi del pack sono
@@ -231,6 +237,10 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   Ruleset, tema, ora del giorno e giocatori, senza campi; `Esc` lo chiude e la
   partita non è in pausa. Online mostra anche la stanza e non la velocità
   (e2e `lobby-flow.spec.ts`, `online.spec.ts`; `match-info-*-2026-12-13.png`).
+- **AC-10c** — **GIVEN** uno schermo 640×360 in orizzontale, **WHEN** si apre il
+  menu principale e poi "Gioca online", **THEN** i pannelli partono dall'alto
+  (nessuna parte tagliata sopra) e scorrendo lo schermo "Crea una stanza" entra
+  in vista (e2e `lobby-flow.spec.ts`; `handheld-online-entry-2026-12-13.png`).
 
 ## Open Questions
 

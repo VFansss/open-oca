@@ -168,6 +168,9 @@ export const HUD_CSS = `
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil); pointer-events: auto; }
+/* A panel taller than the screen (a short, wide handheld) scrolls with the screen, from its top. */
+.screen { overflow-y: auto; align-items: safe center; overscroll-behavior: contain; }
+.screen > .panel { flex-shrink: 0; margin: 12px 0; }
 .panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(100vw - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
 .mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
@@ -291,6 +294,20 @@ export const HUD_CSS = `
 .trackbanner.noalbum .tb-album { display: none; }
 .trackbanner .tb-tag { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; font-size: 10px; font-weight: 800;
   letter-spacing: 2px; padding: 5px 2px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); }
+/* A short landscape screen (a handheld such as a 16:9 console): tighter panels, so most fit whole. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .panel { padding: 14px 22px; }
+  .panel h1 { font-size: 32px; }
+  .mainmenu .presents + h1 { font-size: 26px; }
+  .panel .logo svg { width: 32px; height: 32px; }
+  .mainmenu .packarea { margin-top: 14px; }
+  .panel .help { margin: 6px 0 0; }
+  .panel .sub { margin: 2px 0; }
+  .primary { font-size: 18px; padding: 8px 32px; }
+  .entry { padding: 6px 18px; font-size: 16px; }
+  .mainmenu .entries { gap: 6px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trackbanner, .trackbanner.in { transform: none; opacity: 0; transition: opacity var(--slide), visibility 0s linear var(--slide); }
   .trackbanner.in { opacity: 1; transition: opacity var(--slide), visibility 0s; }

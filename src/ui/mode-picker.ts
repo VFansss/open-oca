@@ -171,6 +171,9 @@ export const PICKER_CSS = `
   .online-entry .ways { grid-template-columns: 1fr; }
   .picker .about { min-height: 0; }
 }
+@media (max-width: 700px) and (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
+  .online-entry .ways { grid-template-columns: 1fr 1fr; margin: 8px 0; }
+}
 `;
 
 /** What the "Play online" screen asks for: the player's name, then join a room or create one. */
