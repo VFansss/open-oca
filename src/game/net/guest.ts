@@ -55,9 +55,12 @@ export class GuestSession {
   /** The replica, once welcomed. */
   get match(): Director | null { return this.director; }
 
-  /** Says hello with the player's name: the first message on a new channel. */
-  hello(name: string): void {
-    this.out.send({ t: 'hello', v: PROTOCOL_VERSION, gameVersion: this.gameVersion, name });
+  /**
+   * Says hello with the player's name: the first message on a new channel. `token` is this
+   * browser's secret for the room: coming back with it puts the guest on the seat it left (rule 8d).
+   */
+  hello(name: string, token?: string): void {
+    this.out.send({ t: 'hello', v: PROTOCOL_VERSION, gameVersion: this.gameVersion, name, ...(token ? { token } : {}) });
   }
 
   /** Asks the host for a seat of the room (rule 4b): a free one, or one left by its guest mid-match. */

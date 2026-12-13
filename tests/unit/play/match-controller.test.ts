@@ -382,6 +382,26 @@ describe('a match over the network (GDD 6, ADR-0009)', () => {
     expect(d.log.length).toBe(before);
   });
 
+  it('a human seat the AI stands in for acts by itself after the think time; without the stand-in it waits (GDD 6 rule 8d)', () => {
+    const standIn = new Set<string>(['a']);
+    const d = twoHumans();
+    const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['b']), standIn: () => standIn });
+    settle(c);
+    expect(d.actor!.id).toBe('a');
+    const before = d.log.length;
+    for (let i = 0; i < Math.floor(TIMING.thinkSeconds / DT) - 2; i++) c.step(DT);
+    expect(d.log.length).toBe(before);
+    for (let i = 0; i < 4; i++) c.step(DT);
+    expect(d.log.slice(before).some(e => e.type === 'action' && e.action.type === 'roll' && e.action.by === 'a')).toBe(true);
+    standIn.clear();
+    const d2 = twoHumans();
+    const c2 = new MatchController(d2, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['b']), standIn: () => standIn });
+    settle(c2);
+    const n = d2.log.length;
+    for (let i = 0; i < 600; i++) c2.step(DT);
+    expect(d2.log.length).toBe(n);
+  });
+
   it('with the AI off the AI seats wait for the host', () => {
     const players = seats(2).map(s => ({ ...s, controller: 'ai' as const }));
     const d = new Director({ pack: makePack({ length: 30 }), players, rng: scriptedRng([die(1)]), seed: 1, matchId: 'm' });

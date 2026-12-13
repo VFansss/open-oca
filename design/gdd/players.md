@@ -69,7 +69,7 @@ con la Vertical Slice. Il personaggio non ha effetti sulle regole.
 `player` tra le entità (GDD 4), con il loro `initial`, e con posizione 0.
 
 **9. Lasciare la partita.** Un giocatore lascia per un comando `kick` (oca
-master o, in rete, il kick automatico del GDD 6). Da quel momento non è più "in
+master o, in rete, "Espelli" di chi ospita, GDD 6 regola 8d). Da quel momento non è più "in
 gara": i suoi turni futuri cadono, un suo loop sospeso cade al ritorno (GDD 1),
 non conta per la liberazione dalle trappole né per la classifica di chi
 arriva. Nella lista giocatori resta, in grigio, con "ha lasciato". Se non resta
@@ -101,7 +101,7 @@ Gli stati del tabellone (libero, in sosta, in trappola) sono del GDD 7.
 | 32 Temi | indice del posto | colore, simbolo, archetipo |
 | 17 Rendering | indice, colore, archetipo | pedine |
 | 21 HUD | nome, colore, "(tu)", stato | — |
-| 6 Rete (VS) | id e nome | chi è connesso, il kick automatico |
+| 6 Rete (VS) | id e nome | chi è connesso, "Espelli" di chi ospita (regola 8d) |
 
 ## Formulas
 

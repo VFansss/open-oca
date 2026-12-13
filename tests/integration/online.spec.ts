@@ -21,7 +21,7 @@ const build = (query: string): string => `${pathToFileURL(resolve('dist-single/i
 const DAY = '2026-12-13';
 const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.png`;
 
-interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean }
+interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean; standIn: boolean }
 interface Online { role: string; state?: string; seat?: string | null; seats?: RoomSeat[]; present?: { id: string; name: string }[] }
 interface State { scene: string; hash: string | null; shown: number | null; logLength: number; actor: string | null; controller: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
 
@@ -256,6 +256,74 @@ test('a seat left mid-match is taken by a new guest who watched, and the match g
   expect(hostErrors).toEqual([]);
   await hostCtx.close();
   await second.context().close();
+});
+
+// GDD 6 rule 8d (request of 2026-12-13): a guest who drops out does not hold the match up. The
+// host lets the AI play the seat; the same browser coming back sits on it again at once; the host
+// can also remove a seat for good, its turns skipped, its guest watching.
+test('the AI plays a seat whose guest left, the guest comes back to it from the same browser, and the host can remove it', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  const first = await joinRoom(browser, link, 'Bea');
+  const beaCtx = first.context();
+  await first.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(first)).scene, { timeout: 20_000 }).toBe('play');
+  for (let i = 0; i < 20; i++) await Promise.all([play(host), play(first)]);
+
+  // Bea's page closes; her browser (and its comeback token) stays.
+  await first.close();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.away, { timeout: 30_000 }).toBe(true);
+  await host.evaluate(() => window.game!.step(1, true));
+  const row = host.locator('.room .seat.away');
+  await expect(row.locator('.standin')).toHaveText('Let the AI play');
+  await row.locator('.standin').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.standIn).toBe(true);
+  await expect(host.locator('.room .seat.standin .status')).toHaveText('Away: the AI plays');
+  await host.screenshot({ path: shot('online-host-standin') });
+  await host.locator('.room .back').click();
+  // The host alone: the match goes past Bea's turns without anyone pressing for her.
+  const actors: (string | null)[] = [];
+  for (let i = 0; i < 400 && actors.filter(a => a === 'p3').length < 2; i++) {
+    await play(host);
+    const a = (await state(host)).actor;
+    if (a !== actors[actors.length - 1]) actors.push(a);
+  }
+  expect(actors.filter(a => a === 'p3').length).toBeGreaterThanOrEqual(2);
+
+  // Bea opens the link again in the same browser: she is on her seat at once, no "Sit here".
+  const back = await beaCtx.newPage();
+  const backErrors = errorsOf(back);
+  await back.goto(link);
+  await expect(back.locator('.join .go')).toBeVisible({ timeout: 20_000 });
+  await back.locator('.join .go').click();
+  await expect.poll(async () => (await state(back)).online?.seat, { timeout: 20_000 }).toBe('p3');
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.away).toBe(false);
+  expect((await seatOf(host, 'p3'))?.standIn).toBe(false);
+  expect((await state(back)).hash).toBe((await state(host)).hash);
+
+  // The host removes her seat: twice, as removing is for good. She watches; her turns are skipped.
+  await host.keyboard.press('Escape');
+  await host.evaluate(() => window.game!.step(1, true));
+  await host.locator('.menu .openroom').click();
+  const kick = host.locator('.room .kick[data-seat="p3"]');
+  await kick.click();
+  await expect(kick).toHaveText('Remove for good?');
+  await kick.click();
+  await expect.poll(async () => (await state(back)).online?.seat, { timeout: 20_000 }).toBeNull();
+  expect((await state(host)).online?.seats?.find(s => s.id === 'p3')).toMatchObject({ kind: 'empty', playing: false });
+  await host.locator('.room .back').click();
+  await playOut(host, back);
+  expect(hostErrors).toEqual([]);
+  expect(backErrors).toEqual([]);
+  await hostCtx.close();
+  await beaCtx.close();
 });
 
 // GDD 1 rule 18: a friend who comes in after the start plays, with a new pawn on the start tile

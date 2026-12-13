@@ -11,6 +11,7 @@ import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { StallWatch } from './play/stall';
+import { comebackToken } from './play/comeback';
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
@@ -28,7 +29,7 @@ import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { TapCounter } from './play/taps';
-import type { HostSession, RoomHooks, RoomSeat } from './game/net';
+import type { HookSeat, HostSession, RoomHooks } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
 
@@ -715,7 +716,7 @@ function startMatch(): void {
   const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
   const online = onlineIds(setup);
   localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
-  beginMatch(d, chosen.pack, localSeats ? { localSeats } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
+  beginMatch(d, chosen.pack, localSeats ? { localSeats, standIn: hostStandIns } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
 }
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. */
@@ -751,20 +752,26 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
 }
 
 // ---- A match over the network (GDD 6, ADR-0009) ------------------------------------------
+/** The seats the host's AI plays for a guest who left (GDD 6 rule 8d). */
+const noStandIns: ReadonlySet<string> = new Set();
+const hostStandIns = (): ReadonlySet<string> => onlineHost?.session.standingIn ?? noStandIns;
+
 /** The seat of the room a lobby seat is (GDD 6 rule 4b): `p<i>`, as `playersOf` names its player. */
-function roomSeats(): RoomSeat[] {
+function roomSeats(): HookSeat[] {
   const d = onlineHost?.session.match;
   const late = lateRoom();
   return setup.seats.map((x, i) => {
     const guest = x.kind === 'online' ? x.guest ?? null : null;
     const away = guest !== null && onlineHost?.session.guests.find(g => g.id === guest)?.state === 'away';
-    const playing = !!d?.players.some(p => p.id === `p${i}`);
+    // A seat whose player was removed (rule 8d) is out of play, and cannot be joined again.
+    const player = d?.players.find(p => p.id === `p${i}`);
+    const playing = !!player && !player.left;
     return {
       id: `p${i}`, name: x.kind === 'empty' ? '' : hostNamed(x.name),
       kind: x.kind === 'human' ? 'local' : x.kind === 'online' ? 'guest' : x.kind,
       guest, away, wins: wins.get(seatKey(i)) ?? 0, playing,
       // In the room a free seat; mid-match one its guest left, or a free one while the Ruleset has room (GDD 1 rule 18).
-      open: !d ? x.kind === 'empty' : (playing && away) || (x.kind === 'empty' && !playing && late),
+      open: !d ? x.kind === 'empty' : (playing && away) || (x.kind === 'empty' && !player && late),
     };
   });
 }
@@ -803,6 +810,10 @@ const roomHooks: RoomHooks = {
     return true;
   },
   stand: guest => changeSetup(freeGuest(setup, limits, guest, inPlay)),
+  release: seat => {
+    const i = Number(seat.slice(1)), x = setup.seats[i];
+    if (x?.guest) changeSetup(freeGuest(setup, limits, x.guest));
+  },
   wins: guest => wins.get(`g:${guest}`) ?? 0,
   defaultName: n => i18n.t('online_guest_name', { n }),
 };
@@ -858,7 +869,7 @@ function barHandlers(h: OnlineHost): { onRetry(): void } {
 function nudgeHost(c: MatchController, d: Director): void {
   if (!onlineHost) return;
   const a = d.actor;
-  const remote = c.state === 'caughtUp' && a !== null && a.controller === 'human' && !(localSeats?.has(a.id) ?? false);
+  const remote = c.state === 'caughtUp' && a !== null && a.controller === 'human' && !(localSeats?.has(a.id) ?? false) && !hostStandIns().has(a.id);
   if (!stall.step(STEP, remote ? `${a.id}@${d.log.length}` : null)) { hud.setNudge(null); return; }
   hud.setNudge(nameOf(a!.id), () => {
     const act = standInAction(d, config.ai);
@@ -907,10 +918,13 @@ function showRoom(): void {
   const all = roomSeats();
   if (scene === 'play' && !roomInMatch && all.some(s => s.playing && s.away)) roomInMatch = true;
   if (!(scene === 'play' && roomInMatch)) return;
-  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, styleIndex: i, ...palette[i % palette.length] }] : []);
+  const standIns = h.session.standingIn;
+  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), styleIndex: i, ...palette[i % palette.length] }] : []);
   hud.showRoom(view, roomBarView(), chosenView(), setup.playlist !== null, {
     ...barHandlers(h),
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
+    onStandIn: (seat, on) => { h.session.standIn(seat, on); showRoom(); },
+    onKick: seat => { if (h.session.kick(seat)) h.flush(); showRoom(); },
     onBack: () => { roomInMatch = false; hud.hideScreen(); },
   });
 }
@@ -936,7 +950,8 @@ function toJoin(code: string): void {
   offTable();
   // The hello carries only a name the player set: "You" would name someone else on the host's screen,
   // so without one the seat keeps the lobby's name.
-  const g = new OnlineGuest(config.gameVersion, guestReplay, () => ownName(), d => guestMatch(d), () => showJoinScreen(), settings.value.debug);
+  const g = new OnlineGuest(config.gameVersion, guestReplay, () => ownName(), d => guestMatch(d), () => showJoinScreen(), settings.value.debug,
+    room => comebackToken(browserStore(), room, n => crypto.getRandomValues(new Uint8Array(n))));
   onlineGuest = g;
   joinCode = code;
   showJoinScreen();
@@ -990,7 +1005,7 @@ function guestMatch(d: Director): void {
     const i = Number(x.id.slice(1)) || 0;
     return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
   });
-  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a) });
+  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
   // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
   controller?.catchUp();
 }
@@ -1529,7 +1544,7 @@ install({
       // GDD 24: what the accessibility settings do on this screen.
       access: { still: still(), readingScale: controller?.readingScale ?? null, palette: palette.map(p => p.color),
         hold: controller?.hold ? { type: controller.hold.event.type, total: controller.hold.total } : null },
-      online: onlineHost ? { role: 'host', seats: roomSeats(), present: onlineHost.session.present(), room: onlineHost.view(), guests: onlineHost.session.guests.map(g => ({ ...g })), roomInMatch }
+      online: onlineHost ? { role: 'host', seats: onlineHost.session.seats(), present: onlineHost.session.present(), room: onlineHost.view(), guests: onlineHost.session.guests.map(({ token: _token, ...g }) => g), roomInMatch }
         : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, you: onlineGuest.session.you, seats: onlineGuest.session.seats, present: onlineGuest.session.present, started: onlineGuest.started, error: onlineGuest.relayError, lost: onlineGuest.lost } : null,
       wins: Object.fromEntries(wins),
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,

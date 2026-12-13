@@ -45,12 +45,20 @@ export interface RoomSeatView {
   readonly away: boolean;
   /** True when it can be given now: left by its guest, or free for a late join. */
   readonly open: boolean;
+  /** True when its player is in the match (not removed). */
+  readonly playing: boolean;
+  /** True when the host's AI plays it while its guest is away (GDD 6 rule 8d). */
+  readonly standIn: boolean;
 }
 
 /** What the host's room over the match asks for. */
 export interface RoomHandlers extends RoomBarHandlers {
   /** Puts a guest of the bar on a seat its guest left. */
   onSeat(guest: string, seat: string): void;
+  /** Lets the AI play a seat whose guest left, or waits for its guest again (rule 8d). */
+  onStandIn(seat: string, on: boolean): void;
+  /** Removes a guest's seat from the match, for good (rule 8d). */
+  onKick(seat: string): void;
   onBack(): void;
 }
 
@@ -184,11 +192,17 @@ export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
 export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonly RoomSeatView[], bar: RoomBarView, chosen: { title: string; detail: string; playlist: boolean }, on: RoomHandlers): void {
   const t = tr.t.bind(tr);
   const rows = seats.map(s => {
-    const status = s.kind === 'guest' ? t(s.away ? 'room_state_away' : 'room_state_connected') : t(`room_kind_${s.kind}`);
+    const status = s.kind === 'guest' ? t(s.standIn ? 'room_state_standin' : s.away ? 'room_state_away' : 'room_state_connected') : t(`room_kind_${s.kind}`);
     const give = s.open && bar.present.length
       ? html`<select class="giveseat" data-seat="${s.id}" aria-label="${t('room_give_seat')}"><option value="">${t('room_give_seat')}</option>${bar.present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
       : '';
-    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}</li>`;
+    // A guest's seat in play: the AI can play it while its guest is away, or the host removes it (rule 8d).
+    const guestInPlay = s.kind === 'guest' && s.playing;
+    const standIn = guestInPlay && s.away
+      ? html`<button class="entry standin" data-seat="${s.id}" data-on="${s.standIn ? '' : '1'}">${t(s.standIn ? 'room_standin_stop' : 'room_standin')}</button>` : '';
+    const kick = guestInPlay ? html`<button class="entry kick" data-seat="${s.id}">${t('room_kick')}</button>` : '';
+    const tools = standIn || kick ? html`<span class="seattools">${standIn}${kick}</span>` : '';
+    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
   });
   setHtml(screen, html`
     <div class="panel lobby room overmatch">
@@ -202,6 +216,13 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
   wireRoomBar(screen, on);
   screen.querySelectorAll<HTMLSelectElement>('.room .giveseat').forEach(sel => sel.addEventListener('change', () => {
     if (sel.value) on.onSeat(sel.value, sel.dataset.seat!);
+  }));
+  screen.querySelectorAll<HTMLButtonElement>('.room .standin').forEach(b => b.addEventListener('click', () => on.onStandIn(b.dataset.seat!, b.dataset.on === '1')));
+  // Removing is for good: the first press asks, the second removes.
+  screen.querySelectorAll<HTMLButtonElement>('.room .kick').forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('sure')) { on.onKick(b.dataset.seat!); return; }
+    b.classList.add('sure');
+    b.textContent = t('room_kick_sure');
   }));
   screen.querySelector('.room .back')!.addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
@@ -217,7 +238,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
     const mine = view.seats.find(s => s.guest === view.you && view.you !== null);
     const rows = view.seats.map(s => {
       const me = s === mine;
-      const what = s.away ? t('room_state_away') : s.kind === 'empty' ? t('room_free') : s.kind === 'guest' ? (me ? t('room_you') : t('room_kind_guest')) : t(`room_kind_${s.kind}`);
+      const what = s.standIn ? t('room_state_standin') : s.away ? t('room_state_away') : s.kind === 'empty' ? t('room_free') : s.kind === 'guest' ? (me ? t('room_you') : t('room_kind_guest')) : t(`room_kind_${s.kind}`);
       // The host says which seats can be taken now (in the room a free one; mid-match one its guest left, or a late join).
       const action = s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
@@ -276,6 +297,10 @@ export const ONLINE_CSS = `
 .room .seat .who, .join .seat .who { flex: 1; text-align: left; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
+.room .seat.standin .status { color: var(--ink2); }
+.room .seattools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.room .entry.standin, .room .entry.kick { font-size: 13px; padding: 4px 10px; min-height: 34px; }
+.room .entry.kick.sure { border-color: #b23a48; color: #b23a48; font-weight: 700; }
 .roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
 .roombar .entry.copy, .roombar .entry.copycode, .roombar .entry.retry, .join .entry.sit, .join .entry.stand, .lobby .entry.free { font-size: 14px; padding: 4px 12px; min-height: 36px; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }

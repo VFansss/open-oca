@@ -140,6 +140,23 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    la partita fa la mossa che quel posto aspetta (tira, OK, o l'opzione migliore,
    come un'IA difficile, senza errori). Solo chi ospita: gli altri non possono
    muovere posti non loro.
+8d. **Il posto di chi è uscito** *(richiesta dell'utente del 2026-12-13)*. Nella
+   stanza sopra il tavolo chi ospita ha, sulla riga di un posto in gioco di un
+   ospite:
+   - **"Fai giocare l'IA"** (solo se l'ospite è uscito): l'IA di chi ospita gioca
+     quel posto con il ritmo e le scelte di un'IA (`standInAction`) finché
+     qualcuno non ci si siede; "Torna ad aspettare" la ferma. Tutti vedono il
+     posto come "Uscito: gioca l'IA" e la sua carta come quella di un'IA;
+   - **"Espelli"** (ospite uscito o ancora presente), con conferma ("Espellere
+     davvero?"): il comando `kick` (GDD 2 regola 9) toglie il giocatore dalla
+     partita, i suoi turni saltano su tutte le repliche, il posto si libera e non
+     si riprende né si usa per un ingresso in corsa. Chi era uscito non è più
+     nella stanza; chi è ancora lì guarda la partita.
+   - **Rientro:** ogni browser tiene un gettone segreto per stanza (`localStorage`)
+     e lo manda nell'hello. Chi rientra con il gettone di un ospite su un posto in
+     gioco si risiede lì subito, senza "Siediti qui", e l'IA smette di giocarlo;
+     se il vecchio collegamento sembra ancora aperto, lo sostituisce. Nessun altro
+     vede mai il gettone.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
    ferma solo l'input di chi l'ha aperto. Ha "Stanza online" per chi ospita
    (regola 8b) e, dal 2026-12-13, anche per gli ospiti: codice e link da
@@ -170,20 +187,21 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     segnala inizio e fine delle partite e il percorso di ogni ospite (relay o
     diretto), solo per il monitoraggio.
 
-### Messaggi (protocollo 2)
+### Messaggi (protocollo 3)
 
 Il protocollo 2 (2026-12-13) sostituisce l'1: gli ospiti entrano nella stanza,
-non in un posto. Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
+non in un posto. Il 3 (stesso giorno) aggiunge il gettone di rientro all'hello e
+`standIn` ai posti (regola 8d). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
 un posto con l'id del giocatore che diventa (`p<indice>`).
 
 | Da → a | Messaggio | Contenuto |
 |---|---|---|
-| ospite → host | `hello` | versione protocollo, versione del gioco, nome (può essere vuoto) |
+| ospite → host | `hello` | versione protocollo, versione del gioco, nome (può essere vuoto), gettone di rientro (16–64 caratteri, facoltativo) |
 | ospite → host | `sit` | il posto che chiede: libero, o in gioco lasciato dal suo ospite |
 | ospite → host | `stand` | lascia il posto (solo fuori dalla partita) |
 | ospite → host | `act` | un'azione `roll`, `choose` o `ack` firmata col proprio posto |
 | ospite → host | `bye` | esce |
-| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, prendibile ora), gli ospiti senza posto, se c'è una partita |
+| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora), gli ospiti senza posto, se c'è una partita |
 | host → ospite | `welcome` | posto (o nessuno: guarda), record di partita, hash da raggiungere |
 | host → ospite | `actions` | azioni `{atSeq, action}` dall'ultimo invio e hash dopo di esse |
 | host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn` |
@@ -261,8 +279,9 @@ Nessuna formula di gioco. Le sole quantità sono di rete:
 - **Chi ospita chiude la pagina:** il server chiude la stanza e la partita finisce
   per tutti (gli ospiti vedono "Il collegamento con chi ospita si è interrotto"). Nessuna migrazione del
   regista nella Vertical Slice.
-- **Tocca a un ospite disconnesso:** la partita aspetta. Nessun timeout né kick
-  automatico nella POC (vedi Open Questions).
+- **Tocca a un ospite disconnesso:** la partita aspetta, finché chi ospita non fa
+  giocare l'IA, non lo espelle (regola 8d) o non va avanti al posto suo (8c).
+  Nessun timeout né kick automatico (vedi Open Questions).
 - **Scheda di chi ospita in background** (telefono, cambio app per mandare il
   link): il browser ferma i frame; i messaggi degli ospiti sono comunque
   applicati e inoltrati subito, ma le IA e il ritmo dello schermo ripartono solo
@@ -336,15 +355,15 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-23 | `/monitor` con il token mostra live, oggi, 7 e 30 giorni e gli ultimi eventi, uguali su Bun e su Cloudflare; senza token risponde 401; nessun IP, nome o messaggio nei dati | `server/tests/` e prova sul deploy — da fare |
 | AC-24 | Chi entra a partita in corso vede subito la partita com'è (non il replay); chi guarda è contato in "Spettatori: N" sotto i giocatori, solo se N ≥ 1 | e2e `online.spec.ts` (ingresso in corsa) ✅; `match-controller.test.ts` ✅ |
 | AC-25 | Online la carta di un altro dispositivo dice "In attesa di X…" senza pulsanti; dopo `stall_seconds` chi ospita ha "Vai avanti al posto suo" e la partita va avanti | e2e `online.spec.ts` ✅, `ai.test.ts` (`standInAction`), `stall.test.ts` ✅; `online-host-nudge-2026-12-13.png` |
+| AC-26 | Un ospite esce: chi ospita fa giocare l'IA e la partita supera i suoi turni senza nessuno; lo stesso browser riapre il link e si risiede subito; chi ospita lo espelle (due pressioni), lui guarda e la partita finisce su un solo hash | `session.test.ts`, `match-controller.test.ts`, `comeback.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-standin-2026-12-13.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions
 
 1. ~~**TURN.**~~ Chiusa il 2026-12-13 (ADR-0013): niente TURN, il relay del
    server prende il suo posto.
-2. **Timeout e kick.** Il systems-index prevede il kick dopo 2 minuti di
-   irraggiungibilità e il GDD 1 un `timeout` di chi tiene l'orologio: nella POC la
-   partita aspetta per sempre. Quanto aspettare, e poi IA o kick?
+2. ~~**Timeout e kick.**~~ Chiusa il 2026-12-13 (regola 8d): decide chi ospita,
+   con "Fai giocare l'IA" ed "Espelli"; niente kick automatico.
 3. **Migrazione di chi ospita.** Se chi ospita cade la partita finisce. Va bene
    per la Vertical Slice?
 4. ~~**Un link per amico.**~~ Chiusa il 2026-12-13 (ADR-0013): un codice stanza

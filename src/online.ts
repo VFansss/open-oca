@@ -161,6 +161,8 @@ export class OnlineGuest {
     private readonly onChange: () => void,
     /** The debug mode: the screen shows the connection's diary. */
     private readonly debug = false,
+    /** This browser's comeback token for a room (GDD 6 rule 8d), by the room's code. */
+    private readonly token: (code: string) => string = () => '',
   ) {
     this.session = new GuestSession(gameVersion, replay, { send: msg => this.link?.send(msg) }, onMatch);
   }
@@ -169,7 +171,7 @@ export class OnlineGuest {
   join(code: string, server: RelaySettings): void {
     const link = new RelayGuest(server.base, code, server.open);
     this.link = link;
-    link.onOpen = () => { this.session.hello(this.name()); this.onChange(); };
+    link.onOpen = () => { this.session.hello(this.name(), this.token(code) || undefined); this.onChange(); };
     link.onMessage = data => { this.session.receive(data); this.onChange(); };
     link.onClose = () => { this.lost = true; this.onChange(); };
     this.onChange();

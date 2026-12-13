@@ -2,7 +2,7 @@
 // GuestSessions over a loopback, with the real director and the shipped pack. Since protocol 2
 // (rule 4b) guests join the room, not a seat, and sit on one themselves or are seated.
 import { describe, expect, it } from 'vitest';
-import { aiAction, type AiTuning } from '../../../../src/game/ai';
+import { aiAction, standInAction, type AiTuning } from '../../../../src/game/ai';
 import { Director, replay, type MatchRecord, type PlayerSetup } from '../../../../src/game/director';
 import { GuestSession, HostSession, PROTOCOL_VERSION, type GuestMessage, type HostMessage, type RoomHooks, type RoomSeat } from '../../../../src/game/net';
 import { makeRng } from '../../../../src/game/rng';
@@ -48,6 +48,7 @@ function room(linkIds: string[]) {
       return true;
     },
     stand: guest => { for (const x of seats) if (x.guest === guest && !x.playing) Object.assign(x, { kind: 'empty', guest: null }); },
+    release: seat => { const x = seats.find(y => y.id === seat); if (x) Object.assign(x, { kind: 'empty', guest: null, playing: false }); },
     wins: () => 0,
     defaultName: n => `Guest ${n}`,
   };
@@ -112,6 +113,9 @@ function playOut(r: Room, limit = 5000): void {
       const d = g.match!;
       const type = d.phase === 'await_roll' ? 'roll' : d.phase === 'await_ack' ? 'ack' : 'choose';
       g.act(type === 'choose' ? { type, by: actor.id, option: 0 } : { type, by: actor.id });
+    } else if (r.host.standingIn.has(actor.id)) {
+      // The host's stand-in plays a seat whose guest left (GDD 6 rule 8d).
+      r.director.act(standInAction(r.director, AI)!);
     } else if (actor.controller === 'ai') {
       r.director.act(aiAction(r.director, rng, AI)!);
     } else if (actor.id === 'a') {
@@ -316,5 +320,110 @@ describe('HostSession and GuestSession', () => {
     r.host.close();
     r.deliver();
     expect([...r.guests.values()].map(g => [g.state, g.reason])).toEqual([['closed', 'room_closed'], ['closed', 'room_closed']]);
+  });
+
+  describe('a seat whose guest left: the AI plays it, the host removes it, or its guest comes back (GDD 6 rule 8d)', () => {
+    /** Bea (token tok-bea) on b and Carlo on c, the match started and a little played. */
+    function withTokens(): Room {
+      const r = room(['g1', 'g2']);
+      r.guests.get('g1')!.hello('Bea', 'tok-bea-0123456789');
+      r.guests.get('g2')!.hello('Carlo', 'tok-carlo-012345678');
+      r.deliver();
+      r.guests.get('g1')!.sit('b'); r.guests.get('g2')!.sit('c'); r.deliver();
+      const room2: Room = { ...r, director: r.start() };
+      playOut(room2, 30);
+      return room2;
+    }
+
+    it('the AI stands in only for a seat whose guest left; every guest sees it, and the match ends on one hash', () => {
+      const r = withTokens();
+      expect(r.host.standIn('b', true)).toBe(false); // Bea is still here
+      r.host.left('g1'); r.guests.delete('g1'); r.deliver();
+      expect(r.host.standIn('a', true)).toBe(false); // the host's own seat
+      expect(r.host.standIn('b', true)).toBe(true);
+      r.deliver();
+      expect(r.guests.get('g2')!.seats.find(x => x.id === 'b')).toMatchObject({ away: true, standIn: true });
+      playOut(r);
+      expect(r.director.phase).toBe('over');
+      expect(r.guests.get('g2')!.match!.hash).toBe(r.director.hash);
+    });
+
+    it('a seat taken back is no longer played by the AI; back in the lobby no seat is', () => {
+      const r = withTokens();
+      r.host.left('g1'); r.guests.delete('g1');
+      r.host.standIn('b', true);
+      const back = r.link('g3');
+      back.hello('Bea', 'tok-bea-0123456789'); r.deliver();
+      expect(r.host.standingIn.has('b')).toBe(false);
+      r.host.left('g3'); r.host.standIn('b', true);
+      r.host.endMatch();
+      expect(r.host.standingIn.size).toBe(0);
+    });
+
+    it('removing a seat whose guest left: its turns are skipped, the guest is gone, the seat is free', () => {
+      const r = withTokens();
+      r.host.left('g1'); r.guests.delete('g1');
+      expect(r.host.kick('b')).toBe(true);
+      r.host.flush(); r.deliver();
+      expect(r.director.player('b').left).toBe(true);
+      expect(r.host.guests.map(g => g.id)).toEqual(['g2']);
+      expect(r.seats.find(x => x.id === 'b')).toMatchObject({ kind: 'empty', guest: null });
+      expect(r.guests.get('g2')!.match!.hash).toBe(r.director.hash);
+      playOut(r);
+      expect(r.director.phase).toBe('over');
+      expect(r.guests.get('g2')!.match!.hash).toBe(r.director.hash);
+    });
+
+    it('removing a guest still here: it watches from then on and cannot act; seats of this device and AIs cannot be removed', () => {
+      const r = withTokens();
+      expect(r.host.kick('a')).toBe(false);
+      expect(r.host.kick('d')).toBe(false);
+      expect(r.host.kick('b')).toBe(true);
+      r.deliver();
+      const bea = r.guests.get('g1')!;
+      expect(bea).toMatchObject({ state: 'playing', seat: null });
+      expect(bea.match!.hash).toBe(r.director.hash);
+      expect(r.host.present().map(g => g.name)).toEqual(['Bea']);
+      expect(r.host.kick('b')).toBe(false); // once
+      playOut(r);
+      expect(bea.match!.hash).toBe(r.director.hash);
+    });
+
+    it('a guest who comes back with its token sits again on the seat it left, at once', () => {
+      const r = withTokens();
+      r.host.left('g1'); r.guests.delete('g1');
+      playOut(r, 20);
+      const back = r.link('g3');
+      back.hello('Bea', 'tok-bea-0123456789'); r.deliver();
+      expect(back).toMatchObject({ state: 'playing', seat: 'b' });
+      expect(back.match!.hash).toBe(r.director.hash);
+      expect(r.host.guests.map(g => g.id)).toEqual(['g2', 'g3']);
+      expect(r.host.present()).toEqual([]);
+      playOut(r);
+      expect(r.director.phase).toBe('over');
+      expect(back.match!.hash).toBe(r.director.hash);
+    });
+
+    it('a link that comes back while the old one still looks open takes the seat over; another token, or a removed seat, does not', () => {
+      const r = withTokens();
+      const again = r.link('g3');
+      again.hello('Bea', 'tok-bea-0123456789'); r.deliver();
+      expect(again.seat).toBe('b');
+      expect(r.host.guests.map(g => g.id)).toEqual(['g2', 'g3']);
+      const stranger = r.link('g4');
+      stranger.hello('Mallory', 'tok-carlo-xxxxxxxxx'); r.deliver();
+      expect(stranger.seat).toBeNull();
+      r.host.left('g3'); r.host.kick('b');
+      const late = r.link('g5');
+      late.hello('Bea', 'tok-bea-0123456789'); r.deliver();
+      expect(late.seat).toBeNull(); // removed for good: it watches
+    });
+
+    it('refuses a token that is too short or too long', () => {
+      const r = room(['g1']);
+      r.toHost.push({ from: 'g1', msg: { t: 'hello', v: PROTOCOL_VERSION, gameVersion: GAME, name: 'Bea', token: 'short' } });
+      r.deliver();
+      expect(r.guests.get('g1')!.state).toBe('refused');
+    });
   });
 });
