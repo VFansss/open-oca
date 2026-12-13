@@ -30,6 +30,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 from typing import Callable, Sequence
 
@@ -122,28 +123,84 @@ def page_urls(port: int, lan: bool) -> list[str]:
 
 
 def print_urls(port: int, lan: bool) -> None:
-    print("\n[build.py] Open the game at:")
-    for url in page_urls(port, lan):
-        print(f"    {url}")
+    """Where to open the game, said once everything is ready."""
+    urls = page_urls(port, lan)
+    lines = ["", "[build.py] ============================================================",
+             "[build.py] The game is ready. Open it at:"]
+    lines += [f"    {url}" for url in urls]
     if lan:
-        print("[build.py] On the other devices open the same address with this machine's name, not localhost:")
-        print("           the room link carries the address it was opened at. The code works anywhere.")
-    print(f"[build.py] Room server on port {RELAY_PORT} (monitor: /monitor with MONITOR_TOKEN in server/.env).")
-    print("[build.py] Ctrl+C stops everything.\n", flush=True)
+        lines += ["[build.py] On the other devices open the same address with this machine's name, not localhost:",
+                  "           the room link carries the address it was opened at. The code works anywhere."]
+    lines += [f"[build.py] Room server on port {RELAY_PORT} (monitor: /monitor with MONITOR_TOKEN in server/.env).",
+              "[build.py] Ctrl+C stops everything.",
+              "[build.py] ============================================================", ""]
+    say("\n".join(lines))
+
+
+def relay_line(line: str) -> bool:
+    """Hides the room server's own "listening on 0.0.0.0" line: the addresses above say it better."""
+    return "open-oca server on " not in line
+
+
+# ---- ports -------------------------------------------------------------------------------
+
+def port_free(port: int) -> bool:
+    """True when nothing listens on `port` on any address of this machine."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        if os.name == "nt":
+            # Windows lets a second server share a port unless it asks for it alone.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)  # type: ignore[attr-defined]
+        try:
+            sock.bind(("0.0.0.0", port))
+            return True
+        except OSError:
+            return False
+
+
+def need_ports(*ports: int) -> None:
+    """A ToolError naming every port already taken: another build.py is probably running."""
+    busy = [p for p in ports if not port_free(p)]
+    if busy:
+        names = {RELAY_PORT: "room server", DEV_PORT: "Vite", SERVE_PORT: "page"}
+        which = ", ".join(f"{p} ({names.get(p, 'page')})" for p in busy)
+        raise ToolError(f"port {which} already in use: is another 'py build.py' (or the server) running? "
+                        "Stop it with Ctrl+C in its window, or use --port for the page.")
 
 
 # ---- processes -----------------------------------------------------------------------------
 
+OUT = threading.Lock()
+
+
+def say(text: str) -> None:
+    """Prints whole lines, never in the middle of another process's line."""
+    with OUT:
+        print(text, flush=True)
+
+
 class Group:
-    """Long-running processes started together and stopped together."""
+    """Long-running processes started together and stopped together. Their output passes
+    through this script, line by line, so it can say when the game is ready and where."""
 
     def __init__(self) -> None:
-        self.procs: list[tuple[str, subprocess.Popen[bytes]]] = []
+        self.procs: list[tuple[str, subprocess.Popen[str]]] = []
 
-    def start(self, name: str, cmd: Sequence[str], cwd: pathlib.Path = ROOT, env: dict[str, str] | None = None) -> None:
-        print(f"[build.py] starting {name}: {' '.join(cmd)}", flush=True)
-        proc = subprocess.Popen(list(cmd), cwd=cwd, env={**os.environ, **(env or {})})
+    def start(self, name: str, cmd: Sequence[str], cwd: pathlib.Path = ROOT, env: dict[str, str] | None = None,
+              on_line: Callable[[str], bool] | None = None) -> None:
+        """Starts `cmd`. `on_line` sees each output line first; False hides it."""
+        say(f"[build.py] starting {name}: {' '.join(cmd)}")
+        proc = subprocess.Popen(list(cmd), cwd=cwd, env={**os.environ, "FORCE_COLOR": "1", **(env or {})},
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace", bufsize=1)
         self.procs.append((name, proc))
+
+        def pump() -> None:
+            for line in proc.stdout or []:
+                line = line.rstrip("\r\n")
+                if on_line is None or on_line(line):
+                    say(line)
+
+        threading.Thread(target=pump, daemon=True).start()
 
     def wait(self) -> int:
         """Waits until Ctrl+C or until one process exits; then stops the rest."""
@@ -180,7 +237,14 @@ def start_relay(group: Group, lan: bool, watch: bool) -> None:
     """The room server, server/'s Bun adapter; its settings (MONITOR_TOKEN) from server/.env."""
     bun = tool("bun")
     cmd = [bun, "--watch", "src/bun/main.ts"] if watch else [bun, "src/bun/main.ts"]
-    group.start("room server", cmd, cwd=SERVER, env={"HOST": "0.0.0.0" if lan else "127.0.0.1", "PORT": str(RELAY_PORT)})
+    group.start("room server", cmd, cwd=SERVER, env={"HOST": "0.0.0.0" if lan else "127.0.0.1", "PORT": str(RELAY_PORT)},
+                on_line=relay_line)
+
+
+class ExclusiveServer(http.server.ThreadingHTTPServer):
+    """Refuses a port another server holds (http.server would share it on Windows)."""
+
+    allow_reuse_address = False
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -197,10 +261,8 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 def serve_dist(port: int, lan: bool) -> http.server.ThreadingHTTPServer:
     """A static server for dist/, in a thread of this process."""
-    import threading
-
     handler = functools.partial(QuietHandler, directory=str(DIST))
-    server = http.server.ThreadingHTTPServer(("0.0.0.0" if lan else "127.0.0.1", port), handler)
+    server = ExclusiveServer(("0.0.0.0" if lan else "127.0.0.1", port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -208,25 +270,49 @@ def serve_dist(port: int, lan: bool) -> http.server.ThreadingHTTPServer:
 # ---- commands ------------------------------------------------------------------------------
 
 def cmd_dev(args: argparse.Namespace) -> int:
+    need_ports(RELAY_PORT, DEV_PORT)
     group = Group()
     start_relay(group, args.lan, watch=True)
     vite = [tool("npx"), "vite", "--port", str(DEV_PORT), "--strictPort"] + (["--host", "0.0.0.0"] if args.lan else [])
-    group.start("vite", vite)
-    print_urls(DEV_PORT, args.lan)
+
+    def on_vite(line: str) -> bool:
+        # Vite lists its own addresses (IPs only); ours follow, with the Tailscale name.
+        if "ready in" in line:
+            threading.Timer(0.3, print_urls, (DEV_PORT, args.lan)).start()
+        return True
+
+    group.start("vite", vite, on_line=on_vite)
     return group.wait()
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
-    if not args.no_build:
+    need_ports(RELAY_PORT, args.port)
+    if args.watch:
+        run([tool("npm"), "run", "typecheck"])  # the watch builds; the types are checked once here
+    elif not args.no_build:
         run([tool("npm"), "run", "build"])
-    if not (DIST / "index.html").is_file():
+    if not args.watch and not (DIST / "index.html").is_file():
         raise ToolError("dist/index.html not found: run 'py build.py build' first")
     group = Group()
     start_relay(group, args.lan, watch=args.watch)
-    if args.watch:
-        group.start("vite build --watch", [tool("npx"), "vite", "build", "--watch"])
     server = serve_dist(args.port, args.lan)
-    print_urls(args.port, args.lan)
+    if args.watch:
+        first = [False]
+        urls = page_urls(args.port, args.lan)
+        short = urls[1] if args.lan and len(urls) > 1 else urls[0]  # the network name (Tailscale) first
+
+        def on_build(line: str) -> bool:
+            if "built in" in line:
+                if not first[0]:
+                    first[0] = True
+                    threading.Timer(0.3, print_urls, (args.port, args.lan)).start()
+                else:
+                    threading.Timer(0.3, say, (f"[build.py] rebuilt: reload the page ({short})",)).start()
+            return True
+
+        group.start("vite build --watch", [tool("npx"), "vite", "build", "--watch"], on_line=on_build)
+    else:
+        threading.Timer(1.0, print_urls, (args.port, args.lan)).start()
     try:
         return group.wait()
     finally:
@@ -234,6 +320,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 
 def cmd_relay(args: argparse.Namespace) -> int:
+    need_ports(RELAY_PORT)
     group = Group()
     start_relay(group, args.lan, watch=args.watch)
     print(f"[build.py] Room server on http://{'0.0.0.0' if args.lan else '127.0.0.1'}:{RELAY_PORT} - Ctrl+C stops it.", flush=True)
@@ -353,6 +440,10 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Tools print symbols (a check mark) a Windows code page may not have: shown as "?", not a crash.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")  # type: ignore[union-attr]
     args = parser().parse_args(argv)
     if not args.command:
         return run_menu()
