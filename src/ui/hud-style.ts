@@ -25,6 +25,15 @@ export const HUD_CSS = `
 .pausebtn { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px;
   padding: 0 6px 0 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink2); box-shadow: 0 2px 6px rgba(70,55,60,.15); }
 .pausebtn svg { width: 28px; height: 28px; }
+/* GDD 19 rule 9: the match's hour, beside the pause button. */
+.clockchip { position: absolute; top: 18px; left: 92px; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
+.clockchip svg { width: 18px; height: 18px; }
+.lobby .clockfields { flex-direction: row !important; flex-wrap: wrap; gap: 8px !important; }
+.lobby .clockfield { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.lobby .clockfield input { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 6px; font: 600 15px var(--font); color: var(--ink); background: var(--field); }
+.lobby .clockfield .clock-minutes { width: 5.5em; }
+.lobby .options-col .clockkind { width: 100%; }
 .pausebtn kbd { margin-right: 0; }
 .menu { z-index: 5; background: rgba(60,52,70,.45); }
 .menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
@@ -215,6 +224,7 @@ export const HUD_CSS = `
   .hud { font-size: 13px; }
   .lobby .cols { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pausebtn { top: 6px; left: 6px; }
+  .clockchip { top: 14px; left: 58px; }
   .pausebtn kbd, .menu .help { display: none; }
   .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }

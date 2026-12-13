@@ -3,6 +3,7 @@
 // lobby screen only draws it and the tests check it without a page.
 
 import type { AiLevel, PlayerSetup } from '../game/director';
+import { parseClock, type ClockSetting } from '../game/pack';
 
 /** What sits on a seat: a human here, an AI, a human on another device (GDD 6), or nobody. */
 export type SeatKind = 'human' | 'ai' | 'online' | 'empty';
@@ -23,6 +24,14 @@ export type Speed = 'off' | 'turbo' | 'hyper';
 /** The speeds the turbo button cycles through, in order. */
 export const SPEEDS: readonly Speed[] = ['off', 'turbo', 'hyper'];
 
+/**
+ * GDD 19 rules 3–4: the clock a match keeps. The Ruleset's when it fixes one (the lobby only
+ * shows it), else the lobby's choice; null follows the interface's sun and moon.
+ */
+export function matchClock(s: MatchSetup, fixed: ClockSetting | null): ClockSetting | null {
+  return fixed ?? s.clock;
+}
+
 /** The next speed of the turbo button: off → turbo → hyper → off. */
 export function nextSpeed(s: Speed): Speed {
   return SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length];
@@ -37,6 +46,11 @@ export interface MatchSetup {
   readonly theme: string;
   /** The Ruleset's id (GDD 14 rule 28); its Mode comes with it. */
   readonly ruleset: string;
+  /**
+   * GDD 19 rule 4: the clock the lobby chose, used when the Ruleset fixes none; null follows
+   * the interface's sun and moon, as before the clock existed.
+   */
+  readonly clock: ClockSetting | null;
 }
 
 /** The seat names and limits the lobby works with (from config.json). */
@@ -62,6 +76,7 @@ export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string
     turbo: 'off',
     theme,
     ruleset,
+    clock: null,
   };
 }
 
@@ -143,7 +158,7 @@ export function themeOrder(ids: Iterable<string>, packId: string): string[] {
  */
 export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[], rulesets: readonly string[] = [base.ruleset]): MatchSetup {
   if (typeof saved !== 'object' || saved === null) return base;
-  const s = saved as { seats?: unknown; theme?: unknown; ruleset?: unknown };
+  const s = saved as { seats?: unknown; theme?: unknown; ruleset?: unknown; clock?: unknown };
   const list = Array.isArray(s.seats) ? s.seats : [];
   const seats = base.seats.map((def, i): SeatSetup => {
     const x = list[i] as Partial<Record<keyof SeatSetup, unknown>> | undefined;
@@ -157,7 +172,8 @@ export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimi
   const theme = typeof s.theme === 'string' && themes.includes(s.theme) ? s.theme : (themes[0] ?? base.theme);
   // GDD 14, Edge Cases: a Ruleset the pack no longer has falls back to the default one.
   const ruleset = typeof s.ruleset === 'string' && rulesets.includes(s.ruleset) ? s.ruleset : (rulesets[0] ?? base.ruleset);
-  return { ...base, seats, theme, ruleset };
+  const clock = parseClock(s.clock);
+  return { ...base, seats, theme, ruleset, clock };
 }
 
 function withSeat(s: MatchSetup, i: number, seat: SeatSetup): MatchSetup {

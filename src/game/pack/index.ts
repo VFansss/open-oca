@@ -8,9 +8,11 @@ export type { PackFiles } from './container';
 export type {
   Attribute, Board as BoardDef, Effect, EventDef, Launch, Manifest, PositionAttribute, Rules, Text, Theme, ThemeMusic, ThemeScene, ThemeUi, SceneLight, TileType, TriggerRule, UiPalette,
 } from './schema';
+export type { ClockSetting } from './schema';
+export { parseClock } from './clock';
 export { DECOR_KINDS, EFFECT_TYPES, FILE_SCHEMAS, MUSIC_ORDERS, TRIGGER_POINTS, UI_FONTS } from './schema';
 export { textIn } from './text';
-export { IMPLICIT_ID, MAX_EXTENDS_DEPTH, PLAYER_SYMBOLS, musicPath, packHash, reliefAt, validatePack } from './validate';
+export { IMPLICIT_ID, MAX_EXTENDS_DEPTH, PLAYER_SYMBOLS, TIMES_OF_DAY, musicPath, packHash, reliefAt, validatePack } from './validate';
 export type { Migration, Pack, PackMode, PackRuleset, PackTile, Relief, ValidateOptions, ValidationResult } from './validate';
 export { SETUP_FINGERPRINT_HEX, eventCount, parseSetupCode, resolveSetup, rulesetOf, setupCode, setupFingerprint } from './setup';
 export type { Setup, SetupChoice, SetupCode } from './setup';

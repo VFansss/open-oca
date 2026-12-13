@@ -7,6 +7,17 @@
     "ice_servers": ["stun:stun.l.google.com:19302"],
     "gather_seconds": { "value": 5, "min": 1, "max": 30, "step": 1 }
   },
+  "time_of_day": {
+    "periods": [["05:30", "dawn"], ["07:30", "day"], ["18:30", "dusk"], ["20:30", "night"]],
+    "night": [["00:00", 1], ["05:30", 1], ["07:30", 0], ["18:30", 0], ["20:30", 1], ["24:00", 1]],
+    "sync_seconds": { "value": 20, "min": 5, "max": 120, "step": 5 },
+    "lobby": {
+      "fixed": { "type": "fixed", "at": "21:00" },
+      "span": { "type": "span", "from": "17:00", "to": "22:00", "minutes": 20 },
+      "cycle": { "type": "cycle", "from": "08:00", "minutes": 24 }
+    },
+    "minutes": { "value": 20, "min": 1, "max": 240, "step": 1 }
+  },
   "volume": { "value": 0.5, "min": 0, "max": 1, "step": 0.05 },
   "music_volume": { "value": 0.6, "min": 0, "max": 1, "step": 0.05 },
   "sfx_volume": { "value": 1, "min": 0, "max": 1, "step": 0.05 },

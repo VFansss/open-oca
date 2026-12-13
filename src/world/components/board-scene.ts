@@ -54,6 +54,8 @@ export class BoardScene {
   private readonly lights: { day: SceneLight; night: SceneLight };
   private nightNow = 0;
   private nightWant = 0;
+  /** The light changed since the last frame drawn: the next draw is due at once, not at idle_fps. */
+  private lightChanged = false;
   private hemi!: THREE.HemisphereLight;
   /** The neon: halos (one Points), coloured lights, and the clock of their slow pulse. */
   private halos: THREE.Points | null = null;
@@ -208,7 +210,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.halos !== null
+    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
       || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -238,10 +240,13 @@ export class BoardScene {
 
   /**
    * Day or night (GDD 32 rule 8): the dark interface turns the scene to its night light, the
-   * light one to its day; the neon glows stronger at night. `instant` skips the fade.
+   * light one to its day; the neon glows stronger at night. A number (0 day … 1 night) is the
+   * match clock's light (GDD 19 rule 10). `instant` skips the fade.
    */
-  setNight(on: boolean, instant = false): void {
-    this.nightWant = on ? 1 : 0;
+  setNight(on: boolean | number, instant = false): void {
+    // GDD 19 rule 10: a match clock gives any amount between; kept to hundredths, so a slow
+    // dusk redraws only when the light visibly changes.
+    this.nightWant = typeof on === 'number' ? Math.round(Math.min(1, Math.max(0, on)) * 100) / 100 : on ? 1 : 0;
     if (instant) { this.nightNow = this.nightWant; this.applyNight(); }
   }
 
@@ -286,7 +291,7 @@ export class BoardScene {
   }
 
   /** Draws a frame. */
-  render(): void { this.renderer.render(this.scene, this.camera); }
+  render(): void { this.renderer.render(this.scene, this.camera); this.lightChanged = false; }
 
   // ── Building ─────────────────────────────────────────────────────────────────────
 
@@ -438,6 +443,7 @@ export class BoardScene {
 
   /** Sets sky, fog, lights and neon between day and night (`nightNow`). */
   private applyNight(): void {
+    this.lightChanged = true;
     const k = this.nightNow, d = this.lights.day, n = this.lights.night;
     const mix = (a: string, b: string): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), k);
     (this.scene.background as THREE.Color).copy(mix(d.sky, n.sky));

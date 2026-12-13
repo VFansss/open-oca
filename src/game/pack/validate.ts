@@ -10,7 +10,7 @@ import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
   Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
-  type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
+  type ClockSetting, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
 import { applyTranslation, translationOf } from './translate';
@@ -66,6 +66,8 @@ export interface PackMode {
   readonly files: readonly string[];
   /** The Mode's own rules, before any Ruleset. */
   readonly rules: Rules;
+  /** GDD 19 rule 3: the Mode's clock, or null when the lobby chooses. */
+  readonly time: ClockSetting | null;
   readonly attributes: ReadonlyMap<string, Attribute>;
   readonly position: PositionAttribute | null;
   readonly tileTypes: ReadonlyMap<string, TileType>;
@@ -94,6 +96,8 @@ export interface PackRuleset {
   readonly rules: Rules;
   /** How many players and how many humans, when the Ruleset narrows them. */
   readonly players: { readonly total: readonly [number, number] | null; readonly humans: readonly [number, number] | null };
+  /** GDD 19 rule 3: the clock the match must keep, or null when the lobby chooses. */
+  readonly time: ClockSetting | null;
   /** The themes it can be played with, in the Mode's order. */
   readonly themes: readonly string[];
   readonly defaultTheme: string | null;
@@ -316,6 +320,8 @@ interface ModeSource {
   readonly id: string;
   readonly name: Text;
   readonly description: Text | undefined;
+  /** GDD 19 rule 3: the Mode's clock, or null when the lobby chooses. */
+  readonly time: ClockSetting | null;
   readonly layout: Layout;
   /** The Mode's file and its parents' (none for the implicit Mode). */
   readonly own: readonly string[];
@@ -326,7 +332,7 @@ type Obj = Record<string, JsonValue>;
 /** GDD 14 rule 24: the root files of a pack without `modes/`, as the Mode `default`. */
 function implicitMode(manifest: Manifest, themes: ReadonlyMap<string, Theme>): ModeSource {
   return {
-    id: IMPLICIT_ID, name: manifest.name, description: undefined, own: [],
+    id: IMPLICIT_ID, name: manifest.name, description: undefined, time: null, own: [],
     layout: { board: FILES.board, rules: FILES.rules, tiles: [FILES.tileTypes], attributes: [FILES.attributes], events: [FILES.events], themes: [...themes.keys()].sort() },
   };
 }
@@ -350,7 +356,7 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     const events = refFiles(def.events, 'events', readable, problems, file, 'events');
     const themeIds = themeRefs(def.themes, themes, problems, file);
     if (!board || !rules || !tiles || !attributes || !events || !themeIds) continue;
-    out.push({ id, name: def.name, description: def.description, own: chain.files, layout: { board, rules, tiles, attributes, events, themes: themeIds } });
+    out.push({ id, name: def.name, description: def.description, time: def.time ?? null, own: chain.files, layout: { board, rules, tiles, attributes, events, themes: themeIds } });
   }
   return out;
 }
@@ -543,7 +549,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
   return {
     id: src.id, name: src.name, description: src.description,
     files: [...src.own, L.board, L.rules, ...L.tiles, ...L.attributes, ...L.events].filter(f => readable.has(f)),
-    rules, attributes, position,
+    rules, time: src.time, attributes, position,
     tileTypes: new Map(Object.entries(tileTypes)),
     board: { length: board.length, tiles },
     events: new Map(Object.entries(events)),
@@ -697,7 +703,7 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   }
   return {
     id: def.id, name: def.name, description: def.description, mode: mode.id, files,
-    rules: merged, players: { total, humans }, themes, defaultTheme: dflt, groups,
+    rules: merged, players: { total, humans }, time: def.time === undefined ? mode.time : def.time, themes, defaultTheme: dflt, groups,
   };
 }
 
@@ -1021,8 +1027,8 @@ const ALLOWED_CONDITIONS: Readonly<Record<TriggerRule['at'], readonly string[]>>
 };
 const CONDITION_KEYS = ['for_each', 'round', 'tiles', 'tile_types', 'loop', 'attribute', 'at_most', 'at_least'] as const;
 const ROUND_POINTS = new Set(['match_start', 'round_start', 'round_end']);
-/** The hours a `time_of_day` condition may name: the game's day and night (GDD 10; provisional until GDD 19). */
-export const TIMES_OF_DAY = ['day', 'night'] as const;
+/** The periods a `time_of_day` condition may name (GDD 10; GDD 19 rule 6). */
+export const TIMES_OF_DAY = ['dawn', 'day', 'dusk', 'night'] as const;
 
 function checkRules(ctx: Context, file: string, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
   const { problems } = ctx;

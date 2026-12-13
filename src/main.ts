@@ -4,13 +4,14 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, loadPack, musicPath, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
-import { canStart, cycleSeat, defaultSetup, isOnline, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { formatMinute, MatchClock } from './play/clock';
+import { canStart, cycleSeat, defaultSetup, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
@@ -195,6 +196,9 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onRuleset: id => changeSetup({ ...setup, ruleset: id }),
   onMode: id => { const first = rulesetIds(pack, id)[0]; if (first) changeSetup({ ...setup, ruleset: first }); },
+  // GDD 19 rule 5: a new kind starts from its values in data/config.json.
+  onClockKind: kind => changeSetup({ ...setup, clock: kind === 'ui' ? null : config.timeOfDay.lobby[kind] }),
+  onClock: c => changeSetup({ ...setup, clock: parseClock(c) ?? setup.clock }),
   onPack: id => { const p = packs.get(id); if (p) { packProblems = []; usePack(p); } },
   onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
@@ -295,7 +299,7 @@ function changeSetup(next: MatchSetup): void {
   }
   const themeChanged = next.theme !== setup.theme;
   setup = next;
-  settings.set({ lobby: { seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset }, name: setup.seats[0].name, turbo: setup.turbo });
+  settings.set({ lobby: { seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset, clock: setup.clock }, name: setup.seats[0].name, turbo: setup.turbo });
   if (themeChanged) applyTheme(true);
   else if (scene === 'lobby') showLobby();
 }
@@ -336,6 +340,7 @@ function showLobby(): void {
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
     colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
+    clock: { fixed: rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
   });
 }
 
@@ -344,10 +349,19 @@ const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 /** True when the interface is dark: chosen, or automatic on a dark system. */
 const uiDark = (): boolean => settings.value.ui_theme === 'dark' || (settings.value.ui_theme === 'auto' && prefersDark.matches);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-/** Draws the interface light or dark as the settings say, and the table by day or by night (GDD 32, rule 8). */
+/**
+ * Draws the interface light or dark as the settings say, and the table by day or by night
+ * (GDD 32, rule 8). In a match with a clock the table keeps the clock's light (GDD 19 rule 10);
+ * without one, the interface's switch is the hour: the one who holds the clock says it.
+ */
 function applyUiTheme(): void {
   hud.setDark(uiDark());
+  if (dayClock && scene === 'play') return;
   board?.setNight(uiDark(), reducedMotion.matches);
+  if (scene === 'play' && director && !onlineGuest && director.phase !== 'over') {
+    const period = uiDark() ? 'night' : 'day';
+    if (director.timePeriod !== period) director.act({ type: 'command', by: 'clock', command: { kind: 'time', minute: uiDark() ? 0 : 720, period } });
+  }
 }
 prefersDark.addEventListener('change', applyUiTheme);
 applyUiTheme();
@@ -359,7 +373,7 @@ function usePack(p: Pack): void {
   const ruleset = rulesetOf(p, setup.ruleset).id;
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
-  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset }, setup, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode));
+  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock }, setup, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode));
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
@@ -468,7 +482,11 @@ function startMatch(): void {
     () => crypto.getRandomValues(new Uint32Array(1))[0]);
   // GDD 14 rule 26: the lobby's choice resolved into the Setup the director plays, named by its code.
   const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: setup.theme, players: players.length });
-  const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code });
+  // GDD 19 rules 4, 6: the Ruleset's clock or the lobby's; without one, the interface's switch is the hour.
+  const ck = matchClock(setup, rulesetOf(pack, setup.ruleset).time);
+  dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
+  const timeOfDay = dayClock ? dayClock.first.period : uiDark() ? 'night' : 'day';
+  const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
   const online = onlineIds(setup);
   localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
   beginMatch(d, chosen.pack, localSeats ? { localSeats } : {}, () => onlineHost?.session.start(d));
@@ -496,6 +514,8 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
+  shownPeriod = d.timePeriod ?? null;
+  showDayClock(true);
   roomInMatch = false;
   hud.updatePlayers(shownRows.rows, null);
   updateTimeline();
@@ -583,6 +603,9 @@ function guestMatch(d: Director): void {
   if (p !== pack) { pack = p; hud.setPack(p); }
   const code = r.setup ? parseSetupCode(r.setup) : null;
   const chosen = code ? resolveSetup(p, code.choice) : null;
+  // GDD 19 rule 8: the host's clock, followed from its time commands.
+  const ck = parseClock(r.config.clock);
+  dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
   if (code) setup = { ...setup, ruleset: code.choice.ruleset, theme: code.choice.theme };
   ({ palette, director: directorColor, groups } = themeLook(setup.theme));
   hud.setPalette(directorColor, palette, groups);
@@ -650,6 +673,8 @@ function makeBoard(): BoardScene | null {
 function offTable(): void {
   hud.showTable(false);
   hud.hideCard();
+  // Off the table the interface's switch is the hour again (GDD 19 rule 10).
+  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), reducedMotion.matches); }
 }
 
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
@@ -687,6 +712,31 @@ const buttonFocused = (): boolean => {
 
 /** Log entries that belong to a card on screen; any other one closes it. */
 const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'triggerFired', 'launched', 'launchDemoted']);
+
+// ---- The time of day (GDD 19) ---------------------------------------------------------------
+/** The match's clock, null when the interface's switch is the hour. */
+let dayClock: MatchClock | null = null;
+/** The period the screen last showed, for the toast when it changes (GDD 19 rule 9). */
+let shownPeriod: string | null = null;
+
+/**
+ * One step of the match's clock: the one who holds it (here, or the host) turns a new hour
+ * into a `time` command (GDD 19 rule 7, ADR-0008 decision 6); every page draws its light.
+ */
+function tickDayClock(d: Director): void {
+  if (!dayClock || d.phase === 'over') return;
+  const tick = dayClock.advance(STEP);
+  if (tick && !onlineGuest) d.act({ type: 'command', by: 'clock', command: { kind: 'time', minute: tick.minute, period: tick.period } });
+  showDayClock(false);
+}
+
+/** The clock's light on the table and its hour on the chip; `instant` skips the fade. */
+function showDayClock(instant: boolean): void {
+  if (!dayClock) { hud.setClock(null); applyUiTheme(); return; }
+  const night = dayClock.night;
+  board?.setNight(night, instant || reducedMotion.matches);
+  hud.setClock(formatMinute(dayClock.minute), night >= 0.5);
+}
 
 /** Puts one event on screen, when the controller says its turn has come. */
 function show(e: GameEvent): void {
@@ -745,6 +795,12 @@ function show(e: GameEvent): void {
     }
     case 'finished':
       tone(784, 0.3);
+      break;
+    case 'timeOfDay':
+      // A guest's clock goes on from the host's hour (GDD 19 rule 8); the new period is told (rule 9).
+      if (onlineGuest) dayClock?.sync(e.minute);
+      if (e.period !== shownPeriod && !quiet) hud.toast(i18n.t(`time_${e.period}`));
+      shownPeriod = e.period;
       break;
   }
   shownRows.show(e);
@@ -813,6 +869,7 @@ function step(): void {
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused && !roomInMatch) playInput(c, d);
     matchSteps++;
+    tickDayClock(d);
     c.step(STEP);
     onlineHost?.flush();
     const hold = c.hold;
@@ -898,6 +955,9 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       hash: director?.hash ?? null,
+      // GDD 19: the clock on this screen, the period the director reads, and the light on the table.
+      time: { minute: dayClock ? Math.floor(dayClock.minute) : null, period: director?.timePeriod ?? null, night: board?.night ?? null,
+        entries: director?.log.filter(e => e.type === 'timeOfDay').length ?? 0 },
       online: onlineHost ? { role: 'host', seats: onlineHost.session.seats.map(x => ({ id: x.id, state: x.state, ...onlineHost!.seat(x.id) })), ready: onlineHost.session.ready }
         : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, reply: onlineGuest.reply, lost: onlineGuest.lost } : null,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,

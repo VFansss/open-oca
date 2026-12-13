@@ -8,6 +8,8 @@ import rawTiming from '../data/config_timing.json';
 import type { AiTuning } from './game/ai';
 import type { CoreGroupLooks } from './ui/group-look';
 import type { Timing } from './play/match-controller';
+import { toMinute, type TimeOfDayTuning } from './play/clock';
+import type { ClockSetting } from './game/pack';
 import type { SpiralTuning } from './world/world';
 
 /** A tuning value as stored in config.json. */
@@ -61,6 +63,14 @@ export interface NetworkTuning {
   gatherSeconds: number;
 }
 
+/** The time of day (GDD 19): the periods, the night curve, and the lobby's starting values. */
+export interface TimeOfDayConfig extends TimeOfDayTuning {
+  /** What the lobby shows first for each kind of clock. */
+  readonly lobby: { readonly fixed: ClockSetting; readonly span: ClockSetting; readonly cycle: ClockSetting };
+  /** The real minutes a span or a cycle may take, in the lobby. */
+  readonly minutes: Tunable;
+}
+
 /** Graphics settings. */
 export interface GraphicsTuning { shadows: boolean; shadowMapSize: number; maxPixelRatio: number }
 
@@ -75,6 +85,8 @@ export interface GameConfig {
   pack: string;
   /** A match over the network (GDD 6, ADR-0009). */
   network: NetworkTuning;
+  /** The time of day (GDD 19). */
+  timeOfDay: TimeOfDayConfig;
   volume: number;
   /** The music's and the effects' volumes when nothing is saved (GDD 23 rule 6). */
   musicVolume: number;
@@ -114,6 +126,13 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     sourceUrl: r.source_url,
     pack: r.pack,
     network: { iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
+    timeOfDay: {
+      periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),
+      night: r.time_of_day.night.map(([at, v]) => [toMinute(at as string), v as number] as const),
+      syncSeconds: r.time_of_day.sync_seconds.value,
+      lobby: r.time_of_day.lobby as TimeOfDayConfig['lobby'],
+      minutes: r.time_of_day.minutes,
+    },
     volume: r.volume.value,
     musicVolume: r.music_volume.value,
     sfxVolume: r.sfx_volume.value,

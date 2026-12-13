@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, defaultSetup, isOnline, matchSeed, onlineIds, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
+import { canStart, cycleSeat, defaultSetup, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -102,5 +102,25 @@ describe('match seed (GDD 31, rule 10)', () => {
     expect(themeOrder(['space', 'cyberpunk', 'openoca', 'japan'], 'openoca')).toEqual(['openoca', 'cyberpunk', 'japan', 'space']);
     expect(themeOrder(['mare', 'bosco'], 'openoca')).toEqual(['bosco', 'mare']);
     expect(themeOrder([], 'openoca')).toEqual([]);
+  });
+});
+
+describe('the lobby clock (GDD 19 rules 3–5)', () => {
+  const base = () => defaultSetup(LIMITS, 1, 't', 'r');
+  it('starts with no clock: the interface\'s sun and moon', () => {
+    expect(base().clock).toBeNull();
+  });
+
+  it('a saved clock comes back; a broken one is dropped', () => {
+    const cycle = { type: 'cycle', from: '08:00', minutes: 24 };
+    expect(restoreSetup({ clock: cycle }, base(), LIMITS, ['t'], ['r']).clock).toEqual(cycle);
+    expect(restoreSetup({ clock: { type: 'cycle', from: '25:00', minutes: 24 } }, base(), LIMITS, ['t'], ['r']).clock).toBeNull();
+  });
+
+  it('the Ruleset\'s clock wins over the lobby\'s', () => {
+    const s = { ...base(), clock: { type: 'fixed', at: '12:00' } as const };
+    expect(matchClock(s, { type: 'fixed', at: '21:00' })).toEqual({ type: 'fixed', at: '21:00' });
+    expect(matchClock(s, null)).toEqual({ type: 'fixed', at: '12:00' });
+    expect(matchClock(base(), null)).toBeNull();
   });
 });

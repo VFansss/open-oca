@@ -22,6 +22,8 @@ import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
 import { groupLook } from './group-look';
 import { html, setHtml, type SafeHtml } from './safe-html';
+import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
+import type { ClockSetting } from '../game/pack';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
@@ -49,6 +51,10 @@ export interface HudCallbacks {
   onRuleset(id: string): void;
   /** Lobby: the chosen Mode, "Modalità": its first Ruleset comes with it (GDD 14 rule 28). */
   onMode(id: string): void;
+  /** Lobby: a new kind of clock, "Ora del giorno" (GDD 19 rule 5): its starting values come with it. */
+  onClockKind(kind: ClockKind): void;
+  /** Lobby: the clock's hours or real minutes changed (GDD 19 rule 5). */
+  onClock(clock: ClockSetting): void;
   /** Main menu: the chosen pack, among those available (GDD 3; the pack comes before the lobby). */
   onPack(id: string): void;
   /**
@@ -130,6 +136,8 @@ export interface LobbyView {
   readonly minPlayers: number;
   /** The pack in play: chosen in the main menu, only shown here. */
   readonly packName: string;
+  /** GDD 19: the Ruleset's clock, or the lobby's choice. */
+  readonly clock: ClockView;
 }
 
 /** What the main menu shows: the pack in play and the others to choose from (GDD 22, GDD 3). */
@@ -167,6 +175,9 @@ export class Hud {
   private readonly turbo: HTMLButtonElement;
   private readonly timeline: HTMLElement;
   private readonly pauseBtn: HTMLElement;
+  /** The match's hour (GDD 19 rule 9), beside the pause button; hidden without a clock. */
+  private readonly clockChip: HTMLElement;
+  private clockShown = false;
   private readonly menu: HTMLElement;
   /** The timeline's moving strip: it slides so the current loop stays centred. */
   private readonly track: HTMLElement;
@@ -255,6 +266,7 @@ export class Hud {
     this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
     this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
+    this.clockChip = el('div', 'clockchip hidden', this.root);
     this.menu = el('div', 'screen menu hidden', this.root);
     this.menu.setAttribute('role', 'dialog');
     this.menu.setAttribute('aria-modal', 'true');
@@ -420,6 +432,7 @@ export class Hud {
   /** Shows or hides the in-match parts (players, timeline). */
   showTable(on: boolean): void {
     for (const e of [this.side, this.timeline, this.pauseBtn]) e.classList.toggle('hidden', !on);
+    this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     if (!on) this.showPauseMenu(false);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
   }
@@ -563,6 +576,7 @@ export class Hud {
             <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
             ${modes}${rulesets}
             ${themes}
+            ${clockRows(view.clock, t)}
           </section>
         </div>
         <div class="startrow">
@@ -579,6 +593,7 @@ export class Hud {
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector<HTMLSelectElement>('.lobby .ruleset')?.addEventListener('change', e => this.cb.onRuleset((e.target as HTMLSelectElement).value));
     this.screen.querySelector<HTMLSelectElement>('.lobby .mode')?.addEventListener('change', e => this.cb.onMode((e.target as HTMLSelectElement).value));
+    wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
@@ -845,6 +860,20 @@ export class Hud {
   get cardShown(): boolean { return !this.card.classList.contains('hidden'); }
 
   /** A short line at the top, gone after a few seconds. */
+  /**
+   * The match's hour on the chip (GDD 19 rule 9): `HH:MM` and the period's icon; null hides it.
+   * Written only when the text changes, so a frame that keeps the minute touches nothing.
+   */
+  setClock(time: string | null, night = false): void {
+    this.clockShown = time !== null;
+    const table = !this.pauseBtn.classList.contains('hidden');
+    this.clockChip.classList.toggle('hidden', !this.clockShown || !table);
+    if (time === null || this.clockChip.dataset.time === `${time}${night}`) return;
+    this.clockChip.dataset.time = `${time}${night}`;
+    this.clockChip.setAttribute('aria-label', this.tr.t('clock_chip', { time }));
+    setHtml(this.clockChip, html`${night ? moonSvg() : sunSvg()}<span>${time}</span>`);
+  }
+
   toast(text: string, seconds = this.cfg.screenTiming.toastSeconds): void {
     this.toastEl.textContent = text;
     this.toastEl.classList.remove('hidden');

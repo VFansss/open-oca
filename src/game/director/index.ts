@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import { parseSetupCode, resolveSetup, setupFingerprint, type Effect, type EventDef, type Launch, type Pack, type PackTile, type TriggerRule } from '../pack';
+import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -84,6 +84,8 @@ export type Command =
   | { readonly kind: 'kick'; readonly playerId: string }
   | { readonly kind: 'pause' }
   | { readonly kind: 'resume' }
+  /** GDD 19 rule 7: the clock holder says the hour; `period` is what `time_of_day` conditions read. */
+  | { readonly kind: 'time'; readonly minute: number; readonly period: string }
   | { readonly kind: 'launch'; readonly group: string; readonly launch: Launch; readonly subject: string | null };
 
 /** An input (rule 10). `by` is the author; a `timeout` comes from whoever holds the clock. */
@@ -118,6 +120,8 @@ export interface MatchConfig {
   readonly matchId: string;
   readonly players: readonly PlayerSetup[];
   readonly timeOfDay?: string;
+  /** GDD 19 rule 4: the clock the match keeps, for the guests and the replay's look. */
+  readonly clock?: ClockSetting;
 }
 
 /** An accepted action and the seq of its log entry. */
@@ -184,6 +188,8 @@ export type LogBody =
   | { type: 'kicked'; playerId: string }
   | { type: 'paused' }
   | { type: 'resumed' }
+  /** GDD 19 rule 7: the hour of the match (minutes from midnight) and its period. */
+  | { type: 'timeOfDay'; minute: number; period: string }
   | { type: 'matchOver'; reason: EndReason; ranking: string[]; dropped: number[] };
 
 /** A timeline row for the UI (GDD 20, provisional). */
@@ -208,8 +214,10 @@ export interface DirectorOptions {
   /** Unsigned 32-bit seed; `>>> 0` is applied (ADR-0001). */
   readonly seed: number;
   readonly matchId: string;
-  /** The time of day for `time_of_day` conditions (GDD 19, provisional). */
+  /** The period at the start, for `time_of_day` conditions (GDD 19 rule 6); `time` commands change it. */
   readonly timeOfDay?: string;
+  /** GDD 19 rule 4: the match's clock, sealed in the chain and the record; the director never reads it. */
+  readonly clock?: ClockSetting;
   /** Tests only: a scripted generator in place of mulberry32 from `seed`. */
   readonly rng?: Rng;
   /** The setup code of the Setup `pack` comes from (GDD 14 rule 27; ADR-0004): sealed in the chain and the record. */
@@ -287,6 +295,9 @@ export class Director {
   private readonly setup: string | null;
   private readonly rng: Rng;
   private readonly timeOfDay: string | undefined;
+  private readonly clock: ClockSetting | undefined;
+  /** The period `time_of_day` conditions read: the start's, then the last `time` command's. */
+  private period: string | undefined;
   private readonly setups: readonly PlayerSetup[];
   /** The last chain hash: h(−1) before the first entry (ADR-0001). */
   private chain: string;
@@ -326,6 +337,8 @@ export class Director {
     this.seed = opts.seed >>> 0;
     this.rng = opts.rng ?? makeRng(this.seed);
     this.timeOfDay = opts.timeOfDay;
+    this.period = opts.timeOfDay;
+    this.clock = opts.clock;
     this.setups = opts.players.map(p => Object.freeze({ id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal' }));
     this.setup = opts.setup ?? null;
     this.chain = chainStart(this.seed, this.pack.hash, this.config(), this.setup);
@@ -519,9 +532,17 @@ export class Director {
   }
 
   private config(): MatchConfig {
-    return this.timeOfDay === undefined
-      ? { matchId: this.matchId, players: this.setups }
-      : { matchId: this.matchId, players: this.setups, timeOfDay: this.timeOfDay };
+    // Only the fields a match has, so a match without them hashes as it always did.
+    return {
+      matchId: this.matchId, players: this.setups,
+      ...(this.timeOfDay === undefined ? {} : { timeOfDay: this.timeOfDay }),
+      ...(this.clock === undefined ? {} : { clock: this.clock }),
+    };
+  }
+
+  /** The period `time_of_day` conditions read now (GDD 19 rule 6). */
+  get timePeriod(): string | undefined {
+    return this.period;
   }
 
   /** A plain copy of the match, for the UI, the checks and AC-19. */
@@ -566,6 +587,7 @@ export class Director {
       if (c.kind === 'resume') return this.paused;
       if (c.kind === 'pause') return !this.paused;
       if (c.kind === 'kick') return this.players.some(p => p.id === c.playerId && !p.left);
+      if (c.kind === 'time') return Number.isInteger(c.minute) && c.minute >= 0 && c.minute < 1440 && typeof c.period === 'string';
       if (!this.pack.events.has(c.group)) return false;
       if (typeof c.launch === 'object' && 'round' in c.launch && c.launch.round <= this.roundValue) return false; // AC-06
       return c.subject === null || this.players.some(p => p.id === c.subject);
@@ -603,6 +625,7 @@ export class Director {
     switch (c.kind) {
       case 'pause': this.paused = true; this.emit({ type: 'paused' }); return;
       case 'resume': this.paused = false; this.emit({ type: 'resumed' }); return;
+      case 'time': this.period = c.period; this.emit({ type: 'timeOfDay', minute: c.minute, period: c.period }); return;
       case 'kick': this.pushNow(this.newRun('command', c.playerId, undefined, this.newBatch(), c)); return;
       case 'launch': {
         const run = this.newRun('event', c.subject, c.group, this.newBatch());
@@ -1035,7 +1058,7 @@ export class Director {
       if (rule.tile_types && !rule.tile_types.includes(this.pack.board.tiles.get(ctx.tile!)?.type ?? '')) return false;
     }
     if ((rule.at === 'loop_start' || rule.at === 'loop_end') && (rule.loop ?? 'turn') !== ctx.loopKind) return false;
-    if (rule.time_of_day && (this.timeOfDay === undefined || !rule.time_of_day.includes(this.timeOfDay))) return false;
+    if (rule.time_of_day && (this.period === undefined || !rule.time_of_day.includes(this.period))) return false;
     if (rule.cooldown_rounds !== undefined) {
       const last = this.lastFired.get(cooldownKey(rule, subject));
       if (last !== undefined && this.roundValue < last + rule.cooldown_rounds) return false; // T3
@@ -1239,7 +1262,7 @@ export function replay(pack: Pack, record: MatchRecord): Director {
     played = resolveSetup(pack, code.choice).pack;
   }
   const d = new Director({
-    pack: played, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay,
+    pack: played, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay, clock: record.config.clock,
     ...(record.setup !== null ? { setup: record.setup } : {}),
   });
   d.start();

@@ -194,6 +194,23 @@ const refPath = z.string().check(z.regex(/^[a-z0-9_-][a-z0-9_\-./]{0,159}$/));
 export const Ref = z.union([refPath, z.array(refPath).check(z.minLength(1))]);
 export type Ref = z.infer<typeof Ref>;
 
+/** A time of day, `HH:MM` on a 24-hour clock (GDD 19). */
+const hhmm = z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/));
+/** Real minutes, for a span or a whole day (GDD 19, Tuning Knobs). */
+const realMinutes = z.number().check(z.minimum(0), z.maximum(1440));
+
+/**
+ * GDD 19 rule 2: the match's clock. `fixed` stays at one hour; `span` goes from one hour to
+ * another in `minutes` real minutes, then stays; `cycle` starts at an hour and makes the
+ * 24 hours in `minutes` real minutes, over and over.
+ */
+export const ClockSetting = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('fixed'), at: hhmm }),
+  z.strictObject({ type: z.literal('span'), from: hhmm, to: hhmm, minutes: realMinutes }),
+  z.strictObject({ type: z.literal('cycle'), from: hhmm, minutes: realMinutes.check(z.minimum(1)) }),
+]);
+export type ClockSetting = z.infer<typeof ClockSetting>;
+
 /** GDD 14 rule 20: a Mode, what is played. `extends` is resolved before this shape is checked. */
 export const ModeDef = z.strictObject({
   id,
@@ -205,13 +222,15 @@ export const ModeDef = z.strictObject({
   rules: refPath,
   events: Ref,
   themes: Ref,
+  /** GDD 19 rule 3: the Mode's clock; without it the lobby chooses. */
+  time: z.optional(ClockSetting),
 });
 export type ModeDef = z.infer<typeof ModeDef>;
 
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
 export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops'] as const;
 /** Every key a Ruleset file may have. */
-export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', ...RULESET_RULE_KEYS];
+export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
 
 const span = z.array(int(0, 99)).check(z.minLength(2), z.maxLength(2));
 
@@ -223,6 +242,8 @@ export const RulesetDef = z.strictObject({
   mode: id,
   players: z.optional(z.strictObject({ total: z.optional(span), humans: z.optional(span) })),
   theme: z.optional(z.strictObject({ default: z.optional(id), allowed: z.optional(z.array(id).check(z.minLength(1))) })),
+  /** GDD 19 rule 3: over the Mode's clock; `null` lets the lobby choose again. */
+  time: z.optional(z.nullable(ClockSetting)),
   director: z.optional(z.nullable(DirectorPresence)),
   dice: z.optional(Dice),
   win: z.optional(Win),

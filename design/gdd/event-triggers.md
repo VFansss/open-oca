@@ -95,9 +95,10 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
    - `tiles` (indici) e `tile_types` (id di tipo): solo con `tile_landed`.
    - `loop`: `turn` | `event` | `command`, solo con `loop_start` e
      `loop_end`; default `turn`.
-   - `time_of_day`: lista di ore del giorno: `day` e `night`, il giorno e la
-     notte che il gioco ha (2026-12-07; *provvisorio* finché il GDD 19 non ne
-     definisce altre). Un'ora diversa è l'errore `trigger_time_of_day`.
+   - `time_of_day`: lista di periodi del giorno: `dawn`, `day`, `dusk`, `night`
+     (GDD 19 regola 6, 2026-12-13; prima solo `day` e `night`). Il periodo è
+     quello dell'ultimo comando di tempo. Un periodo diverso è l'errore
+     `trigger_time_of_day`.
    - `attribute` + `at_most` **o** `at_least`: **obbligatori** con
      `attribute_threshold`, vietati altrove. Attraversamento e armatura sono
      del GDD 4 (F4).
@@ -565,14 +566,13 @@ dei GDD 20 e 21.
   gruppo: quello del core, sostituito o esteso dal tema (GDD 20 regola 5, GDD 32
   regola 2b).
 
-*Lacune note:* `time_of_day` si verifica solo con i valori della lobby finché
-non esiste il GDD 19; `current` su un'entità non giocatore dipende dal GDD 9.
+*Lacune note:* `current` su un'entità non giocatore dipende dal GDD 9.
 
 ## Open Questions
 
 | # | Domanda | Chi | Entro |
 |---|---|---|---|
-| 1 | Id di `time_of_day` | GDD 19 | GDD 19 |
+| 1 | ~~Id di `time_of_day`~~ Risolta: `dawn`, `day`, `dusk`, `night` (GDD 19, 2026-12-13) | GDD 19 | GDD 19 |
 | 2 | Cosa significa `current` per un'entità non giocatore | GDD 9 | GDD 9 |
 | 3 | La stima R ≈ 20 round regge? | playtest, AC-19 | 0.1.0 |
 | 4 | Serve una condizione su un attributo senza soglia ("chi ha più di 200 soldi")? | playtest | dopo la 0.1.0 |
