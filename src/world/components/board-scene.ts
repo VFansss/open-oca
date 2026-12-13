@@ -476,6 +476,19 @@ export class BoardScene {
     this.restAll();
   }
 
+  /** Takes a kicked player's pawn off the table (GDD 2 rule 9); the camera stays where it was. */
+  removePawn(id: string): void {
+    const p = this.pawns.get(id);
+    if (!p) return;
+    if (this.focusId === id) { this.focus.copy(p.group.position); this.focusId = null; }
+    this.scene.remove(p.group);
+    this.pawns.delete(id);
+    this.restAll();
+  }
+
+  /** The players with a pawn on the table, for the checks. */
+  get pawnIds(): string[] { return [...this.pawns.keys()]; }
+
   private addPawn(seat: SeatView): void {
     const g = makePawn(seat.styleIndex, seat.color, seat.dark);
     this.scene.add(g);

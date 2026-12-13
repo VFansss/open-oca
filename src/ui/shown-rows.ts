@@ -18,6 +18,8 @@ export function applyShown(rows: PlayerRow[], e: GameEvent): void {
     case 'trapped': { const r = row(e.playerId); if (r) r.trapped = e.index; break; }
     case 'released': case 'trapReleased': case 'trapEscaped': { const r = row(e.playerId); if (r) r.trapped = null; break; }
     case 'finished': { const r = row(e.playerId); if (r) { r.finishedRank = e.rank; r.trapped = null; } break; }
+    // GDD 2 rule 9: a kicked player leaves the rows when the screen shows the kick.
+    case 'kicked': { const k = rows.findIndex(r => r.id === e.playerId); if (k >= 0) rows.splice(k, 1); break; }
     // GDD 1 rule 18: a late player's row appears when the screen shows it coming in.
     case 'joined': if (!row(e.playerId)) rows.push({ id: e.playerId, pos: 0, skip: 0, trapped: null, finishedRank: null, attrs: { ...e.attrs } }); break;
   }

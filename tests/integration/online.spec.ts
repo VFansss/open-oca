@@ -23,7 +23,7 @@ const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.pn
 
 interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean; standIn: boolean }
 interface Online { role: string; state?: string; seat?: string | null; seats?: RoomSeat[]; present?: { id: string; name: string }[] }
-interface State { scene: string; hash: string | null; shown: number | null; logLength: number; actor: string | null; controller: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
+interface State { scene: string; hash: string | null; shown: number | null; logLength: number; actor: string | null; controller: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number>; pawns: string[] | null }
 
 const state = (p: Page): Promise<State> => p.evaluate(() => window.game!.state as unknown as State);
 
@@ -396,6 +396,8 @@ test('the AI plays a seat whose guest left, the guest comes back to it from the 
   await host.keyboard.press('Escape');
   await host.evaluate(() => window.game!.step(1, true));
   await host.locator('.menu .openroom').click();
+  expect((await state(host)).pawns).toContain('p3');
+  await expect(host.locator('.players .player', { hasText: 'Bea' })).toHaveCount(1);
   const kick = host.locator('.room .kick[data-seat="p3"]');
   await kick.click();
   await expect(kick).toHaveText('Remove for good?');
@@ -403,6 +405,12 @@ test('the AI plays a seat whose guest left, the guest comes back to it from the 
   await expect.poll(async () => (await state(back)).online?.seat, { timeout: 20_000 }).toBeNull();
   expect((await state(host)).online?.seats?.find(s => s.id === 'p3')).toMatchObject({ kind: 'empty', playing: false });
   await host.locator('.room .back').click();
+  // Once the screens show the kick, her pawn and her row are gone on both (GDD 2 rule 9).
+  for (let i = 0; i < 200 && ((await state(host)).pawns?.includes('p3') || (await state(back)).pawns?.includes('p3')); i++) await Promise.all([play(host), play(back)]);
+  for (const page of [host, back]) {
+    expect((await state(page)).pawns).not.toContain('p3');
+    await expect(page.locator('.players .player', { hasText: 'Bea' })).toHaveCount(0);
+  }
   await playOut(host, back);
   expect(hostErrors).toEqual([]);
   expect(backErrors).toEqual([]);

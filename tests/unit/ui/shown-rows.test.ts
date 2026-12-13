@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director } from '../../../src/game/director';
+import { Director, type GameEvent } from '../../../src/game/director';
 import type { PlayerRow } from '../../../src/ui/hud';
 import { applyShown, ShownRows } from '../../../src/ui/shown-rows';
 import { die, makePack, scriptedRng, textEvent } from '../game/fixtures';
@@ -34,6 +34,14 @@ describe('applyShown', () => {
     for (const e of d.log) applyShown(start, e);
     expect(start).toEqual(rowsOf(d));
     expect(start[0].attrs.money).toBe(75);
+  });
+});
+
+describe('applyShown kicked (GDD 2 rule 9)', () => {
+  it('drops the row of a kicked player once the screen shows the kick', () => {
+    const rows: PlayerRow[] = ['a', 'b'].map(id => ({ id, pos: 0, skip: 0, trapped: null, finishedRank: null, attrs: {} }));
+    applyShown(rows, { type: 'kicked', playerId: 'b' } as GameEvent);
+    expect(rows.map(r => r.id)).toEqual(['a']);
   });
 });
 

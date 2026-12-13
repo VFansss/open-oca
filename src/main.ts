@@ -1398,6 +1398,9 @@ function show(e: GameEvent): void {
       if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
       break;
     }
+    case 'kicked':
+      b.removePawn(e.playerId);
+      break;
     case 'finished':
       tone(784, 0.3);
       break;
@@ -1426,6 +1429,7 @@ function catchUpShow(e: GameEvent): void {
     b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
   }
   if (e.type === 'timeOfDay') { if (onlineGuest) dayClock?.sync(e.minute); shownPeriod = e.period; }
+  if (e.type === 'kicked') b.removePawn(e.playerId);
   shownRows.show(e);
   hud.updatePlayers(shownRows.rows, null);
 }
@@ -1610,7 +1614,7 @@ install({
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,
-      focus: board?.focusOnScreen() ?? null,
+      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
       music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,

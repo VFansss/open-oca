@@ -72,7 +72,9 @@ con la Vertical Slice. Il personaggio non ha effetti sulle regole.
 master o, in rete, "Espelli" di chi ospita, GDD 6 regola 8d). Da quel momento non è più "in
 gara": i suoi turni futuri cadono, un suo loop sospeso cade al ritorno (GDD 1),
 non conta per la liberazione dalle trappole né per la classifica di chi
-arriva. Nella lista giocatori resta, in grigio, con "ha lasciato". Se non resta
+arriva. Quando lo schermo mostra l'uscita, la sua riga lascia la lista giocatori e
+la sua pedina il tabellone *(richiesta dell'utente del 2026-12-13)*; nella
+classifica finale compare in fondo. Se non resta
 nessuno in gara la partita finisce (GDD 11, motivo `empty` o `allFinished`).
 
 **10. Nessuno stato fuori dal regista.** Tutto ciò che conta per le regole
@@ -191,6 +193,9 @@ stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
 - **AC-06** — **GIVEN** 3 giocatori e un `kick` di `p1` durante il turno di `p0`,
   **WHEN** si gioca il round, **THEN** il turno di `p1` cade e tocca a `p3`; `p1`
   non compare nella classifica di chi arriva.
+- **AC-06b** — **GIVEN** un ospite espulso in rete, **WHEN** lo schermo mostra
+  `kicked`, **THEN** la sua riga e la sua pedina spariscono, da chi ospita e da chi
+  guarda (`tests/unit/ui/shown-rows.test.ts`, e2e online della regola 8d).
 - **AC-07** — **GIVEN** un pack con `money` iniziale 100, **WHEN** la partita
   inizia, **THEN** ogni giocatore ha 100 soldi e posizione 0.
 
