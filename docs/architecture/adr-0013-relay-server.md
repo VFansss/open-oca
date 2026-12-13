@@ -7,7 +7,7 @@ Accepted
 2026-12-13
 
 ## Last Verified
-2026-12-13 (scritto prima del codice, sul piano approvato dall'utente il 2026-12-13)
+2026-12-13 (adattatore di self-hosting passato da Node a Bun su richiesta dell'utente, 2026-12-13)
 
 ## Decision Makers
 Utente (2026-12-13: "il p2p è bello, ma se non funziona… considererei di
@@ -26,7 +26,7 @@ e se si apre ci si spostano e lo dicono al server. Il server applica **limiti**
 per IP, per connessione e per giorno, e tiene un **monitoraggio** (live, oggi, 7
 e 30 giorni, ultimi eventi) servito da lui stesso. La logica (stanza, limiti,
 monitor) è TypeScript puro; **due adattatori** la portano su Cloudflare
-(Worker + Durable Objects, la produzione) e su Node (sviluppo, e2e,
+(Worker + Durable Objects, la produzione) e su Bun (sviluppo, e2e,
 self-hosting). Lockstep, autorità di chi ospita e protocollo di gioco (ADR-0009,
 protocollo 2) non cambiano: il relay trasporta i loro messaggi senza leggerli.
 
@@ -34,12 +34,12 @@ protocollo 2) non cambiano: il relay trasporta i loro messaggi senza leggerli.
 
 | Field | Value |
 |-------|-------|
-| **Engine** | Web — Vite 8.3.4, TypeScript 7.0.2 (gioco); server: TypeScript su Cloudflare Workers e su Node ≥ 22.12 |
+| **Engine** | Web — Vite 8.3.4, TypeScript 7.0.2 (gioco); server: TypeScript su Cloudflare Workers e su Bun ≥ 1.4.5 (gli strumenti — Vitest, tsc, wrangler — su Node) |
 | **Domain** | Networking / Infrastruttura |
-| **Layer** | Gioco: `src/play/relay.ts` (client), `src/online.ts`, schermate. Server: `server/` (pacchetto Node a sé) |
-| **Knowledge Risk** | MEDIUM — Durable Objects con SQLite e WebSocket Hibernation, binding `ratelimits`, `node:sqlite` sono recenti o post-cutoff: le firme si verificano sulla documentazione al momento di scrivere ciascun adattatore |
+| **Layer** | Gioco: `src/play/relay.ts` (client), `src/online.ts`, schermate. Server: `server/` (pacchetto a sé) |
+| **Knowledge Risk** | MEDIUM — Durable Objects con SQLite e WebSocket Hibernation, binding `ratelimits`, `Bun.serve` e `bun:sqlite` sono recenti o post-cutoff: le firme si verificano sulla documentazione al momento di scrivere ciascun adattatore |
 | **References Consulted** | ADR-0009, ADR-0012; docs Cloudflare: prezzi e limiti Durable Objects (Free: 100.000 richieste/giorno, messaggi WebSocket compresi, oltre il limite errore e nessun addebito), limiti Workers, binding rate limit; misura del protocollo 2 sul 2026-12-13 (130–240 messaggi e 11–21 kB per partita a 4 con 2 ospiti) |
-| **Post-Cutoff APIs Used** | Durable Objects SQLite (`ctx.storage.sql`), WebSocket Hibernation (`ctx.acceptWebSocket`, `webSocketMessage`, attachment), RPC tra Worker e Durable Object, `node:sqlite` — verificati con `wrangler dev` 4.169.0 (workerd 1.20261127) e Node 26 il 2026-12-13 |
+| **Post-Cutoff APIs Used** | Durable Objects SQLite (`ctx.storage.sql`), WebSocket Hibernation (`ctx.acceptWebSocket`, `webSocketMessage`, attachment), RPC tra Worker e Durable Object, `Bun.serve` (WebSocket) e `bun:sqlite` — verificati con `wrangler dev` 4.169.0 (workerd 1.20261127) e Bun 1.4.5 il 2026-12-13 |
 | **Verification Required** | Il gioco collegato al server da reti diverse (casa, 4G, VPN) su dispositivi veri; il conteggio di richieste del monitor confrontato con la dashboard di Cloudflare |
 
 ## ADR Dependencies
@@ -75,7 +75,7 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
 - Un link (o un codice corto) per tutti gli ospiti di una stanza.
 - Diretto quando si può, e il server sa quanti collegamenti sono diretti.
 - Limiti che nessun IP possa aggirare per consumare la quota.
-- Monitoraggio live, oggi, 7 e 30 giorni, uguale su Cloudflare e su Node.
+- Monitoraggio live, oggi, 7 e 30 giorni, uguale su Cloudflare e su Bun.
 
 ## Decision
 
@@ -134,14 +134,18 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
    - **Cloudflare** (`server/src/cloudflare/`): un Worker per le rotte, un
      Durable Object per stanza (WebSocket Hibernation: una stanza ferma non
      consuma durata), un Durable Object "hub" con i limiti per IP e il monitor
-     (SQLite). I limiti sono il nostro `Gate`, lo stesso di Node: il binding
+     (SQLite). I limiti sono il nostro `Gate`, lo stesso di Bun: il binding
      `ratelimits` di Cloudflare ha finestre di 10 o 60 secondi, non di un'ora.
-   - **Node** (`server/src/node/`): un processo con `ws` e `node:sqlite`; è il
-     server di sviluppo e delle e2e del gioco, e il self-hosting (Dockerfile).
+   - **Bun** (`server/src/bun/`): un processo con `Bun.serve` (WebSocket nativi)
+     e `bun:sqlite`, senza dipendenze né build (Bun esegue il TypeScript); è il
+     server di sviluppo e delle e2e del gioco, e il self-hosting (Dockerfile su
+     `oven/bun`). I controlli, che girano su Node, lo avviano come processo figlio.
+     Era Node (`ws`, `node:sqlite`, un bundle esbuild) fino al 2026-12-13:
+     l'utente preferisce Bun, e toglie una dipendenza e il passo di build.
 7. **Il gioco.** `data/config.json` `network.relay_url` (`wss://…`); `?relay=`
    lo cambia per le prove. `src/play/relay.ts` dà a `OnlineHost` e
-   `OnlineGuest` un `PeerLink` per ospite come oggi. WebRTC resta in
-   `src/play/peer.ts` solo per il passaggio al diretto. La segnalazione a mano
+   `OnlineGuest` un `PeerLink` per ospite come oggi. WebRTC torna (in un
+   `src/play/peer.ts` riscritto) solo per il passaggio al diretto. La segnalazione a mano
    (`#join=`, codice di risposta) è tolta.
 
 ### Protocollo del relay (versione 1)
@@ -165,7 +169,7 @@ Ogni frame è un oggetto JSON con il campo `r`. `m` è un messaggio del gioco
 ### Architecture Diagram
 
 ```
- chi ospita (browser)                server (Cloudflare o Node)               ospite (browser)
+ chi ospita (browser)                server (Cloudflare o Bun)                ospite (browser)
  HostSession ─ PeerLink(g1) ─┐   ┌───────────────────────────────┐    ┌─ PeerLink ─ GuestSession
                              ├──▶│ Room  (core, puro)            │◀───┤
          relay WebSocket ────┘   │  limiti · inoltro · conteggi  │    └──── relay WebSocket
@@ -198,7 +202,7 @@ class RelayGuest { constructor(url, code); readonly link: PeerLink }
 - Ogni frame in arrivo passa da un parser scritto a mano (nessuna dipendenza
   condivisa tra gioco e server): forma sbagliata = errore contato e collegamento chiuso.
 - Il server non interpreta mai `m`.
-- Il core non importa nulla di Cloudflare né di Node; gli adattatori sono
+- Il core non importa nulla di Cloudflare né di Bun; gli adattatori sono
   sottili e non decidono nulla.
 - Niente IP, nomi o contenuti dei messaggi negli eventi o nei log.
 - Le stringhe delle schermate in `ui_strings_en.json`, poi `_it`.
@@ -219,7 +223,7 @@ Chi è su una rete difficile aspetterebbe il timeout a ogni ingresso. Scartata:
 il relay subito e il diretto in background non fanno aspettare nessuno.
 
 ### Alternative 4: strumenti del fornitore (Analytics Engine, log di Cloudflare)
-Comodi su Cloudflare, assenti su Node. Scartata: il monitor è nostro e uguale ovunque.
+Comodi su Cloudflare, assenti su Bun. Scartata: il monitor è nostro e uguale ovunque.
 
 ### Alternative 5: monorepo `apps/` e `packages/` subito
 Scartata per ora (decisione dell'utente): il server sta in `server/`; si
@@ -230,7 +234,7 @@ riorganizza quando arriva un terzo pezzo.
 ### Positive
 - Si collega ovunque si apre una pagina web; un link per tutti; niente codici da rimandare.
 - Il traffico che costa passa da noi: si limita e si misura.
-- Cambiare fornitore è scrivere un adattatore; il Node c'è già.
+- Cambiare fornitore è scrivere un adattatore; quello Bun c'è già.
 
 ### Negative
 - L'online dipende dal server: senza internet o con il server giù non si gioca in rete.
@@ -261,8 +265,8 @@ Il protocollo di gioco 2 non cambia. Gli inviti `#join=` smettono di esistere:
 un link vecchio dice che non è più valido.
 
 ## Validation Criteria
-- `server/tests/` (Vitest): stanza, limiti, monitor, protocollo del relay; adattatore Node avviato davvero.
-- e2e del gioco contro l'adattatore Node: stanza, codice, link, partita intera, ingresso in corsa, limiti.
+- `server/tests/` (Vitest): stanza, limiti, monitor, protocollo del relay; adattatore Bun avviato davvero, come processo.
+- e2e del gioco contro l'adattatore Bun: stanza, codice, link, partita intera, ingresso in corsa, errori. Girano a parte (`npm run test:e2e:online`), solo quando cambia il codice online: durano minuti.
 - Prove manuali tra reti diverse; il monitor confrontato con la dashboard di Cloudflare.
 
 ## Related Decisions

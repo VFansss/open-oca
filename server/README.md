@@ -7,9 +7,9 @@ no IP, name or message.
 
 ```
 src/core/        pure TypeScript: protocol, room, limits, hub, monitor (+ its page and API)
-src/node/        Node adapter: one process, ws, node:sqlite  — dev, e2e, self-hosting
+src/bun/         Bun adapter: one process, Bun.serve, bun:sqlite  — dev, e2e, self-hosting
 src/cloudflare/  Cloudflare adapter: Worker + Durable Objects (room, hub)  — production
-tests/           core, Node, and the scenario both adapters share
+tests/           core, Bun (in its own process), and the scenario both adapters share
 config.json      limits and monitor settings (GDD 6 tuning knobs)
 ```
 
@@ -17,21 +17,23 @@ config.json      limits and monitor settings (GDD 6 tuning knobs)
 
 | | |
 |---|---|
-| `npm test` | core and Node adapter |
+| `npm test` | core and Bun adapter (needs `bun` on the PATH) |
 | `npm run test:cloudflare` | the shared scenario against `wrangler dev` (local, no account) |
-| `npm run typecheck` | core, Node, Cloudflare and tests |
-| `npm run dev:node` | Node server on `http://127.0.0.1:8787`, settings from `.dev.vars` |
+| `npm run typecheck` | core, Bun, Cloudflare and tests |
+| `npm run dev:bun` | Bun server on `http://127.0.0.1:8787`, restarted on each change; settings from `.env` |
 | `npm run dev:cloudflare` | `wrangler dev`, settings from `.dev.vars` |
-| `npm run build:node` | `dist/node.mjs`: one file, no `node_modules` needed |
+| `npm start` | Bun server, as in production (`bun src/bun/main.ts`: no build, no dependencies) |
 | `npm run deploy` | `wrangler deploy` (needs `npx wrangler login` once) |
 
-`.dev.vars` (not committed) holds `MONITOR_TOKEN=…` for both dev servers.
+`.env` (Bun) and `.dev.vars` (wrangler), not committed, hold `MONITOR_TOKEN=…` for the dev servers.
+The tooling (Vitest, TypeScript, wrangler) runs on Node; the server itself on Bun 1.4.5+.
 
-## Node settings (environment)
+## Bun settings (environment)
 
 `PORT` (8787) · `HOST` (127.0.0.1; 0.0.0.0 in a container) · `OCA_CONFIG` (config.json) ·
 `OCA_DB` (monitor.sqlite) · `MONITOR_TOKEN` (none: monitor off) · `TRUST_PROXY` (1 behind
-cloudflared or a reverse proxy: the client IP is read from its headers).
+cloudflared or a reverse proxy: the client IP is read from its headers) · `TICK_MS` (5000: how
+often rooms are checked).
 
 ## Monitor
 

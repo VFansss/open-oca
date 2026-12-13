@@ -1,17 +1,19 @@
-// One scenario for both adapters (ADR-0013 decision 6): whatever runs the core, Node or
+// One scenario for both adapters (ADR-0013 decision 6): whatever runs the core, Bun or
 // Cloudflare, a room is created over HTTP, host and guest talk through the relay, a missing
 // room says so, and the monitor answers only with its token.
 import { expect } from 'vitest';
-import { WebSocket } from 'ws';
 
 export const TOKEN = 'test-token';
 
-/** A WebSocket client that keeps its frames and can wait for one. */
+/** A WebSocket client (Node's own) that keeps its frames and can wait for one. */
 export async function client(url: string) {
   const ws = new WebSocket(url);
   const frames: Record<string, unknown>[] = [];
-  ws.on('message', d => frames.push(JSON.parse(d.toString())));
-  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+  ws.addEventListener('message', e => frames.push(JSON.parse(String(e.data))));
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', reject, { once: true });
+  });
   const next = async (r: string): Promise<Record<string, unknown>> => {
     for (let i = 0; i < 100; i++) {
       const f = frames.find(x => x.r === r);
