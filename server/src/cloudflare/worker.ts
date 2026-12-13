@@ -10,7 +10,7 @@ import { CORS, HEALTH, roomAnswer, roomPath } from '../core/http';
 import { Hub } from '../core/hub';
 import type { LimitKind } from '../core/limits';
 import { Monitor } from '../core/monitor';
-import { monitorRequest, type ApiAnswer } from '../core/monitor-api';
+import { monitorGate, monitorRequest, type ApiAnswer } from '../core/monitor-api';
 import type { CloseReason } from '../core/protocol';
 import { Room, type ConnInfo, type RoomReport, type RoomState, type Socket } from '../core/room';
 
@@ -22,6 +22,11 @@ interface Env {
   HUB: DurableObjectNamespace<HubObject>;
   ROOMS: DurableObjectNamespace<RoomObject>;
   MONITOR_TOKEN?: string;
+  /**
+   * The first filter, per network, before any Durable Object (wrangler.jsonc `ratelimits`).
+   * Optional: without the binding the hub's own limits are the only ones.
+   */
+  LIMITER?: RateLimit;
 }
 
 const respond = (a: ApiAnswer): Response =>
@@ -40,6 +45,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    // A network past the limit is turned away here, before the hub or a room is woken: a bot
+    // costs one Worker request per call, no Durable Object request and no storage write.
+    if (env.LIMITER && !(await env.LIMITER.limit({ key: ip })).success) {
+      return request.headers.get('Upgrade') === 'websocket' ? refusal('limit') : respond({ status: 429, type: 'application/json', body: '{"refused":"rate"}' });
+    }
     const hub = env.HUB.get(env.HUB.idFromName(HUB_NAME));
     if (request.method === 'OPTIONS') return respond({ status: 204, type: 'text/plain', body: '' });
     if (request.method === 'POST' && url.pathname === '/rooms') {
@@ -57,7 +67,11 @@ export default {
       if (await hub.admit(ip)) return refusal('limit');
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
-    if (url.pathname === '/monitor' || url.pathname.startsWith('/monitor/')) return hub.fetch(request);
+    if (url.pathname === '/monitor' || url.pathname.startsWith('/monitor/')) {
+      // The page and the refusals are answered here: only a call with the token reaches the hub.
+      const door = monitorGate(url.pathname, request.headers.get('Authorization'), env.MONITOR_TOKEN);
+      return door ? respond(door) : hub.fetch(request);
+    }
     return respond({ status: 404, type: 'application/json', body: '{"error":"not_found"}' });
   },
 } satisfies ExportedHandler<Env>;

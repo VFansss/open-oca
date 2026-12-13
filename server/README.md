@@ -41,3 +41,10 @@ often rooms are checked).
 once. Data: `/monitor/api/live`, `/monitor/api/summary?range=day|7d|30d`,
 `/monitor/api/events?n=`, with `Authorization: Bearer <MONITOR_TOKEN>`. On Cloudflare the token
 is a secret: `npx wrangler secret put MONITOR_TOKEN`.
+
+## In front of everything (Cloudflare)
+
+The Worker turns away a network past 60 calls a minute (`ratelimits` in `wrangler.jsonc`, answered
+429 before any Durable Object), and answers the monitor page and its 401s itself: only a call with
+the token reaches the hub. A bot still uses one Worker request per call; only a WAF rule on a
+domain of our own stops it before the Worker.

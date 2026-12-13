@@ -24,15 +24,27 @@ function sameSecret(a: string, b: string): boolean {
 }
 
 /**
- * Answers a request under `/monitor`, or null when `path` is not one. `token` is the server's
- * MONITOR_TOKEN: without one the monitor is off (404). `auth` is the Authorization header.
+ * The monitor's door, answered without the monitor: the page, "off" without a token, 401 without
+ * the right one. Null when the call may go on to the monitor (or `path` is not the monitor's). The
+ * Cloudflare Worker asks it before the hub, so a bot hitting /monitor costs one request, not two.
  */
-export function monitorRequest(path: string, query: (name: string) => string | null, auth: string | null, monitor: () => Monitor, token: string | undefined): ApiAnswer | null {
+export function monitorGate(path: string, auth: string | null, token: string | undefined): ApiAnswer | null {
   if (path !== '/monitor' && !path.startsWith('/monitor/')) return null;
   if (!token) return json(404, { error: 'monitor_off' });
   // The page itself holds no data: it asks for the token and sends it with each call.
   if (path === '/monitor' || path === '/monitor/') return { status: 200, type: 'text/html; charset=utf-8', body: MONITOR_PAGE };
   if (!auth || !sameSecret(auth, `Bearer ${token}`)) return json(401, { error: 'token' });
+  return null;
+}
+
+/**
+ * Answers a request under `/monitor`, or null when `path` is not one. `token` is the server's
+ * MONITOR_TOKEN: without one the monitor is off (404). `auth` is the Authorization header.
+ */
+export function monitorRequest(path: string, query: (name: string) => string | null, auth: string | null, monitor: () => Monitor, token: string | undefined): ApiAnswer | null {
+  if (path !== '/monitor' && !path.startsWith('/monitor/')) return null;
+  const door = monitorGate(path, auth, token);
+  if (door) return door;
   const m = monitor();
   m.add({ requests: 1 });
   switch (path) {

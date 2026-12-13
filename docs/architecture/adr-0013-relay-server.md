@@ -138,6 +138,12 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
      consuma durata), un Durable Object "hub" con i limiti per IP e il monitor
      (SQLite). I limiti sono il nostro `Gate`, lo stesso di Bun: il binding
      `ratelimits` di Cloudflare ha finestre di 10 o 60 secondi, non di un'ora.
+     *(2026-12-13)* Quel binding fa però da **primo filtro** nel Worker: oltre 60
+     chiamate al minuto da una rete (approssimate, per località) si risponde 429
+     prima di svegliare l'hub o una stanza; e il Worker risponde da solo alla
+     pagina del monitor e ai 401. Un bot costa così una richiesta del Worker per
+     chiamata, niente richieste ai Durable Objects né scritture. La quota del
+     Worker resta esposta: la blocca solo una regola WAF su un dominio proprio.
    - **Bun** (`server/src/bun/`): un processo con `Bun.serve` (WebSocket nativi)
      e `bun:sqlite`, senza dipendenze né build (Bun esegue il TypeScript); è il
      server di sviluppo e delle e2e del gioco, e il self-hosting (oggi `bun
