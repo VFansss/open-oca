@@ -73,6 +73,8 @@ export interface NetHooks {
 /** Paces a match for the screen. */
 export class MatchController {
   private cursor = 0;
+  /** Events before this index are shown at once and quietly: the match before a guest came in. */
+  private instantUntil = 0;
   private busy = 0;
   private think = 0;
   private viewLoop: number | undefined;
@@ -122,6 +124,28 @@ export class MatchController {
     return { event: this.holding, total: this.holdTotal, elapsed: this.holdTotal - this.busy };
   }
 
+  /**
+   * Starts on a match already under way (a guest coming in mid-match, GDD 6 rule 8): every event
+   * before the turn on screen is shown at once and quietly, so the screen is where the match is,
+   * without replaying it; the turn on screen plays at its pace.
+   */
+  catchUp(): void {
+    const log = this.director.log;
+    let last = log.length - 1;
+    while (last > 0 && log[last].type !== 'loopStarted') last--;
+    this.instantUntil = Math.max(this.cursor, last);
+  }
+
+  /** How many of the director's events the screen has shown. */
+  get shown(): number {
+    return this.cursor;
+  }
+
+  /** True while the screen catches up (`catchUp`): the sink draws the result, not the show. */
+  get catching(): boolean {
+    return this.cursor < this.instantUntil;
+  }
+
   /** Ends the current hold at once: the next event comes on the next step. */
   skip(): void {
     this.busy = 0;
@@ -136,10 +160,13 @@ export class MatchController {
       if (this.busy > 0) return;
     }
     while (this.busy === 0 && this.cursor < this.director.log.length) {
-      const e = this.director.log[this.cursor++];
+      const instant = this.catching;
+      const e = this.director.log[this.cursor];
       if (e.type === 'loopStarted') { this.viewLoop = e.loopId ?? undefined; this.viewSubject = e.subject; }
+      // `catching` stays true for the sink while it shows an instant event.
       this.sink.show(e);
-      this.busy = this.duration(e);
+      this.cursor++;
+      this.busy = instant ? 0 : this.duration(e);
       this.holding = e;
       this.holdTotal = this.busy;
     }

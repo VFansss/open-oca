@@ -127,9 +127,23 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    per vedere il codice e chi è entrato; chi guarda vede i posti che può prendere sopra il
    tavolo. Prima del benvenuto di un nuovo arrivato chi ospita manda agli altri
    il batch in sospeso, così nessun batch ripete un'azione del suo record.
+   *(2026-12-13)* Chi entra a partita in corso **non rivede la partita**: lo
+   schermo disegna subito com'è (pedine, righe, ora) e mostra a ritmo normale solo
+   il turno in corso. Chi è nella stanza senza posto **guarda**: sotto la lista dei
+   giocatori, in partita e nella lobby, una riga piccola "Spettatori: N", solo
+   quando N è almeno 1.
+8c. **Chi non va avanti** *(richiesta dell'utente del 2026-12-13)*. Online una
+   carta che deve rispondere un giocatore di un altro dispositivo, sugli altri
+   schermi, non ha nulla da premere: dice "In attesa di X…". Se un posto di un
+   altro dispositivo tiene ferma la partita per `stall_seconds` (10), chi ospita
+   vede un riquadro "X non va avanti da un po'" con **"Vai avanti al posto suo"**:
+   la partita fa la mossa che quel posto aspetta (tira, OK, o l'opzione migliore,
+   come un'IA difficile, senza errori). Solo chi ospita: gli altri non possono
+   muovere posti non loro.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
    ferma solo l'input di chi l'ha aperto. Per chi ospita ha "Stanza online"
-   (regola 8b).
+   (regola 8b): la stanza sopra il tavolo mostra anche Modalità e Ruleset, e
+   finché è aperta non ci sono il pulsante di pausa né l'orologio dietro.
 10. **Versioni.** Il primo messaggio dell'ospite (*hello*) porta la versione del
     protocollo e del gioco; una diversa è rifiutata con un messaggio che lo dice.
 11. **Fine.** Ogni peer vede la classifica. **La stanza resta aperta:** "Torna
@@ -272,9 +286,10 @@ In `data/config.json`, blocco `network`:
 
 | Chiave | Valore | Intervallo | Effetto |
 |---|---|---|---|
-| `relay_url` | indirizzo `wss://` del server | URL | il server della stanza (ADR-0013); `?relay=` lo cambia per le prove |
+| `relay_url` | indirizzo `https://` del server (il Worker su Cloudflare) | URL | il server della stanza (ADR-0013); `?relay=` lo cambia per le prove |
 | `ice_servers` | `["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]` | lista di URL | STUN per il passaggio al diretto; vuota = solo indirizzi locali |
-| `direct_seconds` | 10 | 3–60 | quanto si prova il diretto prima di restare sul relay |
+| `direct_seconds` | 10 | 3–60 | quanto si prova il diretto prima di restare sul relay (quando si farà: ADR-0013 decisione 3) |
+| `stall_seconds` | 10 | 5–60 | quanto un posto di un altro dispositivo può tenere ferma la partita prima che chi ospita possa andare avanti al posto suo (regola 8c) |
 
 Per i test, `?ice=none` usa una lista vuota.
 
@@ -318,6 +333,8 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-21 | Il passaggio al diretto non perde, non ripete e non scambia nessun messaggio; se il diretto non si apre si resta sul relay; il monitor conta diretti e relay | test di unità del passaggio e e2e — da fare |
 | AC-22 | Il server rifiuta, con il motivo, chi supera un limite (stanze per rete, collegamenti, messaggi al secondo, dimensione, ospiti per stanza, tetto giornaliero), e le partite in corso continuano quando scatta il tetto giornaliero | `server/tests/` — da fare |
 | AC-23 | `/monitor` con il token mostra live, oggi, 7 e 30 giorni e gli ultimi eventi, uguali su Bun e su Cloudflare; senza token risponde 401; nessun IP, nome o messaggio nei dati | `server/tests/` e prova sul deploy — da fare |
+| AC-24 | Chi entra a partita in corso vede subito la partita com'è (non il replay); chi guarda è contato in "Spettatori: N" sotto i giocatori, solo se N ≥ 1 | e2e `online.spec.ts` (ingresso in corsa) ✅; `match-controller.test.ts` ✅ |
+| AC-25 | Online la carta di un altro dispositivo dice "In attesa di X…" senza pulsanti; dopo `stall_seconds` chi ospita ha "Vai avanti al posto suo" e la partita va avanti | e2e `online.spec.ts` ✅, `ai.test.ts` (`standInAction`), `stall.test.ts` ✅; `online-host-nudge-2026-12-13.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

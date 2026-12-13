@@ -69,6 +69,8 @@ export interface NetworkTuning {
   relayUrl: string;
   /** STUN (or TURN) server URLs the peers find their public address with. */
   iceServers: string[];
+  /** Seconds a seat on another device may keep the match waiting before the host can move it on (GDD 6 rule 8c). */
+  stallSeconds: number;
   /** The longest the browser gathers addresses before the invite or reply code is written. */
   gatherSeconds: number;
 }
@@ -150,7 +152,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     gameVersion: r.game_version,
     sourceUrl: r.source_url,
     pack: r.pack,
-    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
+    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value },
     debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),

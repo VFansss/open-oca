@@ -10,6 +10,8 @@ import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
+import { StallWatch } from './play/stall';
+import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
 import { canStart, cycleSeat, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
@@ -191,6 +193,8 @@ let watchRoom = true;
 const wins = new Map<string, number>();
 /** The human seats played on this device; null when every human seat is (a local match). */
 let localSeats: ReadonlySet<string> | null = null;
+/** How long a seat on another device has kept the host's match waiting (GDD 6 rule 8c). */
+const stall = new StallWatch(config.network.stallSeconds);
 let director: Director | null = null;
 /** The match's clock, null when the interface's switch is the hour. */
 let dayClock: MatchClock | null = null;
@@ -372,13 +376,18 @@ function menuView(): MenuView {
   };
 }
 
-function showLobby(): void {
-  const mode = rulesetOf(pack, setup.ruleset).mode;
+/** The first step's choice as the lobby and the room show it: the playlist, or Mode · Ruleset (GDD 31 rule 1b). */
+function chosenView(): { title: string; detail: string } {
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
+  return list ? { title: read(list.name), detail: '' }
+    : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
+}
+
+function showLobby(): void {
   hud.showLobby(setup, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
-    chosen: list ? { title: read(list.name), detail: '' }
-      : { title: read(pack.modes.get(mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` },
+    chosen: chosenView(),
+    spectators: lobbyOnline ? spectators() : 0,
     online: lobbyOnline,
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
@@ -823,6 +832,28 @@ function barHandlers(h: OnlineHost): { onRetry(): void } {
   return { onRetry: () => void h.open() };
 }
 
+/**
+ * The host's nudge (GDD 6 rule 8c): a seat played on another device that keeps the match
+ * waiting `stall_seconds` gets a popup on the host's screen, "Go on for them".
+ */
+function nudgeHost(c: MatchController, d: Director): void {
+  if (!onlineHost) return;
+  const a = d.actor;
+  const remote = c.state === 'caughtUp' && a !== null && a.controller === 'human' && !(localSeats?.has(a.id) ?? false);
+  if (!stall.step(STEP, remote ? `${a.id}@${d.log.length}` : null)) { hud.setNudge(null); return; }
+  hud.setNudge(nameOf(a!.id), () => {
+    const act = standInAction(d, config.ai);
+    if (act) d.act(act);
+    hud.setNudge(null);
+    hud.hideCard();
+  });
+}
+
+/** How many in the online room have no seat: they watch the match (GDD 6 rule 4b). */
+function spectators(): number {
+  return onlineHost?.session.present().length ?? onlineGuest?.session.present.length ?? 0;
+}
+
 /** Something the room shows changed: the lobby, or the room over the match, again. */
 function roomChanged(): void {
   if (scene === 'lobby') showLobby();
@@ -837,7 +868,7 @@ function showRoom(): void {
   if (scene === 'play' && !roomInMatch && all.some(s => s.playing && s.away)) roomInMatch = true;
   if (!(scene === 'play' && roomInMatch)) return;
   const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, styleIndex: i, ...palette[i % palette.length] }] : []);
-  hud.showRoom(view, roomBarView(), {
+  hud.showRoom(view, roomBarView(), chosenView(), setup.playlist !== null, {
     ...barHandlers(h),
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
     onBack: () => { roomInMatch = false; hud.hideScreen(); },
@@ -919,6 +950,8 @@ function guestMatch(d: Director): void {
     return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
   });
   beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a) });
+  // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
+  controller?.catchUp();
 }
 
 /**
@@ -991,6 +1024,7 @@ function makeBoard(): BoardScene | null {
 /** Leaves any match for a screen over the table. */
 function offTable(): void {
   hud.showTable(false);
+  hud.setNudge(null);
   if (recolourDue && scene !== 'play') recolour();
   hud.hideCard();
   // Off the table the interface's switch is the hour again (GDD 19 rule 10).
@@ -1182,6 +1216,8 @@ function showDayClock(instant: boolean): void {
 /** Puts one event on screen, when the controller says its turn has come. */
 function show(e: GameEvent): void {
   const d = director!, b = board!;
+  // A guest coming in mid-match: the match so far is drawn as it stands, not shown (GDD 6 rule 8).
+  if (controller?.catching) { catchUpShow(e); return; }
   const line = describe(e, nameOf, played ?? pack, i18n, read);
   // Hyperturbo (GDD 30 rule 5b): the turns no human here plays show their moves and tags only.
   const quiet = controller?.quiet(e) ?? false;
@@ -1216,7 +1252,9 @@ function show(e: GameEvent): void {
       const subject = all ? null : e.targets[0] ?? null;
       const color = subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor;
       const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
-      hud.showCard(ev, forHuman ? { kind: 'answer' } : { kind: 'read', who }, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
+      // Online, a card another device's player must answer waits for them: nothing to press here (GDD 6 rule 8c).
+      const waiting = !forHuman && playingOnline() && subject !== null && controller?.humanAnswer(e) === true;
+      hud.showCard(ev, forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who }, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
       tone(392, 0.15);
       break;
     }
@@ -1257,6 +1295,21 @@ function show(e: GameEvent): void {
   if (e.type === 'rolled' && line && !quiet) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
+}
+
+/** `show` for an event of the match before this guest came in: its result only, no card, toast or sound. */
+function catchUpShow(e: GameEvent): void {
+  const d = director!, b = board!;
+  if (e.type === 'loopStarted' && e.subject) b.setFocus(e.subject);
+  if (e.type === 'moved') b.placePawn(e.playerId, e.to);
+  if (e.type === 'joined') {
+    lateSeats(d);
+    const s = seats.find(x => x.id === e.playerId)!;
+    b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
+  }
+  if (e.type === 'timeOfDay') { if (onlineGuest) dayClock?.sync(e.minute); shownPeriod = e.period; }
+  shownRows.show(e);
+  hud.updatePlayers(shownRows.rows, null);
 }
 
 /** The timeline as the screen shows it: up to the loop on screen, nothing ahead revealed. */
@@ -1328,6 +1381,8 @@ function step(): void {
     tickDayClock(d);
     c.step(STEP);
     onlineHost?.flush();
+    hud.setSpectators(spectators());
+    nudgeHost(c, d);
     const hold = c.hold;
     // A row shows the tile of arrival once the pawn is there (GDD 21 AC-05).
     if (shownRows.settle(hold?.event ?? null)) hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null);
@@ -1414,6 +1469,8 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       hash: director?.hash ?? null,
+      // GDD 6 rule 8: how far this screen has shown the match, and whose move it waits for.
+      shown: controller?.shown ?? null, logLength: director?.log.length ?? 0, actor: director?.actor?.id ?? null,
       // GDD 14 rule 30: what is played, and where the playlist is.
       ruleset: setup.ruleset, theme: setup.theme, board: played?.board.length ?? null,
       playlist: playlistRun ? { id: playlistRun.id, at: playlistRun.at, order: playlistRun.order } : null,

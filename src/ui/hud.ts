@@ -159,6 +159,8 @@ export interface TrackCredit extends TrackInfo {
 export interface LobbyView {
   /** What the first step chose (GDD 31 rule 1b): "Classic · With the director", or the playlist's name. */
   readonly chosen: { readonly title: string; readonly detail: string };
+  /** In an online room, the guests without a seat: they will watch (GDD 6 rule 4b). 0 hides the line. */
+  readonly spectators: number;
   /** True in an online room's lobby: the title says so. */
   readonly online: boolean;
   /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
@@ -213,7 +215,11 @@ export interface MenuView {
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
-export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string };
+/**
+ * How a card is shown: to answer (this device's turn), to read (it advances on its own, "Skip"),
+ * or to wait (online, another device's player must answer: nothing to press here, GDD 6 rule 8c).
+ */
+export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string } | { kind: 'wait'; who: string };
 
 /** True on a phone-sized screen, where attributes take the short form (GDD 4, UI rule 2; hud-style.ts's breakpoint). */
 export function compactScreen(): boolean {
@@ -232,11 +238,15 @@ export class Hud {
   private readonly root: HTMLElement;
   private readonly side: HTMLElement;
   private readonly players: HTMLElement;
+  /** "Spectators: n" under the players, online, when someone watches (GDD 6 rule 4b). */
+  private readonly watchers: HTMLElement;
   private readonly turbo: HTMLButtonElement;
   private readonly timeline: HTMLElement;
   private readonly pauseBtn: HTMLElement;
   /** The match's hour (GDD 19 rule 9), beside the pause button; hidden without a clock. */
   private readonly clockChip: HTMLElement;
+  /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
+  private readonly nudge: HTMLElement;
   private clockShown = false;
   private readonly menu: HTMLElement;
   /** The timeline's moving strip: it slides so the current loop stays centred. */
@@ -293,6 +303,7 @@ export class Hud {
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
     this.side = el('div', 'side', this.root);
     this.players = el('div', 'players', this.side);
+    this.watchers = el('div', 'watchers hidden', this.side);
     this.turbo = el('button', 'turbo', this.side);
     this.turbo.addEventListener('click', () => this.cb.onTurbo());
     this.setTurbo('off');
@@ -334,6 +345,8 @@ export class Hud {
     this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
     this.clockChip = el('div', 'clockchip hidden', this.root);
+    this.nudge = el('div', 'nudge hidden', this.root);
+    this.nudge.setAttribute('role', 'alert');
     this.menu = el('div', 'screen menu hidden', this.root);
     this.menu.setAttribute('role', 'dialog');
     this.menu.setAttribute('aria-modal', 'true');
@@ -697,6 +710,7 @@ export class Hud {
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
             <ul class="seats">${rows}</ul>
+            ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
@@ -745,8 +759,8 @@ export class Hud {
   }
 
   /** The host's online room over the match (GDD 6 rule 8): the bar, and the seats in play, one left by its guest to give. */
-  showRoom(seats: readonly RoomSeatView[], bar: RoomBarView, on: RoomHandlers): void {
-    showHostRoom(this.screen, this.tr, seats, bar, on);
+  showRoom(seats: readonly RoomSeatView[], bar: RoomBarView, chosen: { title: string; detail: string }, playlist: boolean, on: RoomHandlers): void {
+    showHostRoom(this.screen, this.tr, seats, bar, { ...chosen, playlist }, on);
   }
 
   /** The guest's join screen (GDD 6). */
@@ -818,6 +832,28 @@ export class Hud {
   // ── Table ────────────────────────────────────────────────────────────────────────
 
   /** Redraws the players panel; `turnId` is the player whose loop is on screen. */
+  /**
+   * Shows the host's popup: `name` keeps the match waiting; "Go on for them" calls `onGo`.
+   * Null hides it.
+   */
+  setNudge(name: string | null, onGo: () => void = () => {}): void {
+    if (name === null) { this.nudge.classList.add('hidden'); delete this.nudge.dataset.name; return; }
+    if (this.nudge.dataset.name === name && !this.nudge.classList.contains('hidden')) return;
+    this.nudge.dataset.name = name;
+    const t = this.tr.t.bind(this.tr);
+    setHtml(this.nudge, html`<p>${t('nudge_text', { name })}</p><button class="primary nudgego">${t('nudge_go')}</button>`);
+    this.nudge.querySelector('.nudgego')!.addEventListener('click', () => onGo());
+    this.nudge.classList.remove('hidden');
+  }
+
+  /** How many in the room watch without a seat: shown under the players only when there are some. */
+  setSpectators(n: number): void {
+    if (this.watchers.dataset.n === String(n)) return;
+    this.watchers.dataset.n = String(n);
+    this.watchers.textContent = n > 0 ? this.tr.t('spectators', { n }) : '';
+    this.watchers.classList.toggle('hidden', n === 0);
+  }
+
   updatePlayers(rows: PlayerRow[], turnId: string | null): void {
     this.rows = rows;
     this.turnId = turnId;
@@ -951,12 +987,15 @@ export class Hud {
       ? card.options
         ? card.options.map((o, k) => ({ html: html`<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
         : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
+      // Another device's player answers it: nothing to press here.
+      : mode.kind === 'wait' ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
-    const choices = mode.kind === 'read' && card.options
+    const choices = mode.kind !== 'answer' && card.options
       ? html`<ol class="choices">${card.options.map((o, k) => html`<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`)}</ol>` : '';
-    const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>` : '';
+    const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
+      : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
     const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
     setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
     this.clearAnswers();

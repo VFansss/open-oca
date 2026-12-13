@@ -5,6 +5,7 @@
 
 import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
+import { copyText, pageCopyWays } from './clipboard';
 import { pawnSvg } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
@@ -84,23 +85,34 @@ export interface JoinHandlers {
 }
 
 /** Copies `text` and selects it in `field`, so a browser without the clipboard API still lets the player copy it. */
-function copy(field: HTMLInputElement | HTMLTextAreaElement, text: string): void {
-  field.select();
-  void navigator.clipboard?.writeText(text).catch(() => {});
+function copy(field: HTMLInputElement | HTMLTextAreaElement | null, text: string, button?: Element | null): void {
+  field?.select();
+  void copyText(text, pageCopyWays()).then(ok => {
+    // The button says it for a moment: "Copied ✓".
+    if (!ok || !(button instanceof HTMLElement) || !button.dataset.done) return;
+    const was = button.textContent;
+    button.textContent = button.dataset.done;
+    setTimeout(() => { button.textContent = was; }, 1500);
+    field?.select();
+  });
 }
+
+/** Two sheets, one over the other: "copy". */
+const COPY_ICON = html`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
 
 /** The connection's diary and "Copy log", in the debug mode (GDD 22 rule 5d, GDD 6 rule 12). */
 export function netLog(log: string | null, t: Translator['t']): SafeHtml | '' {
   return log === null ? '' : html`<details class="netlog" open><summary>${t('debug_netlog')}</summary>
       <textarea class="logtext" readonly rows="6" aria-label="${t('debug_netlog')}">${log}</textarea>
-      <button class="entry copylog">${t('debug_copy_log')}</button></details>`;
+      <button class="entry copylog" data-done="${t('room_copied')}">${t('debug_copy_log')}</button></details>`;
 }
 
 /** Wires every "Copy log" under `root`. */
 function wireNetLogs(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>('.netlog').forEach(d => {
     const field = d.querySelector<HTMLTextAreaElement>('.logtext')!;
-    d.querySelector('.copylog')?.addEventListener('click', () => copy(field, field.value));
+    const b = d.querySelector('.copylog');
+    b?.addEventListener('click', () => copy(field, field.value, b));
   });
 }
 
@@ -120,9 +132,10 @@ function roomCard(room: RoomCard, t: Translator['t']): SafeHtml {
       <p class="status">${t('room_share')}</p>
       <div class="ways">
         <div class="coderow"><span class="label">${t('room_code')}</span><b class="code" aria-label="${t('room_code')}">${room.code}</b>
-          <button class="entry copycode">${t('room_copy_code')}</button></div>
-        <div class="invite"><span class="label">${t('room_link')}</span><input class="link" readonly value="${room.link}" aria-label="${t('room_link')}">
-          <button class="entry copy">${t('room_copy')}</button></div>
+          <button class="entry copycode" data-done="${t('room_copied')}">${t('room_copy_code')}</button></div>
+        <div class="invite"><span class="label">${t('room_link')}</span>
+          <span class="linkfield"><input class="link" readonly value="${room.link}" aria-label="${t('room_link')}"><button class="copyicon" title="${t('room_copy')}" aria-label="${t('room_copy')}">${COPY_ICON}</button></span>
+          <button class="entry copy" data-done="${t('room_copied')}">${t('room_copy')}</button></div>
       </div>
     </div>`;
 }
@@ -145,11 +158,13 @@ export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
 export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
   wireNetLogs(root);
   const link = root.querySelector<HTMLInputElement>('.roombar .link');
-  root.querySelector('.roombar .copy')?.addEventListener('click', () => { if (link) copy(link, link.value); });
-  root.querySelector('.roombar .copycode')?.addEventListener('click', () => {
-    const code = root.querySelector('.roombar .code')?.textContent ?? '';
-    void navigator.clipboard?.writeText(code).catch(() => {});
-  });
+  const copyLink = root.querySelector('.roombar .copy');
+  copyLink?.addEventListener('click', () => { if (link) copy(link, link.value, copyLink); });
+  root.querySelector('.roombar .copyicon')?.addEventListener('click', () => { if (link) copy(link, link.value, copyLink); });
+  // A tap in the link selects it whole.
+  link?.addEventListener('focus', () => link.select());
+  const copyCode = root.querySelector('.roombar .copycode');
+  copyCode?.addEventListener('click', () => copy(null, root.querySelector('.roombar .code')?.textContent ?? '', copyCode));
   root.querySelector('.roombar .retry')?.addEventListener('click', () => on.onRetry());
 }
 
@@ -157,7 +172,7 @@ export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
  * The host's room over the match (GDD 6 rule 8): the bar, and the seats in play; a seat whose
  * guest left can be given to a guest of the bar.
  */
-export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonly RoomSeatView[], bar: RoomBarView, on: RoomHandlers): void {
+export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonly RoomSeatView[], bar: RoomBarView, chosen: { title: string; detail: string; playlist: boolean }, on: RoomHandlers): void {
   const t = tr.t.bind(tr);
   const rows = seats.map(s => {
     const status = s.kind === 'guest' ? t(s.away ? 'room_state_away' : 'room_state_connected') : t(`room_kind_${s.kind}`);
@@ -170,6 +185,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
     <div class="panel lobby room">
       <h1>${t('room_title')}</h1>
       ${roomBar(bar, t)}
+      <div class="chosenrow"><div><small>${t(chosen.playlist ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${chosen.title}</b>${chosen.detail ? html` <span>${chosen.detail}</span>` : ''}</div></div>
       <p class="sub">${t('room_in_match')}</p>
       <ul class="seats">${rows}</ul>
       <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
@@ -238,7 +254,10 @@ export const ONLINE_CSS = `
 .roombar .roomcard > .status { font-size: 15px; font-weight: 600; color: var(--ink); }
 .roombar .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 6px; }
 .roombar .coderow, .roombar .invite { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-.roombar .invite .link { width: 100%; box-sizing: border-box; flex: none; min-height: 36px; }
+.roombar .linkfield { position: relative; width: 100%; display: block; }
+.roombar .invite .link { width: 100%; box-sizing: border-box; flex: none; min-height: 36px; padding-right: 40px; }
+.roombar .copyicon { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 32px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--ink2); cursor: pointer; pointer-events: auto; }
+.roombar .copyicon:hover, .roombar .copyicon:focus-visible { background: var(--surface); color: var(--ink); }
 @media (max-width: 560px) { .roombar .ways { grid-template-columns: 1fr; } }
 .roombar .code { font: 700 26px ui-monospace, monospace; letter-spacing: 3px; color: var(--ink); user-select: all; }
 .wins { font-size: 13px; font-weight: 700; color: var(--ink2); margin-left: 6px; white-space: nowrap; }
@@ -253,6 +272,7 @@ export const ONLINE_CSS = `
 .join .seats, .room .seats { list-style: none; padding: 0; }
 .join .seat.mine { outline: 3px solid var(--accent-edge); outline-offset: -3px; border-radius: 10px; }
 .room .startrow, .join .startrow { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.room .startrow { margin-bottom: 12px; }
 .late { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink2); background: var(--field); border: 1px solid var(--line2); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
 .netlog { text-align: left; margin-top: 8px; font-size: 13px; }
 .netlog summary { font-weight: 700; color: var(--muted); cursor: pointer; }

@@ -152,6 +152,15 @@ export class BoardScene {
     p.tile = path.at(-1) ?? p.tile;
   }
 
+  /** Puts a pawn on a tile at once, no hop (a guest catching up with a match under way). */
+  placePawn(id: string, tile: number): void {
+    const p = this.pawns.get(id);
+    if (!p) return;
+    p.hops.length = 0;
+    p.group.position.copy(this.tileCenter(tile));
+    p.tile = tile;
+  }
+
   /** Briefly lifts the tile a pawn landed on. */
   pulseTile(index: number): void { this.pulse = { tile: index, t: 0 }; }
 

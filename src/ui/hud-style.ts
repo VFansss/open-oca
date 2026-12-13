@@ -16,6 +16,8 @@ export const HUD_CSS = `
 .hud[data-ui="dark"] .creditspanel a.source { color: #c3adf0; }
 .hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
 
+/* The online room over the match: no pause button or clock behind it (no pause → room → pause loop). */
+.hud:has(> .screen:not(.hidden) .panel.room) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.room) .clockchip { display: none; }
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
@@ -42,7 +44,14 @@ export const HUD_CSS = `
 .menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .menu .panel h2 { margin: 0; }
 .menu .panel .sub { margin: 0 0 4px; }
-.menu .quit, .menu .options { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.menu .quit, .menu .options, .menu .openroom { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); }
+.nudge p { margin: 0; font-weight: 600; }
+.nudge .primary { white-space: nowrap; font-size: 15px; padding: 8px 16px; }
+@media (max-width: 560px) { .nudge { flex-direction: column; gap: 8px; bottom: 150px; text-align: center; } }
+.card .who.waiting { font-style: italic; }
+.side .watchers, .lobby .watchers { font-size: 12px; color: var(--muted); margin: 0; padding-left: 4px; }
+.lobby .watchers { text-align: left; margin-top: 4px; }
 .side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
 .side .turbo[hidden] { display: none; }
@@ -164,8 +173,8 @@ export const HUD_CSS = `
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }
 .panel .logo svg { width: 48px; height: 48px; }
 .panel .help { font-size: 12px; color: var(--faint); margin: 14px 0 0; }
-.lobby { max-height: calc(100vh - 24px); overflow-y: auto; width: min(880px, calc(100vw - 24px)); }
-.lobby { padding: 16px 24px; }
+.lobby { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(100vw - 24px)); }
+.lobby { padding: 16px 24px; box-sizing: border-box; }
 .lobby h1 { font-size: 28px; margin: 0 0 12px; }
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
@@ -343,5 +352,5 @@ export const HUD_CSS = `
 .srlive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--ink); background: var(--panel); }
 .optionspanel .pick { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 44px; }
 .optionspanel .pick select { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
-.optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); overflow-y: auto; }
+.optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); max-height: calc(100dvh / var(--text-scale, 1) - 32px); overflow-y: auto; }
 `;

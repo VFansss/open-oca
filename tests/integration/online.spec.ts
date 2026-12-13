@@ -23,7 +23,7 @@ const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.pn
 
 interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean }
 interface Online { role: string; state?: string; seat?: string | null; seats?: RoomSeat[]; present?: { id: string; name: string }[] }
-interface State { scene: string; hash: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
+interface State { scene: string; hash: string | null; shown: number | null; logLength: number; actor: string | null; controller: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
 
 const state = (p: Page): Promise<State> => p.evaluate(() => window.game!.state as unknown as State);
 
@@ -254,26 +254,58 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await host.locator('.lobby .start').click();
   await expect.poll(async () => (await state(host)).scene).toBe('play');
-  for (let i = 0; i < 20; i++) await play(host);
+  for (let i = 0; i < 120; i++) await play(host);
 
   // The host opens the room from the pause menu; a friend comes in mid-match with its link.
   await host.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
   await host.locator('.menu .openroom').click();
   await expect(host.locator('.room')).toBeVisible();
+  // Over the match the room shows what is played, and no pause button or clock behind it.
+  await expect(host.locator('.room .chosenrow')).toContainText('Classic');
+  await expect(host.locator('.pausebtn')).toBeHidden();
   const late = await joinRoom(browser, await roomLink(host, '.room'), 'Dora');
   const lateErrors = errorsOf(late);
   await expect.poll(async () => (await state(late)).scene, { timeout: 20_000 }).toBe('play');
+  // Coming in mid-match: the screen is where the match is at once, not a replay of it.
+  await late.evaluate(() => window.game!.step(2, true));
+  const caught = await state(late);
+  expect(caught.logLength).toBeGreaterThan(30);
+  expect(caught.logLength - caught.shown!).toBeLessThan(15);
+  // Dora watches: one spectator, under the players on both screens.
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.side .watchers')).toHaveText('Spectators: 1');
+  await expect(late.locator('.side .watchers')).toHaveText('Spectators: 1');
   await expect(late.locator('.join .sit[data-seat="p2"]')).toBeVisible({ timeout: 20_000 });
   await late.locator('.join .sit[data-seat="p2"]').click();
   await expect.poll(async () => (await state(late)).online?.seat, { timeout: 20_000 }).toBe('p2');
   expect((await state(host)).match?.players?.find(p => p.id === 'p2')).toMatchObject({ pos: 0 });
   await host.locator('.room .back').click();
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.side .watchers')).toBeHidden();
   // The host's screen shows Dora coming in once it reaches that point of the log.
   for (let i = 0; i < 200 && !(await host.locator('.player .late').count()); i++) await Promise.all([play(host), play(late)]);
   await host.evaluate(() => window.game!.step(1, true));
   await expect(host.locator('.player', { hasText: 'Dora' }).locator('.late')).toHaveText('Late join');
   await expect(late.locator('.player', { hasText: 'Dora' }).locator('.late')).toHaveText('Late join');
   await host.screenshot({ path: shot('late-join-host-rows') });
+
+  // GDD 6 rule 8c: Dora stops answering. Her card waits on the host's screen with nothing to
+  // press; after stall_seconds the host gets "Go on for them", and the match goes on.
+  for (let i = 0; i < 300; i++) {
+    const h = await state(host);
+    if (h.actor === 'p2' && h.controller === 'caughtUp') break;
+    await Promise.all([play(host), play(late)]);
+  }
+  expect((await state(host)).actor).toBe('p2');
+  await expect(host.locator('.nudge')).toBeHidden();
+  await host.evaluate(() => window.game!.step(60 * 11, true));
+  await expect(host.locator('.nudge')).toBeVisible();
+  await expect(host.locator('.nudge')).toContainText('Dora');
+  await host.screenshot({ path: shot('online-host-nudge') });
+  const before = (await state(host)).logLength;
+  await host.locator('.nudge .nudgego').click();
+  await expect(host.locator('.nudge')).toBeHidden();
+  expect((await state(host)).logLength).toBeGreaterThan(before);
 
   await playOut(host, late);
   await expect(host.locator('.results li', { hasText: 'Dora' }).locator('.late')).toBeVisible();
@@ -288,6 +320,39 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   expect(lateErrors).toEqual([]);
   await hostCtx.close();
   await late.context().close();
+});
+
+// GDD 6 rules 4 and 8: on a phone the room over the match fits the screen, from its title to
+// "Back to the match"; the pause menu's room button looks like its neighbours; "Copy" copies.
+test('on a phone the room over the match fits the screen, and the copy buttons copy', async ({ browser }) => {
+  test.setTimeout(90_000);
+  // The clipboard as a browser that lets the page copy (the fallback over plain http is a unit test).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const host = await ctx.newPage();
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .roombar .copy').click();
+  await expect(host.locator('.lobby .roombar .copy')).toHaveText('Copied ✓');
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await host.locator('.lobby .roombar .copycode').click();
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(host)).scene).toBe('play');
+  await host.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });
+  const look = (sel: string) => host.locator(sel).evaluate(e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderRadius, c.fontSize]; });
+  expect(await look('.menu .openroom')).toEqual(await look('.menu .options'));
+  await host.screenshot({ path: shot('online-pause-phone') });
+  await host.locator('.menu .openroom').click();
+  await expect(host.locator('.room')).toBeVisible();
+  // The panel scrolls inside the screen: its title at the top, "Back to the match" reachable at the bottom.
+  const panel = await host.locator('.room').boundingBox();
+  expect(panel!.y).toBeGreaterThanOrEqual(0);
+  expect(panel!.y + panel!.height).toBeLessThanOrEqual(664);
+  await host.locator('.room .back').scrollIntoViewIfNeeded();
+  await expect(host.locator('.room .back')).toBeInViewport();
+  await host.screenshot({ path: shot('online-room-phone') });
+  await ctx.close();
 });
 
 // GDD 6 rule 12: what keeps a player out of a room, said plainly, with the way back.

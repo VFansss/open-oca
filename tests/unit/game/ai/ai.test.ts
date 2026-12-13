@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiAction, bestOption, scoreEffects, type AiTuning } from '../../../../src/game/ai';
+import { aiAction, bestOption, scoreEffects, standInAction, type AiTuning } from '../../../../src/game/ai';
 import { Director } from '../../../../src/game/director';
 import type { EventDef } from '../../../../src/game/pack';
 import { makeRng } from '../../../../src/game/rng';
@@ -139,5 +139,28 @@ describe('AI choices on the GDD 12 cases', () => {
     const easy = dice('easy');
     expect(easy.length).toBeGreaterThanOrEqual(3);
     expect(dice('hard')).toEqual(easy);
+  });
+});
+
+describe('standInAction (the host moves a stalled online seat on, GDD 6 rule 8c)', () => {
+  it('rolls or says OK for a human seat, as that seat', () => {
+    const d = new Director({ pack: makePack(), seed: 1, matchId: 'm', rng: scriptedRng([]), players: [{ id: 'h', name: 'H', controller: 'human' }] });
+    d.start();
+    expect(standInAction(d, T)).toEqual({ type: 'roll', by: 'h' });
+  });
+
+  it('picks the best option for the human facing a choice, never a mistake', () => {
+    const fork = choiceEvent('c', [{ type: 'attribute', attribute: 'money', delta: -40 }], [{ type: 'move', by: 2 }]);
+    const pack = makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [fork] } });
+    const d = new Director({ pack, seed: 1, matchId: 'm', rng: scriptedRng([die(2), 0]), players: [{ id: 'g', name: 'G', controller: 'human' }, { id: 'b', name: 'B', controller: 'ai' }] });
+    d.start();
+    d.act({ type: 'roll', by: 'g' });
+    expect(d.phase).toBe('await_choice');
+    expect(standInAction(d, T)).toEqual({ type: 'choose', by: 'g', option: 1 });
+  });
+
+  it('does nothing when no seat waits', () => {
+    const d = new Director({ pack: makePack(), seed: 1, matchId: 'm', rng: scriptedRng([]), players: [{ id: 'h', name: 'H', controller: 'human' }] });
+    expect(standInAction(d, T)).toBeNull();
   });
 });

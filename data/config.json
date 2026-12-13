@@ -6,7 +6,8 @@
   "network": {
     "relay_url": "https://open-oca-server.sss-net.workers.dev",
     "ice_servers": ["stun:stun.l.google.com:19302"],
-    "gather_seconds": { "value": 5, "min": 1, "max": 30, "step": 1 }
+    "gather_seconds": { "value": 5, "min": 1, "max": 30, "step": 1 },
+    "stall_seconds": { "value": 10, "min": 5, "max": 60, "step": 1 }
   },
   "debug": {
     "taps": { "value": 7, "min": 3, "max": 15, "step": 1 },
