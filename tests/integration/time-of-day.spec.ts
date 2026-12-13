@@ -95,3 +95,16 @@ test('the lobby keeps the clock for the next visit (GDD 19 AC-07)', async ({ pag
   await expect(page.locator('.lobby .clockkind')).toHaveValue('span');
   await expect(page.locator('.lobby .clock-to')).toHaveValue('22:00');
 });
+
+test('a Ruleset that fixes the clock shows it in the lobby and keeps it in the match (GDD 19 rule 4, AC-01)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
+  await page.locator('.lobby .mode').selectOption('sprint');
+  await page.locator('.lobby .ruleset').selectOption('night-run');
+  await expect(page.locator('.lobby .clockfixed')).toHaveText('19:00 → 23:30 in 12 min');
+  await expect(page.locator('.lobby .clockkind')).toHaveCount(0);
+  await page.screenshot({ path: 'production/qa/evidence/lobby-clock-fixed-2026-12-13.png' });
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(4, true); });
+  expect(await time(page)).toMatchObject({ minute: 1140, period: 'dusk' });
+  await expect(page.locator('.clockchip')).toContainText('19:00');
+  expect(errors).toEqual([]);
+});

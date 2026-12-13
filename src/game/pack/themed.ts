@@ -33,7 +33,8 @@ export function themedPack(pack: Pack, theme: Theme | undefined): Pack {
   const tiles = new Map<number, PackTile>();
   for (const [i, tile] of pack.board.tiles) {
     const type = pack.tileTypes.get(tile.type);
-    const own = t.tiles?.[String(i)];
+    // GDD 32 rule 12b: a board with its own entry is renamed by it, never by `tiles`.
+    const own = (t.boards?.[pack.board.id] ?? t.tiles)?.[String(i)];
     const byType = t.tile_types?.[tile.type];
     const name = own?.name ?? (type && tile.name === type.name ? byType?.name : undefined) ?? tile.name;
     const text = own?.text ?? (type && tile.text === type.text ? byType?.text : undefined) ?? tile.text;
@@ -48,6 +49,6 @@ export function themedPack(pack: Pack, theme: Theme | undefined): Pack {
   return Object.freeze({
     ...pack,
     attributes, position, tileTypes, events,
-    board: Object.freeze({ length: pack.board.length, tiles }),
+    board: Object.freeze({ id: pack.board.id, length: pack.board.length, tiles }),
   });
 }

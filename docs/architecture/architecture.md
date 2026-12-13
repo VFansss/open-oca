@@ -287,6 +287,8 @@ assegna gli ID permanenti).
    dei 60 fps, ombre, formato e compressione dei GLB (⚠️ MEDIO).
 5. **ADR-0007 — Formato delle tabelle di localizzazione (GDD 5)** — scritto 2026-12-13 ([adr-0007-localization-format.md](adr-0007-localization-format.md)).
 6. **ADR-0009 — Rete P2P lockstep (GDD 6)** — accettato 2026-12-13 ([adr-0009-network-p2p-lockstep.md](adr-0009-network-p2p-lockstep.md)).
+7. **ADR-0010 — L'ora del giorno come comando nel log (GDD 19)** — accettato 2026-12-13 ([adr-0010-time-of-day-clock.md](adr-0010-time-of-day-clock.md)).
+8. **ADR-0011 — Playlist fuori dal regista, seconda mappa come Mode (GDD 14 regola 30)** — accettato 2026-12-13 ([adr-0011-playlists.md](adr-0011-playlists.md)).
 
 **Rimandabili:** rete P2P WebRTC e host a interim (v1), salvataggio delle
 impostazioni, audio, accessibilità.

@@ -1,0 +1,36 @@
+{
+  "tiles": {
+    "6": {
+      "name": "Il guado",
+      "text": "Attraversi il guado fino alla casella 10."
+    },
+    "8": {
+      "name": "Mercato",
+      "text": "Vendi le mele al mercato: +30 monete."
+    },
+    "13": {
+      "name": "Vento in poppa",
+      "text": "Il vento ti spinge: avanti di 2."
+    },
+    "16": {
+      "name": "La fattoria",
+      "text": "Aiuti con il raccolto: salti un turno."
+    },
+    "20": {
+      "name": "Traghetto",
+      "text": "Paghi il traghettatore: -20 monete."
+    },
+    "26": {
+      "name": "Pozzanghera",
+      "text": "Finisci in una pozzanghera: indietro di 3."
+    },
+    "33": {
+      "name": "Il labirinto di siepi",
+      "text": "Ti perdi tra le siepi ed esci alla casella 28."
+    },
+    "37": {
+      "name": "Ladro",
+      "text": "Un ladro ti taglia la borsa: -30 monete."
+    }
+  }
+}

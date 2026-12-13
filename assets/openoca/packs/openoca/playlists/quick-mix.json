@@ -1,0 +1,28 @@
+{
+  "id": "quick-mix",
+  "name": "Quick mix",
+  "description": "Short runs in random order, each on another theme.",
+  "order": "shuffle",
+  "entries": [
+    {
+      "ruleset": "sprint",
+      "theme": "openoca"
+    },
+    {
+      "ruleset": "sprint",
+      "theme": "space"
+    },
+    {
+      "ruleset": "night-run",
+      "theme": "christmas"
+    },
+    {
+      "ruleset": "sprint",
+      "theme": "fantasy"
+    },
+    {
+      "ruleset": "night-run",
+      "theme": "japan"
+    }
+  ]
+}

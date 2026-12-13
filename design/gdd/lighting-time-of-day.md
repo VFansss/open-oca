@@ -6,7 +6,7 @@
 > **Last Verified**: 2026-12-13 (costruito sul branch `feature/vertical-slice`, test unitari ed e2e verdi)
 > **Implements Pillar**: 2 "Il tavolo è vivo", 3 "Il pack decide"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-13 — Lean mode
-> **Architettura**: ADR-0008 decisione 6 (chi tiene l'orologio), ADR-0006 decisione 5 (la notte come parametri delle luci), ADR-0001 (log e hash)
+> **Architettura**: [ADR-0010](../../docs/architecture/adr-0010-time-of-day-clock.md); ADR-0008 decisione 6 (chi tiene l'orologio), ADR-0006 decisione 5 (la notte come parametri delle luci), ADR-0001 (log e hash)
 
 ## Summary
 

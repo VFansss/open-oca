@@ -51,6 +51,8 @@ export interface MatchSetup {
    * the interface's sun and moon, as before the clock existed.
    */
   readonly clock: ClockSetting | null;
+  /** GDD 14 rule 30: the playlist the lobby plays, or null for a single match. */
+  readonly playlist: string | null;
 }
 
 /** The seat names and limits the lobby works with (from config.json). */
@@ -77,6 +79,7 @@ export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string
     theme,
     ruleset,
     clock: null,
+    playlist: null,
   };
 }
 
@@ -156,9 +159,9 @@ export function themeOrder(ids: Iterable<string>, packId: string): string[] {
  * base's, the first seat is never empty, and a theme or a Ruleset the pack lacks becomes
  * its first (`rulesets` lists the default first).
  */
-export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[], rulesets: readonly string[] = [base.ruleset]): MatchSetup {
+export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[], rulesets: readonly string[] = [base.ruleset], playlists: readonly string[] = []): MatchSetup {
   if (typeof saved !== 'object' || saved === null) return base;
-  const s = saved as { seats?: unknown; theme?: unknown; ruleset?: unknown; clock?: unknown };
+  const s = saved as { seats?: unknown; theme?: unknown; ruleset?: unknown; clock?: unknown; playlist?: unknown };
   const list = Array.isArray(s.seats) ? s.seats : [];
   const seats = base.seats.map((def, i): SeatSetup => {
     const x = list[i] as Partial<Record<keyof SeatSetup, unknown>> | undefined;
@@ -173,7 +176,9 @@ export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimi
   // GDD 14, Edge Cases: a Ruleset the pack no longer has falls back to the default one.
   const ruleset = typeof s.ruleset === 'string' && rulesets.includes(s.ruleset) ? s.ruleset : (rulesets[0] ?? base.ruleset);
   const clock = parseClock(s.clock);
-  return { ...base, seats, theme, ruleset, clock };
+  // A playlist the pack no longer has is dropped: a single match.
+  const playlist = typeof s.playlist === 'string' && playlists.includes(s.playlist) ? s.playlist : null;
+  return { ...base, seats, theme, ruleset, clock, playlist };
 }
 
 function withSeat(s: MatchSetup, i: number, seat: SeatSetup): MatchSetup {

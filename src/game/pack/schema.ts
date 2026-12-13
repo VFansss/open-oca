@@ -254,6 +254,22 @@ export const RulesetDef = z.strictObject({
 });
 export type RulesetDef = z.infer<typeof RulesetDef>;
 
+/** The orders a playlist plays its matches in (GDD 14 rule 30). */
+export const PLAYLIST_ORDERS = ['sequence', 'shuffle'] as const;
+
+/**
+ * GDD 14 rule 30: a playlist, matches one after another like a game's rotation. Each entry
+ * names a Ruleset and, if it wants, the theme to play it with.
+ */
+export const PlaylistDef = z.strictObject({
+  id,
+  name: Text,
+  description: z.optional(Text),
+  order: z.optional(z.enum(PLAYLIST_ORDERS)),
+  entries: z.array(z.strictObject({ ruleset: id, theme: z.optional(id) })).check(z.minLength(1), z.maxLength(50)),
+});
+export type PlaylistDef = z.infer<typeof PlaylistDef>;
+
 const hex = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
 
 /** The landscapes the engine can build around the table (GDD 32 rule 10): names, never models. */
@@ -325,6 +341,8 @@ export const ThemeTexts = z.strictObject({
   events: z.optional(z.record(id, z.strictObject({ title: z.optional(Text), text: z.optional(Text), options: z.optional(z.array(Text)) }))),
   tile_types: z.optional(z.record(id, Words)),
   tiles: z.optional(z.record(z.string().check(z.regex(/^\d{1,4}$/)), Words)),
+  /** GDD 32 rule 12b: tile names for one board (by its file name), in place of `tiles` on that board. */
+  boards: z.optional(z.record(id, z.record(z.string().check(z.regex(/^\d{1,4}$/)), Words))),
   attributes: z.optional(z.record(id, z.strictObject({ label: Text }))),
 });
 export type ThemeTexts = z.infer<typeof ThemeTexts>;

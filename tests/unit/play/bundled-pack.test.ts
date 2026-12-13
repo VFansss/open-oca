@@ -8,12 +8,17 @@ describe('bundled packs', () => {
   it('ships the openoca pack as a folder', () => {
     expect(bundledPackIds()).toContain('openoca');
     expect([...bundledPackFiles('openoca').keys()].sort()).toEqual([
-      // GDD 14 rule 29: the library, one Mode and two Rulesets, each theme with its events;
-      // GDD 2 rule 3b: English in each file, Italian in the .it.json beside it.
+      // GDD 14 rule 29: the library, two Modes (classic, and sprint since 2026-12-13) with their Rulesets,
+      // the playlists (rule 30), each theme with its events; GDD 2 rule 3b: English in each file, Italian beside it.
       'attributes/base.it.json', 'attributes/base.json', 'boards/classic-63.it.json', 'boards/classic-63.json',
+      'boards/sprint-40.it.json', 'boards/sprint-40.json',
       'events/classic.it.json', 'events/classic.json', 'modes/classic.it.json', 'modes/classic.json',
-      'pack.it.json', 'pack.json', 'rules/classic.json',
-      'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/original.it.json', 'rulesets/original.json',
+      'modes/sprint.it.json', 'modes/sprint.json',
+      'pack.it.json', 'pack.json',
+      'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json',
+      'rules/classic.json', 'rules/sprint.json',
+      'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json', 'rulesets/night-run.json',
+      'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/sprint.it.json', 'rulesets/sprint.json',
       'themes/christmas/events.it.json', 'themes/christmas/events.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json', 'themes/christmas/theme.json',
       'themes/cyberpunk/events.it.json', 'themes/cyberpunk/events.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
       'themes/fantasy/events.it.json', 'themes/fantasy/events.json', 'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.it.json', 'themes/fantasy/theme.json',

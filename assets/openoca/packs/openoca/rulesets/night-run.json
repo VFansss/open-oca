@@ -1,0 +1,12 @@
+{
+  "id": "night-run",
+  "name": "Night run",
+  "description": "The short run from dusk into the night: 19:00 to 23:30 in 12 minutes.",
+  "extends": "sprint",
+  "time": {
+    "type": "span",
+    "from": "19:00",
+    "to": "23:30",
+    "minutes": 12
+  }
+}

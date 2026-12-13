@@ -51,6 +51,8 @@ export interface HudCallbacks {
   onRuleset(id: string): void;
   /** Lobby: the chosen Mode, "Modalità": its first Ruleset comes with it (GDD 14 rule 28). */
   onMode(id: string): void;
+  /** Lobby: a playlist (GDD 14 rule 30), or null for a single match. */
+  onPlaylist(id: string | null): void;
   /** Lobby: a new kind of clock, "Ora del giorno" (GDD 19 rule 5): its starting values come with it. */
   onClockKind(kind: ClockKind): void;
   /** Lobby: the clock's hours or real minutes changed (GDD 19 rule 5). */
@@ -138,6 +140,18 @@ export interface LobbyView {
   readonly packName: string;
   /** GDD 19: the Ruleset's clock, or the lobby's choice. */
   readonly clock: ClockView;
+  /** GDD 14 rule 30: the pack's playlists (a chooser only when there is one), the one chosen and its matches. */
+  readonly playlists: readonly { readonly id: string; readonly name: string }[];
+  readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
+}
+
+/** GDD 14 rule 30: what the results say of a playlist: where it is, and the next match. */
+export interface PlaylistView {
+  readonly n: number;
+  readonly total: number;
+  readonly name: string;
+  /** The next match in words ("Sprint · Japan"). */
+  readonly next: string;
 }
 
 /** What the main menu shows: the pack in play and the others to choose from (GDD 22, GDD 3). */
@@ -560,8 +574,16 @@ export class Hud {
     const chooser = (cls: string, label: string, list: LobbyView['modes'], chosen: string) => list.length > 1
       ? html`<label class="row"><span>${label}</span><select class="${cls}">${list.map(x => html`<option value="${x.id}"${x.id === chosen ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
       : '';
-    const modes = chooser('mode', t('lobby_mode'), view.modes, view.mode);
-    const rulesets = chooser('ruleset', t('lobby_ruleset'), view.rulesets, setup.ruleset);
+    // GDD 14 rule 30: a playlist takes the place of Modalità, Regolamento and theme.
+    const pl = view.playlist;
+    const match = view.playlists.length
+      ? html`<label class="row"><span>${t('lobby_match')}</span><select class="playlist"><option value=""${pl ? '' : ' selected'}>${t('lobby_single')}</option>${view.playlists.map(x => html`<option value="${x.id}"${x.id === pl?.id ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
+      : '';
+    const rotation = pl
+      ? html`<div class="row playlistrow"><span>${t(pl.shuffle ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence')}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
+      : '';
+    const modes = pl ? '' : chooser('mode', t('lobby_mode'), view.modes, view.mode);
+    const rulesets = pl ? '' : chooser('ruleset', t('lobby_ruleset'), view.rulesets, setup.ruleset);
     setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t('lobby_title')}</h1>
@@ -574,8 +596,8 @@ export class Hud {
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
             <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
-            ${modes}${rulesets}
-            ${themes}
+            ${match}${rotation}${modes}${rulesets}
+            ${pl ? '' : themes}
             ${clockRows(view.clock, t)}
           </section>
         </div>
@@ -593,6 +615,7 @@ export class Hud {
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector<HTMLSelectElement>('.lobby .ruleset')?.addEventListener('change', e => this.cb.onRuleset((e.target as HTMLSelectElement).value));
     this.screen.querySelector<HTMLSelectElement>('.lobby .mode')?.addEventListener('change', e => this.cb.onMode((e.target as HTMLSelectElement).value));
+    this.screen.querySelector<HTMLSelectElement>('.lobby .playlist')?.addEventListener('change', e => this.cb.onPlaylist((e.target as HTMLSelectElement).value || null));
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
@@ -647,7 +670,7 @@ export class Hud {
   }
 
   /** The final ranking. */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number): void {
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
@@ -656,9 +679,10 @@ export class Hud {
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
+      ${playlist ? html`<p class="playlistpos">${t('results_playlist', { n: playlist.n, total: playlist.total, name: playlist.name })}</p>` : ''}
       <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p><ol>${list}</ol>
       <div class="startrow"><button class="entry tolobby">${t('results_lobby')}</button>
-      <button class="primary restart">${t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
+      <button class="primary restart">${playlist ? t('results_next', { name: playlist.next }) : t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
     this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
     this.screen.classList.remove('hidden');

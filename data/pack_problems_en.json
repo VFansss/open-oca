@@ -111,6 +111,8 @@
   "ruleset_key_not_allowed": "A Ruleset cannot change \"{key}\". Allowed keys: {allowed}.",
   "unknown_ruleset": "The Ruleset \"{id}\" does not exist.",
   "theme_not_in_mode": "The theme \"{id}\" is not one of the Mode {mode}'s.",
+  "playlist_theme_not_allowed": "The theme \"{id}\" cannot be played with the Ruleset {ruleset}.",
+  "playlist_players_disjoint": "No number of players fits every match of the playlist {id}.",
   "players_out_of_range": "Players {min}–{max} outside the limits ({low}–{high}).",
   "unknown_common_event": "\"{id}\" is not a common event of the Mode: a reference names an event of the root.",
   "common_event_wrong_group": "The common event \"{id}\" is in group {group}: the reference goes there.",

@@ -1095,14 +1095,16 @@ test('the openoca lobby opens on Pastel diorama and offers the five other themes
   await expect(select.locator('option')).toHaveText(['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Dark fantasy', 'Rice paper', 'Deep space'].map(n => `${n} · 25 events`));
 });
 
-// GDD 14, AC-03 (rule 28): openoca has one Mode and two Rulesets. The lobby shows
-// Ruleset with "With the director" chosen, no Mode; "Original" drops the
-// director's events from the count (25 → 17) and is kept for next time.
-test('the openoca lobby offers Ruleset, no Mode, and the theme counts its events (GDD 14 AC-03)', async ({ page }) => {
+// GDD 14, AC-03 (rule 28): openoca has two Modes since 2026-12-13 (classic and the
+// second map, sprint), each with two Rulesets. The lobby shows Mode with Classic and
+// Ruleset with "With the director" chosen; "Original" drops the director's events
+// from the count (25 → 17) and is kept for next time; Sprint brings its own Rulesets.
+test('the openoca lobby offers Mode and Ruleset, and the theme counts its events (GDD 14 AC-03)', async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const ruleset = page.locator('.lobby select.ruleset');
-  await expect(page.locator('.lobby select.mode')).toHaveCount(0);
+  await expect(page.locator('.lobby select.mode')).toHaveValue('classic');
+  await expect(page.locator('.lobby select.mode option')).toHaveText(['Classic', 'Sprint']);
   await expect(ruleset).toHaveValue('director');
   await expect(ruleset.locator('option')).toHaveText(['With the director', 'Original']);
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 25 events');
@@ -1113,6 +1115,9 @@ test('the openoca lobby offers Ruleset, no Mode, and the theme counts its events
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby select.ruleset')).toHaveValue('original');
+  await page.locator('.lobby select.mode').selectOption('sprint');
+  await expect(page.locator('.lobby select.ruleset')).toHaveValue('sprint');
+  await expect(page.locator('.lobby select.ruleset option')).toHaveText(['Sprint', 'Night run']);
 });
 
 // GDD 5 rule 1 and GDD 2 rule 3b: an Italian browser gets the Italian tables and the pack's

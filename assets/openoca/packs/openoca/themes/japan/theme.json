@@ -232,6 +232,9 @@
         "text": "The oni sends you back to the start."
       }
     },
+    "boards": {
+      "sprint-40": {}
+    },
     "attributes": {
       "money": {
         "label": "Ryō"

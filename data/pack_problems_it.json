@@ -111,6 +111,8 @@
   "ruleset_key_not_allowed": "Un Regolamento non può cambiare \"{key}\". Chiavi ammesse: {allowed}.",
   "unknown_ruleset": "Il Regolamento \"{id}\" non c'è.",
   "theme_not_in_mode": "Il tema \"{id}\" non è tra quelli della Modalità {mode}.",
+  "playlist_theme_not_allowed": "Il tema \"{id}\" non si può giocare con il Regolamento {ruleset}.",
+  "playlist_players_disjoint": "Nessun numero di giocatori va bene per tutte le partite della playlist {id}.",
   "players_out_of_range": "Giocatori {min}–{max} fuori dai limiti ({low}–{high}).",
   "unknown_common_event": "\"{id}\" non è un evento comune della Modalità: un richiamo nomina un evento della radice.",
   "common_event_wrong_group": "L'evento comune \"{id}\" sta nel gruppo {group}: il richiamo va lì.",

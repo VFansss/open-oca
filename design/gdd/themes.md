@@ -164,6 +164,16 @@ non ha è un errore `theme_text_unknown`; un numero di scelte diverso,
 (`themedPack`): stessi effetti, id e hash, quindi lo stesso seed dà la stessa
 partita con ogni tema.
 
+**12b. Parole per tabellone** (2026-12-13, con la seconda mappa del GDD 14).
+I numeri di `tiles.<indice>` valgono per un tabellone: la casella 8 del classico
+non è la casella 8 dello sprint. `boards.<id del tabellone>` (il nome del file in
+`boards/`, per esempio `sprint-40`) dà i nomi delle caselle di quel tabellone e,
+se c'è, prende il posto di `tiles` su quel tabellone; `"boards": { "sprint-40": {} }`
+vuol dire "su questo tabellone nessun nome per numero, solo quelli per tipo".
+Un tabellone che il pack non ha è `theme_text_unknown`; ogni numero si controlla
+sul tabellone a cui appartiene. I temi di openoca hanno `sprint-40` vuoto: i nomi
+a tema delle caselle dello sprint sono un lavoro di scrittura ancora da fare.
+
 **13. Musica** (`music`, facoltativa, 2026-12-07). La colonna sonora del tema:
 tracce in `themes/<id>/music/`, ordine `sequence` o `shuffle`, e i crediti di
 ogni traccia. Schema, controlli (`theme_music_missing`, `theme_music_format`) e

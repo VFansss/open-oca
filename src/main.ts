@@ -11,6 +11,7 @@ import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { formatMinute, MatchClock } from './play/clock';
+import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
 import { canStart, cycleSeat, defaultSetup, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, SettingsStore } from './play/settings';
 import { FpsMeter } from './play/fps-meter';
@@ -202,7 +203,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onPack: id => { const p = packs.get(id); if (p) { packProblems = []; usePack(p); } },
   onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
-  onRestart: () => { if (onlineHost || onlineGuest) toLobby(); else startMatch(); },
+  onRestart: () => restart(),
+  onPlaylist: id => changeSetup({ ...setup, playlist: id }),
   onToLobby: () => toLobby(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
@@ -251,10 +253,14 @@ function closeOptions(): void {
 const seatNames = config.seats.map(s => s.name ?? i18n.t('seat_you_name'));
 const baseLimits: SetupLimits = { names: seatNames, minPlayers: config.minPlayers };
 
-/** The Rulesets of a Mode in lobby order: the pack's default first, then the others by id (GDD 14 rule 28). */
+/**
+ * The Rulesets of a Mode in lobby order (GDD 14 rule 28): the pack's default first, else the one
+ * named like the Mode, then the others by id. The first is the one a new Mode brings.
+ */
 function rulesetIds(p: Pack, mode: string): string[] {
   const ids = [...p.rulesets.values()].filter(r => r.mode === mode).map(r => r.id).sort();
-  return ids.includes(p.defaultRuleset) ? [p.defaultRuleset, ...ids.filter(id => id !== p.defaultRuleset)] : ids;
+  const first = ids.includes(p.defaultRuleset) ? p.defaultRuleset : ids.includes(mode) ? mode : null;
+  return first ? [first, ...ids.filter(id => id !== first)] : ids;
 }
 /** The themes a Ruleset can be played with, in lobby order: its default first, else the pack's own (GDD 32 rule 1). */
 function themesOf(p: Pack, ruleset: string): string[] {
@@ -262,9 +268,9 @@ function themesOf(p: Pack, ruleset: string): string[] {
   const order = themeOrder(rs.themes, p.manifest.id);
   return rs.defaultTheme ? [rs.defaultTheme, ...order.filter(t => t !== rs.defaultTheme)] : order;
 }
-/** The game's player limits narrowed by the Ruleset's (GDD 14 rule 28). */
-function limitsOf(p: Pack, ruleset: string): SetupLimits {
-  const r = rulesetOf(p, ruleset).players;
+/** The game's player limits narrowed by the Ruleset's (GDD 14 rule 28), or by every match of the playlist (rule 30). */
+function limitsOf(p: Pack, ruleset: string, playlist: string | null = null): SetupLimits {
+  const r = (playlist ? p.playlists.get(playlist)?.players : undefined) ?? rulesetOf(p, ruleset).players;
   return {
     ...baseLimits,
     minPlayers: Math.max(baseLimits.minPlayers, r.total?.[0] ?? 0),
@@ -283,7 +289,8 @@ let setup: MatchSetup = (() => {
   limits = limitsOf(pack, ruleset);
   themeIds = themesOf(pack, ruleset);
   const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '', ruleset);
-  const s = restoreSetup(saved, base, limits, themeIds, rulesetIds(pack, rulesetOf(pack, ruleset).mode));
+  const s = restoreSetup(saved, base, limits, themeIds, rulesetIds(pack, rulesetOf(pack, ruleset).mode), [...pack.playlists.keys()]);
+  if (s.playlist) limits = limitsOf(pack, ruleset, s.playlist);
   return { ...renameSeat(s, limits, 0, settings.value.name || seatNames[0]), turbo: settings.value.turbo };
 })();
 
@@ -292,14 +299,14 @@ let setup: MatchSetup = (() => {
  * allow becomes its first), a new theme its colours; then the lobby again.
  */
 function changeSetup(next: MatchSetup): void {
-  if (next.ruleset !== setup.ruleset) {
-    limits = limitsOf(pack, next.ruleset);
+  if (next.ruleset !== setup.ruleset || next.playlist !== setup.playlist) {
+    limits = limitsOf(pack, next.ruleset, next.playlist);
     themeIds = themesOf(pack, next.ruleset);
     if (!themeIds.includes(next.theme)) next = { ...next, theme: themeIds[0] };
   }
   const themeChanged = next.theme !== setup.theme;
   setup = next;
-  settings.set({ lobby: { seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset, clock: setup.clock }, name: setup.seats[0].name, turbo: setup.turbo });
+  settings.set({ lobby: { seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset, clock: setup.clock, playlist: setup.playlist }, name: setup.seats[0].name, turbo: setup.turbo });
   if (themeChanged) applyTheme(true);
   else if (scene === 'lobby') showLobby();
 }
@@ -340,8 +347,61 @@ function showLobby(): void {
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
     colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
-    clock: { fixed: rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
+    clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
+    playlists: [...pack.playlists.values()].map(p => ({ id: p.id, name: read(p.name) })),
+    playlist: lobbyPlaylist(),
   });
+}
+
+// ---- Playlists (GDD 14 rule 30) ------------------------------------------------------------
+/** The playlist being played, from the lobby's Play to the return to the lobby. */
+let playlistRun: PlaylistRun | null = null;
+/** The playlist's next position, drawn when the results show it (a shuffle reshuffles at the end). */
+let playlistNext: PlaylistRun | null = null;
+/** The playlist's order draws: random, but the same in a check with a fixed seed. */
+const playlistRng = manual ? makeRng(seedFrom(config.seed) + 5) : () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+/** A match of a playlist in words: "Sprint · Japan". */
+function matchName(m: { ruleset: string; theme: string }): string {
+  return i18n.t('lobby_playlist_entry', { ruleset: read(rulesetOf(pack, m.ruleset).name), theme: read(pack.themes.get(m.theme)?.name ?? m.theme) });
+}
+
+/** The lobby's view of the chosen playlist: its matches in file order (shuffled ones are drawn at Play). */
+function lobbyPlaylist(): { id: string; shuffle: boolean; matches: string[] } | null {
+  const p = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
+  if (!p) return null;
+  const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
+  return { id: p.id, shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, setup.theme, i))) };
+}
+
+/** Puts the playlist's current match in the setup: its Ruleset and theme, the table rebuilt for a new theme. */
+function usePlaylistMatch(): void {
+  const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
+  if (!p || !playlistRun) return;
+  const m = matchAt(pack, p, playlistRun, setup.theme);
+  const themeChanged = m.theme !== setup.theme;
+  themeIds = themesOf(pack, m.ruleset);
+  setup = { ...setup, ruleset: m.ruleset, theme: m.theme };
+  if (themeChanged) applyTheme(true);
+}
+
+/** What the results say of the playlist, with the next match drawn now. */
+function playlistResults(): { n: number; total: number; name: string; next: string } | null {
+  const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
+  if (!p || !playlistRun) return null;
+  playlistNext = nextMatch(p, playlistRun, playlistRng);
+  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(matchAt(pack, p, playlistNext, setup.theme)) };
+}
+
+/**
+ * The results' main button: the playlist's next match, or a new one with the same setup. Online
+ * the host keeps the room and its guests (GDD 6): a new start welcomes them into the new match.
+ */
+function restart(): void {
+  if (onlineGuest) { toLobby(); return; }
+  if (playlistRun && playlistNext) { playlistRun = playlistNext; playlistNext = null; usePlaylistMatch(); }
+  if (onlineHost && !onlineHost.session.ready) { scene = 'room'; offTable(); showRoom(); return; }
+  startMatch();
 }
 
 /** The system's dark preference, for ui_theme auto (no day-night cycle in the MVP: GDD 32, rule 8). */
@@ -373,7 +433,8 @@ function usePack(p: Pack): void {
   const ruleset = rulesetOf(p, setup.ruleset).id;
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
-  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock }, setup, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode));
+  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, setup, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
+  limits = limitsOf(p, ruleset, setup.playlist);
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
@@ -474,6 +535,10 @@ function matchId(): string {
 function startMatch(): void {
   if (!canStart(setup, limits)) return;
   if (onlineHost && !onlineHost.session.ready) return;
+  // GDD 14 rule 30: the lobby's Play starts the playlist at its first match.
+  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
+  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(list, playlistRng); usePlaylistMatch(); }
+  if (!list) playlistRun = null;
   seats = makeSeats();
   // Online, each guest's seat has the name its guest gave (GDD 6, rule 4).
   const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => ({ ...p, name: seats.find(s => s.id === p.id)!.name }));
@@ -688,6 +753,8 @@ function toMenu(): void {
 /** The lobby of a new local match, with the setup kept from the last one (GDD 31, rule 11). */
 function toLobby(): void {
   leaveOnline();
+  playlistRun = null;
+  playlistNext = null;
   scene = 'lobby';
   offTable();
   showLobby();
@@ -892,7 +959,7 @@ function step(): void {
       setPaused(false);
       hud.showTable(false);
       hud.hideCard();
-      hud.showResults(d.ranking!, rows(), matchSeconds());
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults());
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
@@ -955,6 +1022,9 @@ install({
     return {
       scene, paused, seed, controller: controller?.state ?? null, humanTurn: controller?.humanTurn ?? false,
       hash: director?.hash ?? null,
+      // GDD 14 rule 30: what is played, and where the playlist is.
+      ruleset: setup.ruleset, theme: setup.theme, board: played?.board.length ?? null,
+      playlist: playlistRun ? { id: playlistRun.id, at: playlistRun.at, order: playlistRun.order } : null,
       // GDD 19: the clock on this screen, the period the director reads, and the light on the table.
       time: { minute: dayClock ? Math.floor(dayClock.minute) : null, period: director?.timePeriod ?? null, night: board?.night ?? null,
         entries: director?.log.filter(e => e.type === 'timeOfDay').length ?? 0 },

@@ -2,7 +2,7 @@
 
 > **Status**: Designed — decisioni raccolte il 2026-12-07; nodo temi/eventi chiuso e sezioni scritte il 2026-12-12 (ADR-0004)
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-13 (regola 30, playlist; seconda mappa `sprint`; chiave `time` del GDD 19)
 > **Sistema**: 14 "Oca master: regole di partita e map rotation" (systems-index)
 > **Priority**: da chiudere **prima della fine dell'MVP** (decisione dell'utente 2026-12-07: le milestone successive, online comprese, hanno bisogno di sapere che cosa è un gamemode e che cosa no)
 
@@ -284,7 +284,8 @@ nuovo il Setup dal pack e lo confronta con l'impronta.
 **28. La lobby** (GDD 31). Sopra i giocatori: **Modalità** e **Regolamento**,
 ognuno solo se c'è più di una scelta (come il menu dei pack); poi il tema, con
 il numero di eventi (regola 17, formula F1). Cambiare Modalità porta al suo
-Regolamento predefinito (il primo); un tema non permesso dal Regolamento non si
+Regolamento predefinito (il primo: quello del pack se è di questa Modalità,
+altrimenti quello con lo stesso id della Modalità, poi gli altri per id; 2026-12-13); un tema non permesso dal Regolamento non si
 vede; i limiti dei giocatori sono quelli del Regolamento.
 
 **29. openoca nell'MVP.** Il pack del gioco passa al formato con libreria:
@@ -294,6 +295,44 @@ un Mode `classic` (il gioco di oggi) e due Ruleset, **`director`**
 testi che oggi stanno in `texts.events`. Il gioco con il Ruleset `director`
 deve dare **lo stesso log di oggi** a parità di seed (prova di non
 regressione, AC-01).
+
+**30. Playlist** (2026-12-13, richiesta dell'utente: "come le playlist di un gioco
+come COD"). La seconda mappa è un altro Mode con i suoi Ruleset; una **playlist**
+mette in fila più partite. File `playlists/<id>.json`:
+
+```json
+{ "id": "grand-tour", "name": "Grand tour", "description": "…", "order": "sequence",
+  "entries": [ { "ruleset": "director", "theme": "openoca" }, { "ruleset": "sprint", "theme": "japan" } ] }
+```
+
+- `order`: `sequence` (predefinito, l'ordine del file) o `shuffle` (in ordine
+  sparso: ogni giro mescola di nuovo e non ripete per prima la partita appena
+  giocata).
+- `entries` (1–50): un Ruleset del pack e, se si vuole, il tema; senza tema vale
+  il predefinito del Ruleset, poi il tema scelto in lobby se il Ruleset lo
+  permette, poi il suo primo.
+- Errori: `unknown_ruleset`, `playlist_theme_not_allowed` (tema che il Ruleset
+  non permette), `playlist_players_disjoint` (nessun numero di giocatori va bene
+  per tutte le partite), `id_not_file_name`. I testi si traducono con
+  `<file>.it.json` come gli altri.
+- **Lobby:** la riga "Partita" offre "Partita singola" e le playlist del pack
+  (solo se ce ne sono). Con una playlist, Modalità, Regolamento e tema spariscono
+  e al loro posto c'è l'elenco delle partite; i limiti dei giocatori sono quelli
+  comuni a tutte. La scelta si salva con la lobby.
+- **Tra una partita e l'altra:** i risultati dicono "Partita 1 di 4 · Grand tour"
+  e il pulsante principale diventa "Prossima: Sprint · Carta di riso". Dopo
+  l'ultima si ricomincia. "Torna alla lobby" chiude la playlist.
+- **Online** (GDD 6): chi ospita tiene la stanza; la partita dopo (o "Nuova
+  partita" senza playlist) riparte con gli stessi ospiti, che ricevono il nuovo
+  record. Se un ospite manca si torna alla stanza.
+- Ogni partita della playlist è una partita normale, con il suo record e il suo
+  codice setup: la playlist non entra nel regista né nell'hash.
+
+**openoca** ha la seconda mappa: il Mode **`sprint`** (`boards/sprint-40.json`,
+40 caselle, `exact_finish: false`, una regola che di notte, a round alterni, può
+svegliare il regista) con i Ruleset **`sprint`** e **`night-run`** ("Corsa
+notturna": `extends: sprint` con l'orologio dalle 19:00 alle 23:30 in 12 minuti,
+GDD 19), e due playlist: **`grand-tour`** (in ordine) e **`quick-mix`** (sparsa).
 
 ### States and Transitions
 
@@ -422,8 +461,9 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
   **THEN** nessuna voce del log ha gruppo `director` e la lobby mostra per
   Giappone "17 eventi".
 - **AC-03** — **GIVEN** la lobby di openoca, **WHEN** si apre, **THEN** c'è il
-  Regolamento con "Con il regista" scelto e "Originale" disponibile, non c'è
-  la Modalità (una sola), e il tema mostra "· 25 eventi".
+  Regolamento con "Con il regista" scelto e "Originale" disponibile, e il tema
+  mostra "· 25 eventi". Dal 2026-12-13 c'è anche la Modalità (Classica e Sprint,
+  con Classica scelta); prima, con una Modalità sola, non si vedeva.
 - **AC-04** — **GIVEN** un tema con un richiamo che porta `effects`, **WHEN** si
   valida, **THEN** errore `theme_event_changes_common` con file e percorso.
 - **AC-05** — **GIVEN** un pack senza gruppo `bankruptcy` e senza trigger che
@@ -451,6 +491,22 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
   Setup, **THEN** ha tutti gli eventi comuni del Mode con i testi della radice.
 - **AC-13** — **GIVEN** la validazione di openoca nel formato nuovo, **WHEN** si
   misura, **THEN** resta sotto `pack_validation_budget_ms` (100 ms, GDD 2).
+- **AC-14** — **GIVEN** una playlist con un Ruleset che non c'è, un tema non
+  permesso, giocatori senza intersezione o un id sbagliato, **WHEN** si valida,
+  **THEN** un errore per ciascuno al suo percorso (`playlists.test.ts`).
+- **AC-15** — **GIVEN** la lobby di openoca, **WHEN** si sceglie "Grand tour",
+  **THEN** compaiono le quattro partite in ordine e spariscono Regolamento e
+  tema; Gioca avvia la prima (`playlist.spec.ts`).
+- **AC-16** — **GIVEN** la fine della prima partita della playlist, **WHEN**
+  si preme "Prossima: Sprint · Carta di riso", **THEN** parte lo sprint su 40
+  caselle con il tema Giappone; "Torna alla lobby" chiude la playlist
+  (`playlist.spec.ts`).
+- **AC-17** — **GIVEN** una playlist sparsa e un seed fisso, **WHEN** si gioca
+  più giri, **THEN** ogni giro ha tutte le partite e mai la stessa due volte di
+  fila (`match-playlist.test.ts`).
+- **AC-18** — **GIVEN** openoca con la seconda mappa, **WHEN** si giocano le
+  partite di controllo con seed 1–20, **THEN** le voci del log (senza hash) sono
+  identiche a prima; cambia solo l'hash del pack, fissato di nuovo.
 
 ## Open Questions
 
@@ -459,4 +515,4 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
 | ~~Temi ed eventi: opzione 1, 2 o 3~~ Chiusa 2026-12-12: il tema porta i suoi eventi, con la radice comune (regole 12–18) | utente | — |
 | ~~Formato esatto del codice setup~~ Chiusa con l'ADR-0004: regola 27 (le scelte della lobby nel codice sono solo Ruleset, tema e numero di giocatori; nomi, livelli dell'IA e turbo no, perché non cambiano che gioco si fa) | utente + Claude | — |
 | Le stringhe inline `{ "it": …, "en": … }` restano per i campi corti o si passa solo ai file `.<lingua>.json`? **Proposta**: restano, solo nella radice e in `pack.json`, finché la localizzazione (GDD 5) non sceglie; i file del tema e le traduzioni usano solo `.<lingua>.json` | utente | con il GDD 5 |
-| Rotazioni ("tour dei temi", map rotation): campo del Mode o del Ruleset? Fuori dall'MVP (decisione 11: la classica ruota su una mappa sola) | utente + Claude | Vertical Slice |
+| ~~Rotazioni ("tour dei temi", map rotation): campo del Mode o del Ruleset?~~ Chiusa 2026-12-13: né l'uno né l'altro, un file a parte, la playlist (regola 30) | utente + Claude | — |

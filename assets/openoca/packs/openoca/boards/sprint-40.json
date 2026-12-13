@@ -1,0 +1,150 @@
+{
+  "length": 40,
+  "tiles": {
+    "3": {
+      "type": "goose"
+    },
+    "5": {
+      "type": "chance"
+    },
+    "6": {
+      "type": "jump",
+      "name": "The ford",
+      "text": "You wade across the ford to tile 10.",
+      "look": "bridge",
+      "effects": [
+        {
+          "type": "move_to",
+          "to": 10
+        }
+      ]
+    },
+    "8": {
+      "type": "windfall",
+      "name": "Market",
+      "text": "You sell your apples at the market: +30 coins.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": 30
+        }
+      ]
+    },
+    "9": {
+      "type": "goose"
+    },
+    "11": {
+      "type": "chance"
+    },
+    "13": {
+      "type": "push_forward",
+      "name": "Tailwind",
+      "text": "The wind pushes you on: forward 2.",
+      "effects": [
+        {
+          "type": "move",
+          "by": 2
+        }
+      ]
+    },
+    "14": {
+      "type": "goose"
+    },
+    "16": {
+      "type": "rest",
+      "name": "The farm",
+      "text": "You help with the harvest: skip a turn.",
+      "look": "inn",
+      "effects": [
+        {
+          "type": "skip",
+          "turns": 1
+        }
+      ]
+    },
+    "17": {
+      "type": "chance"
+    },
+    "18": {
+      "type": "goose"
+    },
+    "20": {
+      "type": "expense",
+      "name": "Ferry",
+      "text": "You pay the ferryman: -20 coins.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": -20
+        }
+      ]
+    },
+    "21": {
+      "type": "lucky_die"
+    },
+    "23": {
+      "type": "goose"
+    },
+    "24": {
+      "type": "chance"
+    },
+    "26": {
+      "type": "push_back",
+      "name": "Puddle",
+      "text": "You step in a puddle: back 3.",
+      "effects": [
+        {
+          "type": "move",
+          "by": -3
+        }
+      ]
+    },
+    "27": {
+      "type": "goose"
+    },
+    "29": {
+      "type": "well"
+    },
+    "30": {
+      "type": "chance"
+    },
+    "32": {
+      "type": "goose"
+    },
+    "33": {
+      "type": "jump",
+      "name": "The hedge maze",
+      "text": "You get lost in the hedges and come out at tile 28.",
+      "look": "maze",
+      "effects": [
+        {
+          "type": "move_to",
+          "to": 28
+        }
+      ]
+    },
+    "35": {
+      "type": "chance"
+    },
+    "36": {
+      "type": "goose"
+    },
+    "37": {
+      "type": "expense",
+      "name": "Thief",
+      "text": "A thief cuts your purse: -30 coins.",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "money",
+          "delta": -30
+        }
+      ]
+    },
+    "39": {
+      "type": "chance"
+    }
+  }
+}

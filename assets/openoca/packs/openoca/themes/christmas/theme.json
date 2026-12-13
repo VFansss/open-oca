@@ -235,6 +235,9 @@
         "text": "There is coal in your stocking: back to the start."
       }
     },
+    "boards": {
+      "sprint-40": {}
+    },
     "attributes": {
       "money": {
         "label": "Nougats"

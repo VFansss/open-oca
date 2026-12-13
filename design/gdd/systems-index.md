@@ -138,7 +138,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 11 | Vittoria e fine partita | Gameplay | MVP | Designed | [victory.md](victory.md) | 1, 2, 4, 7 |
 | 12 | IA avversaria | Gameplay | MVP | Designed | [ai.md](ai.md) | 1, 4, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Designed | [players.md](players.md) | 2, 4, 32 |
-| 14 | Oca master: regole di partita e map rotation (Mode, Ruleset, libreria del pack) | Gameplay | MVP (decisione 2026-12-07) | Designed | [modes-rulesets.md](modes-rulesets.md) | 1, 2, 3, 11 |
+| 14 | Oca master: regole di partita e map rotation (Mode, Ruleset, libreria del pack, playlist) | Gameplay | MVP (decisione 2026-12-07; playlist 2026-12-13) | Designed | [modes-rulesets.md](modes-rulesets.md) | 1, 2, 3, 11 |
 | 15 | Modalità endless | Gameplay | Full Vision | Not Started | — | 7, 11, 14 |
 | 16 | Modalità spettatore | Gameplay | Alpha | Not Started | — | 6, 20, 28 |
 | 17 | Rendering 3D e scenografia | Core | MVP | Designed | [rendering.md](rendering.md) | 4, 7, 13, 26, 30, 32 |

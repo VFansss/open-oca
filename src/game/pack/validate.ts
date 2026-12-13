@@ -9,7 +9,7 @@ import { joinPath, readJson, type JsonValue } from './json';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PlaylistDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
   type ClockSetting, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -36,7 +36,8 @@ export interface Pack {
   readonly attributes: ReadonlyMap<string, Attribute>;
   readonly position: PositionAttribute | null;
   readonly tileTypes: ReadonlyMap<string, TileType>;
-  readonly board: { readonly length: number; readonly tiles: ReadonlyMap<number, PackTile> };
+  /** `id`: the board file's name (`classic-63`), for a theme's per-board tile names (GDD 32 rule 12b). */
+  readonly board: { readonly id: string; readonly length: number; readonly tiles: ReadonlyMap<number, PackTile> };
   readonly events: ReadonlyMap<string, readonly EventDef[]>;
   readonly themes: ReadonlyMap<string, Theme>;
   /** D6: FNV-1a 64 of the pack's files; a match record names the pack by it (ADR-0001). */
@@ -51,6 +52,8 @@ export interface Pack {
   readonly rulesets: ReadonlyMap<string, PackRuleset>;
   /** The Ruleset the lobby offers first (GDD 14 rule 23). */
   readonly defaultRuleset: string;
+  /** GDD 14 rule 30: the pack's playlists, in id order; none when it has no `playlists/`. */
+  readonly playlists: ReadonlyMap<string, PackPlaylist>;
   /** The bytes of a file of the pack by its path, for the setup fingerprint (GDD 14, F2). */
   readonly file: (path: string) => Uint8Array | undefined;
   /** GDD 2 rule 3b: the languages of the pack's translation files, without the default one, sorted. */
@@ -71,7 +74,8 @@ export interface PackMode {
   readonly attributes: ReadonlyMap<string, Attribute>;
   readonly position: PositionAttribute | null;
   readonly tileTypes: ReadonlyMap<string, TileType>;
-  readonly board: { readonly length: number; readonly tiles: ReadonlyMap<number, PackTile> };
+  /** `id`: the board file's name (`classic-63`), for a theme's per-board tile names (GDD 32 rule 12b). */
+  readonly board: { readonly id: string; readonly length: number; readonly tiles: ReadonlyMap<number, PackTile> };
   /** The common events by group, in file order. */
   readonly events: ReadonlyMap<string, readonly EventDef[]>;
   /** The groups the tiles and the events name (GDD 14, F1, first term). */
@@ -103,6 +107,18 @@ export interface PackRuleset {
   readonly defaultTheme: string | null;
   /** The event groups a match can draw from (GDD 14, F1). */
   readonly groups: readonly string[];
+}
+
+/** A playlist as the validator resolved it (GDD 14 rule 30). */
+export interface PackPlaylist {
+  readonly id: string;
+  readonly name: Text;
+  readonly description: Text | undefined;
+  readonly order: 'sequence' | 'shuffle';
+  /** Each match: a Ruleset of the pack and a theme it allows, or null for its default. */
+  readonly entries: readonly { readonly ruleset: string; readonly theme: string | null }[];
+  /** How many players every entry allows: the overlap of their Rulesets' limits (null: no limit). */
+  readonly players: { readonly total: readonly [number, number] | null; readonly humans: readonly [number, number] | null };
 }
 
 /** The validator's answer: a pack with its warnings, or the problems that stop it. */
@@ -145,9 +161,10 @@ const ROOT_FILES = [FILES.rules, FILES.attributes, FILES.tileTypes, FILES.board,
 const THEME_FILE = /^themes\/([a-z0-9_-]+)\/theme\.json$/;
 const THEME_EVENTS = /^themes\/([a-z0-9_-]+)\/events\.json$/;
 /** The library's folders (GDD 14 rule 19): each file inside is one set of resources of that kind. */
-const LIBRARY_FILE = /^(boards|tiles|attributes|rules|events|modes|rulesets)\/[a-z0-9_-]+\.json$/;
+const LIBRARY_FILE = /^(boards|tiles|attributes|rules|events|modes|rulesets|playlists)\/[a-z0-9_-]+\.json$/;
 const MODE_FILE = /^modes\/([a-z0-9_-]+)\.json$/;
 const RULESET_FILE = /^rulesets\/([a-z0-9_-]+)\.json$/;
+const PLAYLIST_FILE = /^playlists\/([a-z0-9_-]+)\.json$/;
 const SEMVER_KEYS = new Set(['game_version', 'version', 'min_version']);
 
 /** GDD 14 Tuning Knobs: at most this many Modes (or Rulesets) in one `extends` chain. */
@@ -281,6 +298,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     if (rulesets.has(manifest.play.ruleset) || docs.has(`rulesets/${manifest.play.ruleset}.json`)) defaultRuleset = manifest.play.ruleset;
     else problems.error(FILES.pack, 'play.ruleset', 'unknown_ruleset', { id: manifest.play.ruleset });
   }
+  const playlists = readPlaylists(docs, rulesets, problems, lang);
   if (problems.hasErrors() || modes.size !== sources.length || defaultRuleset === undefined || !rulesets.has(defaultRuleset)) return fail();
 
   const rs = rulesets.get(defaultRuleset)!;
@@ -295,7 +313,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     themes,
     hash: packHash(root),
     audio: audioOf(root, readable),
-    modes, rulesets, defaultRuleset,
+    modes, rulesets, defaultRuleset, playlists,
     file: fileOf(root, readable),
     languages: [...languages].sort(),
   });
@@ -529,6 +547,8 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
       tileTypes: tilesOk ? tileTypes : null,
       tiles: board ? board.tiles : null,
       attributes: attrsOk ? attributes : null,
+      board: boardId(L.board),
+      boards: new Set([boardId(L.board), ...[...readable].flatMap(f => /^boards\/([a-z0-9_-]+)\.json$/.exec(f)?.[1] ?? [])]),
     });
   }
   const themeEvents = new Map<string, ReadonlyMap<string, readonly EventDef[]>>();
@@ -551,7 +571,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     files: [...src.own, L.board, L.rules, ...L.tiles, ...L.attributes, ...L.events].filter(f => readable.has(f)),
     rules, time: src.time, attributes, position,
     tileTypes: new Map(Object.entries(tileTypes)),
-    board: { length: board.length, tiles },
+    board: { id: boardId(L.board), length: board.length, tiles },
     events: new Map(Object.entries(events)),
     effectGroups: [...ctx.effectGroups].sort(),
     themes: L.themes,
@@ -663,6 +683,49 @@ function readRulesets(docs: ReadonlyMap<string, JsonValue>, sources: readonly Mo
     if (!declared.includes(def.mode)) { problems.error(file, 'mode', 'unknown_mode', { id: def.mode }); continue; }
     const mode = modes.get(def.mode);
     if (mode) out.set(id, rulesetOf(def, chain.files, mode, problems, file));
+  }
+  return out;
+}
+
+/**
+ * GDD 14 rule 30: the playlists. Each entry names a Ruleset of the pack and a theme that
+ * Ruleset allows; the players every entry allows must overlap.
+ */
+function readPlaylists(docs: ReadonlyMap<string, JsonValue>, rulesets: ReadonlyMap<string, PackRuleset>, problems: ProblemList, lang: string): Map<string, PackPlaylist> {
+  const out = new Map<string, PackPlaylist>();
+  for (const [id, { file, doc }] of rawDefs(docs, PLAYLIST_FILE, problems)) {
+    const def = parse(PlaylistDef, file, new Map([[file, doc]]), problems);
+    if (!def) continue;
+    if (def.id !== id) problems.error(file, 'id', 'id_not_file_name', { id: def.id, file });
+    checkText(problems, file, 'name', def.name, lang, true);
+    let ok = true;
+    const span = (key: 'total' | 'humans'): readonly [number, number] | null => {
+      let lo = -Infinity, hi = Infinity, any = false;
+      for (const e of def.entries) {
+        const v = rulesets.get(e.ruleset)?.players[key];
+        if (v) { lo = Math.max(lo, v[0]); hi = Math.min(hi, v[1]); any = true; }
+      }
+      return any ? [lo, hi] : null;
+    };
+    def.entries.forEach((e, i) => {
+      const at = joinPath(joinPath('entries', i), 'ruleset');
+      const rs = rulesets.get(e.ruleset);
+      if (!rs) { problems.error(file, at, 'unknown_ruleset', { id: e.ruleset }); ok = false; return; }
+      if (e.theme !== undefined && !rs.themes.includes(e.theme)) {
+        problems.error(file, joinPath(joinPath('entries', i), 'theme'), 'playlist_theme_not_allowed', { id: e.theme, ruleset: e.ruleset });
+        ok = false;
+      }
+    });
+    if (!ok) continue;
+    const players = { total: span('total'), humans: span('humans') };
+    if ((players.total && players.total[0] > players.total[1]) || (players.humans && players.humans[0] > players.humans[1])) {
+      problems.error(file, 'entries', 'playlist_players_disjoint', { id });
+      continue;
+    }
+    out.set(id, {
+      id, name: def.name, description: def.description, order: def.order ?? 'sequence',
+      entries: def.entries.map(e => ({ ruleset: e.ruleset, theme: e.theme ?? null })), players,
+    });
   }
   return out;
 }
@@ -1166,6 +1229,15 @@ interface TextTargets {
   readonly tileTypes: Record<string, TileType> | null;
   readonly tiles: Record<string, unknown> | null;
   readonly attributes: ReadonlyMap<string, unknown> | null;
+  /** The Mode's board id: its tiles are renamed by `texts.boards[board]` when there is one, else by `texts.tiles`. */
+  readonly board: string;
+  /** Every board id of the pack: the keys `texts.boards` may name. */
+  readonly boards: ReadonlySet<string>;
+}
+
+/** A board file's id: its name without the folder and `.json` (`boards/classic-63.json` → `classic-63`). */
+function boardId(path: string): string {
+  return path.replace(/^.*\//, '').replace(/\.json$/, '');
 }
 
 /** GDD 32 rule 12: a theme renames only what the pack has, and an event's options one for one. */
@@ -1193,9 +1265,14 @@ function checkThemeTexts(problems: ProblemList, file: string, texts: ThemeTexts,
       if (!(key in to.tileTypes)) unknown(`texts.tile_types.${key}`, 'tile_types', key); else words(`texts.tile_types.${key}`, w);
     }
   }
-  if (texts.tiles && to.tiles) {
-    for (const [key, w] of Object.entries(texts.tiles)) {
-      if (!(key in to.tiles)) unknown(`texts.tiles.${key}`, 'tiles', key); else words(`texts.tiles.${key}`, w);
+  // GDD 32 rule 12b: the tiles of this Mode's board are renamed by its own entry in `boards`, else by `tiles`.
+  for (const key of Object.keys(texts.boards ?? {})) if (!to.boards.has(key)) unknown(`texts.boards.${key}`, 'boards', key);
+  const own = texts.boards?.[to.board];
+  const tileWords = own ?? texts.tiles;
+  const base = own ? `texts.boards.${to.board}` : 'texts.tiles';
+  if (tileWords && to.tiles) {
+    for (const [key, w] of Object.entries(tileWords)) {
+      if (!(key in to.tiles)) unknown(`${base}.${key}`, 'tiles', key); else words(`${base}.${key}`, w);
     }
   }
   if (texts.attributes && to.attributes) {

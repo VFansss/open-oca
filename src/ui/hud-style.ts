@@ -33,7 +33,10 @@ export const HUD_CSS = `
 .lobby .clockfield { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
 .lobby .clockfield input { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 6px; font: 600 15px var(--font); color: var(--ink); background: var(--field); }
 .lobby .clockfield .clock-minutes { width: 5.5em; }
-.lobby .options-col .clockkind { width: 100%; }
+.lobby .options-col .clockkind, .lobby .options-col .playlist { width: 100%; }
+.lobby .matches { margin: 0; padding-left: 22px; font-weight: 600; color: var(--ink); }
+.lobby .matches li { margin: 2px 0; }
+.results .playlistpos { margin: 0 0 4px; font-weight: 700; color: var(--ink2); }
 .pausebtn kbd { margin-right: 0; }
 .menu { z-index: 5; background: rgba(60,52,70,.45); }
 .menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
@@ -205,7 +208,7 @@ export const HUD_CSS = `
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
 .lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
-.lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
+.lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack, .lobby .playlist, .lobby .clockkind { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
 .lobby .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-height: 140px; overflow: auto; }

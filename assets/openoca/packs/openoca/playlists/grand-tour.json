@@ -1,0 +1,24 @@
+{
+  "id": "grand-tour",
+  "name": "Grand tour",
+  "description": "Four matches, always in this order: the classic, the sprint, the classic without director, the night run.",
+  "order": "sequence",
+  "entries": [
+    {
+      "ruleset": "director",
+      "theme": "openoca"
+    },
+    {
+      "ruleset": "sprint",
+      "theme": "japan"
+    },
+    {
+      "ruleset": "original",
+      "theme": "fantasy"
+    },
+    {
+      "ruleset": "night-run",
+      "theme": "cyberpunk"
+    }
+  ]
+}

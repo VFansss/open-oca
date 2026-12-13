@@ -18,7 +18,9 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * rule 29, ADR-0004: pack files moved, same content; the log entries without their hashes are identical to the
  * old format's for seeds 1–20 on all six themes, GDD 14 AC-01); re-pinned 2026-12-12 for openoca in English with
  * its Italian in .it.json files (GDD 2 rule 3b; theme, Mode and Ruleset ids in English): the log entries without
- * their hashes are again identical for seeds 1–20, plain and on all six themes. A change of the engine's rules changes it: update it
+ * their hashes are again identical for seeds 1–20, plain and on all six themes; re-pinned 2026-12-13 for the second
+ * map (Mode sprint, Rulesets sprint and night-run, the playlists; GDD 14 rule 30) and the themes' `texts.boards` (pack
+ * content only: the log entries without their hashes are identical for seeds 1–20). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'b2ffb12f250013bc';
+export const PINNED_SEED7_HASH = '875b1df1c433c7b3';

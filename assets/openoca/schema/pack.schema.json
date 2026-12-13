@@ -79,6 +79,19 @@
         "min_version"
       ],
       "additionalProperties": false
+    },
+    "play": {
+      "type": "object",
+      "properties": {
+        "ruleset": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        }
+      },
+      "required": [
+        "ruleset"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

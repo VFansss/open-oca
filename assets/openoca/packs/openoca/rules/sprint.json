@@ -1,0 +1,44 @@
+{
+  "dice": {
+    "count": 1,
+    "faces": 6
+  },
+  "win": {
+    "type": "first"
+  },
+  "max_rounds": null,
+  "exact_finish": false,
+  "max_chain": 6,
+  "min_lead_loops": 1,
+  "triggers": [
+    {
+      "id": "bankruptcy",
+      "at": "attribute_threshold",
+      "attribute": "money",
+      "at_most": 0,
+      "group": "bankruptcy",
+      "launch": "now"
+    },
+    {
+      "id": "night_surprise",
+      "at": "round_start",
+      "time_of_day": [
+        "night"
+      ],
+      "round": {
+        "every": 2
+      },
+      "chance": 0.5,
+      "group": "director",
+      "launch": "now"
+    }
+  ],
+  "director": {
+    "presence": {
+      "min": 20,
+      "max": 40
+    },
+    "every_loops": 4,
+    "group": "director"
+  }
+}
