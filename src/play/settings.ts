@@ -43,6 +43,8 @@ export interface Settings {
   readonly reading_scale: number;
   /** Stronger text and borders on the panels (GDD 24 rule 6). */
   readonly high_contrast: boolean;
+  /** The hidden debug mode: network diagnostics on the online screens (GDD 22 rule 5d). */
+  readonly debug: boolean;
   /** The last lobby, checked by `restoreSetup` when it is used. */
   readonly lobby: unknown;
 }
@@ -115,6 +117,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     colorblind: bool(raw.colorblind),
     reading_scale: scale(raw.reading_scale, 2),
     high_contrast: bool(raw.high_contrast),
+    debug: bool(raw.debug),
     lobby: isObject(raw.lobby) ? raw.lobby : null,
   };
 }

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-13 (regola 1b: il primo passo, Modalità e Regolamento, richiesta dell'utente del 2026-12-13)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -35,6 +35,29 @@ un nome, sceglie un livello. Dietro la lobby si vede già il tabellone del pack
 opzione della lobby si aggiunge qui (richiesta 7), mai in variabili sparse. Le
 funzioni che la cambiano sono pure: ricevono la configurazione e ne restituiscono
 una nuova.
+
+**1b. Due passi** *(richiesta dell'utente del 2026-12-13)*. Il menu principale ha
+"Partita locale" e "Gioca online" (GDD 22, GDD 6 regola 3b). Una nuova partita
+passa da due schermate:
+- **Primo passo, Modalità** (`pick`): a sinistra i Mode del pack come pillole, con
+  i loro Regolamenti sotto, rientrati come figli (in ordine di lobby, GDD 14
+  regola 28); in fondo il gruppo **Playlist** con le playlist come figli (GDD 14
+  regola 30). A destra due riquadri sempre visibili, **Modalità** e
+  **Regolamento**, con nome e descrizione del pack; per una playlist, la sua
+  descrizione e l'elenco delle sue partite. Passare col mouse o col focus
+  (tastiera, gamepad) su una pillola la mostra nel suo riquadro; un riquadro con
+  una scelta resta fermo sulla scelta. Scegliere un Mode lascia libero il
+  Regolamento; scegliere un Regolamento sceglie anche il suo Mode. Si parte dalla
+  scelta salvata. "Avanti" (Invio senza focus su un pulsante) porta alla lobby: un
+  Mode senza Regolamento prende il primo dei suoi. Indietro/Esc → menu (o la
+  schermata online).
+- **Secondo passo, Lobby**: in alto la scelta ("Sprint · Night run", o il nome
+  della playlist) con **Cambia**, che torna al primo passo; Indietro/Esc fa lo
+  stesso in locale, mentre nella lobby di una stanza online esce dalla stanza
+  (gli ospiti sono avvisati) e torna a "Gioca online". A sinistra i posti; a destra **solo ciò che si può ancora cambiare**: la
+  velocità, il tema se il Regolamento ne permette più d'uno (non con una
+  playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
+  lobby locale non ha posti online: un posto online salvato diventa vuoto.
 
 **2. Posti.** Tanti quanti i nomi in `config.json` `seats` (oggi 6). Ogni posto
 ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
@@ -90,9 +113,22 @@ configurazione (GDD 22, regola 8); "Torna al menu principale" dalla pausa e "Ind
 dalla lobby portano al menu principale, e la lobby riaperta ha la stessa
 configurazione (GDD 22).
 
-**12. In rete (Vertical Slice).** La lobby diventa la stanza: i posti umani sono
-occupati da chi entra con il link; solo l'oca master cambia posti, tema e regole
-(GDD 6, 28). Il turbo resta personale.
+**12. In rete (Vertical Slice).** La lobby di chi ospita è la stanza (GDD 6
+regole 4 e 4b): in alto la barra con gli ospiti presenti senza posto e gli
+inviti; un posto è *Online* solo quando un ospite ci si siede (lo sceglie lui, o
+chi ospita lo fa sedere con "Fai sedere un ospite…" su un posto vuoto); il
+pulsante di un posto online lo libera. Il ciclo di un posto non passa mai da
+"Online". Solo chi ospita cambia posti, tema e regole (GDD 6, 28); il turbo resta
+personale. Chi ospita può sempre avviare: contano i soli limiti di giocatori.
+Dopo la classifica "Torna alla lobby" tiene aperta la stanza con gli ospiti sui
+loro posti; il primo passo ("Cambia") e la lobby restano della stessa stanza.
+
+**13. Vittorie** *(richiesta dell'utente del 2026-12-13)*. Chi resta nella lobby
+tiene il conto delle partite vinte (il primo della classifica): un 🏆 con il
+numero accanto al posto, nella barra della stanza e nella classifica. Serve solo
+a vantarsi: non dà nessun vantaggio. Il conto è del giocatore, non del posto: un
+ospite lo porta con sé se cambia posto; un posto di questo dispositivo lo tiene
+finché resta. Si azzera tornando al menu principale o aprendo una nuova stanza.
 
 ### States and Transitions
 
@@ -211,6 +247,33 @@ scorre dentro il pannello (GDD 22).
   sotto entrambe; **GIVEN** 390×844, **THEN** le opzioni stanno sotto i giocatori
   (e2e, `production/qa/evidence/lobby-desktop-2026-12-06.png`,
   `lobby-phone-2026-12-06.png`).
+
+- **AC-20** — **GIVEN** il menu principale, **WHEN** si preme "Partita locale",
+  **THEN** si apre il primo passo con i Mode come pillole, i loro Regolamenti sotto e
+  il gruppo Playlist in fondo; la scelta salvata è evidenziata (e2e
+  `lobby-flow.spec.ts`, `pick-mode-2026-12-13.png`).
+- **AC-21** — **GIVEN** un Mode scelto senza Regolamento, **WHEN** il puntatore passa
+  su un suo Regolamento, **THEN** il riquadro Regolamento lo descrive e il riquadro
+  Modalità resta sul Mode scelto anche passando su un altro Mode; **WHEN** si sceglie
+  un Regolamento e "Avanti", **THEN** la lobby mostra "Mode · Regolamento" con
+  "Cambia", senza scelte di Mode, Regolamento o di un'ora fissata
+  (`lobby-after-pick-2026-12-13.png`).
+- **AC-22** — **GIVEN** una playlist scelta, **THEN** i riquadri mostrano la sua
+  descrizione e le sue partite; la lobby la nomina e non offre il tema
+  (`pick-playlist-2026-12-13.png`).
+- **AC-23** — **GIVEN** una lobby locale, **WHEN** si cicla un posto, **THEN** non
+  diventa mai "Online"; Invio dal menu apre il primo passo, Invio la lobby, Invio la
+  partita.
+- **AC-24** — **GIVEN** una stanza online, **WHEN** un ospite entra, **THEN** compare
+  nella barra in alto; **WHEN** si siede (da sé o fatto sedere da chi ospita),
+  **THEN** esce dalla barra e il posto mostra il suo nome come *Online*; il pulsante
+  del posto lo libera (e2e `online.spec.ts`, `online-host-lobby-seated-2026-12-13.png`).
+- **AC-25** — **GIVEN** una partita finita, **THEN** il vincitore ha una vittoria in
+  più nella classifica e, tornati alla lobby, accanto al suo posto; tornare al menu
+  principale o uscire dalla stanza le azzera (e2e `online.spec.ts`, `online-lobby-wins-2026-12-13.png`).
+- **AC-26** — **GIVEN** un giocatore entrato a partita in corso (GDD 6 regola
+  8b), **THEN** la sua riga e la classifica dicono "Entrato in corsa"; **WHEN** si
+  gioca la partita dopo, **THEN** l'etichetta non c'è (e2e `online.spec.ts`).
 
 ## Open Questions
 

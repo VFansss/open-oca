@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => ({
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.
   optimizeDeps: { entries: ['index.html'] },
+  // `py build.py dev --lan`: the other devices open the dev server by this machine's Tailscale
+  // name (MagicDNS, *.ts.net); Vite answers other names with 403 (DNS rebinding guard).
+  server: { allowedHosts: ['.ts.net'] },
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     emptyOutDir: true,

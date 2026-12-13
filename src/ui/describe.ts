@@ -79,6 +79,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       });
     case 'trapReleased': return t(e.reason === 'effect' ? 'event_released_effect' : 'event_released_alone', { name: name(e.playerId) });
     case 'kicked': return t('event_kicked', { name: name(e.playerId) });
+    case 'joined': return t('event_joined', { name: e.name });
     case 'finished': return t('event_finished', { name: name(e.playerId), rank: e.rank });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
     case 'matchOver': return t('event_match_over', { name: name(e.ranking[0]) });

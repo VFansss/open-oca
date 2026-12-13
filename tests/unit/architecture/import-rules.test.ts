@@ -51,6 +51,12 @@ describe('import rules', () => {
     expect(checkImports(project())).toEqual([]);
   });
 
+  it("lets play/ alone import the room server's protocol (ADR-0013)", () => {
+    expect(rules({ 'src/play/relay.ts': "import { RELAY_VERSION } from '../../server/src/core/protocol';" })).toEqual([]);
+    expect(rules({ 'src/ui/bad.ts': "import { RELAY_VERSION } from '../../server/src/core/protocol';" })).toEqual(['area src/ui/bad.ts']);
+    expect(rules({ 'src/play/bad.ts': "import { Room } from '../../server/src/core/room';" })).toEqual(['unresolved src/play/bad.ts']);
+  });
+
   it('flags three outside world/', () => {
     expect(rules({ 'src/ui/bad.ts': "import * as THREE from 'three';" })).toEqual(['package src/ui/bad.ts']);
   });

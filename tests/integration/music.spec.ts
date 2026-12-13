@@ -150,6 +150,41 @@ test('the pause menu\'s note opens a music slider; 0 is "Music off"; its "Option
   await expect(page.locator('.menu .resume')).toBeVisible();
 });
 
+test('the button right of the percentage turns the music off, and on again at the level it had (GDD 23 rule 7; AC-07)', async ({ page }) => {
+  await open(page, 'scene=menu');
+  await gesture(page);
+  const pop = page.locator('.mainmenu .musicpop'), mute = pop.locator('.musicmute');
+  await page.locator('.mainmenu .musicbtn').click();
+  await pop.locator('input').fill('40');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+  await expect(pop.locator('output')).toHaveText('Music off');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(pop.locator('input')).toHaveValue('0');
+  expect(await saved(page)).toMatchObject({ music_volume: 0 });
+  expect((await state(page)).music?.playing).toBe(false);
+  await page.screenshot({ path: 'production/qa/evidence/music-mute-2026-12-13.png' });
+  await mute.click();
+  await expect(pop.locator('output')).toHaveText('40%');
+  expect(await saved(page)).toMatchObject({ music_volume: 0.4 });
+  expect((await state(page)).music?.playing).toBe(true);
+});
+
+test('saved at 0, the button turns the music on at the default volume (GDD 23 rule 7)', async ({ page }) => {
+  await open(page, 'scene=menu');
+  await gesture(page);
+  const pop = page.locator('.mainmenu .musicpop');
+  await page.locator('.mainmenu .musicbtn').click();
+  await pop.locator('input').fill('0');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await gesture(page);
+  await page.locator('.mainmenu .musicbtn').click();
+  await expect(pop.locator('output')).toHaveText('Music off');
+  await pop.locator('.musicmute').click();
+  await expect(pop.locator('output')).toHaveText('60%');
+});
+
 test('the main menu has the same music note as the pause menu; its slider is the same setting (GDD 23 rule 7; AC-07)', async ({ page }) => {
   await open(page, 'scene=menu');
   await gesture(page);
@@ -168,6 +203,7 @@ test('the main menu has the same music note as the pause menu; its slider is the
 
   // The same value in the pause menu of the match that follows.
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2); });
   await page.locator('.pausebtn').click();
   await page.locator('.menu .musicbtn').click();

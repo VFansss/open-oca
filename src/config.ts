@@ -55,10 +55,24 @@ export interface PackLimits {
   compressionRatio: number; ratioFromKb: number;
 }
 
-/** A match over the network (GDD 6, ADR-0009). */
+/** The hidden debug mode's switch (GDD 22 rule 5d): taps on the game version in the main menu. */
+export interface DebugTuning {
+  /** Taps in a row that turn it on or off. */
+  taps: number;
+  /** The longest the taps may take, first to last. */
+  tapWindowSeconds: number;
+}
+
+/** A match over the network (GDD 6, ADR-0009, ADR-0013). */
 export interface NetworkTuning {
+  /** The room server (ADR-0013), `https://…`; empty until it is deployed. */
+  relayUrl: string;
   /** STUN (or TURN) server URLs the peers find their public address with. */
   iceServers: string[];
+  /** Seconds a seat on another device may keep the match waiting before the host can move it on (GDD 6 rule 8c). */
+  stallSeconds: number;
+  /** "Public rooms" shows the list read on "Play online" while it is this young (GDD 6 rule 3c). */
+  lobbyCacheSeconds: number;
   /** The longest the browser gathers addresses before the invite or reply code is written. */
   gatherSeconds: number;
 }
@@ -85,6 +99,8 @@ export interface GameConfig {
   pack: string;
   /** A match over the network (GDD 6, ADR-0009). */
   network: NetworkTuning;
+  /** The hidden debug mode's switch (GDD 22 rule 5d). */
+  debug: DebugTuning;
   /** The time of day (GDD 19). */
   timeOfDay: TimeOfDayConfig;
   volume: number;
@@ -138,7 +154,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     gameVersion: r.game_version,
     sourceUrl: r.source_url,
     pack: r.pack,
-    network: { iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
+    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value, lobbyCacheSeconds: r.network.lobby_cache_seconds.value },
+    debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),
       night: r.time_of_day.night.map(([at, v]) => [toMinute(at as string), v as number] as const),

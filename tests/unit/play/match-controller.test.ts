@@ -382,6 +382,26 @@ describe('a match over the network (GDD 6, ADR-0009)', () => {
     expect(d.log.length).toBe(before);
   });
 
+  it('a human seat the AI stands in for acts by itself after the think time; without the stand-in it waits (GDD 6 rule 8d)', () => {
+    const standIn = new Set<string>(['a']);
+    const d = twoHumans();
+    const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['b']), standIn: () => standIn });
+    settle(c);
+    expect(d.actor!.id).toBe('a');
+    const before = d.log.length;
+    for (let i = 0; i < Math.floor(TIMING.thinkSeconds / DT) - 2; i++) c.step(DT);
+    expect(d.log.length).toBe(before);
+    for (let i = 0; i < 4; i++) c.step(DT);
+    expect(d.log.slice(before).some(e => e.type === 'action' && e.action.type === 'roll' && e.action.by === 'a')).toBe(true);
+    standIn.clear();
+    const d2 = twoHumans();
+    const c2 = new MatchController(d2, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['b']), standIn: () => standIn });
+    settle(c2);
+    const n = d2.log.length;
+    for (let i = 0; i < 600; i++) c2.step(DT);
+    expect(d2.log.length).toBe(n);
+  });
+
   it('with the AI off the AI seats wait for the host', () => {
     const players = seats(2).map(s => ({ ...s, controller: 'ai' as const }));
     const d = new Director({ pack: makePack({ length: 30 }), players, rng: scriptedRng([die(1)]), seed: 1, matchId: 'm' });
@@ -390,5 +410,24 @@ describe('a match over the network (GDD 6, ADR-0009)', () => {
     for (let i = 0; i < 600; i++) c.step(DT);
     expect(c.state).toBe('caughtUp');
     expect(d.log.some(e => e.type === 'action')).toBe(false);
+  });
+
+  it('catches up at once to the turn on screen when it starts on a match already played (a guest coming in mid-match)', () => {
+    const d = new Director({ pack: classicPack(), players: seats(3).map(s => ({ ...s, controller: 'ai' })), rng: makeRng(3), seed: 1, matchId: 'm' });
+    d.start();
+    // Play a while, as the host did before the guest came in.
+    const host = setup(d).c;
+    for (let i = 0; i < 60 * 60 * 3; i++) host.step(DT);
+    const lastLoop = d.log.map(e => e.type).lastIndexOf('loopStarted');
+    expect(lastLoop).toBeGreaterThan(20);
+    const { c, shown } = setup(d);
+    c.catchUp();
+    // One step: every event before the turn on screen is shown, quietly, in order.
+    expect(c.catching).toBe(true);
+    c.step(DT);
+    expect(shown.length).toBeGreaterThanOrEqual(lastLoop);
+    expect(shown.slice(0, lastLoop).map(e => e.seq)).toEqual(d.log.slice(0, lastLoop).map(e => e.seq));
+    // The turn on screen plays at its own pace, not quietly.
+    expect(c.catching).toBe(false);
   });
 });

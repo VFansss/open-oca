@@ -289,6 +289,8 @@ assegna gli ID permanenti).
 6. **ADR-0009 — Rete P2P lockstep (GDD 6)** — accettato 2026-12-13 ([adr-0009-network-p2p-lockstep.md](adr-0009-network-p2p-lockstep.md)).
 7. **ADR-0010 — L'ora del giorno come comando nel log (GDD 19)** — accettato 2026-12-13 ([adr-0010-time-of-day-clock.md](adr-0010-time-of-day-clock.md)).
 8. **ADR-0011 — Playlist fuori dal regista, seconda mappa come Mode (GDD 14 regola 30)** — accettato 2026-12-13 ([adr-0011-playlists.md](adr-0011-playlists.md)).
+9. **ADR-0012 — Ingresso in corsa come comando `join` (GDD 1 regola 18)** — accettato 2026-12-13 ([adr-0012-late-join.md](adr-0012-late-join.md)).
+10. **ADR-0013 — Il server della stanza: relay, poi diretto, limiti e monitoraggio (GDD 6)** — accettato 2026-12-13 ([adr-0013-relay-server.md](adr-0013-relay-server.md)); sostituisce la decisione 4 di ADR-0009. Codice in `server/` (pacchetto a sé, adattatori Cloudflare e Bun).
 
 **Rimandabili:** rete P2P WebRTC e host a interim (v1), salvataggio delle
 impostazioni, audio, accessibilità.

@@ -64,6 +64,20 @@ export function pauseSvg(): SafeHtml {
     <rect x="18" y="7" width="5" height="18" rx="1.5" fill="currentColor"/></svg>`;
 }
 
+/** An "i" in a circle: what this match is (its mode, theme, clock). */
+export function infoSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.8" y="10.4" width="2.4" height="7" rx="1.1" fill="currentColor"/></svg>`;
+}
+
+/** Four corners: pointing out to fill the screen, pointing in to leave it. */
+export function fullscreenSvg(on: boolean): SafeHtml {
+  const d = on
+    ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'
+    : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 /** A no-entry sign: a turn its player will not play. */
 export function noEntrySvg(color: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="rgba(255,255,255,.55)" stroke="${color}" stroke-width="3.5"/>
@@ -105,4 +119,11 @@ export function moonSvg(): SafeHtml {
 /** A pair of eighth notes: the music (the soundtrack banner and the pause menu's music button, GDD 23). */
 export function noteSvg(): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6l14-3v18.5a4 4 0 1 1-2.5-3.7V9.2L14.5 11v13.5a4 4 0 1 1-2.5-3.7z" fill="currentColor"/></svg>`;
+}
+
+/** A speaker, crossed out when `off`: the music popover's mute button. */
+export function speakerSvg(off: boolean): SafeHtml {
+  return off
+    ? html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`
+    : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
 }

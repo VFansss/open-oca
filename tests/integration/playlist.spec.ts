@@ -35,8 +35,11 @@ test('the lobby plays a playlist: its matches listed, then from the results to t
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
-  await expect(page.locator('.lobby .playlist')).toHaveValue('');
-  await page.locator('.lobby .playlist').selectOption('grand-tour');
+  // GDD 31 rule 1b: the playlist is chosen in the first step, "Change" from the lobby.
+  await expect(page.locator('.lobby .playlistrow')).toHaveCount(0);
+  await page.locator('.lobby .change').click();
+  await page.locator('.picker .pill.playlist', { hasText: 'Grand tour' }).click();
+  await page.locator('.picker .next').click();
   await expect(page.locator('.lobby .matches li')).toHaveText([
     'With the director · Pastel diorama', 'Sprint · Rice paper', 'Original · Dark fantasy', 'Night run · Neon cyberpunk',
   ]);
@@ -62,7 +65,7 @@ test('the lobby plays a playlist: its matches listed, then from the results to t
   expect(await finish(page)).toBe('results');
   await page.locator('.results .tolobby').click();
   expect((await state(page)).playlist).toBeNull();
-  await expect(page.locator('.lobby .playlist')).toHaveValue('grand-tour');
+  await expect(page.locator('.lobby .chosenrow')).toContainText('Grand tour');
   expect(errors).toEqual([]);
 });
 

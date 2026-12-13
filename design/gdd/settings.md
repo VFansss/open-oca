@@ -55,6 +55,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `colorblind` | sì/no | no | 24 Accessibilità, regola 4 |
 | `reading_scale` | 1 · 1,5 · 2 (passo 0,25, limitato a 1–2) | 1 | 24 Accessibilità, regola 5; 30 Ritmo |
 | `high_contrast` | sì/no | no | 24 Accessibilità, regola 6 |
+| `debug` | sì/no | no | 22 Schermate, regola 5d (modalità debug nascosta) |
 | `lobby` | l'ultima configurazione della lobby (posti, nomi, livelli IA, tema) o `null` | `null` | 31 Lobby |
 
 **3. Lettura all'avvio.** Si legge la chiave una volta, prima di creare la lobby:

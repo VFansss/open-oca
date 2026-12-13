@@ -1,20 +1,29 @@
-// Playwright: a match over the network (GDD 6, ADR-0009) between two browser contexts,
-// through the real screens: the host's room writes the invite link, the guest opens it
-// and gets a reply code, the host pastes it, both play to the results on one chain hash.
-// No server: the offer travels in the link, the answer back by hand; `?ice=none` uses only
-// this machine's addresses (no STUN), so the check runs offline.
+// Playwright: a match over the network (GDD 6, ADR-0009, ADR-0013) between two browser
+// contexts, through the real screens: the host's lobby is the room, with its code and link; the
+// guest opens the link, gives a name and goes in; it takes a seat (or the host gives it one),
+// and both play to the results on one chain hash.
+// The room server is server/'s Bun adapter in its own process (relay-server.ts), on a free port
+// of this machine, so the check runs offline; the pages reach it through `?relay=`.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { firefox } from 'playwright-core';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { BunProcess } from '../../server/tests/adapters/bun-process';
+import { startRelay } from './relay-server';
 
-const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+let server: BunProcess;
+test.beforeAll(async () => { server = await startRelay(); });
+test.afterAll(async () => { await server.close(); });
+
+/** The page with `query`, its room server this file's. */
+const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}&relay=${encodeURIComponent(server.url)}`;
 const DAY = '2026-12-13';
 const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.png`;
 
-interface Online { role: string; ready?: boolean; state?: string; seats?: { id: string; state: string; status: string; link: string | null }[]; reply?: string | null }
-interface State { scene: string; hash: string | null; online: Online | null; match: { phase: string } | null }
+interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean; standIn: boolean }
+interface Online { role: string; state?: string; seat?: string | null; seats?: RoomSeat[]; present?: { id: string; name: string }[] }
+interface State { scene: string; hash: string | null; shown: number | null; logLength: number; actor: string | null; controller: string | null; theme: string; music: { title: string } | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number>; pawns: string[] | null }
 
 const state = (p: Page): Promise<State> => p.evaluate(() => window.game!.state as unknown as State);
 
@@ -29,75 +38,134 @@ function errorsOf(p: Page): string[] {
 /** Steps a page and presses the keys of a human who rolls, picks the first option and says OK. */
 const play = (p: Page): Promise<void> => p.evaluate(() => {
   const g = window.game!;
+  // On the results Enter would go back to the lobby, and from there start a new match: stop there.
+  if ((g.state as { scene: string }).scene === 'results') return;
   g.press('Space'); g.press('Digit1'); g.press('Enter');
   g.step(20, false);
 });
 
-/** The whole match through the screens; the guest in `guestBrowser`. Screenshots only with `shots`. */
-async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boolean): Promise<void> {
-  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const guestCtx = await guestBrowser.newContext({ viewport: { width: 1280, height: 800 } });
-  const host = await hostCtx.newPage(), guest = await guestCtx.newPage();
-  const hostErrors = errorsOf(host), guestErrors = errorsOf(guest);
+/** The room's link, once the server has opened the room (GDD 6 rules 3 and 4). */
+async function roomLink(host: Page, where: string): Promise<string> {
+  const link = host.locator(`${where} .roombar .link`);
+  await expect(link).toHaveValue(/#room=[2-9A-Z]{6}$/, { timeout: 20_000 });
+  await expect(host.locator(`${where} .roombar .code`)).toHaveText(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  return link.inputValue();
+}
 
-  // The host's lobby: seat 1 cycles AI → online; the third seat stays an AI.
-  await host.goto(build('scene=lobby&manual=1&ai=2&ice=none&seed=11&lang=en'));
-  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
-  await host.locator('.seat .kind[data-i="1"]').click();
-  await expect(host.locator('.seat .kind[data-i="1"]')).toHaveText('Online');
-  await host.locator('.lobby .start').click();
-  await expect(host.locator('.room')).toBeVisible();
-  await expect(host.locator('.room .start')).toBeDisabled(); // GDD 6: not before every guest is in
-  const link = await expect.poll(() => host.locator('.room .link').inputValue(), { timeout: 20_000 }).toMatch(/#join=a[A-Za-z0-9_-]+$/)
-    .then(() => host.locator('.room .link').inputValue());
-  if (shots) await host.screenshot({ path: shot('online-host-room') });
-
-  // The guest opens the link and gets its reply code.
+/** A guest opens `link` in `browser`, names itself and goes in: it is in the room. */
+async function joinRoom(browser: Browser, link: string, name: string | null, shots = false): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await ctx.newPage();
   await guest.goto(link);
   await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
-  await expect(guest.locator('.join .replycode')).not.toHaveValue('', { timeout: 20_000 });
-  await guest.locator('.join .name').fill('Bea');
-  await guest.locator('.join .name').dispatchEvent('change');
-  const reply = await guest.locator('.join .replycode').inputValue();
-  expect(reply).toMatch(/^a[A-Za-z0-9_-]+$/);
-  if (shots) await guest.screenshot({ path: shot('online-guest-reply') });
+  await expect(guest.locator('.join .go')).toBeVisible({ timeout: 20_000 });
+  if (name) await guest.locator('.join .name').fill(name);
+  if (shots) await guest.screenshot({ path: shot('online-guest-ask') });
+  await guest.locator('.join .go').click();
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).not.toBe('joining');
+  return guest;
+}
 
-  // The host pastes the reply: the channel opens, the guest says hello and names its seat.
-  await host.locator('.room .reply[data-i="1"]').fill(reply);
-  await host.locator('.room .connect[data-i="1"]').click();
-  await expect.poll(async () => (await state(host)).online?.ready, { timeout: 20_000 }).toBe(true);
-  await expect(host.locator('.room .seat.online .who')).toHaveText('Bea');
-  await expect(host.locator('.room .start')).toBeEnabled();
-  expect((await state(guest)).online?.state).toBe('room');
-  // The host's seat, left as "You" in the lobby, is "Host" to the guest.
-  await expect(guest.locator('.join .seats')).toContainText('Host');
-  await expect(guest.locator('.join .seats')).toBeVisible();
-  if (shots) await guest.screenshot({ path: shot('online-guest-room') });
+/** A guest types the room's code on "Play online", lower case and without its dash (GDD 6 rule 3b). */
+async function joinByCode(host: Page, browser: Browser): Promise<Page> {
+  await roomLink(host, '.lobby');
+  const code = (await host.locator('.lobby .roombar .code').textContent())!.replace('-', '').toLowerCase();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await ctx.newPage();
+  await guest.goto(build('manual=1&lang=en'));
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  await guest.locator('.mainmenu .toonline').click();
+  await guest.locator('.online-entry .invite').fill(code);
+  await guest.locator('.online-entry .join-room').click();
+  await guest.locator('.join .go').click();
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
+  return guest;
+}
 
-  // The match: both play their own seat until the results.
-  await host.locator('.room .start').click();
-  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
-  let midShot = false;
+/** Both pages play their own seats until both show the results; the guest never leaves the host's log. */
+async function playOut(host: Page, guest: Page, onStep: (i: number) => Promise<void> = async () => {}): Promise<void> {
   for (let i = 0; i < 6000; i++) {
     const [h, g] = await Promise.all([state(host), state(guest)]);
     if (h.scene === 'results' && g.scene === 'results') break;
     expect(g.online?.state).not.toBe('desync');
-    if (shots && !midShot && i === 40) { await guest.screenshot({ path: shot('online-guest-table') }); midShot = true; }
+    await onStep(i);
     await Promise.all([play(host), play(guest)]);
   }
   const [h, g] = await Promise.all([state(host), state(guest)]);
-  expect(h.scene).toBe('results');
-  expect(g.scene).toBe('results');
-  expect(g.online?.state).toBe('playing');
+  expect([h.scene, g.scene]).toEqual(['results', 'results']);
   expect(g.hash).toBe(h.hash); // ADR-0001: one log on both peers
+}
+
+/** The host's seat `id` as the room sees it. */
+const seatOf = async (host: Page, id: string): Promise<RoomSeat | undefined> => (await state(host)).online?.seats?.find(s => s.id === id);
+
+/** The whole match through the screens; the guest in `guestBrowser`. Screenshots only with `shots`. */
+async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boolean): Promise<void> {
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+
+  // The host's room is its lobby: seat 0 the host, two AIs, the last seat free (GDD 6 rule 4b).
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=11&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await expect(host.locator('.lobby .roombar')).toBeVisible();
+  const link = await roomLink(host, '.lobby');
+  if (shots) await host.screenshot({ path: shot('online-host-room') });
+
+  // The guest comes into the room without a seat: the host's bar shows it.
+  const guest = await joinRoom(guestBrowser, link, 'Bea', shots);
+  const guestErrors = errorsOf(guest);
+  await expect(host.locator('.roombar .present .guest')).toHaveText('Bea');
+  expect((await state(guest)).online?.state).toBe('room');
+  // The host's seat, left as "You" in the lobby, is "Host" to the guest.
+  await expect(guest.locator('.join .seats')).toContainText('Host');
+
+  // The guest takes the free seat itself, stands up, then the host seats it (both ways, rule 4b).
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await expect(host.locator('.seat .name[data-i="3"]')).toHaveValue('Bea');
+  await expect(host.locator('.roombar .present .guest')).toHaveCount(0);
+  await guest.locator('.join .stand').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('empty');
+  await host.locator('.seat .assign[data-i="3"]').selectOption({ label: 'Bea' });
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await expect(guest.locator('.join .seat.mine')).toBeVisible();
+  if (shots) {
+    await guest.screenshot({ path: shot('online-guest-room') });
+    await host.screenshot({ path: shot('online-host-lobby-seated') });
+  }
+
+  // The match: both play their own seat until the results.
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  // Online everyone plays at normal speed: no turbo, on either side (GDD 6 rule 3b).
+  await expect(host.locator('.side .turbo')).toBeHidden();
+  await expect(guest.locator('.side .turbo')).toBeHidden();
+  await playOut(host, guest, async i => { if (shots && i === 40) await guest.screenshot({ path: shot('online-guest-table') }); });
+  expect((await state(guest)).online?.state).toBe('playing');
   if (shots) await guest.screenshot({ path: shot('online-guest-results') });
+
+  // GDD 31 rule 16: the winner's win is counted; back in the lobby the room is still there, the guest in it.
+  expect(Object.values((await state(host)).wins).reduce((a, b) => a + b, 0)).toBe(1);
+  await host.locator('.results .tolobby').click();
+  await expect(host.locator('.lobby .roombar')).toBeVisible();
+  await expect(host.locator('.lobby .wins')).toHaveCount(1);
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
+  await expect(guest.locator('.join .seats')).toBeVisible();
+  expect((await seatOf(host, 'p3'))?.guest).not.toBeNull();
+  if (shots) await host.screenshot({ path: shot('online-lobby-wins') });
+  // Leaving the room ends it: the guest is told, the wins are gone (GDD 31 rule 13).
+  await host.locator('.lobby .back').click();
+  await expect(host.locator('.online-entry')).toBeVisible();
+  expect((await state(host)).wins).toEqual({});
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('closed');
   expect(hostErrors).toEqual([]);
   expect(guestErrors).toEqual([]);
   await hostCtx.close();
-  await guestCtx.close();
+  await guest.context().close();
 }
 
-test('a host and a guest on two browsers play a match from an invite link and end on the same hash', async ({ browser }) => {
+test('a host and a guest on two browsers play a match from the room link and end on the same hash', async ({ browser }) => {
   test.setTimeout(240_000);
   await onlineMatch(browser, browser, true);
 });
@@ -110,69 +178,383 @@ test('a Chromium host and a Firefox guest play a match and end on the same hash'
   try { await onlineMatch(browser, ff as unknown as Browser, false); } finally { await ff.close(); }
 });
 
-/** A guest opens `link` in a fresh context; the host pastes its reply on seat 1. Returns the guest page. */
-async function joinSeat1(host: Page, browser: Browser, link: string): Promise<Page> {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const guest = await ctx.newPage();
-  await guest.goto(link);
-  await expect(guest.locator('.join .replycode')).not.toHaveValue('', { timeout: 20_000 });
-  await host.locator('.room .reply[data-i="1"]').fill(await guest.locator('.join .replycode').inputValue());
-  await host.locator('.room .connect[data-i="1"]').click();
-  return guest;
-}
-
-const inviteOf = async (host: Page): Promise<string> => {
-  await expect(host.locator('.room .link[data-i="1"]')).toHaveValue(/#join=a/, { timeout: 20_000 });
-  return host.locator('.room .link[data-i="1"]').inputValue();
-};
-
-// GDD 6, rule 7: a guest who leaves comes back on the same seat, where the match is.
-test('a guest who leaves mid-match gets a new invite from the room and catches up', async ({ browser }) => {
-  test.setTimeout(240_000);
+// GDD 6 rule 4b: the host can always start, even alone; a guest in the room without a seat watches.
+test('the host starts with nobody seated; a guest in the room watches the match', async ({ browser }) => {
+  test.setTimeout(120_000);
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
-  const hostErrors = errorsOf(host);
-  await host.goto(build('scene=lobby&manual=1&ai=2&ice=none&seed=5&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=1&seed=3&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
-  await host.locator('.seat .kind[data-i="1"]').click();
+  await expect(host.locator('.lobby .start')).toBeEnabled();
+  const guest = await joinByCode(host, browser);
+  await expect(host.locator('.roombar .present .guest')).toHaveText('Guest 1');
+  // The host's theme is the match's: on the guest's screen its look and its music (GDD 23 rule 3).
+  await host.locator('.lobby .theme').selectOption('cyberpunk');
   await host.locator('.lobby .start').click();
-  let guest = await joinSeat1(host, browser, await inviteOf(host));
-  await expect.poll(async () => (await state(host)).online?.ready, { timeout: 20_000 }).toBe(true);
-  await host.locator('.room .start').click();
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
-  for (let i = 0; i < 30; i++) await Promise.all([play(host), play(guest)]);
-
-  // The guest's browser goes away: the host's room comes up over the match, with a new invite.
-  await guest.context().close();
-  await expect.poll(async () => (await state(host)).online?.seats?.find(s => s.id === 'p1')?.state, { timeout: 30_000 }).toBe('away');
-  await host.evaluate(() => window.game!.step(1, true));
-  await expect(host.locator('.room .reinvite')).toBeVisible();
-  // A guest who never typed a name keeps the lobby's seat name, never "You".
-  await expect(host.locator('.room .seat.online .who')).toHaveText('Bruna');
-  await host.screenshot({ path: shot('online-host-guest-left') });
-  await host.locator('.room .reinvite').click();
-  guest = await joinSeat1(host, browser, await inviteOf(host));
-  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
-  const [h0, g0] = await Promise.all([state(host), state(guest)]);
-  expect(g0.hash).toBe(h0.hash); // the replica starts where the host's match is
-  await host.locator('.room .back').click(); // "Back to the match"
-
-  for (let i = 0; i < 6000; i++) {
-    const [h, g] = await Promise.all([state(host), state(guest)]);
-    if (h.scene === 'results' && g.scene === 'results') break;
-    await Promise.all([play(host), play(guest)]);
-  }
+  expect((await state(guest)).online?.seat).toBeNull();
+  // The guest opens the room from its pause menu too: the code and link to pass on, what is played.
+  await guest.keyboard.press('Escape');
+  await guest.evaluate(() => window.game!.step(1, true));
+  await guest.locator('.menu .openroom').click();
+  await expect(guest.locator('.join.overmatch .roombar .code')).toHaveText(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  await expect(guest.locator('.join.overmatch .roombar .link')).toHaveValue(/#room=/);
+  await expect(guest.locator('.join .chosenrow')).toContainText('Classic');
+  await expect(guest.locator('.pausebtn')).toBeHidden();
+  await guest.screenshot({ path: shot('online-guest-room-over-match') });
+  await guest.locator('.join .back').click();
+  await expect(guest.locator('.join')).toHaveCount(0);
+  await guest.locator('.topinfo .infobtn').click();
+  await expect(guest.locator('.matchinfo')).toContainText('Room');
+  await expect(guest.locator('.matchinfo')).not.toContainText('Speed');
+  await guest.locator('.matchinfo .close').click();
+  for (let i = 0; i < 20; i++) await Promise.all([play(host), play(guest)]);
   const [h, g] = await Promise.all([state(host), state(guest)]);
-  expect([h.scene, g.scene]).toEqual(['results', 'results']);
   expect(g.hash).toBe(h.hash);
-  expect(hostErrors).toEqual([]);
+  expect([g.theme, g.music?.title]).toEqual(['cyberpunk', h.music?.title]);
   await hostCtx.close();
   await guest.context().close();
 });
 
-test('a broken invite link says so and offers the way back', async ({ page }) => {
-  await page.goto(build('manual=1&ice=none&lang=en') + '#join=aNotARealCode');
-  await expect(page.locator('.join .bad')).toHaveText(/broken or incomplete/, { timeout: 20_000 });
+// GDD 6 rule 8: a guest who leaves leaves its seat waiting; someone else in the room takes it.
+test('a seat left mid-match is taken by a new guest who watched, and the match goes on', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const first = await joinRoom(browser, await roomLink(host, '.lobby'), null);
+  await first.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(first)).scene, { timeout: 20_000 }).toBe('play');
+  for (let i = 0; i < 30; i++) await Promise.all([play(host), play(first)]);
+
+  // The guest's browser goes away: the host's room comes up over the match, the seat waiting.
+  await first.context().close();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.away, { timeout: 30_000 }).toBe(true);
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.room .seat.away')).toBeVisible();
+  // A guest who never typed a name has the room's name for it, never "You".
+  await expect(host.locator('.room .seat.away .who')).toHaveText('Guest 1');
+  await host.screenshot({ path: shot('online-host-guest-left') });
+
+  // A new guest comes in mid-match: it watches, sees the waiting seat and takes it.
+  const second = await joinRoom(browser, await roomLink(host, '.room'), 'Ciro');
+  await expect.poll(async () => (await state(second)).scene, { timeout: 20_000 }).toBe('play');
+  await expect(second.locator('.join .sit[data-seat="p3"]')).toBeVisible({ timeout: 20_000 });
+  await second.screenshot({ path: shot('online-guest-watch-seat') });
+  await second.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await state(second)).online?.seat, { timeout: 20_000 }).toBe('p3');
+  expect((await seatOf(host, 'p3'))?.away).toBe(false);
+  const [h0, g0] = await Promise.all([state(host), state(second)]);
+  expect(g0.hash).toBe(h0.hash); // the replica starts where the host's match is
+  await host.locator('.room .back').click(); // "Back to the match"
+
+  await playOut(host, second);
+  expect(hostErrors).toEqual([]);
+  await hostCtx.close();
+  await second.context().close();
+});
+
+// GDD 6 rule 3c (requests of 2026-12-13): a room is private unless its host ticks "Public".
+// "Play online" reads the list at once (one call: the server's status and how many play);
+// "Public rooms" shows that read while fresh, and reads again only on "Refresh", which it says.
+test('a public room is in the list "Play online" read at once; the list reads again only on Refresh; a tap goes in', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await roomLink(host, '.lobby');
+  const box = host.locator('.lobby .roombar .public');
+  await expect(box).not.toBeChecked(); // private unless the host says otherwise
+  await box.check();
+  await host.evaluate(() => window.game!.step(1, true));
+  await host.screenshot({ path: shot('online-host-public') });
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await ctx.newPage();
+  const guestErrors = errorsOf(guest);
+  let reads = 0;
+  guest.on('request', r => { if (new URL(r.url()).pathname === '/lobbies') reads++; });
+  await guest.goto(build('manual=1&lang=en'));
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  // The server takes the listing at most every list_min_seconds: give it time before the first read.
+  await guest.waitForTimeout(2500);
+  await guest.locator('.mainmenu .toonline').click();
+  const status = guest.locator('.online-entry .netstatus');
+  await expect(status).toHaveText(/^Online services are up · \d+ playing in \d+ rooms?$/);
+  await expect(status).toHaveClass(/\bup\b/);
+  await expect(guest.locator('.online-entry .open-lobbies')).toHaveText(/See the public rooms \(\d+\)/);
+  expect(reads).toBe(1);
+  await guest.screenshot({ path: shot('online-entry-status') });
+
+  // "Public rooms" right after: the read already made, no new call.
+  await guest.locator('.online-entry .open-lobbies').click();
+  const list = guest.locator('.publicrooms');
+  await expect(list.locator('.manual')).toContainText('This list does not refresh by itself');
+  await expect(list.locator('.readat')).toHaveText(/^Read at /);
+  const room = list.locator('.pubroom', { hasText: 'Host' }).first();
+  await expect(room).toContainText('Classic · With the director');
+  await expect(room).toContainText('Waiting');
+  expect(reads).toBe(1);
+  await guest.screenshot({ path: shot('online-public-rooms') });
+  await list.locator('.refresh').click();
+  await expect.poll(() => reads).toBe(2);
+  await expect(list.locator('.pubroom').first()).toBeVisible();
+
+  // A tap goes in: the join screen of that room.
+  await room.locator('.go').click();
+  await guest.locator('.join .go').click();
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
+  await expect(host.locator('.roombar .present .guest')).toHaveCount(1);
+
+  // Private again: after a refresh the room is gone.
+  await box.uncheck();
+  await host.evaluate(() => window.game!.step(1, true));
+  await host.waitForTimeout(2500);
+  await host.evaluate(() => window.game!.step(1, true));
+  const other = await ctx.newPage();
+  await other.goto(build('manual=1&lang=en'));
+  await expect.poll(() => other.evaluate(() => typeof window.game?.step)).toBe('function');
+  await other.locator('.mainmenu .toonline').click();
+  await other.locator('.online-entry .open-lobbies').click();
+  await expect(other.locator('.publicrooms .refresh')).toBeEnabled();
+  await expect(other.locator('.publicrooms .pubroom', { hasText: 'Host' })).toHaveCount(0);
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await ctx.close();
+});
+
+test('"Play online" says when the online services do not answer, and the list says why', async ({ page }) => {
+  await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?manual=1&lang=en&relay=${encodeURIComponent('http://127.0.0.1:9')}`);
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await page.locator('.mainmenu .toonline').click();
+  await expect(page.locator('.online-entry .netstatus')).toHaveText('The online services do not answer right now.');
+  await expect(page.locator('.online-entry .netstatus')).toHaveClass(/\bdown\b/);
+  await page.screenshot({ path: shot('online-entry-down') });
+  await page.locator('.online-entry .open-lobbies').click();
+  await expect(page.locator('.publicrooms .bad')).toBeVisible();
+  await expect(page.locator('.publicrooms .refresh')).toBeEnabled();
+});
+
+// GDD 6 rule 8d (request of 2026-12-13): a guest who drops out does not hold the match up. The
+// host lets the AI play the seat; the same browser coming back sits on it again at once; the host
+// can also remove a seat for good, its turns skipped, its guest watching.
+test('the AI plays a seat whose guest left, the guest comes back to it from the same browser, and the host can remove it', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  const first = await joinRoom(browser, link, 'Bea');
+  const beaCtx = first.context();
+  await first.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(first)).scene, { timeout: 20_000 }).toBe('play');
+  for (let i = 0; i < 20; i++) await Promise.all([play(host), play(first)]);
+
+  // Bea's page closes; her browser (and its comeback token) stays.
+  await first.close();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.away, { timeout: 30_000 }).toBe(true);
+  await host.evaluate(() => window.game!.step(1, true));
+  const row = host.locator('.room .seat.away');
+  await expect(row.locator('.standin')).toHaveText('Let the AI play');
+  await row.locator('.standin').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.standIn).toBe(true);
+  await expect(host.locator('.room .seat.standin .status')).toHaveText('Away: the AI plays');
+  await host.screenshot({ path: shot('online-host-standin') });
+  await host.locator('.room .back').click();
+  // The host alone: the match goes past Bea's turns without anyone pressing for her.
+  const actors: (string | null)[] = [];
+  for (let i = 0; i < 400 && actors.filter(a => a === 'p3').length < 2; i++) {
+    await play(host);
+    const a = (await state(host)).actor;
+    if (a !== actors[actors.length - 1]) actors.push(a);
+  }
+  expect(actors.filter(a => a === 'p3').length).toBeGreaterThanOrEqual(2);
+
+  // Bea opens the link again in the same browser: she is on her seat at once, no "Sit here".
+  const back = await beaCtx.newPage();
+  const backErrors = errorsOf(back);
+  await back.goto(link);
+  await expect(back.locator('.join .go')).toBeVisible({ timeout: 20_000 });
+  await back.locator('.join .go').click();
+  await expect.poll(async () => (await state(back)).online?.seat, { timeout: 20_000 }).toBe('p3');
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.away).toBe(false);
+  expect((await seatOf(host, 'p3'))?.standIn).toBe(false);
+  expect((await state(back)).hash).toBe((await state(host)).hash);
+
+  // The host removes her seat: twice, as removing is for good. She watches; her turns are skipped.
+  await host.keyboard.press('Escape');
+  await host.evaluate(() => window.game!.step(1, true));
+  await host.locator('.menu .openroom').click();
+  expect((await state(host)).pawns).toContain('p3');
+  await expect(host.locator('.players .player', { hasText: 'Bea' })).toHaveCount(1);
+  const kick = host.locator('.room .kick[data-seat="p3"]');
+  await kick.click();
+  await expect(kick).toHaveText('Remove for good?');
+  await kick.click();
+  await expect.poll(async () => (await state(back)).online?.seat, { timeout: 20_000 }).toBeNull();
+  expect((await state(host)).online?.seats?.find(s => s.id === 'p3')).toMatchObject({ kind: 'empty', playing: false });
+  await host.locator('.room .back').click();
+  // Once the screens show the kick, her pawn and her row are gone on both (GDD 2 rule 9).
+  for (let i = 0; i < 200 && ((await state(host)).pawns?.includes('p3') || (await state(back)).pawns?.includes('p3')); i++) await Promise.all([play(host), play(back)]);
+  for (const page of [host, back]) {
+    expect((await state(page)).pawns).not.toContain('p3');
+    await expect(page.locator('.players .player', { hasText: 'Bea' })).toHaveCount(0);
+  }
+  await playOut(host, back);
+  expect(hostErrors).toEqual([]);
+  expect(backErrors).toEqual([]);
+  await hostCtx.close();
+  await beaCtx.close();
+});
+
+// GDD 1 rule 18: a friend who comes in after the start plays, with a new pawn on the start tile
+// from the next round and a "Late join" label in the rows and the ranking; the next match has none.
+test('a guest who comes in mid-match takes a free seat, plays from the start tile with a Late join label', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=1&seed=4&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(host)).scene).toBe('play');
+  for (let i = 0; i < 120; i++) await play(host);
+
+  // The host opens the room from the pause menu; a friend comes in mid-match with its link.
+  await host.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
+  await host.locator('.menu .openroom').click();
+  await expect(host.locator('.room')).toBeVisible();
+  // Over the match the room shows what is played, and no pause button or clock behind it.
+  await expect(host.locator('.room .chosenrow')).toContainText('Classic');
+  await expect(host.locator('.pausebtn')).toBeHidden();
+  const late = await joinRoom(browser, await roomLink(host, '.room'), 'Dora');
+  const lateErrors = errorsOf(late);
+  await expect.poll(async () => (await state(late)).scene, { timeout: 20_000 }).toBe('play');
+  // Coming in mid-match: the screen is where the match is at once, not a replay of it.
+  await late.evaluate(() => window.game!.step(2, true));
+  const caught = await state(late);
+  expect(caught.logLength).toBeGreaterThan(30);
+  expect(caught.logLength - caught.shown!).toBeLessThan(15);
+  // Dora watches: one spectator, under the players on both screens.
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.side .watchers')).toHaveText('Spectators: 1');
+  await expect(late.locator('.side .watchers')).toHaveText('Spectators: 1');
+  await expect(late.locator('.join .sit[data-seat="p2"]')).toBeVisible({ timeout: 20_000 });
+  await late.locator('.join .sit[data-seat="p2"]').click();
+  await expect.poll(async () => (await state(late)).online?.seat, { timeout: 20_000 }).toBe('p2');
+  expect((await state(host)).match?.players?.find(p => p.id === 'p2')).toMatchObject({ pos: 0 });
+  await host.locator('.room .back').click();
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.side .watchers')).toBeHidden();
+  // The host's screen shows Dora coming in once it reaches that point of the log.
+  for (let i = 0; i < 200 && !(await host.locator('.player .late').count()); i++) await Promise.all([play(host), play(late)]);
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.player', { hasText: 'Dora' }).locator('.late')).toHaveText('Late join');
+  await expect(late.locator('.player', { hasText: 'Dora' }).locator('.late')).toHaveText('Late join');
+  await host.screenshot({ path: shot('late-join-host-rows') });
+
+  // GDD 6 rule 8c: Dora stops answering. Her card waits on the host's screen with nothing to
+  // press; after stall_seconds the host gets "Go on for them", and the match goes on.
+  for (let i = 0; i < 300; i++) {
+    const h = await state(host);
+    if (h.actor === 'p2' && h.controller === 'caughtUp') break;
+    await Promise.all([play(host), play(late)]);
+  }
+  expect((await state(host)).actor).toBe('p2');
+  await expect(host.locator('.nudge')).toBeHidden();
+  await host.evaluate(() => window.game!.step(60 * 11, true));
+  await expect(host.locator('.nudge')).toBeVisible();
+  await expect(host.locator('.nudge')).toContainText('Dora');
+  await host.screenshot({ path: shot('online-host-nudge') });
+  const before = (await state(host)).logLength;
+  await host.locator('.nudge .nudgego').click();
+  await expect(host.locator('.nudge')).toBeHidden();
+  expect((await state(host)).logLength).toBeGreaterThan(before);
+
+  await playOut(host, late);
+  await expect(host.locator('.results li', { hasText: 'Dora' }).locator('.late')).toBeVisible();
+  await host.screenshot({ path: shot('late-join-results') });
+  // A new match: Dora plays from the start, without the label.
+  await host.locator('.results .restart').click();
+  await expect.poll(async () => (await state(late)).online?.seat, { timeout: 20_000 }).toBe('p2');
+  await host.evaluate(() => window.game!.step(30, true));
+  await expect(host.locator('.player', { hasText: 'Dora' })).toBeVisible();
+  await expect(host.locator('.player .late')).toHaveCount(0);
+  expect(hostErrors).toEqual([]);
+  expect(lateErrors).toEqual([]);
+  await hostCtx.close();
+  await late.context().close();
+});
+
+// GDD 6 rules 4 and 8: on a phone the room over the match fits the screen, from its title to
+// "Back to the match"; the pause menu's room button looks like its neighbours; "Copy" copies.
+test('on a phone the room over the match fits the screen, and the copy buttons copy', async ({ browser }) => {
+  test.setTimeout(90_000);
+  // The clipboard as a browser that lets the page copy (the fallback over plain http is a unit test).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const host = await ctx.newPage();
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .roombar .copy').click();
+  await expect(host.locator('.lobby .roombar .copy')).toHaveText('Copied ✓');
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await host.locator('.lobby .roombar .copycode').click();
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(host)).scene).toBe('play');
+  await host.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });
+  const look = (sel: string) => host.locator(sel).evaluate(e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderRadius, c.fontSize]; });
+  expect(await look('.menu .openroom')).toEqual(await look('.menu .options'));
+  await host.screenshot({ path: shot('online-pause-phone') });
+  await host.locator('.menu .openroom').click();
+  await expect(host.locator('.room')).toBeVisible();
+  // The panel scrolls inside the screen: its title at the top, "Back to the match" reachable at the bottom.
+  const panel = await host.locator('.room').boundingBox();
+  expect(panel!.y).toBeGreaterThanOrEqual(0);
+  expect(panel!.y + panel!.height).toBeLessThanOrEqual(664);
+  await host.locator('.room .back').scrollIntoViewIfNeeded();
+  await expect(host.locator('.room .back')).toBeInViewport();
+  await host.screenshot({ path: shot('online-room-phone') });
+  await ctx.close();
+});
+
+// GDD 6 rule 12: what keeps a player out of a room, said plainly, with the way back.
+test('an old invite link, a room that does not exist and an unreachable server each say why', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto(build('manual=1&lang=en') + '#join=aNotARealCode');
+  await expect(page.locator('.join .bad')).toHaveText(/old kind/, { timeout: 20_000 });
   await page.locator('.join .back').click();
   await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('menu');
+
+  // A code typed on "Play online" for a room nobody opened.
+  await page.locator('.mainmenu .toonline').click();
+  await page.locator('.online-entry .invite').fill('k7q-2mf');
+  await page.locator('.online-entry .join-room').click();
+  await page.locator('.join .go').click();
+  await expect(page.locator('.join .bad')).toHaveText(/no open room with this code/, { timeout: 20_000 });
+  await page.locator('.join .back').click();
+
+  // Not a code at all: the entry screen says so and stays.
+  await page.locator('.mainmenu .toonline').click();
+  await page.locator('.online-entry .invite').fill('hello');
+  await page.locator('.online-entry .join-room').click();
+  await expect(page.locator('.online-entry .badcode')).toBeVisible();
+
+  // A host whose server does not answer: the bar says so, with "Try again".
+  await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?scene=online-lobby&manual=1&ai=1&lang=en&relay=${encodeURIComponent('http://127.0.0.1:9')}`);
+  await expect(page.locator('.lobby .roombar .bad')).toHaveText(/cannot be reached/, { timeout: 20_000 });
+  await expect(page.locator('.lobby .roombar .retry')).toBeVisible();
+  await page.screenshot({ path: shot('online-host-unreachable') });
 });

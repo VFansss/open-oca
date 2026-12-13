@@ -1,7 +1,7 @@
 # ADR-0009: Rete P2P — lockstep con chi ospita come autorità, segnalazione a mano
 
 ## Status
-Accepted
+Accepted — decisione 4 (segnalazione a mano, solo WebRTC) sostituita da [ADR-0013](adr-0013-relay-server.md) il 2026-12-13; lockstep, autorità e protocollo di gioco restano
 
 ## Date
 2026-12-13

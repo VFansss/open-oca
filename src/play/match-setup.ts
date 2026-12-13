@@ -13,6 +13,8 @@ export interface SeatSetup {
   readonly kind: SeatKind;
   readonly name: string;
   readonly aiLevel: AiLevel;
+  /** For an `online` seat: the id of the room's guest who has it (GDD 6 rule 4b). */
+  readonly guest?: string;
 }
 
 /**
@@ -67,8 +69,11 @@ export interface SetupLimits {
   readonly humans?: readonly [number, number];
 }
 
-/** The kinds a seat cycles through when its button is pressed. The first seat is the host's: never online, never empty. */
-const CYCLE: readonly SeatKind[] = ['human', 'ai', 'online', 'empty'];
+/**
+ * The kinds a seat cycles through when its button is pressed. The first seat is the host's:
+ * never empty. A seat becomes online only when a guest of the room takes it (GDD 6 rule 4b).
+ */
+const CYCLE: readonly SeatKind[] = ['human', 'ai', 'empty'];
 
 /** The starting setup: one human on the first seat, then `aiCount` AIs, the rest empty. */
 export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string, ruleset = ''): MatchSetup {
@@ -83,12 +88,39 @@ export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string
   };
 }
 
-/** The seat `i` with its next kind: human → AI → online → empty → human; the first seat goes human ↔ AI. */
+/**
+ * The seat `i` with its next kind: human → AI → empty → human; the first seat goes human ↔ AI.
+ * A guest's seat is not cycled: the host frees it (`freeGuest`).
+ */
 export function cycleSeat(s: MatchSetup, i: number): MatchSetup {
   const seat = s.seats[i];
+  if (seat.kind === 'online') return s;
   let next = CYCLE[(CYCLE.indexOf(seat.kind) + 1) % CYCLE.length];
-  if (i === 0 && (next === 'online' || next === 'empty')) next = 'human';
+  if (i === 0 && next === 'empty') next = 'human';
   return withSeat(s, i, { ...seat, kind: next });
+}
+
+/**
+ * The room's guest `guest`, named `name`, on seat `i` (GDD 6 rule 4b): a seat it had before
+ * is freed, unless `keep` says it is in the match on the table.
+ */
+export function seatGuest(s: MatchSetup, limits: SetupLimits, i: number, guest: string, name: string, keep: (i: number) => boolean = () => false): MatchSetup {
+  const freed = { ...s, seats: s.seats.map((x, k) => x.guest === guest && !keep(k) ? emptySeat(limits, k, x) : x) };
+  return withSeat(freed, i, { kind: 'online', name, aiLevel: s.seats[i].aiLevel, guest });
+}
+
+/** The seats of `guest` empty again, with their lobby names, except those `keep` says are in the match. */
+export function freeGuest(s: MatchSetup, limits: SetupLimits, guest: string, keep: (i: number) => boolean = () => false): MatchSetup {
+  return { ...s, seats: s.seats.map((x, k) => x.guest === guest && !keep(k) ? emptySeat(limits, k, x) : x) };
+}
+
+function emptySeat(limits: SetupLimits, i: number, x: SeatSetup): SeatSetup {
+  return { kind: 'empty', name: limits.names[i], aiLevel: x.aiLevel };
+}
+
+/** The setup with every online seat empty: a local lobby's (GDD 31 rule 1b). */
+export function withoutOnline(s: MatchSetup): MatchSetup {
+  return { ...s, seats: s.seats.map(({ guest: _guest, ...x }) => x.kind === 'online' ? { ...x, kind: 'empty' as const } : x) };
 }
 
 /** The seat `i` with a new name; a blank name falls back to the default one. */
@@ -168,6 +200,8 @@ export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimi
     if (typeof x !== 'object' || x === null) return def;
     let kind = KINDS.includes(x.kind as SeatKind) ? x.kind as SeatKind : def.kind;
     if (i === 0 && (kind === 'empty' || kind === 'online')) kind = 'human';
+    // A guest's seat is not kept: the guest belonged to a room that is gone (GDD 6 rule 4b).
+    if (kind === 'online') kind = 'empty';
     const name = typeof x.name === 'string' ? x.name.trim().slice(0, 16) : '';
     const aiLevel = LEVELS.includes(x.aiLevel as AiLevel) ? x.aiLevel as AiLevel : def.aiLevel;
     return { kind, name: name || limits.names[i], aiLevel };

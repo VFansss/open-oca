@@ -232,6 +232,17 @@ quel log, con un ritmo che decide il GDD 30.
     rigiocando le azioni dall'inizio: è la base di replay e riconnessione
     (GDD 6).
 
+**Ingresso in corsa** *(richiesta dell'utente del 2026-12-13, ADR-0012)*
+
+18. **Comando `join`:** chi ospita aggiunge un giocatore a partita avviata e non
+    finita, con un id nuovo (non `director`), un nome e un controller. Il nuovo
+    giocatore ha una **pedina nuova sulla casella 0** e gli attributi iniziali
+    (le soglie del GDD 4 lo osservano da lì), è ultimo nell'ordine dei turni e
+    gioca **dal round successivo**: il round in corso non cambia. Il log ha
+    `joined` (id, nome, controller, attributi). Il record resta quello
+    dell'avvio: il comando nel log basta a rigiocarlo. Un `join` per un id già
+    in partita o malformato è rifiutato e non entra nel log.
+
 ### States and Transitions
 
 **Fasi del regista**
@@ -661,6 +672,15 @@ pack di prova e un seed fisso.
   `attribute_threshold` R1 e R2, in quest'ordine nel pack, ed entrambe le
   soglie attraversate da P1 e P2 nello stesso evento `all`, **WHEN** l'evento
   finisce, **THEN** i lanci sono R1·P1, R1·P2, R2·P1, R2·P2.
+
+- **AC-34 Ingresso in corsa** — **GIVEN** una partita a 2 al round 2, **WHEN**
+  chi ospita registra `join` per Z, **THEN** Z è sulla casella 0 con gli
+  attributi iniziali, il log ha `joined`, nessun turno di Z è nella coda del
+  round in corso e il round dopo ha i turni [P1, P2, Z]; **WHEN** la partita
+  finisce, **THEN** Z è in classifica e il record rigiocato dà lo stesso hash;
+  un `join` per un id già in partita, `director`, vuoto o con un controller
+  inesistente è rifiutato senza voci di log
+  (`tests/unit/game/director/late-join.test.ts`).
 
 **Non coperti qui:** il significato degli effetti (GDD 7, 8, 9) e la
 riconnessione in rete (GDD 6).

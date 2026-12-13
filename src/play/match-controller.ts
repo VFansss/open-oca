@@ -11,7 +11,7 @@
 //                for a seat                                or the human acts
 //   'done'       the match is over and fully shown         never
 
-import { aiAction, type AiTuning } from '../game/ai';
+import { aiAction, standInAction, type AiTuning } from '../game/ai';
 import type { Action, Director, GameEvent } from '../game/director';
 import type { EventDef, Text } from '../game/pack';
 import type { Rng } from '../game/rng';
@@ -68,11 +68,18 @@ export interface NetHooks {
   readonly ai?: boolean;
   /** Where a local human's input goes: the guest session sends it to the host. */
   readonly act?: (action: Action) => boolean;
+  /**
+   * The human seats the host's AI plays while their guest is away (GDD 6 rule 8d): paced and
+   * shown as an AI's. On the host they act here; on a guest they arrive with the batches.
+   */
+  readonly standIn?: () => ReadonlySet<string>;
 }
 
 /** Paces a match for the screen. */
 export class MatchController {
   private cursor = 0;
+  /** Events before this index are shown at once and quietly: the match before a guest came in. */
+  private instantUntil = 0;
   private busy = 0;
   private think = 0;
   private viewLoop: number | undefined;
@@ -122,6 +129,28 @@ export class MatchController {
     return { event: this.holding, total: this.holdTotal, elapsed: this.holdTotal - this.busy };
   }
 
+  /**
+   * Starts on a match already under way (a guest coming in mid-match, GDD 6 rule 8): every event
+   * before the turn on screen is shown at once and quietly, so the screen is where the match is,
+   * without replaying it; the turn on screen plays at its pace.
+   */
+  catchUp(): void {
+    const log = this.director.log;
+    let last = log.length - 1;
+    while (last > 0 && log[last].type !== 'loopStarted') last--;
+    this.instantUntil = Math.max(this.cursor, last);
+  }
+
+  /** How many of the director's events the screen has shown. */
+  get shown(): number {
+    return this.cursor;
+  }
+
+  /** True while the screen catches up (`catchUp`): the sink draws the result, not the show. */
+  get catching(): boolean {
+    return this.cursor < this.instantUntil;
+  }
+
   /** Ends the current hold at once: the next event comes on the next step. */
   skip(): void {
     this.busy = 0;
@@ -136,15 +165,19 @@ export class MatchController {
       if (this.busy > 0) return;
     }
     while (this.busy === 0 && this.cursor < this.director.log.length) {
-      const e = this.director.log[this.cursor++];
+      const instant = this.catching;
+      const e = this.director.log[this.cursor];
       if (e.type === 'loopStarted') { this.viewLoop = e.loopId ?? undefined; this.viewSubject = e.subject; }
+      // `catching` stays true for the sink while it shows an instant event.
       this.sink.show(e);
-      this.busy = this.duration(e);
+      this.cursor++;
+      this.busy = instant ? 0 : this.duration(e);
       this.holding = e;
       this.holdTotal = this.busy;
     }
     if (this.state !== 'caughtUp' || this.net.ai === false) return;
-    const action = aiAction(this.director, this.aiRng, this.ai);
+    const actor = this.director.actor;
+    const action = actor && this.standsIn(actor.id) ? standInAction(this.director, this.ai) : aiAction(this.director, this.aiRng, this.ai);
     if (!action) { this.think = 0; return; }
     // A choice already had its time on screen (aiChoiceSeconds): it comes at once.
     if (action.type === 'choose') { this.think = 0; this.director.act(action); return; }
@@ -168,14 +201,24 @@ export class MatchController {
   aiChoice(e: GameEvent): boolean {
     if (e.type !== 'eventShown' || e.targets.length !== 1) return false;
     const ev = this.director.eventOf(e.loopId);
-    return !!ev?.options && ev.target !== 'all' && this.director.player(e.targets[0]).controller === 'ai';
+    return !!ev?.options && ev.target !== 'all' && this.playsAi(e.targets[0]);
+  }
+
+  /** True when the stand-in AI plays seat `id` for its guest who left (GDD 6 rule 8d). */
+  private standsIn(id: string): boolean {
+    return this.net.standIn?.().has(id) ?? false;
+  }
+
+  /** True when an AI plays `id`: an AI seat, or a human one the stand-in plays. */
+  private playsAi(id: string): boolean {
+    return this.director.player(id).controller === 'ai' || this.standsIn(id);
   }
 
   /** True when `e` shows a card its human subject must answer (a choice or an OK). */
   humanAnswer(e: GameEvent): boolean {
     if (e.type !== 'eventShown' || e.targets.length !== 1) return false;
     const ev = this.director.eventOf(e.loopId);
-    return !!ev && ev.target !== 'all' && this.director.player(e.targets[0]).controller === 'human';
+    return !!ev && ev.target !== 'all' && !this.playsAi(e.targets[0]);
   }
 
   /**
@@ -186,7 +229,7 @@ export class MatchController {
   quiet(e: GameEvent): boolean {
     if (this.speed !== 'hyper' || this.humanAnswer(e)) return false;
     const subject = e.type === 'loopStarted' ? e.subject : this.viewSubject;
-    return subject === null || this.director.player(subject).controller !== 'human';
+    return subject === null || this.playsAi(subject);
   }
 
   /** How long an event holds the screen, in seconds. */
@@ -213,7 +256,7 @@ export class MatchController {
       case 'chose': {
         // After an AI's pick, the card and the pick stay for their reading time, with the bar.
         const ev = this.director.eventOf(e.loopId);
-        if (!ev || this.director.player(e.playerId).controller !== 'ai') return t.eventSeconds;
+        if (!ev || !this.playsAi(e.playerId)) return t.eventSeconds;
         return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'loopStarted': return t.loopSeconds;
@@ -227,7 +270,7 @@ export class MatchController {
         return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds * this.readingScale, words / t.tileWordsPerSecond * this.readingScale));
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
-      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked':
+      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined':
         return t.eventSeconds;
       default: return 0;
     }

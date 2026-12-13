@@ -58,9 +58,10 @@ che le carte "della notte" arrivano quando fa buio.
    sostituisce quello del Mode, oppure `"time": null`, che lo toglie e lascia
    scegliere la lobby. `time` fa parte della lista chiusa delle chiavi di un
    Ruleset (GDD 14, decisione 5) e passa per `extends` come le altre chiavi.
-4. **La lobby** mostra la riga "Ora del giorno". Se il Ruleset fissa un orologio,
-   lo mostra a parole ("Sempre alle 21:00", "17:00 → 22:00 in 20 min", "Dalle
-   08:00, 24 ore in 24 min") e non si cambia. Altrimenti offre un menu con "Come
+4. **La lobby** mostra la riga "Ora del giorno" solo se il Ruleset non fissa un
+   orologio (dal 2026-12-13, GDD 31 regola 1b: la lobby offre solo ciò che si può
+   cambiare; l'ora fissata la dice la descrizione del Regolamento nel primo passo).
+   Altrimenti offre un menu con "Come
    l'interfaccia", "Ora fissa", "Da un'ora a un'altra" e "Ciclo giorno e notte";
    per i tre tipi compaiono i campi ora (`<input type="time">`) e minuti reali.
    Un tipo nuovo parte dai valori di `data/config.json`. La scelta si salva con

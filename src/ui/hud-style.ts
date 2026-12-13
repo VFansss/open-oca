@@ -16,6 +16,8 @@ export const HUD_CSS = `
 .hud[data-ui="dark"] .creditspanel a.source { color: #c3adf0; }
 .hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
 
+/* The online room over the match: no pause button or clock behind it (no pause → room → pause loop). */
+.hud:has(> .screen:not(.hidden) .panel.overmatch) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.overmatch) .topinfo { display: none; }
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
@@ -26,7 +28,14 @@ export const HUD_CSS = `
   padding: 0 6px 0 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink2); box-shadow: 0 2px 6px rgba(70,55,60,.15); }
 .pausebtn svg { width: 28px; height: 28px; }
 /* GDD 19 rule 9: the match's hour, beside the pause button. */
-.clockchip { position: absolute; top: 18px; left: 92px; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
+.topinfo { position: absolute; top: 18px; left: 92px; display: flex; align-items: center; gap: 6px; }
+.infobtn { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
+.infobtn svg { width: 20px; height: 20px; }
+.infobtn:hover, .infobtn:focus-visible { color: var(--ink); border-color: var(--line2); }
+.matchinfo dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 4px 0 6px; text-align: left; }
+.matchinfo dt { color: var(--muted); font-size: 13px; align-self: center; }
+.matchinfo dd { margin: 0; font-weight: 600; }
+.clockchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
 .clockchip svg { width: 18px; height: 18px; }
 .lobby .clockfields { flex-direction: row !important; flex-wrap: wrap; gap: 8px !important; }
@@ -38,13 +47,21 @@ export const HUD_CSS = `
 .lobby .matches li { margin: 2px 0; }
 .results .playlistpos { margin: 0 0 4px; font-weight: 700; color: var(--ink2); }
 .pausebtn kbd { margin-right: 0; }
-.menu { z-index: 5; background: rgba(60,52,70,.45); }
-.menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-.menu .panel h2 { margin: 0; }
+.menu, .sheet { z-index: 5; background: rgba(60,52,70,.45); }
+.menu .panel, .sheet .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.menu .panel h2, .sheet .panel h2 { margin: 0; }
 .menu .panel .sub { margin: 0 0 4px; }
-.menu .quit, .menu .options { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.menu .quit, .menu .options, .menu .openroom { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); }
+.nudge p { margin: 0; font-weight: 600; }
+.nudge .primary { white-space: nowrap; font-size: 15px; padding: 8px 16px; }
+@media (max-width: 560px) { .nudge { flex-direction: column; gap: 8px; bottom: 150px; text-align: center; } }
+.card .who.waiting { font-style: italic; }
+.side .watchers, .lobby .watchers { font-size: 12px; color: var(--muted); margin: 0; padding-left: 4px; }
+.lobby .watchers { text-align: left; margin-top: 4px; }
 .side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
+.side .turbo[hidden] { display: none; }
 .side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line);
   border-radius: 999px; background: var(--glass); color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
 /* Off reads as off (muted, see-through) but stays a button you can press (decision 2026-12-07). */
@@ -63,6 +80,7 @@ export const HUD_CSS = `
 /* Players the panel has no room for (GDD 21, rule 2b): a quiet marker between the leader and the next in turn. */
 .playersgap { align-self: center; padding: 0 10px; border-radius: 999px; background: var(--glass); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 18px; }
 .player .who i { font-style: normal; color: var(--faint); font-size: 12px; }
+.player .who .late { align-self: flex-start; }
 .player small { color: var(--muted); font-size: 12px; }
 .player .attrs { font-size: 12px; text-align: right; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .player .attrs .attr { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
@@ -150,6 +168,9 @@ export const HUD_CSS = `
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil); pointer-events: auto; }
+/* A panel taller than the screen (a short, wide handheld) scrolls with the screen, from its top. */
+.screen { overflow-y: auto; align-items: safe center; overscroll-behavior: contain; }
+.screen > .panel { flex-shrink: 0; margin: 12px 0; }
 .panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(100vw - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
 .mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
@@ -162,8 +183,8 @@ export const HUD_CSS = `
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }
 .panel .logo svg { width: 48px; height: 48px; }
 .panel .help { font-size: 12px; color: var(--faint); margin: 14px 0 0; }
-.lobby { max-height: calc(100vh - 24px); overflow-y: auto; width: min(880px, calc(100vw - 24px)); }
-.lobby { padding: 16px 24px; }
+.lobby { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(100vw - 24px)); }
+.lobby { padding: 16px 24px; box-sizing: border-box; }
 .lobby h1 { font-size: 28px; margin: 0 0 12px; }
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
@@ -174,6 +195,17 @@ export const HUD_CSS = `
 .panel { position: relative; }
 .uitoggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
 .uitoggle:hover { background: var(--hover); }
+/* The full-screen switch (rule 10e): at the corner, the sun/moon and the note one step left. */
+.fsbtn.corner { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
+.fsbtn.corner:hover { background: var(--hover); }
+.fsbtn svg { width: 100%; height: 100%; display: block; }
+.panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
+.panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
+@media (max-width: 480px) { .mainmenu:has(> .fsbtn.corner) .logo { margin-top: 46px; } }
+/* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
+@media (max-width: 520px) { .panel { box-sizing: border-box; } }
+.fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
+.fsbtn:not(.corner):hover, .fsbtn:not(.corner):focus-visible { color: var(--ink); border-color: var(--line2); }
 .uitoggle svg { width: 100%; height: 100%; display: block; }
 .panel .duration { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .menu .panel .duration { margin: 0; }
@@ -181,6 +213,7 @@ export const HUD_CSS = `
 .entry:hover { background: var(--hover); }
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
+.mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .creditspanel { text-align: left; width: min(520px, calc(100vw - 32px)); }
 .creditspanel h2 { text-align: center; }
 .creditspanel .readme { line-height: 1.5; color: var(--ink); }
@@ -227,7 +260,7 @@ export const HUD_CSS = `
   .hud { font-size: 13px; }
   .lobby .cols { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pausebtn { top: 6px; left: 6px; }
-  .clockchip { top: 14px; left: 58px; }
+  .topinfo { top: 14px; left: 58px; }
   .pausebtn kbd, .menu .help { display: none; }
   .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }
@@ -272,6 +305,20 @@ export const HUD_CSS = `
 .trackbanner.noalbum .tb-album { display: none; }
 .trackbanner .tb-tag { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; font-size: 10px; font-weight: 800;
   letter-spacing: 2px; padding: 5px 2px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); }
+/* A short landscape screen (a handheld such as a 16:9 console): tighter panels, so most fit whole. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .panel { padding: 14px 22px; }
+  .panel h1 { font-size: 32px; }
+  .mainmenu .presents + h1 { font-size: 26px; }
+  .panel .logo svg { width: 32px; height: 32px; }
+  .mainmenu .packarea { margin-top: 14px; }
+  .panel .help { margin: 6px 0 0; }
+  .panel .sub { margin: 2px 0; }
+  .primary { font-size: 18px; padding: 8px 32px; }
+  .entry { padding: 6px 18px; font-size: 16px; }
+  .mainmenu .entries { gap: 6px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trackbanner, .trackbanner.in { transform: none; opacity: 0; transition: opacity var(--slide), visibility 0s linear var(--slide); }
   .trackbanner.in { opacity: 1; transition: opacity var(--slide), visibility 0s; }
@@ -287,6 +334,10 @@ export const HUD_CSS = `
   background: var(--surface); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(70,55,60,.25); }
 .musicpop input { width: 150px; accent-color: var(--accent-edge); }
 .musicpop output { min-width: 7.5em; text-align: left; font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.musicmute { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 6px; cursor: pointer; }
+.musicmute svg { width: 100%; height: 100%; display: block; }
+.musicmute:hover { background: var(--hover); }
+.musicmute[aria-pressed="true"] { opacity: .7; }
 
 /* "Opzioni" (GDD 23 rule 6): one row per volume, the mute under them. */
 .optionspanel { text-align: left; }
@@ -340,5 +391,5 @@ export const HUD_CSS = `
 .srlive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--ink); background: var(--panel); }
 .optionspanel .pick { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 44px; }
 .optionspanel .pick select { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
-.optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); overflow-y: auto; }
+.optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); max-height: calc(100dvh / var(--text-scale, 1) - 32px); overflow-y: auto; }
 `;

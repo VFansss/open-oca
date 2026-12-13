@@ -8,40 +8,80 @@ import type { Action, MatchRecord, RecordedAction } from '../director';
 // ADR-0002, Decision 3: Zod runs without generated code (the pack's schema sets it too).
 z.config({ jitless: true });
 
-/** The protocol's version: a peer speaking another one is refused (GDD 6, rule 9). */
-export const PROTOCOL_VERSION = 1;
+/**
+ * The protocol's version: a peer speaking another one is refused (GDD 6, rule 9). Version 2
+ * (2026-12-13): guests join the room, not a seat, and take a seat themselves (rule 4b).
+ * Version 3 (2026-12-13): the hello's comeback token, the seat's `standIn` (rule 8d).
+ */
+export const PROTOCOL_VERSION = 3;
 
 /** Why the host turned a guest away, or closed the room. */
 export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed';
 
 /** What a guest sends the host. */
 export type GuestMessage =
-  | { readonly t: 'hello'; readonly v: number; readonly gameVersion: string; readonly name: string }
+  /**
+   * `token`: this browser's secret for this room (rule 8d). A guest who left a seat in play and
+   * comes back with the same token sits on it again at once. Never shown to anyone else.
+   */
+  | { readonly t: 'hello'; readonly v: number; readonly gameVersion: string; readonly name: string; readonly token?: string }
+  /** Asks for a seat of the room: a free one, or one whose guest left (rule 4b). */
+  | { readonly t: 'sit'; readonly seat: string }
+  /** Gives its seat back, before the match. */
+  | { readonly t: 'stand' }
   | { readonly t: 'act'; readonly action: Action }
   | { readonly t: 'bye' };
 
 /** What the host sends a guest. */
 export type HostMessage =
-  /** The seat the guest plays and the match so far: its record, to replay (ADR-0001), and the hash it must reach. */
-  | { readonly t: 'welcome'; readonly v: number; readonly seat: string; readonly record: MatchRecord; readonly hash: string }
-  /** The room before the match: the seats' names and who is connected. */
-  | { readonly t: 'room'; readonly seat: string; readonly seats: readonly RoomSeat[] }
+  /**
+   * The seat the guest plays (null: it watches) and the match so far: its record, to replay
+   * (ADR-0001), and the hash it must reach.
+   */
+  | { readonly t: 'welcome'; readonly v: number; readonly seat: string | null; readonly record: MatchRecord; readonly hash: string }
+  /** The room: who this guest is, the seats, the guests without a seat, and whether a match is on. */
+  | { readonly t: 'room'; readonly you: string; readonly seats: readonly RoomSeat[]; readonly present: readonly RoomGuest[]; readonly inMatch: boolean }
   /** The actions accepted since the last batch, and the chain hash after them. */
   | { readonly t: 'actions'; readonly actions: readonly RecordedAction[]; readonly hash: string }
   | { readonly t: 'refused'; readonly reason: RefuseReason }
   | { readonly t: 'bye'; readonly reason: RefuseReason };
 
-/** A seat as the room shows it. */
+/** A seat of the room, as everyone sees it (GDD 31; GDD 6 rule 4). */
 export interface RoomSeat {
   readonly id: string;
   readonly name: string;
-  readonly online: boolean;
-  readonly connected: boolean;
+  /** `local`: a player on the host's device; `guest`: a guest's; `empty`: free. */
+  readonly kind: 'local' | 'ai' | 'guest' | 'empty';
+  /** The guest who has the seat, for `guest`. */
+  readonly guest: string | null;
+  /** True when its guest left: the seat waits for someone to take it back. */
+  readonly away: boolean;
+  /** The matches its player has won in this room (only for boasting). */
+  readonly wins: number;
+  /** True when the seat is in the match on the table (and its player was not removed). */
+  readonly playing: boolean;
+  /** True when its guest left and the host's AI plays it until someone sits on it (rule 8d). */
+  readonly standIn: boolean;
+  /**
+   * True when a guest can take it now: in the room a free seat; mid-match a seat in play its
+   * guest left, or a free one while the Ruleset has room for one more player (late join, GDD 1 rule 18).
+   */
+  readonly open: boolean;
+}
+
+/** A guest in the room without a seat (GDD 6 rule 4b): in the bar at the top. */
+export interface RoomGuest {
+  readonly id: string;
+  readonly name: string;
+  readonly wins: number;
 }
 
 /** Player names as the lobby allows them (GDD 13): 1 to 24 characters. */
 const NAME_MAX = 24;
 const id = z.string().check(z.minLength(1), z.maxLength(40));
+/** The comeback token: long enough not to be guessed, short enough to stay cheap. */
+export const TOKEN_MIN = 16;
+const token = z.string().check(z.minLength(TOKEN_MIN), z.maxLength(64));
 const nat = z.int().check(z.minimum(0));
 
 /** The only actions a guest may send: its own roll, choice and OK. Commands belong to the host. */
@@ -52,19 +92,24 @@ const GuestAction = z.discriminatedUnion('type', [
 ]);
 
 const Guest = z.discriminatedUnion('t', [
-  z.strictObject({ t: z.literal('hello'), v: nat, gameVersion: z.string().check(z.maxLength(40)), name: z.string().check(z.maxLength(200)) }),
+  z.strictObject({ t: z.literal('hello'), v: nat, gameVersion: z.string().check(z.maxLength(40)), name: z.string().check(z.maxLength(200)), token: z.optional(token) }),
+  z.strictObject({ t: z.literal('sit'), seat: id }),
+  z.strictObject({ t: z.literal('stand') }),
   z.strictObject({ t: z.literal('act'), action: GuestAction }),
   z.strictObject({ t: z.literal('bye') }),
 ]);
 
 const Recorded = z.looseObject({ atSeq: nat, action: z.looseObject({ type: z.string() }) });
 const Reason = z.enum(['version', 'game_version', 'seat_taken', 'bad_message', 'not_your_turn', 'room_closed']);
+const Seat = z.strictObject({
+  id, name: z.string(), kind: z.enum(['local', 'ai', 'guest', 'empty']), guest: z.nullable(id), away: z.boolean(), wins: nat, playing: z.boolean(), standIn: z.boolean(), open: z.boolean(),
+});
 
 // The host is trusted with the match (GDD 6, rule 2), not with its bytes: the shape is checked
 // here, the content by replay() and the chain hash.
 const Host = z.discriminatedUnion('t', [
-  z.looseObject({ t: z.literal('welcome'), v: nat, seat: id, hash: z.string(), record: z.looseObject({ format: z.literal(2), actions: z.array(Recorded) }) }),
-  z.looseObject({ t: z.literal('room'), seat: id, seats: z.array(z.strictObject({ id, name: z.string(), online: z.boolean(), connected: z.boolean() })) }),
+  z.looseObject({ t: z.literal('welcome'), v: nat, seat: z.nullable(id), hash: z.string(), record: z.looseObject({ format: z.literal(2), actions: z.array(Recorded) }) }),
+  z.looseObject({ t: z.literal('room'), you: id, seats: z.array(Seat), present: z.array(z.strictObject({ id, name: z.string(), wins: nat })), inMatch: z.boolean() }),
   z.looseObject({ t: z.literal('actions'), actions: z.array(Recorded), hash: z.string() }),
   z.looseObject({ t: z.literal('refused'), reason: Reason }),
   z.looseObject({ t: z.literal('bye'), reason: Reason }),

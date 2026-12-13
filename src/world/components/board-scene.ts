@@ -152,6 +152,15 @@ export class BoardScene {
     p.tile = path.at(-1) ?? p.tile;
   }
 
+  /** Puts a pawn on a tile at once, no hop (a guest catching up with a match under way). */
+  placePawn(id: string, tile: number): void {
+    const p = this.pawns.get(id);
+    if (!p) return;
+    p.hops.length = 0;
+    p.group.position.copy(this.tileCenter(tile));
+    p.tile = tile;
+  }
+
   /** Briefly lifts the tile a pawn landed on. */
   pulseTile(index: number): void { this.pulse = { tile: index, t: 0 }; }
 
@@ -459,6 +468,26 @@ export class BoardScene {
     (this.halos.material as THREE.PointsMaterial).opacity = (neon.day + (neon.night - neon.day) * k) * pulse;
     this.neonLights.forEach((l, i) => { l.intensity = (0.6 + 5.4 * k) * (0.85 + 0.15 * Math.sin(this.neonClock * 1.7 + i)); });
   }
+
+  /** A pawn for a player who came in mid-match (GDD 1 rule 18), on the start tile; nothing if it has one. */
+  joinPawn(seat: SeatView): void {
+    if (this.pawns.has(seat.id)) return;
+    this.addPawn(seat);
+    this.restAll();
+  }
+
+  /** Takes a kicked player's pawn off the table (GDD 2 rule 9); the camera stays where it was. */
+  removePawn(id: string): void {
+    const p = this.pawns.get(id);
+    if (!p) return;
+    if (this.focusId === id) { this.focus.copy(p.group.position); this.focusId = null; }
+    this.scene.remove(p.group);
+    this.pawns.delete(id);
+    this.restAll();
+  }
+
+  /** The players with a pawn on the table, for the checks. */
+  get pawnIds(): string[] { return [...this.pawns.keys()]; }
 
   private addPawn(seat: SeatView): void {
     const g = makePawn(seat.styleIndex, seat.color, seat.dark);

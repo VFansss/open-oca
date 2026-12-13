@@ -67,6 +67,23 @@ export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
 }
 
 /**
+ * What the host does for a seat that keeps the match waiting online (GDD 6 rule 8c): the
+ * action that seat must take, as that seat; a choice takes the best option, as a hard AI would,
+ * never a mistake. Null when no seat waits. No randomness: the same on every replay.
+ */
+export function standInAction(d: Director, t: AiTuning): Action | null {
+  const p = d.actor;
+  if (!p) return null;
+  const by = p.id;
+  if (d.phase === 'await_roll') return { type: 'roll', by };
+  if (d.phase === 'await_ack') return { type: 'ack', by };
+  if (d.phase !== 'await_choice') return null;
+  const ev = d.pendingEvent!;
+  const ahead = d.optionThresholds(ev, by).map(groups => groups.reduce((sum, g) => sum + groupWorth(d.groupEvents(g), p.pos, d.boardLength, t), 0));
+  return { type: 'choose', by, option: bestOption(ev.options!.map((o, k) => scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k])) };
+}
+
+/**
  * What drawing from a group is worth to the player at `pos`: the mean of its events, each
  * valued by its effects, or by its best option when it asks for a choice. 0 for an empty group.
  */

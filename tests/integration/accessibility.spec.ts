@@ -51,7 +51,7 @@ test('the options have an accessibility section; each setting is saved and shown
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.hud')).toHaveAttribute('data-big', '');
-  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2, true); g.press('Enter'); g.step(2, true); });
+  await page.evaluate(() => { const g = window.game!; for (let i = 0; i < 3; i++) { g.press('Enter'); g.step(2, true); } });
   await expect.poll(async () => (await state(page)).scene).toBe('play');
   expect((await state(page)).access.readingScale).toBe(2);
   await page.evaluate(() => window.game!.step(30, true));

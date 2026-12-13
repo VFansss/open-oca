@@ -11,12 +11,15 @@ import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
 import type { MatchSetup, Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
+import { keepPlace } from './keep-place';
+import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { ONLINE_CSS, showHostRoom, showJoin, type JoinHandlers, type JoinView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
+import { ONLINE_CSS, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -26,7 +29,11 @@ import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-co
 import type { ClockSetting } from '../game/pack';
 
 /** A seat as the HUD shows it. */
-export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
+export interface SeatInfo {
+  id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean;
+  /** Came in mid-match (GDD 1 rule 18): the panel and the ranking say "Late join"; the next match has no label. */
+  late?: boolean;
+}
 
 /** A player's row in the panel. */
 export interface PlayerRow { id: string; pos: number; skip: number; trapped: number | null; finishedRank: number | null; attrs: Record<string, number> }
@@ -47,12 +54,8 @@ export interface HudCallbacks {
   onSeatLevel(seat: number, level: AiLevel): void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
-  /** Lobby: the chosen Ruleset, "Regolamento" (GDD 14 rule 28). */
-  onRuleset(id: string): void;
-  /** Lobby: the chosen Mode, "Modalità": its first Ruleset comes with it (GDD 14 rule 28). */
-  onMode(id: string): void;
-  /** Lobby: a playlist (GDD 14 rule 30), or null for a single match. */
-  onPlaylist(id: string | null): void;
+  /** Lobby: "Change", back to the first step, Mode and Ruleset (GDD 31 rule 1b). */
+  onChangeMode(): void;
   /** Lobby: a new kind of clock, "Ora del giorno" (GDD 19 rule 5): its starting values come with it. */
   onClockKind(kind: ClockKind): void;
   /** Lobby: the clock's hours or real minutes changed (GDD 19 rule 5). */
@@ -78,14 +81,24 @@ export interface HudCallbacks {
   onPause(): void;
   /** Pause menu: back to the match. */
   onResume(): void;
+  /** The lobby's Back: the first step in a local lobby; out of the room in an online one. */
+  onLobbyBack(): void;
+  /** The room over the match, from the pause menu: the host's, or a guest's own view of it (GDD 6 rule 8). */
+  onOpenRoom(): void;
+  /** The "i" beside the clock: what this match is, to read (GDD 22). */
+  onMatchInfo(): void;
   /** Pause menu: leaves the match for the main menu. */
   onQuit(): void;
   /** The performance-mode hint's button (GDD 27, rule 10). */
   onPerformance(): void;
-  /** Main menu: "Nuova partita locale", to the lobby. */
+  /** Main menu: "Partita locale", to the first step of a new match. */
   onNewLocal(): void;
+  /** Main menu: "Gioca online", create or join a room (GDD 6 rule 3b). */
+  onOnline(): void;
   /** Main menu: "Crediti & Readme". */
   onCredits(): void;
+  /** Main menu: a tap on the game version (the debug mode's hidden switch, GDD 22 rule 5d). */
+  onVersionTap(): void;
   /** Main menu: "Carica un pack", the screen of the ways to load one (GDD 3, rule 1). */
   onLoadPackScreen(): void;
   /** Lobby and credits: "Indietro", to the main menu. */
@@ -148,11 +161,12 @@ export interface TrackCredit extends TrackInfo {
 
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
 export interface LobbyView {
-  /** The pack's Modes and the one in play (GDD 14 rule 28): a chooser only when there are two or more. */
-  readonly modes: readonly { readonly id: string; readonly name: string }[];
-  readonly mode: string;
-  /** The Rulesets of the Mode in play: a chooser only when there are two or more. */
-  readonly rulesets: readonly { readonly id: string; readonly name: string }[];
+  /** What the first step chose (GDD 31 rule 1b): "Classic · With the director", or the playlist's name. */
+  readonly chosen: { readonly title: string; readonly detail: string };
+  /** In an online room, the guests without a seat: they will watch (GDD 6 rule 4b). 0 hides the line. */
+  readonly spectators: number;
+  /** True in an online room's lobby: the title says so. */
+  readonly online: boolean;
   /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
   readonly themes: readonly { readonly id: string; readonly name: string; readonly events: number }[];
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
@@ -162,9 +176,23 @@ export interface LobbyView {
   readonly packName: string;
   /** GDD 19: the Ruleset's clock, or the lobby's choice. */
   readonly clock: ClockView;
-  /** GDD 14 rule 30: the pack's playlists (a chooser only when there is one), the one chosen and its matches. */
-  readonly playlists: readonly { readonly id: string; readonly name: string }[];
+  /** GDD 14 rule 30: the playlist chosen in the first step and its matches. */
   readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
+  /** The matches each seat's player has won while in this lobby (GDD 31 rule 13: only for boasting). */
+  readonly wins: readonly number[];
+  /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
+  readonly room: LobbyRoom | null;
+}
+
+/** What an online room's lobby adds: the bar at the top, and what the host does with a guest. */
+export interface LobbyRoom {
+  readonly bar: RoomBarView;
+  readonly on: RoomBarHandlers & {
+    /** Puts a guest of the bar on the empty seat `seat`. */
+    onAssign(seat: number, guest: string): void;
+    /** Frees the seat of a guest: the guest goes back to the bar. */
+    onFree(seat: number): void;
+  };
 }
 
 /** GDD 14 rule 30: what the results say of a playlist: where it is, and the next match. */
@@ -186,10 +214,16 @@ export interface MenuView {
   readonly packId: string;
   /** The problems of the last pack that failed to load. */
   readonly packProblems: readonly string[];
+  /** The hidden debug mode is on: the version line says so (GDD 22 rule 5d). */
+  readonly debug: boolean;
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
-export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string };
+/**
+ * How a card is shown: to answer (this device's turn), to read (it advances on its own, "Skip"),
+ * or to wait (online, another device's player must answer: nothing to press here, GDD 6 rule 8c).
+ */
+export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string } | { kind: 'wait'; who: string };
 
 /** True on a phone-sized screen, where attributes take the short form (GDD 4, UI rule 2; hud-style.ts's breakpoint). */
 export function compactScreen(): boolean {
@@ -208,11 +242,19 @@ export class Hud {
   private readonly root: HTMLElement;
   private readonly side: HTMLElement;
   private readonly players: HTMLElement;
+  /** "Spectators: n" under the players, online, when someone watches (GDD 6 rule 4b). */
+  private readonly watchers: HTMLElement;
   private readonly turbo: HTMLButtonElement;
   private readonly timeline: HTMLElement;
   private readonly pauseBtn: HTMLElement;
   /** The match's hour (GDD 19 rule 9), beside the pause button; hidden without a clock. */
   private readonly clockChip: HTMLElement;
+  private readonly topInfo: HTMLElement;
+  private readonly infoBtn: HTMLElement;
+  /** The match's settings, to read (the "i" beside the clock). */
+  private readonly info: HTMLElement;
+  /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
+  private readonly nudge: HTMLElement;
   private clockShown = false;
   private readonly menu: HTMLElement;
   /** The timeline's moving strip: it slides so the current loop stays centred. */
@@ -250,6 +292,8 @@ export class Hud {
   /** The pause menu's music button and its slider (GDD 23 rule 7). */
   /** The music volume the note buttons show (0–1). */
   private musicLevel = 0;
+  /** The level the mute button turns the music back on at: the last one above 0, else the default. */
+  private musicRestore = 0;
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
 
@@ -261,14 +305,17 @@ export class Hud {
     /** A pack text in the player's language. */
     private readonly read: (t: Text) => string,
     private readonly cb: HudCallbacks,
+    /** The page's full-screen switch (rule 10e); a fake in the checks. */
+    private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
     this.side = el('div', 'side', this.root);
     this.players = el('div', 'players', this.side);
+    this.watchers = el('div', 'watchers hidden', this.side);
     this.turbo = el('button', 'turbo', this.side);
     this.turbo.addEventListener('click', () => this.cb.onTurbo());
     this.setTurbo('off');
@@ -309,7 +356,23 @@ export class Hud {
     this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
     this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
-    this.clockChip = el('div', 'clockchip hidden', this.root);
+    // Beside the pause button: the match's hour (GDD 19 rule 9) and the "i" of the match's settings.
+    this.topInfo = el('div', 'topinfo hidden', this.root);
+    this.clockChip = el('div', 'clockchip hidden', this.topInfo);
+    this.infoBtn = el('button', 'infobtn', this.topInfo);
+    setHtml(this.infoBtn, infoSvg());
+    this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
+    this.infoBtn.title = tr.t('info_open');
+    this.infoBtn.addEventListener('click', () => this.cb.onMatchInfo());
+    // Right of the "i": the full-screen switch, in a browser tab only (rule 10e).
+    if (fullscreenOffered(this.fs)) this.bindFullscreen(el('button', 'fsbtn', this.topInfo));
+    document.addEventListener('fullscreenchange', () => this.root.querySelectorAll<HTMLButtonElement>('.fsbtn').forEach(b => this.paintFullscreen(b)));
+    this.info = el('div', 'screen sheet matchinfo hidden', this.root);
+    this.info.setAttribute('role', 'dialog');
+    this.info.setAttribute('aria-modal', 'true');
+    this.info.addEventListener('click', e => { if (e.target === this.info) this.closeMatchInfo(); });
+    this.nudge = el('div', 'nudge hidden', this.root);
+    this.nudge.setAttribute('role', 'alert');
     this.menu = el('div', 'screen menu hidden', this.root);
     this.menu.setAttribute('role', 'dialog');
     this.menu.setAttribute('aria-modal', 'true');
@@ -318,12 +381,14 @@ export class Hud {
       <p class="duration"></p>
       <button class="primary resume">${tr.t('resume')}</button>
       <button class="options">${tr.t('pause_options')}</button>
+      <button class="openroom hidden">${tr.t('pause_room')}</button>
       <button class="quit">${tr.t('quit_to_menu')}</button>
       <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
     this.bindUiToggle(this.menu);
     this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
     this.menu.querySelector('.options')!.addEventListener('click', () => this.cb.onOptions());
+    this.menu.querySelector('.openroom')!.addEventListener('click', () => this.cb.onOpenRoom());
     this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
     // The soundtrack banner: badge, title, artist, album (GDD 23 rule 5); last, so it is on top.
     this.banner = el('div', 'trackbanner', this.root);
@@ -352,8 +417,12 @@ export class Hud {
   /** The music volume the note buttons (main menu, pause) show, `v` 0–1: their sliders and words. */
   setMusicQuick(v: number): void {
     this.musicLevel = v;
+    if (v > 0) this.musicRestore = v;
     this.root.querySelectorAll<HTMLElement>('.musicbtn').forEach(b => this.paintMusicQuick(b.parentElement!));
   }
+
+  /** The music volume the mute button turns on at when no level above 0 was seen (config default). */
+  setMusicDefault(v: number): void { if (this.musicRestore === 0) this.musicRestore = v; }
 
   /** The note button and its music slider, left of the sun/moon switch (GDD 23 rule 7). */
   private musicQuick(): SafeHtml {
@@ -361,6 +430,7 @@ export class Hud {
     return html`<button class="musicbtn" aria-expanded="false" aria-label="${t('music_quick')}" title="${t('music_quick')}">${noteSvg()}</button>
       <div class="musicpop hidden" role="group" aria-label="${t('music_quick')}">
         <input type="range" min="0" max="100" step="5" aria-label="${t('options_music')}"><output></output>
+        <button class="musicmute" aria-pressed="false"></button>
       </div>`;
   }
 
@@ -376,6 +446,11 @@ export class Hud {
       this.setMusicQuick(v);
       this.cb.onVolume('music_volume', v);
     });
+    pop.querySelector('.musicmute')!.addEventListener('click', () => {
+      const v = this.musicLevel > 0 ? 0 : this.musicRestore;
+      this.setMusicQuick(v);
+      this.cb.onVolume('music_volume', v);
+    });
     this.paintMusicQuick(parent);
   }
 
@@ -384,6 +459,11 @@ export class Hud {
     parent.querySelector<HTMLInputElement>('.musicpop input')!.value = String(Math.round(v * 100));
     parent.querySelector('.musicpop output')!.textContent = v > 0 ? this.tr.t('options_percent', { value: Math.round(v * 100) }) : this.tr.t('music_off');
     parent.querySelector('.musicbtn')!.classList.toggle('off', v === 0);
+    const mute = parent.querySelector<HTMLElement>('.musicmute')!, label = this.tr.t(v > 0 ? 'music_mute' : 'music_unmute');
+    mute.setAttribute('aria-pressed', String(v === 0));
+    mute.setAttribute('aria-label', label);
+    mute.title = label;
+    setHtml(mute, speakerSvg(v === 0));
   }
 
   /**
@@ -479,8 +559,9 @@ export class Hud {
    * Shows or hides the pause menu. `stopped` says whether the match stands still
    * behind it (every player on this device) or goes on (a match over the network).
    */
-  showPauseMenu(on: boolean, stopped = true, seconds = 0): void {
+  showPauseMenu(on: boolean, stopped = true, seconds = 0, room = false): void {
     this.menu.classList.toggle('hidden', !on);
+    this.menu.querySelector('.openroom')!.classList.toggle('hidden', !room);
     this.menu.querySelector('.musicpop')!.classList.add('hidden');
     this.menu.querySelector('.musicbtn')!.setAttribute('aria-expanded', 'false');
     if (!on && this.options === 'pause') this.closeOptions();
@@ -510,9 +591,15 @@ export class Hud {
     this.die.classList.add('hidden');
   }
 
+  /** A seat for a player who came in mid-match (GDD 1 rule 18), keeping everything on screen. */
+  addSeat(seat: SeatInfo): void {
+    if (!this.seats.some(s => s.id === seat.id)) this.seats = [...this.seats, seat];
+  }
+
   /** Shows or hides the in-match parts (players, timeline). */
   showTable(on: boolean): void {
-    for (const e of [this.side, this.timeline, this.pauseBtn]) e.classList.toggle('hidden', !on);
+    for (const e of [this.side, this.timeline, this.pauseBtn, this.topInfo]) e.classList.toggle('hidden', !on);
+    if (!on) this.closeMatchInfo();
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     if (!on) this.showPauseMenu(false);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
@@ -542,6 +629,7 @@ export class Hud {
         <p class="sub">${t('title_subtitle')}</p>
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
+          <button class="primary toonline">${t('menu_online')}</button>
           <button class="entry tooptions">${t('menu_options')}</button>
           <button class="entry toloadpack">${t('menu_load_pack')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
@@ -549,12 +637,14 @@ export class Hud {
         ${packs ? html`<div class="packarea">${packs}</div>` : ''}
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
-        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
         ${this.uiToggle()}${this.musicQuick()}
       </div>`);
+    this.screen.querySelector('.mainmenu .version')!.addEventListener('click', () => this.cb.onVersionTap());
     this.bindUiToggle(this.screen);
     this.bindMusicQuick(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
+    this.screen.querySelector('.toonline')!.addEventListener('click', () => this.cb.onOnline());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
@@ -627,78 +717,115 @@ export class Hud {
       const level = x.kind === 'ai'
         ? html`<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => html`<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`)}</select>`
         : '';
+      // A guest's seat (GDD 6 rule 4b): its name is the guest's; the host frees it, or seats a guest of the bar on an empty one.
+      const present = view.room?.bar.present ?? [];
+      const assign = view.room && x.kind === 'empty' && present.length
+        ? html`<select class="assign" data-i="${i}" aria-label="${t('room_assign')}"><option value="">${t('room_assign')}</option>${present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
+        : '';
+      const kind = x.kind === 'online'
+        ? html`<button class="kind free" data-i="${i}" aria-label="${t('room_free_seat')}">${t('seat_online')} ✕</button>`
+        : html`<button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>`;
       return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
         ${pawnSvg(i, c.color, c.dark)}
-        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' ? ' disabled' : ''}>
-        <button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>${level}</li>`;
+        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' || x.kind === 'online' ? ' disabled' : ''}>
+        ${winsBadge(view.wins[i] ?? 0, t)}${kind}${level}${assign}</li>`;
     });
     // GDD 14 rule 17: the theme says how many events it brings ("Carta di riso · 25 eventi").
     const named = (th: LobbyView['themes'][number]): string => `${th.name} · ${t(th.events === 1 ? 'lobby_events_one' : 'lobby_events', { n: th.events })}`;
     const themes = view.themes.length > 1
       ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${named(th)}</option>`)}</select></label>`
       : html`<p class="row"><span>${t('lobby_theme')}</span><b>${view.themes[0] ? named(view.themes[0]) : ''}</b></p>`;
-    // GDD 14 rule 28: Modalità and Regolamento only when there is something to choose.
-    const chooser = (cls: string, label: string, list: LobbyView['modes'], chosen: string) => list.length > 1
-      ? html`<label class="row"><span>${label}</span><select class="${cls}">${list.map(x => html`<option value="${x.id}"${x.id === chosen ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
-      : '';
-    // GDD 14 rule 30: a playlist takes the place of Modalità, Regolamento and theme.
+    // GDD 31 rule 1b: Mode and Ruleset (or the playlist) were chosen in the first step; "Change" goes back to it.
     const pl = view.playlist;
-    const match = view.playlists.length
-      ? html`<label class="row"><span>${t('lobby_match')}</span><select class="playlist"><option value=""${pl ? '' : ' selected'}>${t('lobby_single')}</option>${view.playlists.map(x => html`<option value="${x.id}"${x.id === pl?.id ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
-      : '';
     const rotation = pl
       ? html`<div class="row playlistrow"><span>${t(pl.shuffle ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence')}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
       : '';
-    const modes = pl ? '' : chooser('mode', t('lobby_mode'), view.modes, view.mode);
-    const rulesets = pl ? '' : chooser('ruleset', t('lobby_ruleset'), view.rulesets, setup.ruleset);
-    setHtml(this.screen, html`
+    // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
+    const themeRow = pl || view.themes.length < 2 ? '' : themes;
+    // Redrawn after each change: it stays where the player was working, not back at the top.
+    const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby') !== null;
+    const draw = (): void => setHtml(this.screen, html`
       <div class="panel lobby">
-        <h1>${t('lobby_title')}</h1>
+        <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
+        ${view.room ? roomBar(view.room.bar, t) : ''}
+        <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
+          <button class="entry change">${t('lobby_change')}</button></div>
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
             <ul class="seats">${rows}</ul>
+            ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
-            <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
-            ${match}${rotation}${modes}${rulesets}
-            ${pl ? '' : themes}
-            ${clockRows(view.clock, t)}
+            ${view.online ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>`}
+            ${rotation}${themeRow}
+            ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
         </div>
         <div class="startrow">
           <button class="entry back">${t('back')}</button>
           <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
         </div>
-        <p class="help">${view.canStart ? t('title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
+        <p class="help">${view.canStart ? t(view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
+    if (wasLobby) keepPlace(this.screen, draw); else draw();
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
-    each<HTMLButtonElement>('.seat .kind', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
+    const room = view.room;
+    if (room) {
+      wireRoomBar(this.screen, room.on);
+      each<HTMLButtonElement>('.seat .free', 'click', (_, i) => room.on.onFree(i));
+      each<HTMLSelectElement>('.seat .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
+    }
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .ruleset')?.addEventListener('change', e => this.cb.onRuleset((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .mode')?.addEventListener('change', e => this.cb.onMode((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .playlist')?.addEventListener('change', e => this.cb.onPlaylist((e.target as HTMLSelectElement).value || null));
+    this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
-    this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
+    this.screen.querySelector('.lobby .turbo')?.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
-    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
+    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onLobbyBack());
     this.screen.classList.remove('hidden');
   }
 
-  /** The host's online room (GDD 6): invites, replies, and Start once every guest is in. */
-  showRoom(seats: readonly RoomSeatView[], canStart: boolean, inMatch: boolean, on: RoomHandlers): void {
-    showHostRoom(this.screen, this.tr, seats, canStart, inMatch, on);
+  /** The first step of a new match: Mode and Ruleset, or a playlist (GDD 31 rule 1b). */
+  showPicker(view: PickerView, on: PickerHandlers): void {
+    this.options = null;
+    showPicker(this.screen, this.tr, view, on);
+  }
+
+  /** "Play online": the player's name, then create a room or join one (GDD 6 rule 3b). */
+  showOnlineEntry(name: string, on: OnlineEntryHandlers): void {
+    this.options = null;
+    showOnlineEntry(this.screen, this.tr, name, on);
+  }
+
+  /** The status line of "Play online": checking, up with how many play, or down (GDD 6 rule 3c). */
+  setNetStatus(v: NetStatusView): void {
+    setNetStatus(this.screen, this.tr, v);
+  }
+
+  /** "Public rooms" (GDD 6 rule 3c): the list, read once and then only on "Refresh". */
+  showPublicRooms(view: PublicRoomsView, on: PublicRoomsHandlers): void {
+    this.options = null;
+    showPublicRooms(this.screen, this.tr, view, on);
+  }
+
+  /** The host's online room over the match (GDD 6 rule 8): the bar, and the seats in play, one left by its guest to give. */
+  showRoom(seats: readonly RoomSeatView[], bar: RoomBarView, chosen: { title: string; detail: string }, playlist: boolean, on: RoomHandlers): void {
+    showHostRoom(this.screen, this.tr, seats, bar, { ...chosen, playlist }, on);
   }
 
   /** The guest's join screen (GDD 6). */
   showJoin(view: JoinView, on: JoinHandlers): void {
     showJoin(this.screen, this.tr, view, on);
   }
+
+  /** True while the guest's screen is on show. */
+  get joinShown(): boolean { return !this.screen.classList.contains('hidden') && this.screen.querySelector('.join') !== null; }
 
   /**
    * The theme's interface (GDD 32 rule 11): its palette for the light and the dark
@@ -720,10 +847,28 @@ export class Hud {
   }
 
   /** The sun/moon switch: shows the light in use; a press asks for the other one. */
-  private uiToggle(): SafeHtml { return html`<button class="uitoggle"></button>`; }
+  private uiToggle(): SafeHtml {
+    return html`<button class="uitoggle"></button>${fullscreenOffered(this.fs) ? html`<button class="fsbtn corner"></button>` : ''}`;
+  }
+
+  private bindFullscreen(b: HTMLButtonElement): void {
+    this.paintFullscreen(b);
+    b.addEventListener('click', () => { void toggleFullscreen(this.fs); });
+  }
+
+  private paintFullscreen(b: HTMLButtonElement): void {
+    const on = isFullscreen(this.fs);
+    const label = this.tr.t(on ? 'fullscreen_exit' : 'fullscreen_enter');
+    setHtml(b, fullscreenSvg(on));
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(on));
+    b.title = label;
+  }
 
   private bindUiToggle(parent: HTMLElement): void {
     const b = parent.querySelector<HTMLButtonElement>('.uitoggle')!;
+    const fs = parent.querySelector<HTMLButtonElement>('.fsbtn.corner');
+    if (fs) this.bindFullscreen(fs);
     this.paintUiToggle(b);
     b.addEventListener('click', () => this.cb.onUiTheme(this.dark ? 'light' : 'dark'));
   }
@@ -737,12 +882,12 @@ export class Hud {
   }
 
   /** The final ranking. */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null): void {
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map()): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}</span>
+      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
@@ -761,6 +906,45 @@ export class Hud {
   // ── Table ────────────────────────────────────────────────────────────────────────
 
   /** Redraws the players panel; `turnId` is the player whose loop is on screen. */
+  /**
+   * Shows the host's popup: `name` keeps the match waiting; "Go on for them" calls `onGo`.
+   * Null hides it.
+   */
+  setNudge(name: string | null, onGo: () => void = () => {}): void {
+    if (name === null) { this.nudge.classList.add('hidden'); delete this.nudge.dataset.name; return; }
+    if (this.nudge.dataset.name === name && !this.nudge.classList.contains('hidden')) return;
+    this.nudge.dataset.name = name;
+    const t = this.tr.t.bind(this.tr);
+    setHtml(this.nudge, html`<p>${t('nudge_text', { name })}</p><button class="primary nudgego">${t('nudge_go')}</button>`);
+    this.nudge.querySelector('.nudgego')!.addEventListener('click', () => onGo());
+    this.nudge.classList.remove('hidden');
+  }
+
+  /** Shows what this match is, to read: a label and a value per row; "Close" or Esc closes it. */
+  showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[]): void {
+    const t = this.tr.t.bind(this.tr);
+    setHtml(this.info, html`<div class="panel"><h2>${t('info_title')}</h2>
+      <dl>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
+      <button class="primary close">${t('info_close')}</button></div>`);
+    this.info.querySelector('.close')!.addEventListener('click', () => this.closeMatchInfo());
+    this.info.classList.remove('hidden');
+    this.info.querySelector<HTMLElement>('.close')!.focus({ preventScroll: true });
+  }
+
+  /** Closes the match's settings. */
+  closeMatchInfo(): void { this.info.classList.add('hidden'); }
+
+  /** True while the match's settings are shown. */
+  get matchInfoShown(): boolean { return !this.info.classList.contains('hidden'); }
+
+  /** How many in the room watch without a seat: shown under the players only when there are some. */
+  setSpectators(n: number): void {
+    if (this.watchers.dataset.n === String(n)) return;
+    this.watchers.dataset.n = String(n);
+    this.watchers.textContent = n > 0 ? this.tr.t('spectators', { n }) : '';
+    this.watchers.classList.toggle('hidden', n === 0);
+  }
+
   updatePlayers(rows: PlayerRow[], turnId: string | null): void {
     this.rows = rows;
     this.turnId = turnId;
@@ -781,7 +965,7 @@ export class Hud {
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
-        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
+        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
     })}`);
     for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {
@@ -894,12 +1078,15 @@ export class Hud {
       ? card.options
         ? card.options.map((o, k) => ({ html: html`<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
         : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
+      // Another device's player answers it: nothing to press here.
+      : mode.kind === 'wait' ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
-    const choices = mode.kind === 'read' && card.options
+    const choices = mode.kind !== 'answer' && card.options
       ? html`<ol class="choices">${card.options.map((o, k) => html`<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`)}</ol>` : '';
-    const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>` : '';
+    const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
+      : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
     const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
     setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
     this.clearAnswers();
@@ -928,8 +1115,12 @@ export class Hud {
     if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100)}%`;
   }
 
-  /** Shows the turbo's state on the button under the players: "Turbo", "Turbo ⚡" or "Turbo ⚡⚡". */
-  setTurbo(speed: Speed): void {
+  /**
+   * Shows the turbo's state on the button under the players: "Turbo", "Turbo ⚡" or "Turbo ⚡⚡".
+   * `shown` false hides it: online everyone plays at normal speed (GDD 6 rule 3b).
+   */
+  setTurbo(speed: Speed, shown = true): void {
+    this.turbo.hidden = !shown;
     const b = turboButton(speed, k => this.tr.t(k), this.tr.t('turbo_hint'));
     const tmp = document.createElement('div');
     setHtml(tmp, b);
