@@ -346,3 +346,42 @@ describe('turbo is the screen only (GDD 25 AC-07)', () => {
     expect(hash('hyper')).toBe(off);
   });
 });
+
+describe('a match over the network (GDD 6, ADR-0005)', () => {
+  const twoHumans = (): Director => {
+    const d = new Director({ pack: makePack({ length: 30 }), players: seats(2).map(s => ({ ...s, controller: 'human' as const })), rng: scriptedRng([die(3), die(2)]), seed: 1, matchId: 'm' });
+    d.start();
+    return d;
+  };
+  const settle = (c: MatchController): void => { for (let i = 0; i < 600 && c.state === 'playing'; i++) c.step(DT); };
+
+  it('a human seat played on another device is never this device turn', () => {
+    const d = twoHumans();
+    const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['b']) });
+    settle(c);
+    expect(d.actor!.id).toBe('a');
+    expect(c.humanTurn).toBe(false);
+    expect(c.humanAct({ type: 'roll', by: 'a' })).toBe(false);
+  });
+
+  it('a local input goes to the act hook, not to the director', () => {
+    const d = twoHumans();
+    const sent: unknown[] = [];
+    const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['a']), act: a => { sent.push(a); return true; } });
+    settle(c);
+    const before = d.log.length;
+    expect(c.humanAct({ type: 'roll', by: 'a' })).toBe(true);
+    expect(sent).toEqual([{ type: 'roll', by: 'a' }]);
+    expect(d.log.length).toBe(before);
+  });
+
+  it('with the AI off the AI seats wait for the host', () => {
+    const players = seats(2).map(s => ({ ...s, controller: 'ai' as const }));
+    const d = new Director({ pack: makePack({ length: 30 }), players, rng: scriptedRng([die(1)]), seed: 1, matchId: 'm' });
+    d.start();
+    const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { ai: false });
+    for (let i = 0; i < 600; i++) c.step(DT);
+    expect(c.state).toBe('caughtUp');
+    expect(d.log.some(e => e.type === 'action')).toBe(false);
+  });
+});

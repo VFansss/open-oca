@@ -57,6 +57,19 @@ export interface PlaybackSink {
 
 export type ControllerState = 'playing' | 'caughtUp' | 'done';
 
+/**
+ * How a match over the network changes the controller (GDD 6, ADR-0005). Left out, every
+ * human seat plays on this device, the AI seats act here and inputs go to the director.
+ */
+export interface NetHooks {
+  /** The human seats played on this device: only their turns are `humanTurn`. */
+  readonly localSeats?: ReadonlySet<string>;
+  /** False on a guest: the AI seats are the host's, their actions arrive with the batches. */
+  readonly ai?: boolean;
+  /** Where a local human's input goes: the guest session sends it to the host. */
+  readonly act?: (action: Action) => boolean;
+}
+
 /** Paces a match for the screen. */
 export class MatchController {
   private cursor = 0;
@@ -80,6 +93,7 @@ export class MatchController {
     private readonly ai: AiTuning,
     private readonly aiRng: Rng,
     private readonly sink: PlaybackSink,
+    private readonly net: NetHooks = {},
   ) {}
 
   /** Where the controller is (see the table above). */
@@ -93,7 +107,8 @@ export class MatchController {
 
   /** True when the screen has caught up and a human seat must act. */
   get humanTurn(): boolean {
-    return this.state === 'caughtUp' && this.director.actor?.controller === 'human';
+    const actor = this.director.actor;
+    return this.state === 'caughtUp' && actor?.controller === 'human' && (!this.net.localSeats || this.net.localSeats.has(actor.id));
   }
 
   /** The event holding the screen and its progress, or null when nothing holds it. */
@@ -123,7 +138,7 @@ export class MatchController {
       this.holding = e;
       this.holdTotal = this.busy;
     }
-    if (this.state !== 'caughtUp') return;
+    if (this.state !== 'caughtUp' || this.net.ai === false) return;
     const action = aiAction(this.director, this.aiRng, this.ai);
     if (!action) { this.think = 0; return; }
     // A choice already had its time on screen (aiChoiceSeconds): it comes at once.
@@ -141,7 +156,7 @@ export class MatchController {
    */
   humanAct(action: Action): boolean {
     if (!this.humanTurn || action.type === 'timeout' || action.type === 'command') return false;
-    return this.director.act(action);
+    return this.net.act ? this.net.act(action) : this.director.act(action);
   }
 
   /** True when `e` shows a card whose options an AI player will pick from. */
