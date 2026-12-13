@@ -274,18 +274,19 @@ assegna gli ID permanenti).
    (scritto e Accepted il 2026-12-12). GDD 14: libreria di risorse, Mode e
    Ruleset, eventi del tema, Setup con la forma di `Pack`, `MatchRecord`
    formato 2. Copre TR-modes-rulesets-001…006.
-2b. **ADR-0008 — Log come bus e ritmo di presentazione** (prima prenotato come
+2b. **ADR-0008 — Log come bus e ritmo di presentazione** — scritto 2026-12-13 ([adr-0008-log-bus-presentation-pacing.md](adr-0008-log-bus-presentation-pacing.md)) (prima prenotato come
    ADR-0004, rinumerato il 2026-12-12). Regista → ritmo → viste; chi tiene
    l'orologio e manda `timeout`; ritardo delle azioni dell'IA. Sblocca i GDD
    20, 21, 30.
 
 **Prima del sistema che riguardano:**
 
-3. **ADR-0005 — Caricamento dei pack e override (GDD 3):** libreria zip, pack da
+3. **ADR-0005 — Caricamento dei pack e override (GDD 3)** — scritto 2026-12-13 ([adr-0005-pack-loading.md](adr-0005-pack-loading.md)): libreria zip, pack da
    URL, fusione base e derivato. Copre TR-pack-format-004.
-4. **ADR-0006 — Rendering mobile con three.js r186:** `WebGLRenderer`, budget
+4. **ADR-0006 — Rendering mobile con three.js r186** — scritto 2026-12-13 ([adr-0006-mobile-rendering.md](adr-0006-mobile-rendering.md)): `WebGLRenderer`, budget
    dei 60 fps, ombre, formato e compressione dei GLB (⚠️ MEDIO).
-5. **ADR-0007 — Formato delle tabelle di localizzazione (GDD 5).**
+5. **ADR-0007 — Formato delle tabelle di localizzazione (GDD 5)** — scritto 2026-12-13 ([adr-0007-localization-format.md](adr-0007-localization-format.md)).
+6. **ADR-0009 — Rete P2P lockstep (GDD 6)** — accettato 2026-12-13 ([adr-0009-network-p2p-lockstep.md](adr-0009-network-p2p-lockstep.md)).
 
 **Rimandabili:** rete P2P WebRTC e host a interim (v1), salvataggio delle
 impostazioni, audio, accessibilità.
@@ -308,7 +309,7 @@ impostazioni, audio, accessibilità.
 
 | ID | Domanda | Priorità | Si risolve in |
 |---|---|---|---|
-| QQ-01 | Libreria zip per i pack da link (peso, sicurezza, versione fissata) | Alta | ADR-0005 |
+| QQ-01 | ~~Libreria zip per i pack da link~~ Risolta: fflate 0.8.2 | — | ADR-0005 |
 | QQ-02 | Zod 4.6.7 va aggiunto a `package.json` e alle versioni fissate di `VERSION.md` | Alta | ADR-0002 (accettazione) |
 | QQ-03 | ~~Serve un linter?~~ Risolta: nessun ESLint per ora (non gira su TS 7); i controlli sono `tsc` e il test d'architettura | — | ADR-0003 |
 | QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |

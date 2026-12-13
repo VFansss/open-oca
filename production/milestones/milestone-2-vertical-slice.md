@@ -64,7 +64,7 @@ dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
 |---|---|
 | Controllo manuale delle prestazioni e delle impostazioni salvate dopo un ricaricamento (avviso dello smoke 2026-12-12) | da fare |
 | QA plan (`/qa-plan`) e QA sign-off (`/team-qa`) | da fare |
-| ADR chieste da `docs/architecture/architecture-review-2026-12-05.md`: log bus, rendering mobile, formato della localizzazione; più l'ADR della rete (dallo spike) | da scrivere |
+| ADR chieste da `docs/architecture/architecture-review-2026-12-05.md`: log bus, rendering mobile, formato della localizzazione; più l'ADR della rete (dallo spike) | fatto 2026-12-13: ADR-0005 (caricamento), 0006 (rendering mobile), 0007 (localizzazione), 0008 (log bus), 0009 (rete) |
 | Budget di prestazione in `project.yaml` (oggi solo nel GDD 27) | da fare |
 
 ### Dopo il Vertical Slice (già deciso)
