@@ -1,7 +1,7 @@
 // GDD 6 rule 3 and ADR-0009: the invite and reply codes carry an SDP intact, fit in a
 // link, and anything that is not a code reads as null.
 import { describe, expect, it } from 'vitest';
-import { decodeSignal, encodeSignal, inviteLink, joinCode } from '../../../src/play/signal-code';
+import { decodeSignal, encodeSignal, inviteFrom, inviteLink, joinCode } from '../../../src/play/signal-code';
 
 // An offer as Chromium writes it after gathering (shape of the 2026-12-13 spike), one host candidate.
 const OFFER = [
@@ -47,5 +47,21 @@ describe('signal codes', () => {
     expect(joinCode(new URL(link).hash)).toBe('aBc-_9');
     expect(joinCode('#join=')).toBeNull();
     expect(joinCode('#other=abc')).toBeNull();
+  });
+});
+
+describe('an invite pasted in "Join a room" (GDD 6 rule 3b)', () => {
+  const code = 'eJyrVkrLz1eyUkpKLFKqBQAdeQRR';
+  it('is read from a whole link, from its #join= part, or as the bare code', () => {
+    expect(inviteFrom(`https://example.org/oca/?x=1#join=${code}`)).toBe(code);
+    expect(inviteFrom(`  #join=${code}
+`)).toBe(code);
+    expect(inviteFrom(code)).toBe(code);
+  });
+
+  it('is null for text that is not an invite', () => {
+    expect(inviteFrom('hello')).toBeNull();
+    expect(inviteFrom('https://example.org/oca/')).toBeNull();
+    expect(inviteFrom('')).toBeNull();
   });
 });

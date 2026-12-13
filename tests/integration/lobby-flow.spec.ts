@@ -1,0 +1,116 @@
+// design/gdd/lobby.md rule 1b (request of 2026-12-13): the main menu's "Local match" and "Play
+// online", the first step (Modes and their Rulesets, playlists, with descriptions on the right),
+// then the lobby with only what the player may still change.
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+
+interface State { scene: string; ruleset: string; playlist: { id: string } | null }
+const state = (page: Page): Promise<State> => page.evaluate(() => window.game!.state as unknown as State);
+
+async function open(page: Page, query: string): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(build(query));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  return errors;
+}
+
+test('"Local match" opens the first step: Modes with their Rulesets, playlists, and two description boxes (GDD 31 AC-20, AC-21)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en');
+  await expect(page.locator('.mainmenu .newlocal')).toHaveText('Local match');
+  await expect(page.locator('.mainmenu .toonline')).toHaveText('Play online');
+  await page.locator('.mainmenu .newlocal').click();
+  expect((await state(page)).scene).toBe('pick');
+  const picker = page.locator('.picker');
+  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'Sprint']);
+  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
+  // The saved choice (the pack's default) is chosen: both boxes show it.
+  await expect(picker.locator('.pill.chosen')).toHaveText(['Classic', 'With the director']);
+  await expect(picker.locator('.about-ruleset h3')).toContainText('With the director');
+
+  // Choosing a Mode alone: its box is fixed; the Ruleset box follows the pointer.
+  await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
+  await expect(picker.locator('.about-mode h3')).toContainText('Sprint');
+  await expect(picker.locator('.about-ruleset .hint')).toBeVisible();
+  await picker.locator('.pill.ruleset', { hasText: 'Night run' }).hover();
+  await expect(picker.locator('.about-ruleset h3')).toContainText('Night run');
+  await expect(picker.locator('.about-ruleset p')).toContainText('19:00');
+  // Pointing at another Mode does not move the chosen Mode's box.
+  await picker.locator('.pill.mode', { hasText: 'Classic' }).hover();
+  await expect(picker.locator('.about-mode h3')).toContainText('Sprint');
+  await picker.locator('.pill.ruleset', { hasText: 'Night run' }).click();
+  await picker.locator('.pill.playlist', { hasText: 'Quick mix' }).hover();
+  await expect(picker.locator('.about-ruleset h3')).toContainText('Night run');
+  await page.screenshot({ path: 'production/qa/evidence/pick-mode-2026-12-13.png' });
+
+  // Next: the lobby shows the choice with "Change", and no Mode, Ruleset or fixed clock to choose.
+  await picker.locator('.next').click();
+  expect(await state(page)).toMatchObject({ scene: 'lobby', ruleset: 'night-run', playlist: null });
+  const lobby = page.locator('.lobby');
+  await expect(lobby.locator('.chosenrow')).toContainText('Sprint');
+  await expect(lobby.locator('.chosenrow')).toContainText('Night run');
+  await expect(lobby.locator('select.mode, select.ruleset, select.playlist')).toHaveCount(0);
+  await expect(lobby.locator('.clockkind')).toHaveCount(0);
+  await page.screenshot({ path: 'production/qa/evidence/lobby-after-pick-2026-12-13.png' });
+
+  // "Change" goes back with the choice kept.
+  await lobby.locator('.change').click();
+  await expect(page.locator('.picker .pill.chosen')).toHaveText(['Sprint', 'Night run']);
+  expect(errors).toEqual([]);
+});
+
+test('a playlist chosen in the first step shows its matches; the lobby keeps the theme out (GDD 31 AC-22)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&lang=en');
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pill.playlist', { hasText: 'Grand tour' }).click();
+  await expect(page.locator('.picker .about-mode h3')).toContainText('Grand tour');
+  await expect(page.locator('.picker .about-ruleset .matches li')).toHaveCount(4);
+  await page.screenshot({ path: 'production/qa/evidence/pick-playlist-2026-12-13.png' });
+  await page.locator('.picker .next').click();
+  expect(await state(page)).toMatchObject({ scene: 'lobby', playlist: null });
+  await expect(page.locator('.lobby .chosenrow')).toContainText('Grand tour');
+  await expect(page.locator('.lobby select.theme')).toHaveCount(0);
+  await expect(page.locator('.lobby .playlistrow li')).toHaveCount(4);
+});
+
+test('the local lobby has no online seats; the keyboard goes menu → first step → lobby → match with Enter (GDD 31 AC-23)', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&lang=en&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
+  expect((await state(page)).scene).toBe('pick');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
+  expect((await state(page)).scene).toBe('lobby');
+  // Seat 2 cycles AI → empty → human → AI, never online.
+  const kinds: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.locator('.seat .kind[data-i="1"]').click();
+    kinds.push(await page.locator('.seat .kind[data-i="1"]').innerText());
+  }
+  expect(kinds).not.toContain('Online');
+  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); const g = window.game!; g.press('Enter'); g.step(1, true); });
+  expect((await state(page)).scene).toBe('play');
+});
+
+test('"Play online" offers to create a room (then the first step, online) or to join one with a pasted link (GDD 6 AC-14)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&lang=en');
+  await page.locator('.mainmenu .toonline').click();
+  expect((await state(page)).scene).toBe('online');
+  await page.screenshot({ path: 'production/qa/evidence/online-entry-2026-12-13.png' });
+  // Something that is not an invite says so and stays.
+  await page.locator('.online-entry .invite').fill('hello');
+  await page.locator('.online-entry .join-room').click();
+  await expect(page.locator('.online-entry .bad')).toBeVisible();
+  expect((await state(page)).scene).toBe('online');
+  await page.locator('.online-entry .create-room').click();
+  expect((await state(page)).scene).toBe('pick');
+  await expect(page.locator('.picker h1')).toHaveText('New online room');
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby h1')).toHaveText('Online room');
+});

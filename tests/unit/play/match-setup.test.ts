@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, defaultSetup, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
+import { canStart, cycleSeat, withoutOnline, defaultSetup, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, playersOf, renameSeat, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -33,6 +33,16 @@ describe('match setup', () => {
     expect(s.seats[0].kind).toBe('ai');
     s = cycleSeat(s, 0);
     expect(s.seats[0].kind).toBe('human');
+  });
+
+  it('in a local lobby a seat skips the online kind, and saved online seats become empty (GDD 31 rule 1b)', () => {
+    let s = defaultSetup(LIMITS, 1, 't'); // seat 1 is an AI
+    s = cycleSeat(s, 1, false);
+    expect(s.seats[1].kind).toBe('empty');
+    s = cycleSeat(cycleSeat(cycleSeat(s, 1), 1), 1, true); // → human → AI → online
+    expect(s.seats[1].kind).toBe('online');
+    expect(withoutOnline(s).seats[1].kind).toBe('empty');
+    expect(withoutOnline(s).seats[0].kind).toBe('human');
   });
 
   it('an online seat plays as a human, counts as one and makes the match hosted online', () => {

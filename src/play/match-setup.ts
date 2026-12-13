@@ -83,12 +83,21 @@ export function defaultSetup(limits: SetupLimits, aiCount: number, theme: string
   };
 }
 
-/** The seat `i` with its next kind: human → AI → online → empty → human; the first seat goes human ↔ AI. */
-export function cycleSeat(s: MatchSetup, i: number): MatchSetup {
+/**
+ * The seat `i` with its next kind: human → AI → online → empty → human; the first seat goes
+ * human ↔ AI. A local lobby (`online` false) skips the online kind (GDD 31 rule 1b).
+ */
+export function cycleSeat(s: MatchSetup, i: number, online = true): MatchSetup {
   const seat = s.seats[i];
   let next = CYCLE[(CYCLE.indexOf(seat.kind) + 1) % CYCLE.length];
+  if (!online && next === 'online') next = CYCLE[(CYCLE.indexOf(next) + 1) % CYCLE.length];
   if (i === 0 && (next === 'online' || next === 'empty')) next = 'human';
   return withSeat(s, i, { ...seat, kind: next });
+}
+
+/** The setup with every online seat empty: a local lobby's (GDD 31 rule 1b). */
+export function withoutOnline(s: MatchSetup): MatchSetup {
+  return { ...s, seats: s.seats.map(x => x.kind === 'online' ? { ...x, kind: 'empty' as const } : x) };
 }
 
 /** The seat `i` with a new name; a blank name falls back to the default one. */

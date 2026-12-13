@@ -12,7 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { canStart, cycleSeat, defaultSetup, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { canStart, cycleSeat, withoutOnline as localSeats_, defaultSetup, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
@@ -25,7 +25,7 @@ import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
-import { joinCode } from './play/signal-code';
+import { inviteFrom, joinCode } from './play/signal-code';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -174,7 +174,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
 
 // ---- The match ---------------------------------------------------------------------------
 /** The screen on show (GDD 22): the main menu, the lobby, the credits, the ways to load a pack, a match, its results, or an error. */
-let scene: 'menu' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
+let scene: 'menu' | 'pick' | 'online' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
 /** The online room this page hosts, or the one it joined (GDD 6); null in a local match. */
 let onlineHost: OnlineHost | null = null;
 let onlineGuest: OnlineGuest | null = null;
@@ -195,12 +195,11 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
   onStart: () => startOrRoom(),
-  onSeatKind: i => changeSetup(cycleSeat(setup, i)),
+  onSeatKind: i => changeSetup(cycleSeat(setup, i, lobbyOnline)),
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onTheme: id => changeSetup({ ...setup, theme: id }),
-  onRuleset: id => changeSetup({ ...setup, ruleset: id }),
-  onMode: id => { const first = rulesetIds(pack, id)[0]; if (first) changeSetup({ ...setup, ruleset: first }); },
+  onChangeMode: () => toPicker(lobbyOnline),
   // GDD 19 rule 5: a new kind starts from its values in data/config.json.
   onClockKind: kind => changeSetup({ ...setup, clock: kind === 'ui' ? null : config.timeOfDay.lobby[kind] }),
   onClock: c => changeSetup({ ...setup, clock: parseClock(c) ?? setup.clock }),
@@ -208,7 +207,6 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onLoadPack: file => void loadPackFile(file),
   onUiTheme: ui => { settings.set({ ui_theme: ui }); applyUiTheme(); },
   onRestart: () => restart(),
-  onPlaylist: id => changeSetup({ ...setup, playlist: id }),
   onToLobby: () => toLobby(),
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
@@ -216,7 +214,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onResume: () => setPaused(false),
   onQuit: () => { setPaused(false); toMenu(); },
   onPerformance: () => performanceOn(),
-  onNewLocal: () => toLobby(),
+  onNewLocal: () => toPicker(false),
+  onOnline: () => toOnline(),
   onCredits: () => toCredits(),
   onLoadPackScreen: () => { scene = 'loadpack'; offTable(); hud.showLoadPack(); },
   onBack: () => toMenu(),
@@ -348,16 +347,16 @@ function menuView(): MenuView {
 
 function showLobby(): void {
   const mode = rulesetOf(pack, setup.ruleset).mode;
+  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
   hud.showLobby(setup, {
-    // GDD 14 rule 28: Modalità and Regolamento, each shown when there is a choice; the theme with its events (F1).
-    modes: [...pack.modes.values()].map(m => ({ id: m.id, name: read(m.name) })),
-    mode,
-    rulesets: rulesetIds(pack, mode).map(id => ({ id, name: read(pack.rulesets.get(id)!.name) })),
+    // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
+    chosen: list ? { title: read(list.name), detail: '' }
+      : { title: read(pack.modes.get(mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` },
+    online: lobbyOnline,
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
     colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
     clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
-    playlists: [...pack.playlists.values()].map(p => ({ id: p.id, name: read(p.name) })),
     playlist: lobbyPlaylist(),
   });
 }
@@ -823,8 +822,74 @@ function toMenu(): void {
 }
 
 /** The lobby of a new local match, with the setup kept from the last one (GDD 31, rule 11). */
+// ---- The first step of a new match (GDD 31 rule 1b) -----------------------------------------
+/** True when the lobby is an online room's (GDD 6 rule 3b): its seats may be online. */
+let lobbyOnline = false;
+/** The picker's choice: a Mode with or without its Ruleset, or a playlist. */
+let pick: { mode: string | null; ruleset: string | null; playlist: string | null } = { mode: null, ruleset: null, playlist: null };
+
+/** The first step: Mode and Ruleset, or a playlist, starting from the lobby's last choice. */
+function toPicker(online: boolean): void {
+  if (!online) leaveOnline();
+  lobbyOnline = online;
+  playlistRun = null;
+  playlistNext = null;
+  pick = setup.playlist ? { mode: null, ruleset: null, playlist: setup.playlist }
+    : { mode: rulesetOf(pack, setup.ruleset).mode, ruleset: setup.ruleset, playlist: null };
+  scene = 'pick';
+  offTable();
+  showPicker();
+}
+
+/** Draws the picker with the pack's Modes, their Rulesets in lobby order, and the playlists. */
+function showPicker(): void {
+  const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
+  hud.showPicker({
+    modes: [...pack.modes.values()].map(m => ({ ...item(m), rulesets: rulesetIds(pack, m.id).map(id => item(pack.rulesets.get(id)!)) })),
+    playlists: [...pack.playlists.values()].map(p => {
+      const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
+      return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, setup.theme, i))) };
+    }),
+    ...pick, online: lobbyOnline,
+  }, {
+    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : null, playlist: null }; showPicker(); },
+    onRuleset: id => { pick = { mode: rulesetOf(pack, id).mode, ruleset: id, playlist: null }; showPicker(); },
+    onPlaylist: id => { pick = { mode: null, ruleset: null, playlist: id }; showPicker(); },
+    onNext: () => pickNext(),
+    onBack: () => { if (lobbyOnline) toOnline(); else toMenu(); },
+  });
+}
+
+/** "Next": the choice goes into the setup (a Mode alone brings its first Ruleset), then the lobby. */
+function pickNext(): void {
+  if (pick.playlist) {
+    const first = pack.playlists.get(pick.playlist)!.entries[0];
+    changeSetup({ ...setup, playlist: pick.playlist, ruleset: first.ruleset });
+  } else if (pick.mode) {
+    const ruleset = pick.ruleset ?? rulesetIds(pack, pick.mode)[0];
+    changeSetup({ ...setup, playlist: null, ruleset });
+  } else return;
+  scene = 'lobby';
+  // A local lobby has no online seats: they become empty (GDD 31 rule 1b).
+  if (!lobbyOnline && isOnline(setup)) changeSetup(localSeats_(setup));
+  showLobby();
+}
+
+/** "Play online": create a room and be its director, or join one with an invite (GDD 6 rule 3b). */
+function toOnline(): void {
+  leaveOnline();
+  scene = 'online';
+  offTable();
+  hud.showOnlineEntry({
+    onCreate: () => toPicker(true),
+    onJoin: text => { const code = inviteFrom(text); if (code) toJoin(code); return code !== null; },
+    onBack: () => toMenu(),
+  });
+}
+
 function toLobby(): void {
   leaveOnline();
+  lobbyOnline = false;
   playlistRun = null;
   playlistNext = null;
   scene = 'lobby';
@@ -989,13 +1054,18 @@ function step(): void {
     if (hud.optionsFrom) openOptions();
   }
   if (scene === 'menu') {
-    if (pressed('Enter') && !buttonFocused()) toLobby();
+    if (pressed('Enter') && !buttonFocused()) toPicker(false);
+  } else if (scene === 'pick') {
+    if (pressed('Escape')) { if (lobbyOnline) toOnline(); else toMenu(); }
+    else if (pressed('Enter') && !buttonFocused()) pickNext();
+  } else if (scene === 'online') {
+    if (pressed('Escape')) toMenu();
   } else if (scene === 'credits' || scene === 'loadpack') {
     if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
-    if (pressed('Escape')) toMenu();
+    if (pressed('Escape')) toPicker(lobbyOnline);
     else if (pressed('Enter') && !buttonFocused()) startOrRoom();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();
@@ -1146,7 +1216,10 @@ if (!checked.ok) {
     // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
     const invite = joinCode(location.hash);
     if (invite) toJoin(invite);
-    else if (params.get('scene') === 'lobby') toLobby(); else toMenu();
+    else if (params.get('scene') === 'lobby') toLobby();
+    // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
+    else if (params.get('scene') === 'online-lobby') { lobbyOnline = true; scene = 'lobby'; offTable(); showLobby(); }
+    else toMenu();
     resizer.fit();
   }
 }

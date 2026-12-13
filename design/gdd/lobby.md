@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-13 (regola 1b: il primo passo, Modalità e Regolamento, richiesta dell'utente del 2026-12-13)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -35,6 +35,29 @@ un nome, sceglie un livello. Dietro la lobby si vede già il tabellone del pack
 opzione della lobby si aggiunge qui (richiesta 7), mai in variabili sparse. Le
 funzioni che la cambiano sono pure: ricevono la configurazione e ne restituiscono
 una nuova.
+
+**1b. Due passi** *(richiesta dell'utente del 2026-12-13)*. Il menu principale ha
+"Partita locale" e "Gioca online" (GDD 22, GDD 6 regola 3b). Una nuova partita
+passa da due schermate:
+- **Primo passo, Modalità** (`pick`): a sinistra i Mode del pack come pillole, con
+  i loro Regolamenti sotto, rientrati come figli (in ordine di lobby, GDD 14
+  regola 28); in fondo il gruppo **Playlist** con le playlist come figli (GDD 14
+  regola 30). A destra due riquadri sempre visibili, **Modalità** e
+  **Regolamento**, con nome e descrizione del pack; per una playlist, la sua
+  descrizione e l'elenco delle sue partite. Passare col mouse o col focus
+  (tastiera, gamepad) su una pillola la mostra nel suo riquadro; un riquadro con
+  una scelta resta fermo sulla scelta. Scegliere un Mode lascia libero il
+  Regolamento; scegliere un Regolamento sceglie anche il suo Mode. Si parte dalla
+  scelta salvata. "Avanti" (Invio senza focus su un pulsante) porta alla lobby: un
+  Mode senza Regolamento prende il primo dei suoi. Indietro/Esc → menu (o la
+  schermata online).
+- **Secondo passo, Lobby**: in alto la scelta ("Sprint · Night run", o il nome
+  della playlist) con **Cambia**, che torna al primo passo; Indietro/Esc fa lo
+  stesso. A sinistra i posti; a destra **solo ciò che si può ancora cambiare**: la
+  velocità, il tema se il Regolamento ne permette più d'uno (non con una
+  playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
+  lobby locale non ha posti online: il ciclo di un posto salta "Online" e un posto
+  online salvato diventa vuoto.
 
 **2. Posti.** Tanti quanti i nomi in `config.json` `seats` (oggi 6). Ogni posto
 ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
@@ -211,6 +234,23 @@ scorre dentro il pannello (GDD 22).
   sotto entrambe; **GIVEN** 390×844, **THEN** le opzioni stanno sotto i giocatori
   (e2e, `production/qa/evidence/lobby-desktop-2026-12-06.png`,
   `lobby-phone-2026-12-06.png`).
+
+- **AC-20** — **GIVEN** il menu principale, **WHEN** si preme "Partita locale",
+  **THEN** si apre il primo passo con i Mode come pillole, i loro Regolamenti sotto e
+  il gruppo Playlist in fondo; la scelta salvata è evidenziata (e2e
+  `lobby-flow.spec.ts`, `pick-mode-2026-12-13.png`).
+- **AC-21** — **GIVEN** un Mode scelto senza Regolamento, **WHEN** il puntatore passa
+  su un suo Regolamento, **THEN** il riquadro Regolamento lo descrive e il riquadro
+  Modalità resta sul Mode scelto anche passando su un altro Mode; **WHEN** si sceglie
+  un Regolamento e "Avanti", **THEN** la lobby mostra "Mode · Regolamento" con
+  "Cambia", senza scelte di Mode, Regolamento o di un'ora fissata
+  (`lobby-after-pick-2026-12-13.png`).
+- **AC-22** — **GIVEN** una playlist scelta, **THEN** i riquadri mostrano la sua
+  descrizione e le sue partite; la lobby la nomina e non offre il tema
+  (`pick-playlist-2026-12-13.png`).
+- **AC-23** — **GIVEN** una lobby locale, **WHEN** si cicla un posto, **THEN** non
+  diventa mai "Online"; Invio dal menu apre il primo passo, Invio la lobby, Invio la
+  partita.
 
 ## Open Questions
 

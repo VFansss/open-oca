@@ -55,6 +55,11 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    indirizzi (ICE) sono raccolti prima di scrivere ciascun codice, senza trickle,
    così basta un codice per verso. Il codice è l'SDP compresso (deflate) in
    base64url, lettere e cifre sicure in un URL (~600 caratteri).
+3b. **Entrare online** *(richiesta dell'utente del 2026-12-13)*. "Gioca online" nel
+   menu principale offre **Crea una stanza** (si diventa il regista: primo passo
+   Modalità come in locale, GDD 31 regola 1b, poi la lobby della stanza) ed
+   **Entra in una stanza** (si incolla il link di invito, o la sola parte
+   `#join=`, o il codice; altro testo dice che non è un invito e resta lì).
 4. **La stanza.** Elenca i posti in ordine di lobby. Un posto locale dice "Su
    questo dispositivo"; uno online passa da *Preparo l'invito* → *In attesa della
    risposta* → *Collegamento* → *Collegato* (o *Disconnesso*). "Inizia la
@@ -204,6 +209,7 @@ Per i test, `?ice=none` usa una lista vuota.
 | AC-09 | Un link di invito rotto lo dice e riporta al menu | e2e `online.spec.ts` ✅ |
 | AC-10 | Connessione tra reti diverse (casa ↔ 4G) riuscita in ≥ 9 tentativi su 10 | **prova manuale sui dispositivi** (quality gate della milestone) — da fare |
 | AC-11 | 10 partite online tra dispositivi veri senza desincronizzazione | **prova manuale** — da fare |
+| AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions
 

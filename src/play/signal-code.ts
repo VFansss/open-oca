@@ -46,6 +46,17 @@ export function joinCode(hash: string): string | null {
   return m ? m[1] : null;
 }
 
+/**
+ * The invite in what a player pasted (GDD 6 rule 3b): a whole link with `#join=`, the
+ * `#join=` part, or the bare code; null when it is none of these.
+ */
+export function inviteFrom(text: string): string | null {
+  const t = text.trim();
+  const hash = t.indexOf('#join=');
+  if (hash >= 0) return joinCode(t.slice(hash));
+  return /^[A-Za-z0-9_-]{16,}$/.test(t) ? t : null;
+}
+
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 function base64url(b: Uint8Array): string {

@@ -464,6 +464,9 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
   Regolamento con "Con il regista" scelto e "Originale" disponibile, e il tema
   mostra "· 25 eventi". Dal 2026-12-13 c'è anche la Modalità (Classica e Sprint,
   con Classica scelta); prima, con una Modalità sola, non si vedeva.
+  Dal 2026-12-13 (GDD 31 regola 1b) Modalità e Regolamento si scelgono nel primo
+  passo, come pillole con i Regolamenti per figli; la lobby mostra la scelta con
+  "Cambia".
 - **AC-04** — **GIVEN** un tema con un richiamo che porta `effects`, **WHEN** si
   valida, **THEN** errore `theme_event_changes_common` con file e percorso.
 - **AC-05** — **GIVEN** un pack senza gruppo `bankruptcy` e senza trigger che

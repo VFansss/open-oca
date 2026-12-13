@@ -36,7 +36,8 @@ bible §7).
 ```
 avvio ─┬─ pack non valido ──▶ Errore del pack (fine)
        ├─ WebGL assente ────▶ Errore grafica (fine)
-       └─▶ Menu principale ─┬─ Nuova partita locale ─▶ Lobby ──Gioca──▶ Partita
+       └─▶ Menu principale ─┬─ Partita locale ─▶ Modalità ─▶ Lobby ──Gioca──▶ Partita
+                            ├─ Gioca online ─▶ Crea una stanza ─▶ Modalità ─▶ Stanza / Entra in una stanza
               ▲   ▲            └─ Crediti & Readme ───▶ Crediti     │  ▲  │
               │   └──── Indietro / Esc ─────────────────────┘ (e Lobby)  │  │  fine
               │                                          Esc/P│  │Riprendi ▼
@@ -66,7 +67,8 @@ voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack
 problemi di un pack non valido. Con un pack diverso da quello del gioco
 (`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
 al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
-- **Nuova partita locale** (pulsante principale) → lobby;
+- **Partita locale** (pulsante principale) → primo passo, Modalità (GDD 31 regola 1b);
+- **Gioca online** (pulsante principale) → crea o entra in una stanza (GDD 6 regola 3b);
 - **Opzioni** → opzioni (GDD 23, regola 6: volumi e muto);
 - **Carica un pack** → la schermata dei modi di caricare un pack (regola 5b);
 - **Crediti & Readme** → crediti.
@@ -81,7 +83,7 @@ Sotto, "Indietro"; Esc e Invio tornano al menu, come nei crediti. Il codice
 che apre e valida uno zip resta (GDD 3, regole 2–4 e 12) e torna sullo
 schermo con la colonna "Da un file".
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
-Nuova partita locale (se nessun pulsante ha il fuoco: un pulsante con il fuoco
+Partita locale, il primo passo (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
 pack) si aggiungono qui.
 
@@ -145,9 +147,11 @@ principale.
 | Scena (`scene` in `main.ts`) | Entra | Esce |
 |---|---|---|
 | `error` | pack non valido o WebGL assente | — |
-| `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da lobby, crediti e opzioni | Nuova partita locale → `lobby`; Opzioni → `options`; Crediti → `credits` |
+| `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da primo passo, online, crediti e opzioni | Partita locale → `pick`; Gioca online → `online`; Opzioni → `options`; Crediti → `credits` |
+| `pick` | Partita locale, Crea una stanza, Cambia/Indietro dalla lobby | Avanti → `lobby`; Indietro/`Esc` → `menu` (o `online`) |
+| `online` | Gioca online, Indietro dal primo passo online | Crea una stanza → `pick`; Entra in una stanza → `join`; Indietro/`Esc` → `menu` |
 | `options` | Opzioni | Indietro/`Esc` → `menu` |
-| `lobby` | Nuova partita locale, "Torna alla lobby" dalla classifica | Gioca → `play`; Indietro/`Esc` → `menu` |
+| `lobby` | Avanti dal primo passo, "Torna alla lobby" dalla classifica | Gioca → `play`; Cambia/Indietro/`Esc` → `pick` |
 | `credits` | Crediti & Readme | Indietro/`Esc`/Invio → `menu` |
 | `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
 | `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play`; Opzioni → opzioni sopra la pausa, Indietro/`Esc` → pausa |

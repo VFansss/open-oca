@@ -60,7 +60,9 @@ test('AC-09: a hint closed with ✕ does not come back in the same visit, not ev
   await page.locator('.perfhint .no').click();
   await page.evaluate(() => window.game!.press('Escape'));
   await page.locator('.menu .quit').click();
-  await page.evaluate(() => window.game!.press('Enter')); // menu → lobby
+  await page.evaluate(() => window.game!.press('Enter')); // menu → first step (GDD 31 rule 1b)
+  await expect.poll(async () => (await state(page)).scene).toBe('pick');
+  await page.evaluate(() => window.game!.press('Enter')); // first step → lobby
   await expect.poll(async () => (await state(page)).scene).toBe('lobby');
   await page.evaluate(() => window.game!.press('Enter')); // lobby → match
   await expect.poll(async () => (await state(page)).scene).toBe('play');

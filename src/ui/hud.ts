@@ -15,6 +15,7 @@ import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
+import { PICKER_CSS, showOnlineEntry, showPicker, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, showHostRoom, showJoin, type JoinHandlers, type JoinView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
@@ -47,12 +48,8 @@ export interface HudCallbacks {
   onSeatLevel(seat: number, level: AiLevel): void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
-  /** Lobby: the chosen Ruleset, "Regolamento" (GDD 14 rule 28). */
-  onRuleset(id: string): void;
-  /** Lobby: the chosen Mode, "Modalità": its first Ruleset comes with it (GDD 14 rule 28). */
-  onMode(id: string): void;
-  /** Lobby: a playlist (GDD 14 rule 30), or null for a single match. */
-  onPlaylist(id: string | null): void;
+  /** Lobby: "Change", back to the first step, Mode and Ruleset (GDD 31 rule 1b). */
+  onChangeMode(): void;
   /** Lobby: a new kind of clock, "Ora del giorno" (GDD 19 rule 5): its starting values come with it. */
   onClockKind(kind: ClockKind): void;
   /** Lobby: the clock's hours or real minutes changed (GDD 19 rule 5). */
@@ -82,8 +79,10 @@ export interface HudCallbacks {
   onQuit(): void;
   /** The performance-mode hint's button (GDD 27, rule 10). */
   onPerformance(): void;
-  /** Main menu: "Nuova partita locale", to the lobby. */
+  /** Main menu: "Partita locale", to the first step of a new match. */
   onNewLocal(): void;
+  /** Main menu: "Gioca online", create or join a room (GDD 6 rule 3b). */
+  onOnline(): void;
   /** Main menu: "Crediti & Readme". */
   onCredits(): void;
   /** Main menu: "Carica un pack", the screen of the ways to load one (GDD 3, rule 1). */
@@ -148,11 +147,10 @@ export interface TrackCredit extends TrackInfo {
 
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
 export interface LobbyView {
-  /** The pack's Modes and the one in play (GDD 14 rule 28): a chooser only when there are two or more. */
-  readonly modes: readonly { readonly id: string; readonly name: string }[];
-  readonly mode: string;
-  /** The Rulesets of the Mode in play: a chooser only when there are two or more. */
-  readonly rulesets: readonly { readonly id: string; readonly name: string }[];
+  /** What the first step chose (GDD 31 rule 1b): "Classic · With the director", or the playlist's name. */
+  readonly chosen: { readonly title: string; readonly detail: string };
+  /** True in an online room's lobby: the title says so. */
+  readonly online: boolean;
   /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
   readonly themes: readonly { readonly id: string; readonly name: string; readonly events: number }[];
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
@@ -162,8 +160,7 @@ export interface LobbyView {
   readonly packName: string;
   /** GDD 19: the Ruleset's clock, or the lobby's choice. */
   readonly clock: ClockView;
-  /** GDD 14 rule 30: the pack's playlists (a chooser only when there is one), the one chosen and its matches. */
-  readonly playlists: readonly { readonly id: string; readonly name: string }[];
+  /** GDD 14 rule 30: the playlist chosen in the first step and its matches. */
   readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
 }
 
@@ -263,7 +260,7 @@ export class Hud {
     private readonly cb: HudCallbacks,
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -542,6 +539,7 @@ export class Hud {
         <p class="sub">${t('title_subtitle')}</p>
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
+          <button class="primary toonline">${t('menu_online')}</button>
           <button class="entry tooptions">${t('menu_options')}</button>
           <button class="entry toloadpack">${t('menu_load_pack')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
@@ -555,6 +553,7 @@ export class Hud {
     this.bindUiToggle(this.screen);
     this.bindMusicQuick(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
+    this.screen.querySelector('.toonline')!.addEventListener('click', () => this.cb.onOnline());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
@@ -637,23 +636,18 @@ export class Hud {
     const themes = view.themes.length > 1
       ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${named(th)}</option>`)}</select></label>`
       : html`<p class="row"><span>${t('lobby_theme')}</span><b>${view.themes[0] ? named(view.themes[0]) : ''}</b></p>`;
-    // GDD 14 rule 28: Modalità and Regolamento only when there is something to choose.
-    const chooser = (cls: string, label: string, list: LobbyView['modes'], chosen: string) => list.length > 1
-      ? html`<label class="row"><span>${label}</span><select class="${cls}">${list.map(x => html`<option value="${x.id}"${x.id === chosen ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
-      : '';
-    // GDD 14 rule 30: a playlist takes the place of Modalità, Regolamento and theme.
+    // GDD 31 rule 1b: Mode and Ruleset (or the playlist) were chosen in the first step; "Change" goes back to it.
     const pl = view.playlist;
-    const match = view.playlists.length
-      ? html`<label class="row"><span>${t('lobby_match')}</span><select class="playlist"><option value=""${pl ? '' : ' selected'}>${t('lobby_single')}</option>${view.playlists.map(x => html`<option value="${x.id}"${x.id === pl?.id ? ' selected' : ''}>${x.name}</option>`)}</select></label>`
-      : '';
     const rotation = pl
       ? html`<div class="row playlistrow"><span>${t(pl.shuffle ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence')}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
       : '';
-    const modes = pl ? '' : chooser('mode', t('lobby_mode'), view.modes, view.mode);
-    const rulesets = pl ? '' : chooser('ruleset', t('lobby_ruleset'), view.rulesets, setup.ruleset);
+    // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
+    const themeRow = pl || view.themes.length < 2 ? '' : themes;
     setHtml(this.screen, html`
       <div class="panel lobby">
-        <h1>${t('lobby_title')}</h1>
+        <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
+        <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
+          <button class="entry change">${t('lobby_change')}</button></div>
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
@@ -663,9 +657,8 @@ export class Hud {
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
             <div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>
-            ${match}${rotation}${modes}${rulesets}
-            ${pl ? '' : themes}
-            ${clockRows(view.clock, t)}
+            ${rotation}${themeRow}
+            ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
         </div>
         <div class="startrow">
@@ -680,14 +673,23 @@ export class Hud {
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .ruleset')?.addEventListener('change', e => this.cb.onRuleset((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .mode')?.addEventListener('change', e => this.cb.onMode((e.target as HTMLSelectElement).value));
-    this.screen.querySelector<HTMLSelectElement>('.lobby .playlist')?.addEventListener('change', e => this.cb.onPlaylist((e.target as HTMLSelectElement).value || null));
+    this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
-    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onBack());
+    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onChangeMode());
     this.screen.classList.remove('hidden');
+  }
+
+  /** The first step of a new match: Mode and Ruleset, or a playlist (GDD 31 rule 1b). */
+  showPicker(view: PickerView, on: PickerHandlers): void {
+    this.options = null;
+    showPicker(this.screen, this.tr, view, on);
+  }
+
+  /** "Play online": create a room or join one (GDD 6 rule 3b). */
+  showOnlineEntry(on: OnlineEntryHandlers): void {
+    showOnlineEntry(this.screen, this.tr, on);
   }
 
   /** The host's online room (GDD 6): invites, replies, and Start once every guest is in. */

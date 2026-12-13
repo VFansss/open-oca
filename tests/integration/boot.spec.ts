@@ -53,7 +53,7 @@ test('boots to the main menu with no errors @boot', async ({ page }) => {
 // phone the columns stack. "Crediti & Readme" links the source code.
 test('the main menu leads to the lobby and to the credits, and back', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&scene=menu');
-  await expect(page.locator('.mainmenu .newlocal')).toHaveText('New local match');
+  await expect(page.locator('.mainmenu .newlocal')).toHaveText('Local match');
   await page.screenshot({ path: 'production/qa/evidence/main-menu-2026-12-06.png' });
   await page.locator('.mainmenu .tocredits').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('credits');
@@ -61,11 +61,15 @@ test('the main menu leads to the lobby and to the credits, and back', async ({ p
   await page.screenshot({ path: 'production/qa/evidence/credits-2026-12-06.png' });
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
-  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
+  // GDD 31 rule 1b: Enter opens the first step, Enter again the lobby; Back goes one step back each time.
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); g.press('Enter'); g.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
   await page.locator('.lobby .back').click();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('pick');
+  await page.locator('.picker .back').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await expect(page.locator('.lobby')).toBeVisible();
 });
 
@@ -369,13 +373,15 @@ test('Back to the main menu leaves the match for the main menu', async ({ page }
   await expect(page.locator('.menu')).toBeHidden();
   // GDD 22, AC-05: "Nuova partita locale" opens the lobby as it was.
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'AI', 'AI', 'AI', 'Empty', 'Empty']);
 });
 
 // Regression (performance AC-09 flaked, 2026-12-12): the quit button keeps the focus while it
 // hides until the browser next renders; an Enter read before that went to a hidden button and
 // was lost, so the main menu did not open the lobby. Click, Enter and step in one task, no render.
-test('Enter right after "Back to the main menu" opens the lobby, even before the next render', async ({ page }) => {
+// Since GDD 31 rule 1b Enter on the main menu opens the first step, Mode and Ruleset.
+test('Enter right after "Back to the main menu" opens the first step, even before the next render', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
   await page.locator('.pausebtn').click();
@@ -388,7 +394,7 @@ test('Enter right after "Back to the main menu" opens the lobby, even before the
     g.step(1, false);
     return g.scene;
   });
-  expect(scene).toBe('lobby');
+  expect(scene).toBe('pick');
 });
 
 test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
@@ -538,8 +544,9 @@ test('a card to read has "Next" in both places, and an AI pick is marked in the 
 test('the lobby sets two humans, a name and turbo, and each human rolls on their turn', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const kind = (i: number) => page.locator(`.lobby .seat .kind[data-i="${i}"]`);
-  await kind(1).click(); await kind(1).click(); await kind(1).click(); // AI → online → empty → human
-  await kind(2).click(); await kind(2).click(); await kind(3).click(); await kind(3).click(); // AI → online → empty
+  // A local lobby has no online seats (GDD 31 rule 1b).
+  await kind(1).click(); await kind(1).click(); // AI → empty → human
+  await kind(2).click(); await kind(3).click(); // AI → empty
   await page.locator('.lobby .seat .name[data-i="1"]').fill('Zia Carla');
   await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
   await page.locator('.lobby .turbo').click();
@@ -565,8 +572,7 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
 
 test('the lobby will not start without a second player', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
-  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → online
-  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // online → empty
+  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → empty (a local lobby has no online seats)
   await expect(page.locator('.lobby .start')).toBeDisabled();
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
@@ -786,6 +792,7 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
   await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await expect(page.locator('.mainmenu .presents')).toHaveCount(0);
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await expect(page.locator('.lobby .packrow b')).toHaveText("Il gioco dell'oca classico");
   await expect(page.locator('.lobby .loadpack')).toHaveCount(0); // the pack is chosen before the lobby
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
@@ -807,6 +814,7 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
   await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await page.locator('.mainmenu .pack').selectOption('corto');
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await expect(page.locator('.lobby .packrow b')).toHaveText('Oca corta');
   const scene = await page.evaluate(() => {
     const g = window.game!;
@@ -944,16 +952,17 @@ for (const [name, size] of [['desktop', { width: 1280, height: 720 }], ['phone',
   });
 }
 
-test('Enter on the main menu opens the lobby, and Enter again starts the match (GDD 22, AC-03)', async ({ page }) => {
+test('Enter on the main menu opens the first step, Enter the lobby, and Enter again starts the match (GDD 22, AC-03; GDD 31 rule 1b)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
   const scenes = await page.evaluate(() => {
     const g = window.game!;
     const seen = [g.scene];
     g.press('Enter'); g.step(1, false); seen.push(g.scene);
     g.press('Enter'); g.step(1, false); seen.push(g.scene);
+    g.press('Enter'); g.step(1, false); seen.push(g.scene);
     return seen;
   });
-  expect(scenes).toEqual(['menu', 'lobby', 'play']);
+  expect(scenes).toEqual(['menu', 'pick', 'lobby', 'play']);
 });
 
 test('with max_rounds 10 the timeline ends on the "End" flag of round 10 (GDD 20, AC-05)', async ({ page }) => {
@@ -1078,6 +1087,7 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await page.waitForFunction(() => window.game !== undefined);
   await expect(hud).toHaveAttribute('data-ui', 'dark');
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await expect(page.locator('.lobby .uitoggle')).toHaveCount(0);
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
   await page.locator('.pausebtn').click();
@@ -1096,28 +1106,32 @@ test('the openoca lobby opens on Pastel diorama and offers the five other themes
 });
 
 // GDD 14, AC-03 (rule 28): openoca has two Modes since 2026-12-13 (classic and the
-// second map, sprint), each with two Rulesets. The lobby shows Mode with Classic and
-// Ruleset with "With the director" chosen; "Original" drops the director's events
-// from the count (25 → 17) and is kept for next time; Sprint brings its own Rulesets.
-test('the openoca lobby offers Mode and Ruleset, and the theme counts its events (GDD 14 AC-03)', async ({ page }) => {
+// second map, sprint), each with two Rulesets. Since GDD 31 rule 1b they are chosen in the
+// first step ("Change" from the lobby): Classic and "With the director" chosen; "Original"
+// drops the director's events from the count (25 → 17) and is kept for next time; Sprint
+// brings its own Rulesets.
+test('the first step offers Mode and Ruleset, and the lobby theme counts its events (GDD 14 AC-03)', async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
-  const ruleset = page.locator('.lobby select.ruleset');
-  await expect(page.locator('.lobby select.mode')).toHaveValue('classic');
-  await expect(page.locator('.lobby select.mode option')).toHaveText(['Classic', 'Sprint']);
-  await expect(ruleset).toHaveValue('director');
-  await expect(ruleset.locator('option')).toHaveText(['With the director', 'Original']);
+  await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · With the director');
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 25 events');
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
-  await ruleset.selectOption('original');
-  await expect(page.locator('.lobby select.ruleset')).toHaveValue('original');
+  await page.locator('.lobby .change').click();
+  const picker = page.locator('.picker');
+  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'Sprint']);
+  await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
+  await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
+  await picker.locator('.next').click();
+  await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 17 events');
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
-  await expect(page.locator('.lobby select.ruleset')).toHaveValue('original');
-  await page.locator('.lobby select.mode').selectOption('sprint');
-  await expect(page.locator('.lobby select.ruleset')).toHaveValue('sprint');
-  await expect(page.locator('.lobby select.ruleset option')).toHaveText(['Sprint', 'Night run']);
+  await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
+  await page.locator('.lobby .change').click();
+  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
+  await picker.locator('.next').click();
+  await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');
 });
 
 // GDD 5 rule 1 and GDD 2 rule 3b: an Italian browser gets the Italian tables and the pack's
@@ -1130,7 +1144,7 @@ test.describe('in an Italian browser', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
     await expect(page.locator('.lobby h1')).toHaveText('Nuova partita locale');
     await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
-    await expect(page.locator('.lobby select.ruleset option')).toHaveText(['Con il regista', 'Originale']);
+    await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
     await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });
@@ -1152,6 +1166,7 @@ for (const th of THEMES) {
     await expect(page.locator('.hud')).toHaveAttribute('data-theme', 'own');
     expect(await lowContrast(page)).toEqual([]);
     await page.locator('.mainmenu .newlocal').click();
+    await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
     await expect(page.locator('.lobby select.theme')).toHaveValue(th.id);
     expect(await lowContrast(page)).toEqual([]);
     await page.evaluate(() => { const g = window.game!; g.press('Enter'); for (let i = 0; i < 400; i++) g.step(1, false); g.step(1, true); });

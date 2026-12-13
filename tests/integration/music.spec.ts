@@ -168,6 +168,7 @@ test('the main menu has the same music note as the pause menu; its slider is the
 
   // The same value in the pause menu of the match that follows.
   await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2); });
   await page.locator('.pausebtn').click();
   await page.locator('.menu .musicbtn').click();

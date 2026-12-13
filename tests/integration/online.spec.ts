@@ -41,7 +41,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   const hostErrors = errorsOf(host), guestErrors = errorsOf(guest);
 
   // The host's lobby: seat 1 cycles AI → online; the third seat stays an AI.
-  await host.goto(build('scene=lobby&manual=1&ai=2&ice=none&seed=11&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&ice=none&seed=11&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await host.locator('.seat .kind[data-i="1"]').click();
   await expect(host.locator('.seat .kind[data-i="1"]')).toHaveText('Online');
@@ -132,7 +132,7 @@ test('a guest who leaves mid-match gets a new invite from the room and catches u
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
   const hostErrors = errorsOf(host);
-  await host.goto(build('scene=lobby&manual=1&ai=2&ice=none&seed=5&lang=en'));
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&ice=none&seed=5&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await host.locator('.seat .kind[data-i="1"]').click();
   await host.locator('.lobby .start').click();

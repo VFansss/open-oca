@@ -98,9 +98,13 @@ test('the lobby keeps the clock for the next visit (GDD 19 AC-07)', async ({ pag
 
 test('a Ruleset that fixes the clock shows it in the lobby and keeps it in the match (GDD 19 rule 4, AC-01)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
-  await page.locator('.lobby .mode').selectOption('sprint');
-  await page.locator('.lobby .ruleset').selectOption('night-run');
-  await expect(page.locator('.lobby .clockfixed')).toHaveText('19:00 → 23:30 in 12 min');
+  // GDD 31 rule 1b: the Ruleset is chosen in the first step, its description says the hours;
+  // the lobby shows only what can be changed, so no clock row.
+  await page.locator('.lobby .change').click();
+  await page.locator('.picker .pill.ruleset', { hasText: 'Night run' }).click();
+  await expect(page.locator('.picker .about-ruleset p')).toContainText('19:00 to 23:30 in 12 minutes');
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .clockfixed')).toHaveCount(0);
   await expect(page.locator('.lobby .clockkind')).toHaveCount(0);
   await page.screenshot({ path: 'production/qa/evidence/lobby-clock-fixed-2026-12-13.png' });
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(4, true); });
