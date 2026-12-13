@@ -74,10 +74,10 @@ def version_of(name: str) -> str:
         return "?"
 
 
-def run(cmd: Sequence[str], cwd: pathlib.Path = ROOT) -> None:
+def run(cmd: Sequence[str], cwd: pathlib.Path = ROOT, env: dict[str, str] | None = None) -> None:
     """Runs a command to its end; a ToolError when it fails."""
     print(f"[build.py] {' '.join(cmd)}  ({cwd.relative_to(ROOT) if cwd != ROOT else '.'})", flush=True)
-    if subprocess.run(list(cmd), cwd=cwd).returncode != 0:
+    if subprocess.run(list(cmd), cwd=cwd, env={**os.environ, **(env or {})}).returncode != 0:
         raise ToolError(f"failed: {' '.join(cmd)}")
 
 
@@ -122,7 +122,13 @@ def page_urls(port: int, lan: bool) -> list[str]:
     return [f"http://{h}:{port}/" for h in hosts]
 
 
-def print_urls(port: int, lan: bool) -> None:
+def game_env(cloud: bool) -> dict[str, str]:
+    """The game's build settings: rooms on this machine's server, or with --cloud on the one in
+    data/config.json (network.relay_url, the Cloudflare Worker)."""
+    return {} if cloud else {"VITE_ROOM_SERVER": "local"}
+
+
+def print_urls(port: int, lan: bool, cloud: bool = False) -> None:
     """Where to open the game, said once everything is ready."""
     urls = page_urls(port, lan)
     lines = ["", "[build.py] ============================================================",
@@ -131,7 +137,8 @@ def print_urls(port: int, lan: bool) -> None:
     if lan:
         lines += ["[build.py] On the other devices open the same address with this machine's name, not localhost:",
                   "           the room link carries the address it was opened at. The code works anywhere."]
-    lines += [f"[build.py] Room server on port {RELAY_PORT} (monitor: /monitor with MONITOR_TOKEN in server/.env).",
+    lines += ["[build.py] Rooms on the server in data/config.json (network.relay_url)." if cloud else
+              f"[build.py] Room server on port {RELAY_PORT} (monitor: /monitor with MONITOR_TOKEN in server/.env).",
               "[build.py] Ctrl+C stops everything.",
               "[build.py] ============================================================", ""]
     say("\n".join(lines))
@@ -270,31 +277,33 @@ def serve_dist(port: int, lan: bool) -> http.server.ThreadingHTTPServer:
 # ---- commands ------------------------------------------------------------------------------
 
 def cmd_dev(args: argparse.Namespace) -> int:
-    need_ports(RELAY_PORT, DEV_PORT)
+    need_ports(*([DEV_PORT] if args.cloud else [RELAY_PORT, DEV_PORT]))
     group = Group()
-    start_relay(group, args.lan, watch=True)
+    if not args.cloud:
+        start_relay(group, args.lan, watch=True)
     vite = [tool("npx"), "vite", "--port", str(DEV_PORT), "--strictPort"] + (["--host", "0.0.0.0"] if args.lan else [])
 
     def on_vite(line: str) -> bool:
         # Vite lists its own addresses (IPs only); ours follow, with the Tailscale name.
         if "ready in" in line:
-            threading.Timer(0.3, print_urls, (DEV_PORT, args.lan)).start()
+            threading.Timer(0.3, print_urls, (DEV_PORT, args.lan, args.cloud)).start()
         return True
 
-    group.start("vite", vite, on_line=on_vite)
+    group.start("vite", vite, env=game_env(args.cloud), on_line=on_vite)
     return group.wait()
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
-    need_ports(RELAY_PORT, args.port)
+    need_ports(*([args.port] if args.cloud else [RELAY_PORT, args.port]))
     if args.watch:
         run([tool("npm"), "run", "typecheck"])  # the watch builds; the types are checked once here
     elif not args.no_build:
-        run([tool("npm"), "run", "build"])
+        run([tool("npm"), "run", "build"], env=game_env(args.cloud))
     if not args.watch and not (DIST / "index.html").is_file():
         raise ToolError("dist/index.html not found: run 'py build.py build' first")
     group = Group()
-    start_relay(group, args.lan, watch=args.watch)
+    if not args.cloud:
+        start_relay(group, args.lan, watch=args.watch)
     server = serve_dist(args.port, args.lan)
     if args.watch:
         first = [False]
@@ -305,14 +314,14 @@ def cmd_serve(args: argparse.Namespace) -> int:
             if "built in" in line:
                 if not first[0]:
                     first[0] = True
-                    threading.Timer(0.3, print_urls, (args.port, args.lan)).start()
+                    threading.Timer(0.3, print_urls, (args.port, args.lan, args.cloud)).start()
                 else:
                     threading.Timer(0.3, say, (f"[build.py] rebuilt: reload the page ({short})",)).start()
             return True
 
-        group.start("vite build --watch", [tool("npx"), "vite", "build", "--watch"], on_line=on_build)
+        group.start("vite build --watch", [tool("npx"), "vite", "build", "--watch"], env=game_env(args.cloud), on_line=on_build)
     else:
-        threading.Timer(1.0, print_urls, (args.port, args.lan)).start()
+        threading.Timer(1.0, print_urls, (args.port, args.lan, args.cloud)).start()
     try:
         return group.wait()
     finally:
@@ -376,6 +385,7 @@ MENU: list[tuple[str, list[str]]] = [
     ("Develop on the network (home, Tailscale): other devices join", ["dev", "--lan"]),
     ("Serve the build + room server on the network", ["serve", "--lan"]),
     ("Serve the build on the network, rebuilding on save", ["serve", "--lan", "--watch"]),
+    ("Serve the build on the network, rooms on Cloudflare", ["serve", "--lan", "--cloud"]),
     ("Room server only, on the network", ["relay", "--lan"]),
     ("Build dist/", ["build"]),
     ("Tests: unit + server", ["test", "quick"]),
@@ -411,10 +421,12 @@ def parser() -> argparse.ArgumentParser:
 
     dev = sub.add_parser("dev", help="Vite dev server + room server")
     dev.add_argument("--lan", action="store_true", help="listen on every network (home, Tailscale)")
+    dev.add_argument("--cloud", action="store_true", help="rooms on the deployed server (network.relay_url), no local one")
     dev.set_defaults(func=cmd_dev)
 
     serve = sub.add_parser("serve", help="build dist/, serve it, + room server")
     serve.add_argument("--lan", action="store_true", help="listen on every network (home, Tailscale)")
+    serve.add_argument("--cloud", action="store_true", help="rooms on the deployed server (network.relay_url), no local one")
     serve.add_argument("--watch", action="store_true", help="rebuild on save; the room server restarts on save")
     serve.add_argument("--no-build", action="store_true", help="serve dist/ as it is")
     serve.add_argument("--port", type=int, default=SERVE_PORT)

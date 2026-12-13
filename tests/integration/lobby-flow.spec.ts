@@ -98,8 +98,9 @@ test('the local lobby has no online seats; the keyboard goes menu → first step
 });
 
 test('"Play online" asks the name once, then offers to create a room (then the first step, online) or to join one with a pasted link (GDD 6 AC-14)', async ({ page }) => {
+  // No room server here (the deployed one is never called by the checks): the room fails, the screens do not.
   await page.setViewportSize({ width: 1280, height: 720 });
-  await open(page, 'manual=1&cheap=1&lang=en');
+  await open(page, 'manual=1&cheap=1&lang=en&relay=http://127.0.0.1:9');
   await page.locator('.mainmenu .toonline').click();
   expect((await state(page)).scene).toBe('online');
   // No name yet: the field is empty (never the local "You"), and the lobbies are still to come.

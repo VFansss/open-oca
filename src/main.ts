@@ -855,7 +855,9 @@ function leaveOnline(): void {
 }
 
 /** The room server (ADR-0013): see `relayBase`. */
-const relay = { base: relayBase(params.get('relay'), config.network.relayUrl, location) };
+// `py build.py dev` and `serve` build with VITE_ROOM_SERVER=local: their rooms stay on this
+// machine's server, not on the deployed one in data/config.json (ADR-0013 decision 7).
+const relay = { base: relayBase(params.get('relay'), import.meta.env.VITE_ROOM_SERVER === 'local' ? '' : config.network.relayUrl, location) };
 
 /** Opens the join screen for room `code` (GDD 6, rule 3): the player picks a name, then goes in. */
 function toJoin(code: string): void {
