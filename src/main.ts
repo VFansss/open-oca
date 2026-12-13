@@ -561,7 +561,9 @@ const guestName = (): string => settings.value.name || i18n.t('seat_you_name');
 function toJoin(invite: string): void {
   scene = 'join';
   offTable();
-  const g = new OnlineGuest(config.gameVersion, guestReplay, guestName, d => guestMatch(d), () => showJoinScreen());
+  // The hello carries only a name the player set: "You" would name someone else on the host's screen,
+  // so without one the seat keeps the lobby's name.
+  const g = new OnlineGuest(config.gameVersion, guestReplay, () => settings.value.name, d => guestMatch(d), () => showJoinScreen());
   onlineGuest = g;
   showJoinScreen();
   void g.join(invite, network);

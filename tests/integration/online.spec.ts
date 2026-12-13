@@ -110,6 +110,66 @@ test('a Chromium host and a Firefox guest play a match and end on the same hash'
   try { await onlineMatch(browser, ff as unknown as Browser, false); } finally { await ff.close(); }
 });
 
+/** A guest opens `link` in a fresh context; the host pastes its reply on seat 1. Returns the guest page. */
+async function joinSeat1(host: Page, browser: Browser, link: string): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await ctx.newPage();
+  await guest.goto(link);
+  await expect(guest.locator('.join .replycode')).not.toHaveValue('', { timeout: 20_000 });
+  await host.locator('.room .reply[data-i="1"]').fill(await guest.locator('.join .replycode').inputValue());
+  await host.locator('.room .connect[data-i="1"]').click();
+  return guest;
+}
+
+const inviteOf = async (host: Page): Promise<string> => {
+  await expect(host.locator('.room .link[data-i="1"]')).toHaveValue(/#join=a/, { timeout: 20_000 });
+  return host.locator('.room .link[data-i="1"]').inputValue();
+};
+
+// GDD 6, rule 7: a guest who leaves comes back on the same seat, where the match is.
+test('a guest who leaves mid-match gets a new invite from the room and catches up', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=lobby&manual=1&ai=2&ice=none&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await host.locator('.seat .kind[data-i="1"]').click();
+  await host.locator('.lobby .start').click();
+  let guest = await joinSeat1(host, browser, await inviteOf(host));
+  await expect.poll(async () => (await state(host)).online?.ready, { timeout: 20_000 }).toBe(true);
+  await host.locator('.room .start').click();
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  for (let i = 0; i < 30; i++) await Promise.all([play(host), play(guest)]);
+
+  // The guest's browser goes away: the host's room comes up over the match, with a new invite.
+  await guest.context().close();
+  await expect.poll(async () => (await state(host)).online?.seats?.find(s => s.id === 'p1')?.state, { timeout: 30_000 }).toBe('away');
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.room .reinvite')).toBeVisible();
+  // A guest who never typed a name keeps the lobby's seat name, never "You".
+  await expect(host.locator('.room .seat.online .who')).toHaveText('Bruna');
+  await host.screenshot({ path: shot('online-host-guest-left') });
+  await host.locator('.room .reinvite').click();
+  guest = await joinSeat1(host, browser, await inviteOf(host));
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  const [h0, g0] = await Promise.all([state(host), state(guest)]);
+  expect(g0.hash).toBe(h0.hash); // the replica starts where the host's match is
+  await host.locator('.room .back').click(); // "Back to the match"
+
+  for (let i = 0; i < 6000; i++) {
+    const [h, g] = await Promise.all([state(host), state(guest)]);
+    if (h.scene === 'results' && g.scene === 'results') break;
+    await Promise.all([play(host), play(guest)]);
+  }
+  const [h, g] = await Promise.all([state(host), state(guest)]);
+  expect([h.scene, g.scene]).toEqual(['results', 'results']);
+  expect(g.hash).toBe(h.hash);
+  expect(hostErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
+});
+
 test('a broken invite link says so and offers the way back', async ({ page }) => {
   await page.goto(build('manual=1&ice=none&lang=en') + '#join=aNotARealCode');
   await expect(page.locator('.join .bad')).toHaveText(/broken or incomplete/, { timeout: 20_000 });
