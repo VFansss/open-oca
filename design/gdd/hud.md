@@ -116,6 +116,19 @@ opzioni, lobby) parte dall'alto e scorre con lo schermo, così ogni pulsante si
 raggiunge. Sotto i 480 px di altezza in orizzontale i pannelli sono più stretti
 (margini, titolo, pulsanti) e "Gioca online" tiene le due colonne.
 
+**10d. La lobby resta dove si lavora** (richiesta del 2026-12-13). La lobby si
+ridisegna a ogni modifica (un posto, un nome, il turbo, l'orologio): resta
+scorsa dov'era e, se il fuoco era visibile (tastiera, gamepad), torna sul
+controllo appena toccato. Dopo un clic del mouse il fuoco non torna, così Invio
+continua ad avviare la partita.
+
+**10e. Schermo intero** (richiesta del 2026-12-13). Nel menu principale (e nel
+menu di pausa) a destra del sole/luna, e in partita a destra della "i", un
+pulsante a quattro angoli mette il gioco a schermo intero e lo toglie. C'è solo
+in una scheda del browser che può andare a schermo intero: non in un'app
+installata (PWA o app nativa, `display-mode: standalone`), che non ha le barre
+del browser, né dove il browser non lo permette (Safari su iPhone).
+
 **11. Solo visualizzazione.** L'HUD non importa il mondo 3D e non scrive nello
 stato del regista; ogni pulsante chiama un callback (`HudCallbacks`). Ogni testo
 viene dalla tabella delle stringhe o dal pack; nomi e testi del pack sono
@@ -241,6 +254,15 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   menu principale e poi "Gioca online", **THEN** i pannelli partono dall'alto
   (nessuna parte tagliata sopra) e scorrendo lo schermo "Crea una stanza" entra
   in vista (e2e `lobby-flow.spec.ts`; `handheld-online-entry-2026-12-13.png`).
+- **AC-10d** — **GIVEN** la lobby su uno schermo 640×360 scorsa fino al quarto
+  posto, **WHEN** se ne cambia il tipo, **THEN** la lobby resta scorsa allo
+  stesso punto (e2e `lobby-flow.spec.ts`).
+- **AC-10e** — **GIVEN** il gioco in una scheda del browser, **WHEN** si guarda il
+  menu principale e una partita, **THEN** il pulsante dello schermo intero sta a
+  destra del sole/luna e della "i"; premuto mette il gioco a schermo intero,
+  premuto di nuovo lo toglie; in un'app installata non c'è
+  (`fullscreen.test.ts`, e2e `lobby-flow.spec.ts`;
+  `fullscreen-main-menu-2026-12-13.png`, `fullscreen-in-match-2026-12-13.png`).
 
 ## Open Questions
 

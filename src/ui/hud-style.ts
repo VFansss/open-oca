@@ -195,6 +195,17 @@ export const HUD_CSS = `
 .panel { position: relative; }
 .uitoggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
 .uitoggle:hover { background: var(--hover); }
+/* The full-screen switch (rule 10e): at the corner, the sun/moon and the note one step left. */
+.fsbtn.corner { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
+.fsbtn.corner:hover { background: var(--hover); }
+.fsbtn svg { width: 100%; height: 100%; display: block; }
+.panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
+.panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
+@media (max-width: 480px) { .mainmenu:has(> .fsbtn.corner) .logo { margin-top: 46px; } }
+/* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
+@media (max-width: 520px) { .panel { box-sizing: border-box; } }
+.fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
+.fsbtn:not(.corner):hover, .fsbtn:not(.corner):focus-visible { color: var(--ink); border-color: var(--line2); }
 .uitoggle svg { width: 100%; height: 100%; display: block; }
 .panel .duration { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .menu .panel .duration { margin: 0; }

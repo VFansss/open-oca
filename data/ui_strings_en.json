@@ -297,6 +297,8 @@
   "nudge_text": "{name} has not moved on for a while.",
   "nudge_go": "Go on for them",
   "info_open": "This match's settings",
+  "fullscreen_enter": "Full screen",
+  "fullscreen_exit": "Leave full screen",
   "info_title": "This match",
   "info_close": "Close",
   "info_players": "{n} ({ai} AI)",

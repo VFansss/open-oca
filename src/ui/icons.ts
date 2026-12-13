@@ -70,6 +70,14 @@ export function infoSvg(): SafeHtml {
     <circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.8" y="10.4" width="2.4" height="7" rx="1.1" fill="currentColor"/></svg>`;
 }
 
+/** Four corners: pointing out to fill the screen, pointing in to leave it. */
+export function fullscreenSvg(on: boolean): SafeHtml {
+  const d = on
+    ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'
+    : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 /** A no-entry sign: a turn its player will not play. */
 export function noEntrySvg(color: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="rgba(255,255,255,.55)" stroke="${color}" stroke-width="3.5"/>

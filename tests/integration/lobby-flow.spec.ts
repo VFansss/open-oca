@@ -180,3 +180,49 @@ test('on a short landscape screen the menus start at the top and scroll to their
   expect(errors.filter(e => !e.startsWith('Failed to load resource'))).toEqual([]);
   await ctx.close();
 });
+
+// Request of 2026-12-13: a change in the lobby redraws it, and it stays where the player was working.
+test('a change in the lobby keeps the lobby scrolled where it was', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=lobby');
+  const lobby = page.locator('.lobby');
+  const kind = page.locator('.seat .kind[data-i="3"]');
+  await kind.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  const before = await lobby.evaluate(e => e.scrollTop);
+  expect(before).toBeGreaterThan(50);
+  const label = await kind.textContent();
+  await kind.click();
+  await expect(page.locator('.seat .kind[data-i="3"]')).not.toHaveText(label!);
+  expect(await page.locator('.lobby').evaluate(e => e.scrollTop)).toBe(before);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+// Request of 2026-12-13 (rule 10e): a full-screen switch right of the sun/moon in the main menu
+// and right of the "i" in a match, for the browser's bars on a small device.
+test('the full-screen switch sits in the main menu and in a match, and fills the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 732, height: 412 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en');
+  const corner = page.locator('.mainmenu .fsbtn');
+  await expect(corner).toHaveAttribute('aria-label', 'Full screen');
+  const right = (sel: string): Promise<number> => page.locator(sel).evaluate(e => e.getBoundingClientRect().left);
+  expect(await right('.mainmenu .fsbtn')).toBeGreaterThan(await right('.mainmenu .uitoggle'));
+  await page.screenshot({ path: 'production/qa/evidence/fullscreen-main-menu-2026-12-13.png' });
+  await corner.click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  await expect(corner).toHaveAttribute('aria-label', 'Leave full screen');
+  await corner.click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(false);
+
+  await page.goto(build('manual=1&cheap=1&lang=en&scene=lobby'));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await page.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(page)).scene).toBe('play');
+  await page.evaluate(() => window.game!.step(1, true));
+  const inMatch = page.locator('.topinfo .fsbtn');
+  await expect(inMatch).toBeVisible();
+  expect(await right('.topinfo .fsbtn')).toBeGreaterThan(await right('.topinfo .infobtn'));
+  await page.screenshot({ path: 'production/qa/evidence/fullscreen-in-match-2026-12-13.png' });
+  expect(errors).toEqual([]);
+});

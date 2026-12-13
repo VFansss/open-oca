@@ -297,6 +297,8 @@
   "nudge_text": "{name} non va avanti da un po'.",
   "nudge_go": "Vai avanti al posto suo",
   "info_open": "Le impostazioni di questa partita",
+  "fullscreen_enter": "Schermo intero",
+  "fullscreen_exit": "Esci dallo schermo intero",
   "info_title": "Questa partita",
   "info_close": "Chiudi",
   "info_players": "{n} ({ai} IA)",

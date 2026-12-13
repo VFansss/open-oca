@@ -11,13 +11,15 @@ import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
 import type { MatchSetup, Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
+import { keepPlace } from './keep-place';
+import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
 import { attributeChips } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -303,6 +305,8 @@ export class Hud {
     /** A pack text in the player's language. */
     private readonly read: (t: Text) => string,
     private readonly cb: HudCallbacks,
+    /** The page's full-screen switch (rule 10e); a fake in the checks. */
+    private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
     style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS;
@@ -360,6 +364,9 @@ export class Hud {
     this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
     this.infoBtn.title = tr.t('info_open');
     this.infoBtn.addEventListener('click', () => this.cb.onMatchInfo());
+    // Right of the "i": the full-screen switch, in a browser tab only (rule 10e).
+    if (fullscreenOffered(this.fs)) this.bindFullscreen(el('button', 'fsbtn', this.topInfo));
+    document.addEventListener('fullscreenchange', () => this.root.querySelectorAll<HTMLButtonElement>('.fsbtn').forEach(b => this.paintFullscreen(b)));
     this.info = el('div', 'screen sheet matchinfo hidden', this.root);
     this.info.setAttribute('role', 'dialog');
     this.info.setAttribute('aria-modal', 'true');
@@ -735,7 +742,9 @@ export class Hud {
       : '';
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
-    setHtml(this.screen, html`
+    // Redrawn after each change: it stays where the player was working, not back at the top.
+    const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby') !== null;
+    const draw = (): void => setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
         ${view.room ? roomBar(view.room.bar, t) : ''}
@@ -761,6 +770,7 @@ export class Hud {
         </div>
         <p class="help">${view.canStart ? t(view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
+    if (wasLobby) keepPlace(this.screen, draw); else draw();
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
     each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
@@ -837,10 +847,28 @@ export class Hud {
   }
 
   /** The sun/moon switch: shows the light in use; a press asks for the other one. */
-  private uiToggle(): SafeHtml { return html`<button class="uitoggle"></button>`; }
+  private uiToggle(): SafeHtml {
+    return html`<button class="uitoggle"></button>${fullscreenOffered(this.fs) ? html`<button class="fsbtn corner"></button>` : ''}`;
+  }
+
+  private bindFullscreen(b: HTMLButtonElement): void {
+    this.paintFullscreen(b);
+    b.addEventListener('click', () => { void toggleFullscreen(this.fs); });
+  }
+
+  private paintFullscreen(b: HTMLButtonElement): void {
+    const on = isFullscreen(this.fs);
+    const label = this.tr.t(on ? 'fullscreen_exit' : 'fullscreen_enter');
+    setHtml(b, fullscreenSvg(on));
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(on));
+    b.title = label;
+  }
 
   private bindUiToggle(parent: HTMLElement): void {
     const b = parent.querySelector<HTMLButtonElement>('.uitoggle')!;
+    const fs = parent.querySelector<HTMLButtonElement>('.fsbtn.corner');
+    if (fs) this.bindFullscreen(fs);
     this.paintUiToggle(b);
     b.addEventListener('click', () => this.cb.onUiTheme(this.dark ? 'light' : 'dark'));
   }
