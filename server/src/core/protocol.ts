@@ -14,6 +14,41 @@ export type LinkPath = 'relay' | 'direct';
 /** What the host tells the server about the match, for the monitor only. */
 export type NoteKind = 'match_start' | 'match_end' | 'late_join';
 
+/**
+ * A public room as the lobby list shows it (GDD 6 rule 3c): sent by its host, kept by the hub,
+ * given to anyone who asks. No IP, no guest names: only what the host chose to show.
+ */
+export interface Listing {
+  /** The host's name. */
+  readonly host: string;
+  /** The Ruleset's id: a page with the same pack shows its name in its own language. */
+  readonly ruleset: string;
+  /** "Mode · Ruleset" in the host's language, for a page without that pack. */
+  readonly title: string;
+  /** Seats a newcomer can take now (free, left by a guest, or a late join). */
+  readonly free: number;
+  /** Seats taken. */
+  readonly players: number;
+  /** True when a match is on the table. */
+  readonly inMatch: boolean;
+}
+
+/** A listing as `GET /lobbies` gives it: with the room's code and when it was last said. */
+export interface LobbyRoom extends Listing {
+  readonly code: string;
+  readonly at: number;
+}
+
+/**
+ * `GET /lobbies`: the public rooms, and how many are playing on the whole server now (every
+ * room, private ones too: only counts). The game's "Play online" reads it first (GDD 6 rule 3c).
+ */
+export interface LobbiesAnswer {
+  readonly rooms: readonly LobbyRoom[];
+  /** Open rooms, and players in them: each room's host and its guests. */
+  readonly playing: { readonly rooms: number; readonly players: number };
+}
+
 /** Frames the host sends. */
 export type HostFrame =
   | { r: 'm'; link: string; m: unknown }
@@ -21,7 +56,9 @@ export type HostFrame =
   | { r: 'direct'; link: string }
   | { r: 'drop'; link: string }
   | { r: 'path'; link: string; path: LinkPath }
-  | { r: 'note'; kind: NoteKind; players?: number };
+  | { r: 'note'; kind: NoteKind; players?: number }
+  /** The room public with this listing, or private (null). */
+  | { r: 'list'; listing: Listing | null };
 
 /** Frames a guest sends. */
 export type GuestFrame =
@@ -60,8 +97,26 @@ export function parseHostFrame(text: string): HostFrame | null {
       return Number.isInteger(f.players) && (f.players as number) >= 0 && (f.players as number) <= 64
         ? { r: 'note', kind: f.kind as NoteKind, players: f.players as number } : null;
     }
+    case 'list': {
+      if (f.listing === null) return { r: 'list', listing: null };
+      const listing = parseListing(f.listing);
+      return listing ? { r: 'list', listing } : null;
+    }
     default: return null;
   }
+}
+
+/** The most seats a room has (GDD 31): a listing's counts are within it. */
+const SEATS_MAX = 12;
+const LISTING_KEYS = ['host', 'ruleset', 'title', 'free', 'players', 'inMatch'];
+const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length >= 1 && v.length <= max;
+const seats = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= SEATS_MAX;
+
+/** A listing, checked field by field; null when it is not one. */
+export function parseListing(v: unknown): Listing | null {
+  if (!isObject(v) || Object.keys(v).some(k => !LISTING_KEYS.includes(k))) return null;
+  if (!text(v.host, 24) || !text(v.ruleset, 40) || !text(v.title, 80) || !seats(v.free) || !seats(v.players) || typeof v.inMatch !== 'boolean') return null;
+  return { host: v.host, ruleset: v.ruleset, title: v.title, free: v.free as number, players: v.players as number, inMatch: v.inMatch };
 }
 
 /** Parses a frame from a guest; null when it is not one. */

@@ -3,6 +3,7 @@
 // file:// build, the dev server).
 
 import type { LimitKind } from './limits';
+import type { LobbiesAnswer } from './protocol';
 import type { RoomState } from './room';
 import type { ApiAnswer } from './monitor-api';
 
@@ -20,6 +21,11 @@ const json = (status: number, value: unknown): ApiAnswer => ({ status, type: 'ap
 export function roomAnswer(r: RoomState | { refused: LimitKind }): ApiAnswer {
   if ('refused' in r) return json(r.refused === 'daily' ? 503 : 429, { refused: r.refused });
   return json(201, { code: r.code, hostKey: r.hostKey });
+}
+
+/** `GET /lobbies`: the public rooms (GDD 6 rule 3c). */
+export function lobbiesAnswer(a: LobbiesAnswer): ApiAnswer {
+  return json(200, a);
 }
 
 /** `GET /health`. */

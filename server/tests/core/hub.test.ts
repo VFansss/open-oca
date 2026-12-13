@@ -2,6 +2,7 @@
 // stops new rooms past the daily ceiling, and frees a creator's slot when the room closes.
 import { describe, expect, it } from 'vitest';
 import { Hub } from '../../src/core/hub';
+import { Lobby } from '../../src/core/lobby';
 import { Monitor } from '../../src/core/monitor';
 import { CONFIG, Clock, counterBytes, memorySql } from './fixtures';
 
@@ -10,7 +11,8 @@ const HOUR = 3_600_000;
 function setup(cfg = CONFIG) {
   const clock = new Clock();
   const monitor = new Monitor(memorySql(), cfg.monitor, clock.now);
-  return { clock, monitor, hub: new Hub(cfg, monitor, counterBytes(), clock.now) };
+  const lobby = new Lobby(memorySql(), cfg.lobby, clock.now);
+  return { clock, monitor, lobby, hub: new Hub(cfg, monitor, counterBytes(), clock.now, lobby) };
 }
 
 describe('Hub', () => {
@@ -67,5 +69,19 @@ describe('Hub', () => {
     hub.createRoom('1.1.1.1');
     hub.createRoom('1.1.1.1');
     expect(monitor.requestsToday()).toBe(2);
+  });
+
+  it("keeps a room's listing, counts each read as a request, and drops the listing when the room closes (GDD 6 rule 3c)", () => {
+    const s = setup();
+    const room = s.hub.createRoom('1.1.1.1');
+    if ('refused' in room) throw new Error('refused');
+    const listing = { host: 'Bea', ruleset: 'classic', title: 'Classic', free: 2, players: 1, inMatch: false };
+    s.hub.list(room.code, listing);
+    const before = s.monitor.requestsToday();
+    s.hub.report({ room: room.code, at: s.clock.t, counts: { requests: 0, relayed: 0, bytes: 0 }, events: [], live: { guests: 2, direct: 0, relay: 2 } });
+    expect(s.hub.lobbies()).toEqual({ rooms: [{ ...listing, code: room.code, at: s.clock.t }], playing: { rooms: 1, players: 3 } });
+    expect(s.monitor.requestsToday()).toBe(before + 1);
+    s.hub.report({ room: room.code, at: s.clock.t, counts: { requests: 0, relayed: 0, bytes: 0 }, events: [], live: null });
+    expect(s.hub.lobbies()).toEqual({ rooms: [], playing: { rooms: 0, players: 0 } });
   });
 });

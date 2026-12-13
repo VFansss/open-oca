@@ -6,12 +6,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import raw from '../../config.json';
 import { mapServerConfig, type RawServerConfig } from '../core/config';
-import { CORS, HEALTH, roomAnswer, roomPath } from '../core/http';
+import { CORS, HEALTH, lobbiesAnswer, roomAnswer, roomPath } from '../core/http';
 import { Hub } from '../core/hub';
 import type { LimitKind } from '../core/limits';
+import { Lobby } from '../core/lobby';
 import { Monitor } from '../core/monitor';
 import { monitorGate, monitorRequest, type ApiAnswer } from '../core/monitor-api';
-import type { CloseReason } from '../core/protocol';
+import type { CloseReason, Listing, LobbiesAnswer } from '../core/protocol';
 import { Room, type ConnInfo, type RoomReport, type RoomState, type Socket } from '../core/room';
 
 const cfg = mapServerConfig(raw as RawServerConfig);
@@ -62,6 +63,7 @@ export default {
       return respond({ status: 503, type: 'application/json', body: '{"refused":"busy"}' });
     }
     if (request.method === 'GET' && url.pathname === '/health') return respond(HEALTH);
+    if (request.method === 'GET' && url.pathname === '/lobbies') return respond(lobbiesAnswer(await hub.lobbies()));
     const code = roomPath(url.pathname);
     if (code && request.headers.get('Upgrade') === 'websocket') {
       if (await hub.admit(ip)) return refusal('limit');
@@ -85,7 +87,7 @@ export class HubObject extends DurableObject<Env> {
     super(ctx, env);
     const sql = { exec: (text: string, ...params: (string | number | null)[]) => ctx.storage.sql.exec(text, ...params).toArray() as Record<string, unknown>[] };
     const monitor = new Monitor(sql, cfg.monitor, Date.now);
-    this.hub = new Hub(cfg, monitor, n => crypto.getRandomValues(new Uint8Array(n)), Date.now);
+    this.hub = new Hub(cfg, monitor, n => crypto.getRandomValues(new Uint8Array(n)), Date.now, new Lobby(sql, cfg.lobby, Date.now));
   }
 
   /** A new room for `ip`, or the limit that refused it. */
@@ -105,6 +107,16 @@ export class HubObject extends DurableObject<Env> {
     this.hub.report(r);
   }
 
+  /** Room `code` public with `listing`, or private (GDD 6 rule 3c). */
+  list(code: string, listing: Listing | null): void {
+    this.hub.list(code, listing);
+  }
+
+  /** `GET /lobbies`: the public rooms. */
+  lobbies(): LobbiesAnswer {
+    return this.hub.lobbies();
+  }
+
   /** `/monitor` and its API. */
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -117,7 +129,10 @@ export class HubObject extends DurableObject<Env> {
 export class RoomObject extends DurableObject<Env> {
   private room: Room | null = null;
   private state: RoomState | null = null;
-  private readonly sockets = new WeakMap<WebSocket, Socket>();  private reports: RoomReport[] = [];
+  private readonly sockets = new WeakMap<WebSocket, Socket>();
+  private reports: RoomReport[] = [];
+  /** The listing to pass to the hub after this event (undefined: none). */
+  private listing: Listing | null | undefined = undefined;
   /** The alarm set, as far as this instance knows (undefined: not read yet). */
   private alarmAt: number | null | undefined = undefined;
 
@@ -204,14 +219,19 @@ export class RoomObject extends DurableObject<Env> {
       save: (s: RoomState) => { this.state = s; void this.ctx.storage.put('state', s); },
       tag: (s: Socket, info: ConnInfo) => { this.wsOf.get(s)?.serializeAttachment(info); },
       ended: () => { this.state = null; void this.ctx.storage.deleteAll(); },
+      list: (l: Listing | null) => { this.listing = l; },
     };
   }
 
   /** After each event: the reports go to the hub, the next alarm is set (or the room is gone). */
   private async settle(): Promise<void> {
-    const reports = this.reports.splice(0);
-    if (reports.length) {
+    const reports = this.reports.splice(0), listing = this.listing;
+    this.listing = undefined;
+    if (reports.length || listing !== undefined) {
       const hub = this.env.HUB.get(this.env.HUB.idFromName(HUB_NAME));
+      // The listing first: a closing room's last report then takes it off the list.
+      const code = this.room?.code ?? this.state?.code;
+      if (listing !== undefined && code) await hub.list(code, listing);
       for (const r of reports) await hub.report(r);
     }
     const room = this.room;

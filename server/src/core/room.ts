@@ -8,7 +8,7 @@ import { noCounts, type Counts, type MonitorEvent, type MonitorEventKind, type R
 
 export type { RoomReport } from './events';
 import { Bucket } from './limits';
-import { parseGuestFrame, parseHostFrame, type CloseReason, type LinkPath, type ServerFrame } from './protocol';
+import { parseGuestFrame, parseHostFrame, type CloseReason, type LinkPath, type Listing, type ServerFrame } from './protocol';
 
 /** A connection as the adapter sees it. */
 export interface Socket {
@@ -44,6 +44,8 @@ export interface RoomPort {
   tag(socket: Socket, info: ConnInfo): void;
   /** The room is over: every socket is closed. */
   ended(): void;
+  /** The host made the room public with this listing, or private (null): for the hub's list (GDD 6 rule 3c). */
+  list(listing: Listing | null): void;
 }
 
 /** WebSocket close codes: normal, and a policy refusal. */
@@ -61,6 +63,9 @@ export class Room {
   private counts: Counts = noCounts();
   private events: MonitorEvent[] = [];
   private over = false;
+  /** When the last listing went to the hub; the one waiting for its turn (undefined: none). */
+  private lastList = -Infinity;
+  private waitingList: Listing | null | undefined = undefined;
 
   /**
    * A room, new or brought back. `sockets` are the connections still open when the adapter
@@ -100,6 +105,8 @@ export class Room {
       if (key !== this.state.hostKey || host) return this.refuse(socket, 'not_found');
       this.add(socket, { role: 'host', link: null, path: null }, now);
       this.send(socket, { r: 'hello', v: this.cfg.relayVersion, role: 'host' });
+      // The first report at once: "Play online" counts the room from now, not a report period later.
+      this.flush();
       return;
     }
     if (!host) return this.refuse(socket, 'not_found');
@@ -148,13 +155,16 @@ export class Room {
     if (now - this.state.createdAt >= this.cfg.limits.roomMaxMs) return this.end('expired');
     if (now - this.lastActivity >= this.cfg.limits.roomIdleMs) return this.end('idle');
     if (now - this.lastReport >= this.cfg.monitor.reportMs) this.flush();
+    this.passList(now);
   }
 
-  /** When the room next needs a tick: a report due, the idle limit, or the age limit. */
+  /** When the room next needs a tick: a report due, a listing waiting, the idle limit, or the age limit. */
   nextTick(): number {
     const l = this.cfg.limits;
-    const close = Math.min(this.state.createdAt + l.roomMaxMs, this.lastActivity + l.roomIdleMs);
-    return this.pending ? Math.min(close, this.lastReport + this.cfg.monitor.reportMs) : close;
+    let next = Math.min(this.state.createdAt + l.roomMaxMs, this.lastActivity + l.roomIdleMs);
+    if (this.pending) next = Math.min(next, this.lastReport + this.cfg.monitor.reportMs);
+    if (this.waitingList !== undefined) next = Math.min(next, this.lastList + this.cfg.lobby.listMinMs);
+    return next;
   }
 
   /** True when counts or events wait for the next report. */
@@ -175,6 +185,7 @@ export class Room {
     const f = parseHostFrame(text);
     if (!f) { this.event('error', 'bad_frame'); return this.drop(socket, 'bad_frame'); }
     if (f.r === 'note') return this.event(f.kind, f.players === undefined ? undefined : String(f.players));
+    if (f.r === 'list') { this.waitingList = f.listing; return this.passList(this.port.now()); }
     const target = this.guest(f.link);
     if (!target) return; // the guest has just left: nothing to deliver
     const [gs, gc] = target;
@@ -196,6 +207,17 @@ export class Room {
     if (f.r === 'm') this.relay(host, { r: 'm', link, m: f.m });
     else if (f.r === 'sig') this.relay(host, { r: 'sig', link, s: f.s });
     else this.relay(host, { r: 'direct', link });
+  }
+
+  /**
+   * Passes the waiting listing to the hub when its turn has come: at most one every
+   * `list_min_seconds`, so a host cannot keep the hub busy; the latest one wins.
+   */
+  private passList(now: number): void {
+    if (this.waitingList === undefined || now - this.lastList < this.cfg.lobby.listMinMs) return;
+    this.port.list(this.waitingList);
+    this.waitingList = undefined;
+    this.lastList = now;
   }
 
   /** The host says a guest's link is direct, stays on the relay, or fell back to it. */

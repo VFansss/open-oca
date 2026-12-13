@@ -66,3 +66,28 @@ export async function monitorGuarded(http: string): Promise<void> {
   const events = await fetch(`${http}/monitor/api/events?n=10`, { headers: { Authorization: `Bearer ${TOKEN}` } });
   expect(Array.isArray(await events.json())).toBe(true);
 }
+
+/**
+ * A public room (GDD 6 rule 3c): its host lists it, `GET /lobbies` shows it with its code; private
+ * again, or closed, it is gone.
+ */
+export async function publicRoom(http: string, version: number): Promise<void> {
+  const res = await fetch(`${http}/rooms`, { method: 'POST' });
+  const { code, hostKey } = await res.json() as { code: string; hostKey: string };
+  const host = await client(`${http.replace(/^http/, 'ws')}/rooms/${code}?key=${hostKey}&v=${version}`);
+  await host.next('hello');
+  const listing = { host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', free: 2, players: 1, inMatch: false };
+  const listed = async (): Promise<Record<string, unknown> | undefined> => {
+    const r = await fetch(`${http}/lobbies`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('access-control-allow-origin')).toBe('*');
+    const body = await r.json() as { rooms: Record<string, unknown>[]; playing: { rooms: number; players: number } };
+    expect(body.playing).toEqual({ rooms: expect.any(Number), players: expect.any(Number) });
+    return body.rooms.find(x => x.code === code);
+  };
+  expect(await listed()).toBeUndefined(); // private until its host says otherwise
+  host.send({ r: 'list', listing });
+  await expect.poll(listed, { timeout: 5000 }).toMatchObject({ ...listing, code });
+  host.ws.close();
+  await expect.poll(listed, { timeout: 5000 }).toBeUndefined();
+}

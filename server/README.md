@@ -28,6 +28,16 @@ config.json      limits and monitor settings (GDD 6 tuning knobs)
 `.env` (Bun) and `.dev.vars` (wrangler), not committed, hold `MONITOR_TOKEN=…` for the dev servers.
 The tooling (Vitest, TypeScript, wrangler) runs on Node; the server itself on Bun 1.4.5+.
 
+## HTTP
+
+| | |
+|---|---|
+| `POST /rooms` | a new room: `{code, hostKey}` (429 a limit, 503 the daily ceiling) |
+| `GET /rooms/<code>` (WebSocket) | the relay; `?key=` for the host, `?v=` the relay version |
+| `GET /lobbies` | the public rooms with a seat to take, newest first, and `playing: {rooms, players}` now (GDD 6 rule 3c) |
+| `GET /health` | `{ok: true}` |
+| `/monitor`, `/monitor/api/*` | the monitor (below) |
+
 ## Bun settings (environment)
 
 `PORT` (8787) · `HOST` (127.0.0.1; 0.0.0.0 in a container) · `OCA_CONFIG` (config.json) ·

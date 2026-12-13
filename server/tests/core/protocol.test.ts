@@ -25,6 +25,20 @@ describe('host frames', () => {
   });
 });
 
+describe("the host's listing (GDD 6 rule 3c)", () => {
+  const good = { host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', free: 2, players: 2, inMatch: false };
+  it('reads a public listing, and null for a private room', () => {
+    expect(parseHostFrame(JSON.stringify({ r: 'list', listing: good }))).toEqual({ r: 'list', listing: good });
+    expect(parseHostFrame(JSON.stringify({ r: 'list', listing: null }))).toEqual({ r: 'list', listing: null });
+  });
+  it('refuses a listing with long texts, odd numbers or extra fields', () => {
+    for (const bad of [{ ...good, host: 'x'.repeat(25) }, { ...good, title: 'x'.repeat(81) }, { ...good, ruleset: '' }, { ...good, free: -1 }, { ...good, players: 1.5 },
+      { ...good, free: 99 }, { ...good, inMatch: 'yes' }, { ...good, extra: 1 }, { ...good, host: undefined }]) {
+      expect(parseHostFrame(JSON.stringify({ r: 'list', listing: bad }))).toBeNull();
+    }
+  });
+});
+
 describe('guest frames', () => {
   it('reads a message, a signal and the switch, and nothing else', () => {
     expect(parseGuestFrame('{"r":"m","m":{"t":"hello"}}')).toEqual({ r: 'm', m: { t: 'hello' } });

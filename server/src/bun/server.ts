@@ -6,8 +6,9 @@
 import { Database } from 'bun:sqlite';
 import type { Server, ServerWebSocket } from 'bun';
 import type { ServerConfig } from '../core/config';
-import { CORS, HEALTH, roomAnswer, roomPath } from '../core/http';
+import { CORS, HEALTH, lobbiesAnswer, roomAnswer, roomPath } from '../core/http';
 import { Hub } from '../core/hub';
+import { Lobby } from '../core/lobby';
 import { Monitor, type Sql } from '../core/monitor';
 import { monitorRequest, type ApiAnswer } from '../core/monitor-api';
 import type { CloseReason } from '../core/protocol';
@@ -56,7 +57,7 @@ export function startServer(o: BunServerOptions): RunningServer {
   const db = new Database(o.dbPath ?? ':memory:');
   const sql: Sql = { exec: (text, ...params) => db.query(text).all(...params) as Record<string, unknown>[] };
   const monitor = new Monitor(sql, cfg.monitor, now);
-  const hub = new Hub(cfg, monitor, n => crypto.getRandomValues(new Uint8Array(n)), now);
+  const hub = new Hub(cfg, monitor, n => crypto.getRandomValues(new Uint8Array(n)), now, new Lobby(sql, cfg.lobby, now));
   const rooms = new Map<string, Room>();
   const port = (code: string): RoomPort => ({
     now,
@@ -64,6 +65,7 @@ export function startServer(o: BunServerOptions): RunningServer {
     save: () => {}, // the rooms live as long as the process
     tag: () => {},
     ended: () => rooms.delete(code),
+    list: listing => hub.list(code, listing),
   });
 
   const ipOf = (req: Request, server: Server<Conn>): string => {
@@ -99,6 +101,7 @@ export function startServer(o: BunServerOptions): RunningServer {
         return respond(roomAnswer(r));
       }
       if (req.method === 'GET' && url.pathname === '/health') return respond(HEALTH);
+      if (req.method === 'GET' && url.pathname === '/lobbies') return respond(lobbiesAnswer(hub.lobbies()));
       const code = roomPath(url.pathname);
       if (code && req.headers.get('upgrade')?.toLowerCase() === 'websocket') {
         // Refused connections are upgraded too, so the client reads why before the close.

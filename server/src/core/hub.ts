@@ -4,8 +4,9 @@
 
 import type { ServerConfig } from './config';
 import { Gate, type LimitKind } from './limits';
+import type { Lobby } from './lobby';
 import type { Monitor } from './monitor';
-import { newRoomCode } from './protocol';
+import { newRoomCode, type Listing, type LobbiesAnswer } from './protocol';
 import type { RoomReport, RoomState } from './room';
 
 /** Where the hub gets random bytes (`crypto.getRandomValues` on both platforms). */
@@ -17,7 +18,7 @@ const hex = (b: Uint8Array): string => [...b].map(x => x.toString(16).padStart(2
 export class Hub {
   private readonly gate: Gate;
 
-  constructor(private readonly cfg: ServerConfig, readonly monitor: Monitor, private readonly random: RandomBytes, private readonly now: () => number) {
+  constructor(private readonly cfg: ServerConfig, readonly monitor: Monitor, private readonly random: RandomBytes, private readonly now: () => number, private readonly lobby: Lobby) {
     this.gate = new Gate(cfg.limits);
   }
 
@@ -46,10 +47,23 @@ export class Hub {
     return limit;
   }
 
-  /** A room's report; a closed room frees its creator's slot. */
+  /** A room's report; a closed room frees its creator's slot and leaves the public list. */
   report(r: RoomReport): void {
     this.monitor.ingest(r);
-    if (r.live === null) this.gate.roomClosed(r.room);
+    if (r.live === null) { this.gate.roomClosed(r.room); this.lobby.remove(r.room); }
+  }
+
+  /** Room `code` public with `listing`, or private (GDD 6 rule 3c). Counted as a request: it is one. */
+  list(code: string, listing: Listing | null): void {
+    this.monitor.add({ requests: 1 }, this.now());
+    this.lobby.put(code, listing);
+  }
+
+  /** `GET /lobbies`: the public rooms someone can come into, and how many play now. Counted as a request. */
+  lobbies(): LobbiesAnswer {
+    this.monitor.add({ requests: 1 }, this.now());
+    const live = this.monitor.live();
+    return { rooms: this.lobby.rooms(), playing: { rooms: live.rooms, players: live.rooms + live.guests } };
   }
 
   /** Housekeeping: old hours, expired windows. */

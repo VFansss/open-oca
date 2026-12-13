@@ -18,5 +18,9 @@
     "report_seconds": 60,
     "provider_daily_requests": 100000,
     "daily_soft_limit": 80000
+  },
+  "lobby": {
+    "max_rooms": 50,
+    "list_min_seconds": 2
   }
 }

@@ -157,6 +157,19 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
    `src/play/peer.ts` riscritto) solo per il passaggio al diretto. La segnalazione a mano
    (`#join=`, codice di risposta) è tolta.
 
+8. **Stanze pubbliche** *(aggiunta del 2026-12-13, GDD 6 regola 3c)*. Chi ospita
+   rende pubblica la stanza con la busta `list`; la stanza passa il riepilogo
+   all'hub al più ogni `lobby.list_min_seconds`, l'hub lo tiene in una tabella
+   SQLite (`lobby`, accanto al monitor) e lo toglie quando la stanza si chiude o
+   torna privata. `GET /lobbies` dà le stanze pubbliche con un posto da prendere
+   (al più `lobby.max_rooms`) e i totali di chi gioca adesso (`playing`: stanze e
+   giocatori, dalla vista live del monitor; solo numeri). Ogni lettura conta una
+   richiesta all'hub (più quella al Worker); il gioco legge una volta all'apertura
+   di "Gioca online" e poi solo su richiesta. La versione del relay resta 1: la
+   busta è nuova, un server vecchio la rifiuta chiudendo chi ospita, quindi il
+   server va pubblicato prima del gioco. Una stanza manda anche il suo primo
+   rapporto appena chi ospita entra, così i totali la contano subito.
+
 ### Protocollo del relay (versione 1)
 
 Ogni frame è un oggetto JSON con il campo `r`. `m` è un messaggio del gioco
@@ -174,6 +187,7 @@ Ogni frame è un oggetto JSON con il campo `r`. `m` è un messaggio del gioco
 | entrambi | `{r:'direct', link?}` | "da qui in diretto": l'ultimo messaggio del relay in quel verso |
 | chi ospita → server | `{r:'path', link, path}` | il collegamento è `direct` o `relay` (per il monitor) |
 | chi ospita → server | `{r:'note', kind, players?}` | `match_start`, `match_end`, `late_join` (per il monitor) |
+| chi ospita → server | `{r:'list', listing}` | la stanza pubblica con il suo riepilogo (`host`, `ruleset`, `title`, `free`, `players`, `inMatch`), o privata (`null`) |
 
 ### Architecture Diagram
 

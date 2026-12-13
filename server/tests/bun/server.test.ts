@@ -3,7 +3,7 @@
 // the report timing). Needs `bun` on the PATH.
 import { afterEach, describe, expect, it } from 'vitest';
 import { rawConfig, startBun, type BunProcess } from '../adapters/bun-process';
-import { missingRoom, monitorGuarded, relayRoundTrip, TOKEN } from '../adapters/scenario';
+import { missingRoom, monitorGuarded, publicRoom, relayRoundTrip, TOKEN } from '../adapters/scenario';
 import { CONFIG } from '../core/fixtures';
 
 let server: BunProcess | null = null;
@@ -22,6 +22,8 @@ describe('the Bun server', () => {
   it('tells a guest of a room that does not exist why', async () => missingRoom(await start(), CONFIG.relayVersion));
 
   it('serves the monitor page, and its data only with the token', async () => monitorGuarded(await start()));
+
+  it('lists a public room in GET /lobbies until it closes', async () => publicRoom(await start(), CONFIG.relayVersion));
 
   it('refuses a room past the daily ceiling with 503', async () => {
     const http = await start({ config: { ...raw, monitor: { ...raw.monitor, daily_soft_limit: 1 } } });
