@@ -27,7 +27,7 @@ import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { TapCounter } from './play/taps';
 import type { HostSession, RoomHooks, RoomSeat } from './game/net';
-import { formatRoomCode, hashRoom, roomCodeFrom } from './play/relay';
+import { formatRoomCode, hashRoom, relayBase, roomCodeFrom } from './play/relay';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -842,11 +842,8 @@ function leaveOnline(): void {
   roomInMatch = false;
 }
 
-/**
- * The room server (ADR-0013): `?relay=` (checks) or data/config.json's; in development, when
- * none is set, the Bun server of `server/` on this machine (`npm run dev:bun` there).
- */
-const relay = { base: params.get('relay') ?? (config.network.relayUrl || (import.meta.env.DEV ? `http://${location.hostname}:8787` : '')) };
+/** The room server (ADR-0013): see `relayBase`. */
+const relay = { base: relayBase(params.get('relay'), config.network.relayUrl, location) };
 
 /** Opens the join screen for room `code` (GDD 6, rule 3): the player picks a name, then goes in. */
 function toJoin(code: string): void {

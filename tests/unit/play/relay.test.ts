@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import english from '../../../data/ui_strings_en.json';
-import { createRoom, RELAY_ERRORS, relayError, RelayGuest, RelayHost, roomSocketUrl, type SocketLike } from '../../../src/play/relay';
+import { createRoom, RELAY_ERRORS, relayBase, relayError, RelayGuest, RelayHost, roomSocketUrl, type SocketLike } from '../../../src/play/relay';
 
 /** A socket the test drives: what was sent, and the server's side by hand. */
 class FakeSocket implements SocketLike {
@@ -34,6 +34,24 @@ describe('roomSocketUrl', () => {
   it('turns the server address into the room socket, with the key for the host', () => {
     expect(roomSocketUrl('https://relay.example/', 'K7Q2MF', 'k/1')).toBe('wss://relay.example/rooms/K7Q2MF?v=1&key=k%2F1');
     expect(roomSocketUrl('http://127.0.0.1:8787', 'K7Q2MF')).toBe('ws://127.0.0.1:8787/rooms/K7Q2MF?v=1');
+  });
+});
+
+describe('relayBase', () => {
+  const page = (protocol: string, hostname = 'nome-pc') => ({ protocol, hostname });
+
+  it('takes ?relay= first, then the configured server', () => {
+    expect(relayBase('http://10.0.0.2:9000', 'https://relay.example', page('https:'))).toBe('http://10.0.0.2:9000');
+    expect(relayBase(null, 'https://relay.example', page('http:'))).toBe('https://relay.example');
+  });
+
+  it('finds the server on the same host at 8787 for a page served over plain http', () => {
+    expect(relayBase(null, '', page('http:', 'nome-pc'))).toBe('http://nome-pc:8787');
+  });
+
+  it('has no server over https or from a file when none is set', () => {
+    expect(relayBase(null, '', page('https:', 'vfansss.github.io'))).toBe('');
+    expect(relayBase(null, '', page('file:', ''))).toBe('');
   });
 });
 

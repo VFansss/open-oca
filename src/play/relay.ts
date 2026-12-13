@@ -84,6 +84,21 @@ export function hashRoom(hash: string): { code: string } | 'old' | null {
   return code ? { code } : null;
 }
 
+/** The port of the room server on a machine of our own (server/'s Bun adapter, `PORT`). */
+export const LOCAL_RELAY_PORT = 8787;
+
+/**
+ * Where the room server is (ADR-0013): `?relay=` (checks, a server elsewhere), else
+ * data/config.json's `network.relay_url`; with neither, a page served over plain http (this
+ * machine, a home network, Tailscale: `build.py dev` and `serve`) finds it on the same host at
+ * LOCAL_RELAY_PORT. Over https or from a file, with nothing set: empty, online is not set up.
+ */
+export function relayBase(override: string | null, configured: string, page: { protocol: string; hostname: string }): string {
+  if (override) return override;
+  if (configured) return configured;
+  return page.protocol === 'http:' ? `http://${page.hostname}:${LOCAL_RELAY_PORT}` : '';
+}
+
 /** The WebSocket address of room `code` on the server at `base` (`https://…` or `http://…`). */
 export function roomSocketUrl(base: string, code: string, hostKey?: string): string {
   const ws = base.replace(/\/+$/, '').replace(/^http/, 'ws');
