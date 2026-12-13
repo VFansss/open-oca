@@ -56,8 +56,7 @@ passa da due schermate:
   stesso. A sinistra i posti; a destra **solo ciò che si può ancora cambiare**: la
   velocità, il tema se il Regolamento ne permette più d'uno (non con una
   playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
-  lobby locale non ha posti online: il ciclo di un posto salta "Online" e un posto
-  online salvato diventa vuoto.
+  lobby locale non ha posti online: un posto online salvato diventa vuoto.
 
 **2. Posti.** Tanti quanti i nomi in `config.json` `seats` (oggi 6). Ogni posto
 ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
@@ -113,9 +112,22 @@ configurazione (GDD 22, regola 8); "Torna al menu principale" dalla pausa e "Ind
 dalla lobby portano al menu principale, e la lobby riaperta ha la stessa
 configurazione (GDD 22).
 
-**12. In rete (Vertical Slice).** La lobby diventa la stanza: i posti umani sono
-occupati da chi entra con il link; solo l'oca master cambia posti, tema e regole
-(GDD 6, 28). Il turbo resta personale.
+**12. In rete (Vertical Slice).** La lobby di chi ospita è la stanza (GDD 6
+regole 4 e 4b): in alto la barra con gli ospiti presenti senza posto e gli
+inviti; un posto è *Online* solo quando un ospite ci si siede (lo sceglie lui, o
+chi ospita lo fa sedere con "Fai sedere un ospite…" su un posto vuoto); il
+pulsante di un posto online lo libera. Il ciclo di un posto non passa mai da
+"Online". Solo chi ospita cambia posti, tema e regole (GDD 6, 28); il turbo resta
+personale. Chi ospita può sempre avviare: contano i soli limiti di giocatori.
+Dopo la classifica "Torna alla lobby" tiene aperta la stanza con gli ospiti sui
+loro posti; il primo passo ("Cambia") e la lobby restano della stessa stanza.
+
+**13. Vittorie** *(richiesta dell'utente del 2026-12-13)*. Chi resta nella lobby
+tiene il conto delle partite vinte (il primo della classifica): un 🏆 con il
+numero accanto al posto, nella barra della stanza e nella classifica. Serve solo
+a vantarsi: non dà nessun vantaggio. Il conto è del giocatore, non del posto: un
+ospite lo porta con sé se cambia posto; un posto di questo dispositivo lo tiene
+finché resta. Si azzera tornando al menu principale o aprendo una nuova stanza.
 
 ### States and Transitions
 
@@ -251,6 +263,13 @@ scorre dentro il pannello (GDD 22).
 - **AC-23** — **GIVEN** una lobby locale, **WHEN** si cicla un posto, **THEN** non
   diventa mai "Online"; Invio dal menu apre il primo passo, Invio la lobby, Invio la
   partita.
+- **AC-24** — **GIVEN** una stanza online, **WHEN** un ospite entra, **THEN** compare
+  nella barra in alto; **WHEN** si siede (da sé o fatto sedere da chi ospita),
+  **THEN** esce dalla barra e il posto mostra il suo nome come *Online*; il pulsante
+  del posto lo libera (e2e `online.spec.ts`, `online-host-lobby-seated-2026-12-13.png`).
+- **AC-25** — **GIVEN** una partita finita, **THEN** il vincitore ha una vittoria in
+  più nella classifica e, tornati alla lobby, accanto al suo posto; tornare al menu
+  principale le azzera (e2e `online.spec.ts`, `online-lobby-wins-2026-12-13.png`).
 
 ## Open Questions
 

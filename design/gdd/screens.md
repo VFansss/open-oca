@@ -148,7 +148,7 @@ principale.
 |---|---|---|
 | `error` | pack non valido o WebGL assente | — |
 | `menu` | avvio, "Torna al menu principale", Indietro/`Esc` da primo passo, online, crediti e opzioni | Partita locale → `pick`; Gioca online → `online`; Opzioni → `options`; Crediti → `credits` |
-| `pick` | Partita locale, Crea una stanza, Cambia/Indietro dalla lobby | Avanti → `lobby`; Indietro/`Esc` → `menu` (o `online`) |
+| `pick` | Partita locale, Crea una stanza, Cambia/Indietro dalla lobby | Avanti → `lobby`; Indietro/`Esc` → `menu`, `online` (prima della stanza) o la lobby della stanza aperta |
 | `online` | Gioca online, Indietro dal primo passo online | Crea una stanza → `pick`; Entra in una stanza → `join`; Indietro/`Esc` → `menu` |
 | `options` | Opzioni | Indietro/`Esc` → `menu` |
 | `lobby` | Avanti dal primo passo, "Torna alla lobby" dalla classifica | Gioca → `play`; Cambia/Indietro/`Esc` → `pick` |
@@ -156,6 +156,7 @@ principale.
 | `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
 | `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play`; Opzioni → opzioni sopra la pausa, Indietro/`Esc` → pausa |
 | `results` | `matchOver` mostrato | Nuova partita → `play`; Invio / Torna alla lobby → `lobby` |
+| `join` | link di invito, Entra in una stanza; per un ospite "Torna alla lobby" o chi ospita che torna alla lobby | la stanza dell'ospite (GDD 6 regola 4b); un benvenuto → `play`; Indietro/`Esc` → `menu` |
 
 `?scene=lobby` nell'indirizzo apre direttamente la lobby (solo per i controlli
 automatici).

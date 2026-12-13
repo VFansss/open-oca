@@ -8,13 +8,14 @@
 //   ───────────  ────────────────────────────────────────  ───────────────────────────
 //   'joining'    hello sent, no answer yet                 room, welcome or refused
 //   'room'       in the room, the match not started        welcome
-//   'playing'    the replica follows the host              desync, refused, bye
+//   'playing'    the replica follows the host, on a seat   desync, refused, bye, or a room
+//                or watching (seat null)                   with no match (back to the lobby)
 //   'desync'     the replica left the host's log           a new welcome
 //   'refused'    the host turned the guest away            never
 //   'closed'     the host closed the room                  never
 
 import type { Action, Director, MatchRecord } from '../director';
-import { parseHostMessage, PROTOCOL_VERSION, type GuestMessage, type RefuseReason, type RoomSeat } from './protocol';
+import { parseHostMessage, PROTOCOL_VERSION, type GuestMessage, type RefuseReason, type RoomGuest, type RoomSeat } from './protocol';
 
 /** Where the guest's messages go. */
 export interface GuestOutbox {
@@ -26,10 +27,13 @@ export type GuestState = 'joining' | 'room' | 'playing' | 'desync' | 'refused' |
 /** The guest of a room. */
 export class GuestSession {
   state: GuestState = 'joining';
-  /** The seat the host gave this guest. */
+  /** The seat this guest plays in the match on the table; null when it watches or is in the room. */
   seat: string | null = null;
-  /** The room before the match. */
+  /** This guest's id in the room. */
+  you: string | null = null;
+  /** The room's seats, and the guests without one (rule 4b). */
   seats: readonly RoomSeat[] = [];
+  present: readonly RoomGuest[] = [];
   /** Why the host refused or closed, when it did. */
   reason: RefuseReason | null = null;
   private director: Director | null = null;
@@ -56,11 +60,26 @@ export class GuestSession {
     this.out.send({ t: 'hello', v: PROTOCOL_VERSION, gameVersion: this.gameVersion, name });
   }
 
+  /** Asks the host for a seat of the room (rule 4b): a free one, or one left by its guest mid-match. */
+  sit(seat: string): void {
+    if (this.state === 'room' || this.state === 'playing') this.out.send({ t: 'sit', seat });
+  }
+
+  /** Gives the seat back, before the match. */
+  stand(): void {
+    if (this.state === 'room') this.out.send({ t: 'stand' });
+  }
+
+  /** The room's seat this guest has, or null. */
+  get roomSeat(): RoomSeat | null {
+    return this.seats.find(s => s.guest === this.you && this.you !== null) ?? null;
+  }
+
   /** This guest's input for the host. False when it is not this seat's turn, or an input is on its way. */
   act(action: Action): boolean {
     const d = this.director;
     if (this.state !== 'playing' || !d || this.pending || action.type === 'timeout' || action.type === 'command') return false;
-    if (action.by !== this.seat || d.actor?.id !== this.seat) return false;
+    if (this.seat === null || action.by !== this.seat || d.actor?.id !== this.seat) return false;
     this.pending = true;
     this.out.send({ t: 'act', action });
     return true;
@@ -71,18 +90,25 @@ export class GuestSession {
     const msg = parseHostMessage(data);
     if (!msg || this.state === 'refused' || this.state === 'closed') return;
     switch (msg.t) {
-      case 'room': this.seat = msg.seat; this.seats = msg.seats; if (this.state === 'joining') this.state = 'room'; return;
+      case 'room':
+        this.you = msg.you; this.seats = msg.seats; this.present = msg.present;
+        if (this.state === 'joining') this.state = 'room';
+        // The host went back to the lobby: the match is over for everyone.
+        if (!msg.inMatch && (this.state === 'playing' || this.state === 'desync')) { this.state = 'room'; this.seat = null; this.director = null; }
+        return;
       case 'welcome': this.welcome(msg.seat, msg.record, msg.hash); return;
       case 'actions': this.apply(msg.actions, msg.hash); return;
       case 'refused':
-        // A refused input only frees the next one; a refused hello ends the visit.
+        // A refused input only frees the next one; a seat someone else took leaves the guest
+        // where it was; a refused hello ends the visit.
         if (msg.reason === 'not_your_turn') { this.pending = false; return; }
+        if (msg.reason === 'seat_taken' && this.state !== 'joining') return;
         this.reason = msg.reason; this.state = 'refused'; return;
       case 'bye': this.reason = msg.reason; this.state = 'closed'; return;
     }
   }
 
-  private welcome(seat: string, record: MatchRecord, hash: string): void {
+  private welcome(seat: string | null, record: MatchRecord, hash: string): void {
     this.seat = seat;
     this.pending = false;
     let d: Director;

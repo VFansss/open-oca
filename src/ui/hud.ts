@@ -16,7 +16,7 @@ import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, showOnlineEntry, showPicker, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
-import { ONLINE_CSS, showHostRoom, showJoin, type JoinHandlers, type JoinView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { ONLINE_CSS, roomBar, showHostRoom, showJoin, typedReplies, winsBadge, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, groupSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -162,6 +162,21 @@ export interface LobbyView {
   readonly clock: ClockView;
   /** GDD 14 rule 30: the playlist chosen in the first step and its matches. */
   readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
+  /** The matches each seat's player has won while in this lobby (GDD 31 rule 13: only for boasting). */
+  readonly wins: readonly number[];
+  /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and its invites. */
+  readonly room: LobbyRoom | null;
+}
+
+/** What an online room's lobby adds: the bar at the top, and what the host does with a guest. */
+export interface LobbyRoom {
+  readonly bar: RoomBarView;
+  readonly on: RoomBarHandlers & {
+    /** Puts a guest of the bar on the empty seat `seat`. */
+    onAssign(seat: number, guest: string): void;
+    /** Frees the seat of a guest: the guest goes back to the bar. */
+    onFree(seat: number): void;
+  };
 }
 
 /** GDD 14 rule 30: what the results say of a playlist: where it is, and the next match. */
@@ -626,10 +641,18 @@ export class Hud {
       const level = x.kind === 'ai'
         ? html`<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => html`<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`)}</select>`
         : '';
+      // A guest's seat (GDD 6 rule 4b): its name is the guest's; the host frees it, or seats a guest of the bar on an empty one.
+      const present = view.room?.bar.present ?? [];
+      const assign = view.room && x.kind === 'empty' && present.length
+        ? html`<select class="assign" data-i="${i}" aria-label="${t('room_assign')}"><option value="">${t('room_assign')}</option>${present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
+        : '';
+      const kind = x.kind === 'online'
+        ? html`<button class="kind free" data-i="${i}" aria-label="${t('room_free_seat')}">${t('seat_online')} ✕</button>`
+        : html`<button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>`;
       return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
         ${pawnSvg(i, c.color, c.dark)}
-        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' ? ' disabled' : ''}>
-        <button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>${level}</li>`;
+        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' || x.kind === 'online' ? ' disabled' : ''}>
+        ${winsBadge(view.wins[i] ?? 0, t)}${kind}${level}${assign}</li>`;
     });
     // GDD 14 rule 17: the theme says how many events it brings ("Carta di riso · 25 eventi").
     const named = (th: LobbyView['themes'][number]): string => `${th.name} · ${t(th.events === 1 ? 'lobby_events_one' : 'lobby_events', { n: th.events })}`;
@@ -643,9 +666,11 @@ export class Hud {
       : '';
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
+    const typed = typedReplies(this.screen);
     setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
+        ${view.room ? roomBar(view.room.bar, t) : ''}
         <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
           <button class="entry change">${t('lobby_change')}</button></div>
         <div class="cols">
@@ -669,7 +694,13 @@ export class Hud {
       </div>`);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
-    each<HTMLButtonElement>('.seat .kind', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
+    const room = view.room;
+    if (room) {
+      wireRoomBar(this.screen, room.on, typed);
+      each<HTMLButtonElement>('.seat .free', 'click', (_, i) => room.on.onFree(i));
+      each<HTMLSelectElement>('.seat .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
+    }
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
@@ -692,15 +723,18 @@ export class Hud {
     showOnlineEntry(this.screen, this.tr, on);
   }
 
-  /** The host's online room (GDD 6): invites, replies, and Start once every guest is in. */
-  showRoom(seats: readonly RoomSeatView[], canStart: boolean, inMatch: boolean, on: RoomHandlers): void {
-    showHostRoom(this.screen, this.tr, seats, canStart, inMatch, on);
+  /** The host's online room over the match (GDD 6 rule 8): the bar, and the seats in play, one left by its guest to give. */
+  showRoom(seats: readonly RoomSeatView[], bar: RoomBarView, on: RoomHandlers): void {
+    showHostRoom(this.screen, this.tr, seats, bar, on);
   }
 
   /** The guest's join screen (GDD 6). */
   showJoin(view: JoinView, on: JoinHandlers): void {
     showJoin(this.screen, this.tr, view, on);
   }
+
+  /** True while the guest's screen is on show. */
+  get joinShown(): boolean { return !this.screen.classList.contains('hidden') && this.screen.querySelector('.join') !== null; }
 
   /**
    * The theme's interface (GDD 32 rule 11): its palette for the light and the dark
@@ -739,12 +773,12 @@ export class Hud {
   }
 
   /** The final ranking. */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null): void {
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map()): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}</span>
+      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
