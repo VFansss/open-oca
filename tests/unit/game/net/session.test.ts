@@ -32,12 +32,19 @@ function room(linkIds: string[]) {
   let host!: HostSession;
   const away = (guest: string | null): boolean => guest !== null && host.guests.find(g => g.id === guest)?.state === 'away';
   const hooks: RoomHooks = {
-    seats: () => seats.map(x => ({ ...x, away: away(x.guest), wins: 0 })),
+    seats: () => seats.map(x => ({ ...x, away: away(x.guest), wins: 0, open: x.kind === 'empty' || (x.playing && away(x.guest)) })),
     sit: (guest, seat) => {
       const to = seats.find(x => x.id === seat);
       if (!to || !(to.kind === 'empty' || away(to.guest))) return false;
       for (const x of seats) if (x.guest === guest) Object.assign(x, { kind: 'empty', guest: null });
-      Object.assign(to, { kind: 'guest', guest, name: host.guests.find(g => g.id === guest)!.name });
+      const name = host.guests.find(g => g.id === guest)!.name;
+      // Mid-match a free seat is a late join (GDD 1 rule 18): the page adds the player first.
+      const d = host.match;
+      if (d && to.kind === 'empty') {
+        if (!d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: to.id, name, controller: 'human' } } })) return false;
+        to.playing = true;
+      }
+      Object.assign(to, { kind: 'guest', guest, name });
       return true;
     },
     stand: guest => { for (const x of seats) if (x.guest === guest && !x.playing) Object.assign(x, { kind: 'empty', guest: null }); },
@@ -245,15 +252,37 @@ describe('HostSession and GuestSession', () => {
     expect(newcomer.match!.hash).toBe(r.director.hash);
   });
 
-  it('mid-match a guest cannot take a free seat that is not in play', () => {
+  it('mid-match a guest who sits on a free seat comes in late, from the start tile, and the match ends on one hash (GDD 1 rule 18)', () => {
     const r = room(['g1', 'g2']);
     r.guests.get('g1')!.hello('Bea'); r.guests.get('g2')!.hello('Carlo'); r.deliver();
     r.guests.get('g1')!.sit('b'); r.deliver();
-    r.start();
-    r.guests.get('g2')!.sit('c'); r.deliver();
-    expect(r.seats.find(x => x.id === 'c')!.kind).toBe('empty');
-    expect(r.guests.get('g2')!.seat).toBeNull();
-    expect(r.toGuest.get('g2')!.length).toBe(0);
+    const director = r.start();
+    const room2: Room = { ...r, director };
+    playOut(room2, 30);
+    const late = r.guests.get('g2')!;
+    expect(late.seat).toBeNull(); // watching
+    late.sit('c'); r.deliver();
+    expect(late.seat).toBe('c');
+    expect(director.player('c')).toMatchObject({ pos: 0, name: 'Carlo' });
+    expect(director.log.filter(e => e.type === 'joined').map(e => (e as { playerId: string }).playerId)).toEqual(['c']);
+    expect(late.match!.hash).toBe(director.hash);
+    // The guest who was already playing gets the join in its next batch and stays in step.
+    r.host.flush(); r.deliver();
+    expect(r.guests.get('g1')!.state).toBe('playing');
+    expect(r.guests.get('g1')!.match!.hash).toBe(director.hash);
+    playOut(room2);
+    expect(director.phase).toBe('over');
+    expect(director.ranking).toContain('c');
+    for (const g of r.guests.values()) expect(g.match!.hash).toBe(director.hash);
+  });
+
+  it('mid-match a seat on the host device cannot be taken, and a guest in play cannot change seat', () => {
+    const r = startedRoom();
+    r.guests.get('g1')!.sit('a'); r.deliver();
+    expect(r.seats.find(x => x.id === 'a')!.kind).toBe('local');
+    r.guests.get('g1')!.sit('c'); r.deliver();
+    expect(r.guests.get('g1')!.seat).toBe('b');
+    expect(r.director.players.map(p => p.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('back to the lobby after a match: every guest is in the room again, seats kept', () => {

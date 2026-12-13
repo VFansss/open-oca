@@ -151,7 +151,7 @@ principale.
 | `pick` | Partita locale, Crea una stanza, Cambia/Indietro dalla lobby | Avanti → `lobby`; Indietro/`Esc` → `menu`, `online` (prima della stanza) o la lobby della stanza aperta |
 | `online` | Gioca online, Indietro dal primo passo online | Crea una stanza → `pick`; Entra in una stanza → `join`; Indietro/`Esc` → `menu` |
 | `options` | Opzioni | Indietro/`Esc` → `menu` |
-| `lobby` | Avanti dal primo passo, "Torna alla lobby" dalla classifica | Gioca → `play`; Cambia/Indietro/`Esc` → `pick` |
+| `lobby` | Avanti dal primo passo, "Torna alla lobby" dalla classifica | Gioca → `play`; Cambia → `pick`; Indietro/`Esc` → `pick` (in una stanza online: esce dalla stanza → `online`) |
 | `credits` | Crediti & Readme | Indietro/`Esc`/Invio → `menu` |
 | `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
 | `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play`; Opzioni → opzioni sopra la pausa, Indietro/`Esc` → pausa |

@@ -63,6 +63,7 @@ export const HUD_CSS = `
 /* Players the panel has no room for (GDD 21, rule 2b): a quiet marker between the leader and the next in turn. */
 .playersgap { align-self: center; padding: 0 10px; border-radius: 999px; background: var(--glass); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 18px; }
 .player .who i { font-style: normal; color: var(--faint); font-size: 12px; }
+.player .who .late { align-self: flex-start; }
 .player small { color: var(--muted); font-size: 12px; }
 .player .attrs { font-size: 12px; text-align: right; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .player .attrs .attr { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }

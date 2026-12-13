@@ -16,7 +16,7 @@ const shot = (name: string): string => `production/qa/evidence/${name}-${DAY}.pn
 
 interface RoomSeat { id: string; name: string; kind: string; guest: string | null; away: boolean; wins: number; playing: boolean }
 interface Online { role: string; state?: string; seat?: string | null; seats?: RoomSeat[]; present?: { id: string; name: string }[] }
-interface State { scene: string; hash: string | null; online: Online | null; match: { phase: string } | null; wins: Record<string, number> }
+interface State { scene: string; hash: string | null; online: Online | null; match: { phase: string; players?: { id: string; pos: number }[] } | null; wins: Record<string, number> }
 
 const state = (p: Page): Promise<State> => p.evaluate(() => window.game!.state as unknown as State);
 
@@ -134,6 +134,11 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await expect(guest.locator('.join .seats')).toBeVisible();
   expect((await seatOf(host, 'p3'))?.guest).not.toBeNull();
   if (shots) await host.screenshot({ path: shot('online-lobby-wins') });
+  // Leaving the room ends it: the guest is told, the wins are gone (GDD 31 rule 13).
+  await host.locator('.lobby .back').click();
+  await expect(host.locator('.online-entry')).toBeVisible();
+  expect((await state(host)).wins).toEqual({});
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('closed');
   expect(hostErrors).toEqual([]);
   expect(guestErrors).toEqual([]);
   await hostCtx.close();
@@ -213,6 +218,53 @@ test('a seat left mid-match is taken by a new guest who watched, and the match g
   expect(hostErrors).toEqual([]);
   await hostCtx.close();
   await second.context().close();
+});
+
+// GDD 1 rule 18: a friend who comes in after the start plays, with a new pawn on the start tile
+// from the next round and a "Late join" label in the rows and the ranking; the next match has none.
+test('a guest who comes in mid-match takes a free seat, plays from the start tile with a Late join label', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=1&ice=none&seed=4&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await host.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(host)).scene).toBe('play');
+  for (let i = 0; i < 20; i++) await play(host);
+
+  // The host opens the room from the pause menu and invites a friend mid-match.
+  await host.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
+  await host.locator('.menu .openroom').click();
+  await expect(host.locator('.room')).toBeVisible();
+  const late = await joinRoom(host, '.room', browser, await newInvite(host, '.room'), 'Dora');
+  const lateErrors = errorsOf(late);
+  await expect.poll(async () => (await state(late)).scene, { timeout: 20_000 }).toBe('play');
+  await expect(late.locator('.join .sit[data-seat="p2"]')).toBeVisible({ timeout: 20_000 });
+  await late.locator('.join .sit[data-seat="p2"]').click();
+  await expect.poll(async () => (await state(late)).online?.seat, { timeout: 20_000 }).toBe('p2');
+  expect((await state(host)).match?.players?.find(p => p.id === 'p2')).toMatchObject({ pos: 0 });
+  await host.locator('.room .back').click();
+  // The host's screen shows Dora coming in once it reaches that point of the log.
+  for (let i = 0; i < 200 && !(await host.locator('.player .late').count()); i++) await Promise.all([play(host), play(late)]);
+  await host.evaluate(() => window.game!.step(1, true));
+  await expect(host.locator('.player', { hasText: 'Dora' }).locator('.late')).toHaveText('Late join');
+  await expect(late.locator('.player', { hasText: 'Dora' }).locator('.late')).toHaveText('Late join');
+  await host.screenshot({ path: shot('late-join-host-rows') });
+
+  await playOut(host, late);
+  await expect(host.locator('.results li', { hasText: 'Dora' }).locator('.late')).toBeVisible();
+  await host.screenshot({ path: shot('late-join-results') });
+  // A new match: Dora plays from the start, without the label.
+  await host.locator('.results .restart').click();
+  await expect.poll(async () => (await state(late)).online?.seat, { timeout: 20_000 }).toBe('p2');
+  await host.evaluate(() => window.game!.step(30, true));
+  await expect(host.locator('.player', { hasText: 'Dora' })).toBeVisible();
+  await expect(host.locator('.player .late')).toHaveCount(0);
+  expect(hostErrors).toEqual([]);
+  expect(lateErrors).toEqual([]);
+  await hostCtx.close();
+  await late.context().close();
 });
 
 test('a broken invite link says so and offers the way back', async ({ page }) => {

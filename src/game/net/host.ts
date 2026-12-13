@@ -13,6 +13,9 @@
 //   'connected'   in the room: in the bar, or on a seat      its channel closes, or bye
 //   'away'        left mid-match from a seat in play;        someone takes the seat, or
 //                 the seat waits for it                      the match ends
+//
+// A guest who sits mid-match on a seat not in play comes in late (GDD 1 rule 18): the page
+// adds its player to the match with a `join` command before the welcome goes out.
 
 import type { Action, Director } from '../director';
 import { cleanName, parseGuestMessage, PROTOCOL_VERSION, type HostMessage, type RefuseReason, type RoomGuest, type RoomSeat } from './protocol';
@@ -157,8 +160,9 @@ export class HostSession {
 
   private sit(g: HostGuest, seat: string): boolean {
     const before = this.seatOf(g.id);
-    // Mid-match only a seat in play left by its guest can be taken (rule 8); a guest on a seat in play stays on it.
-    if (this.director && (before?.playing || !this.hooks.seats().find(s => s.id === seat)?.playing)) {
+    // A guest on a seat in play stays on it until the match ends (rule 8). Which seats can be had
+    // mid-match (one left by its guest, or a free one for a late join, GDD 1 rule 18) is the page's.
+    if (this.director && before?.playing) {
       this.out.send(g.id, { t: 'refused', reason: 'seat_taken' });
       return false;
     }
@@ -174,6 +178,8 @@ export class HostSession {
 
   private welcome(g: HostGuest): void {
     const d = this.director!;
+    // Everyone else first gets what the record will hold, so no batch repeats an action it has.
+    this.flush();
     const s = this.seatOf(g.id);
     // The record holds every action so far: the guest replays it and must reach this hash.
     this.out.send(g.id, { t: 'welcome', v: PROTOCOL_VERSION, seat: s?.playing ? s.id : null, record: d.record(this.gameVersion), hash: d.hash });

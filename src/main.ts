@@ -208,6 +208,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onChangeMode: () => toPicker(lobbyOnline),
+  onLobbyBack: () => lobbyBack(),
   // GDD 19 rule 5: a new kind starts from its values in data/config.json.
   onClockKind: kind => changeSetup({ ...setup, clock: kind === 'ui' ? null : config.timeOfDay.lobby[kind] }),
   onClock: c => changeSetup({ ...setup, clock: parseClock(c) ?? setup.clock }),
@@ -220,6 +221,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onTurbo: () => toggleTurbo(),
   onPause: () => setPaused(true),
   onResume: () => setPaused(false),
+  onOpenRoom: () => { setPaused(false); roomInMatch = true; showRoom(); },
   onQuit: () => { setPaused(false); toMenu(); },
   onPerformance: () => performanceOn(),
   onNewLocal: () => toPicker(false),
@@ -260,7 +262,7 @@ function openOptions(): void {
 function closeOptions(): void {
   if (hud.optionsFrom === 'pause') {
     hud.closeOptions();
-    hud.showPauseMenu(true, pauseStopsMatch(), matchSeconds());
+    hud.showPauseMenu(true, pauseStopsMatch(), matchSeconds(), onlineHost !== null);
   } else toMenu();
 }
 
@@ -567,11 +569,30 @@ const pauseStopsMatch = (): boolean => !onlineHost && !onlineGuest;
 /** Opens or closes the pause menu, in a match only. */
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
-  hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds());
+  hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds(), onlineHost !== null);
   if (paused) hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
+
+/**
+ * A seat for each player who came in mid-match and has none yet (GDD 1 rule 18). The director
+ * runs ahead of the screen: its timeline can show the newcomer's turns before the screen shows it come in.
+ */
+function lateSeats(d: Director): void {
+  for (const p of d.players) {
+    if (seats.some(s => s.id === p.id)) continue;
+    const i = Number(p.id.slice(1)) || 0;
+    const s: SeatInfo = { id: p.id, name: p.name, ...palette[i % palette.length], styleIndex: i, human: localHuman(p.id), late: true };
+    seats.push(s);
+    hud.addSeat(s);
+  }
+}
+
+/** The players who came in mid-match (GDD 1 rule 18), from the match's log. */
+function lateIds(d: Director): Set<string> {
+  return new Set(d.log.flatMap(e => e.type === 'joined' ? [e.playerId] : []));
+}
 
 /** True when `id` is a human seat played on this device (in a match over the network, not every human seat is). */
 function localHuman(id: string | undefined): boolean {
@@ -678,15 +699,31 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
 /** The seat of the room a lobby seat is (GDD 6 rule 4b): `p<i>`, as `playersOf` names its player. */
 function roomSeats(): RoomSeat[] {
   const d = onlineHost?.session.match;
+  const late = lateRoom();
   return setup.seats.map((x, i) => {
     const guest = x.kind === 'online' ? x.guest ?? null : null;
+    const away = guest !== null && onlineHost?.session.guests.find(g => g.id === guest)?.state === 'away';
+    const playing = !!d?.players.some(p => p.id === `p${i}`);
     return {
       id: `p${i}`, name: x.kind === 'empty' ? '' : hostNamed(x.name),
       kind: x.kind === 'human' ? 'local' : x.kind === 'online' ? 'guest' : x.kind,
-      guest, away: guest !== null && onlineHost?.session.guests.find(g => g.id === guest)?.state === 'away',
-      wins: wins.get(seatKey(i)) ?? 0, playing: !!d?.players.some(p => p.id === `p${i}`),
+      guest, away, wins: wins.get(seatKey(i)) ?? 0, playing,
+      // In the room a free seat; mid-match one its guest left, or a free one while the Ruleset has room (GDD 1 rule 18).
+      open: !d ? x.kind === 'empty' : (playing && away) || (x.kind === 'empty' && !playing && late),
     };
   });
+}
+
+/**
+ * True when a late player can still come in (GDD 1 rule 18): the match is on and the
+ * Ruleset's player limits (GDD 14 rule 28) have room for one more human.
+ */
+function lateRoom(): boolean {
+  const d = onlineHost?.session.match;
+  if (!d || d.phase === 'over') return false;
+  const inMatch = d.players.filter(p => !p.left);
+  const humans = inMatch.filter(p => p.controller === 'human').length;
+  return inMatch.length < (limits.maxPlayers ?? setup.seats.length) && humans < (limits.humans?.[1] ?? Infinity);
 }
 
 /** True when seat `i` is in the match on the table: a guest leaving it leaves it waiting (GDD 6 rule 8). */
@@ -700,8 +737,10 @@ const roomHooks: RoomHooks = {
     const g = onlineHost?.session.guests.find(y => y.id === guest);
     if (!x || !g || !/^p\d+$/.test(seat)) return false;
     // A free seat, or one whose guest left the match (rule 8); a seat of this device is the host's to change.
-    const free = x.kind === 'empty' || (x.kind === 'online' && roomSeats()[i].away);
-    if (!free) return false;
+    if (!roomSeats()[i].open) return false;
+    // Mid-match a free seat is a late join: a new player on the start tile, from the next round (GDD 1 rule 18).
+    const d = onlineHost?.session.match;
+    if (d && x.kind === 'empty' && !d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: seat, name: g.name, controller: 'human' } } })) return false;
     changeSetup(seatGuest(setup, limits, i, guest, g.name, inPlay));
     return true;
   },
@@ -769,7 +808,7 @@ function showRoom(): void {
   const all = roomSeats();
   if (scene === 'play' && !roomInMatch && all.some(s => s.playing && s.away)) roomInMatch = true;
   if (!(scene === 'play' && roomInMatch)) return;
-  const view = all.flatMap((s, i) => s.playing ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, styleIndex: i, ...palette[i % palette.length] }] : []);
+  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, styleIndex: i, ...palette[i % palette.length] }] : []);
   hud.showRoom(view, roomBarView(), {
     ...barHandlers(h),
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
@@ -833,7 +872,7 @@ function guestMatch(d: Director): void {
   watchRoom = true;
   seats = d.players.map(x => {
     const i = Number(x.id.slice(1)) || 0;
-    return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine };
+    return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
   });
   beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a) });
 }
@@ -848,7 +887,7 @@ function showJoinScreen(): void {
   if (!g) return;
   const error = g.badInvite ? 'join_bad_invite' : guestError(g.session.state, g.session.reason, g.lost);
   const st = g.session.state;
-  const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.playing && s.away);
+  const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
   if ((scene === 'play' || scene === 'results') && (error || st === 'room')) { scene = 'join'; offTable(); }
   const over = scene === 'play' && offer;
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
@@ -962,6 +1001,12 @@ function showPicker(): void {
   });
 }
 
+/** The lobby's Back (GDD 31 rule 1b): the first step; from an online room, out of it to "Play online" (GDD 6). */
+function lobbyBack(): void {
+  if (onlineHost) toOnline();
+  else toPicker(lobbyOnline);
+}
+
 /** Back to the lobby as it was, with no change. */
 function backToLobby(): void {
   scene = 'lobby';
@@ -988,6 +1033,8 @@ function pickNext(): void {
 /** "Play online": create a room and be its director, or join one with an invite (GDD 6 rule 3b). */
 function toOnline(): void {
   leaveOnline();
+  // Out of a room its wins are gone (GDD 31 rule 13).
+  wins.clear();
   scene = 'online';
   offTable();
   hud.showOnlineEntry({
@@ -1103,6 +1150,14 @@ function show(e: GameEvent): void {
       tone(392, 0.15);
       break;
     }
+    case 'joined': {
+      // GDD 1 rule 18: a late player's pawn on the start tile, its row with the "Late join" label.
+      lateSeats(d);
+      const s = seats.find(x => x.id === e.playerId)!;
+      b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
+      tone(587, 0.15);
+      break;
+    }
     case 'chose': {
       if (quiet) break;
       const ev = d.eventOf(e.loopId);
@@ -1137,6 +1192,7 @@ function show(e: GameEvent): void {
 /** The timeline as the screen shows it: up to the loop on screen, nothing ahead revealed. */
 function updateTimeline(): void {
   const d = director!;
+  lateSeats(d);
   hud.updateTimeline(d.timeline(3, 8, controller?.viewLoopId), d.round);
 }
 
@@ -1185,7 +1241,7 @@ function step(): void {
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
-    if (pressed('Escape')) toPicker(lobbyOnline);
+    if (pressed('Escape')) lobbyBack();
     else if (pressed('Enter') && !buttonFocused()) startMatch();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();

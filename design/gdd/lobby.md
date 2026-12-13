@@ -53,7 +53,8 @@ passa da due schermate:
   schermata online).
 - **Secondo passo, Lobby**: in alto la scelta ("Sprint · Night run", o il nome
   della playlist) con **Cambia**, che torna al primo passo; Indietro/Esc fa lo
-  stesso. A sinistra i posti; a destra **solo ciò che si può ancora cambiare**: la
+  stesso in locale, mentre nella lobby di una stanza online esce dalla stanza
+  (gli ospiti sono avvisati) e torna a "Gioca online". A sinistra i posti; a destra **solo ciò che si può ancora cambiare**: la
   velocità, il tema se il Regolamento ne permette più d'uno (non con una
   playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
   lobby locale non ha posti online: un posto online salvato diventa vuoto.
@@ -269,7 +270,10 @@ scorre dentro il pannello (GDD 22).
   del posto lo libera (e2e `online.spec.ts`, `online-host-lobby-seated-2026-12-13.png`).
 - **AC-25** — **GIVEN** una partita finita, **THEN** il vincitore ha una vittoria in
   più nella classifica e, tornati alla lobby, accanto al suo posto; tornare al menu
-  principale le azzera (e2e `online.spec.ts`, `online-lobby-wins-2026-12-13.png`).
+  principale o uscire dalla stanza le azzera (e2e `online.spec.ts`, `online-lobby-wins-2026-12-13.png`).
+- **AC-26** — **GIVEN** un giocatore entrato a partita in corso (GDD 6 regola
+  8b), **THEN** la sua riga e la classifica dicono "Entrato in corsa"; **WHEN** si
+  gioca la partita dopo, **THEN** l'etichetta non c'è (e2e `online.spec.ts`).
 
 ## Open Questions
 

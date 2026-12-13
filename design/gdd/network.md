@@ -107,8 +107,20 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    riparte da dove è la partita; chi era uscito non è più nella stanza. Fuori
    dalla partita un ospite che esce lascia libero il suo posto. "Torna alla
    partita" chiude la stanza sopra il tavolo (per chi guarda: torna a guardare).
+8b. **Ingresso in corsa** *(richiesta dell'utente del 2026-12-13, ADR-0012)*. A
+   partita in corso un ospite della stanza può sedersi anche su un **posto
+   libero**, finché il Ruleset ha posto per un giocatore (e un umano) in più (GDD
+   14 regola 28): chi ospita registra il comando `join` (GDD 1 regola 18) e
+   l'ospite riceve il benvenuto sul suo posto. Gioca con una pedina nuova dal
+   via, dal round successivo, con l'etichetta **"Entrato in corsa"** nelle righe
+   dei giocatori e in classifica; la partita dopo non ce l'ha più. Chi ospita
+   apre la stanza a partita in corso anche dal menu di pausa (**Stanza online**)
+   per invitare qualcuno; chi guarda vede i posti che può prendere sopra il
+   tavolo. Prima del benvenuto di un nuovo arrivato chi ospita manda agli altri
+   il batch in sospeso, così nessun batch ripete un'azione del suo record.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
-   ferma solo l'input di chi l'ha aperto.
+   ferma solo l'input di chi l'ha aperto. Per chi ospita ha "Stanza online"
+   (regola 8b).
 10. **Versioni.** Il primo messaggio dell'ospite (*hello*) porta la versione del
     protocollo e del gioco; una diversa è rifiutata con un messaggio che lo dice.
 11. **Fine.** Ogni peer vede la classifica. **La stanza resta aperta:** "Torna
@@ -130,7 +142,7 @@ un posto con l'id del giocatore che diventa (`p<indice>`).
 | ospite → host | `stand` | lascia il posto (solo fuori dalla partita) |
 | ospite → host | `act` | un'azione `roll`, `choose` o `ack` firmata col proprio posto |
 | ospite → host | `bye` | esce |
-| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco), gli ospiti senza posto, se c'è una partita |
+| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, prendibile ora), gli ospiti senza posto, se c'è una partita |
 | host → ospite | `welcome` | posto (o nessuno: guarda), record di partita, hash da raggiungere |
 | host → ospite | `actions` | azioni `{atSeq, action}` dall'ultimo invio e hash dopo di esse |
 | host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn` |
@@ -190,6 +202,11 @@ Nessuna formula di gioco. Le sole quantità sono di rete:
 - **Un ospite chiede un posto non libero, o in partita un posto non in gioco o
   ancora collegato:** `seat_taken`, nulla cambia. Un ospite su un posto in gioco
   non può cambiarlo né alzarsi finché la partita non finisce.
+- **Ruleset pieno a partita in corso:** i posti liberi non sono offerti (né a chi
+  guarda né nel menu "Dai il posto a…"); un `sit` su uno di essi riceve
+  `seat_taken`. Un posto lasciato da un ospite si può sempre riprendere.
+- **Chi entra in corsa e poi esce:** il suo posto resta in attesa come quello di
+  ogni altro giocatore in partita (regola 8).
 - **Chi ospita avvia con ospiti senza posto:** guardano la partita; se un posto
   in gioco si libera (il suo ospite esce) lo vedono offerto sopra il tavolo.
 - **Ospite con un'altra versione del gioco o del pack:** rifiutato all'hello
@@ -247,6 +264,7 @@ Per i test, `?ice=none` usa una lista vuota.
 | AC-11 | 10 partite online tra dispositivi veri senza desincronizzazione | **prova manuale** — da fare |
 | AC-15 | Un ospite entra nella stanza senza posto e compare nella barra di chi ospita; prende un posto libero da sé, lo lascia, e chi ospita lo fa sedere; il posto mostra il suo nome | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-lobby-seated-2026-12-13.png`, `online-guest-room-2026-12-13.png` |
 | AC-16 | Dopo la classifica "Torna alla lobby" tiene aperta la stanza: chi ospita torna alla lobby con gli ospiti seduti, gli ospiti alla loro stanza | e2e `online.spec.ts` ✅; `online-lobby-wins-2026-12-13.png` |
+| AC-17 | A partita in corso chi ospita apre la stanza dalla pausa e invita un amico; l'amico si siede su un posto libero, entra dal via con l'etichetta "Entrato in corsa" (righe e classifica), tutti finiscono sullo stesso hash; nella partita dopo l'etichetta non c'è | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `late-join-host-rows-2026-12-13.png`, `late-join-results-2026-12-13.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

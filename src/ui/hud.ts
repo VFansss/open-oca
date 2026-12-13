@@ -27,7 +27,11 @@ import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-co
 import type { ClockSetting } from '../game/pack';
 
 /** A seat as the HUD shows it. */
-export interface SeatInfo { id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean }
+export interface SeatInfo {
+  id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean;
+  /** Came in mid-match (GDD 1 rule 18): the panel and the ranking say "Late join"; the next match has no label. */
+  late?: boolean;
+}
 
 /** A player's row in the panel. */
 export interface PlayerRow { id: string; pos: number; skip: number; trapped: number | null; finishedRank: number | null; attrs: Record<string, number> }
@@ -75,6 +79,10 @@ export interface HudCallbacks {
   onPause(): void;
   /** Pause menu: back to the match. */
   onResume(): void;
+  /** The lobby's Back: the first step in a local lobby; out of the room in an online one. */
+  onLobbyBack(): void;
+  /** The host's room over the match, from the pause menu: invite a friend mid-match (GDD 6 rule 8). */
+  onOpenRoom(): void;
   /** Pause menu: leaves the match for the main menu. */
   onQuit(): void;
   /** The performance-mode hint's button (GDD 27, rule 10). */
@@ -330,12 +338,14 @@ export class Hud {
       <p class="duration"></p>
       <button class="primary resume">${tr.t('resume')}</button>
       <button class="options">${tr.t('pause_options')}</button>
+      <button class="openroom hidden">${tr.t('pause_room')}</button>
       <button class="quit">${tr.t('quit_to_menu')}</button>
       <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
     this.bindUiToggle(this.menu);
     this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
     this.menu.querySelector('.options')!.addEventListener('click', () => this.cb.onOptions());
+    this.menu.querySelector('.openroom')!.addEventListener('click', () => this.cb.onOpenRoom());
     this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
     // The soundtrack banner: badge, title, artist, album (GDD 23 rule 5); last, so it is on top.
     this.banner = el('div', 'trackbanner', this.root);
@@ -491,8 +501,9 @@ export class Hud {
    * Shows or hides the pause menu. `stopped` says whether the match stands still
    * behind it (every player on this device) or goes on (a match over the network).
    */
-  showPauseMenu(on: boolean, stopped = true, seconds = 0): void {
+  showPauseMenu(on: boolean, stopped = true, seconds = 0, room = false): void {
     this.menu.classList.toggle('hidden', !on);
+    this.menu.querySelector('.openroom')!.classList.toggle('hidden', !room);
     this.menu.querySelector('.musicpop')!.classList.add('hidden');
     this.menu.querySelector('.musicbtn')!.setAttribute('aria-expanded', 'false');
     if (!on && this.options === 'pause') this.closeOptions();
@@ -520,6 +531,11 @@ export class Hud {
     this.hideCard();
     this.closeDetail();
     this.die.classList.add('hidden');
+  }
+
+  /** A seat for a player who came in mid-match (GDD 1 rule 18), keeping everything on screen. */
+  addSeat(seat: SeatInfo): void {
+    if (!this.seats.some(s => s.id === seat.id)) this.seats = [...this.seats, seat];
   }
 
   /** Shows or hides the in-match parts (players, timeline). */
@@ -708,7 +724,7 @@ export class Hud {
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
     this.screen.querySelector('.lobby .turbo')!.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
-    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onChangeMode());
+    this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onLobbyBack());
     this.screen.classList.remove('hidden');
   }
 
@@ -778,7 +794,7 @@ export class Hud {
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${winsBadge(wins.get(id) ?? 0, t)}</span>
+      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
@@ -817,7 +833,7 @@ export class Hud {
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
-        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
+        <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
     })}`);
     for (const b of this.players.querySelectorAll<HTMLButtonElement>('button.more')) {

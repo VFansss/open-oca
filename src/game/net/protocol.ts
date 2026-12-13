@@ -55,6 +55,11 @@ export interface RoomSeat {
   readonly wins: number;
   /** True when the seat is in the match on the table. */
   readonly playing: boolean;
+  /**
+   * True when a guest can take it now: in the room a free seat; mid-match a seat in play its
+   * guest left, or a free one while the Ruleset has room for one more player (late join, GDD 1 rule 18).
+   */
+  readonly open: boolean;
 }
 
 /** A guest in the room without a seat (GDD 6 rule 4b): in the bar at the top. */
@@ -87,7 +92,7 @@ const Guest = z.discriminatedUnion('t', [
 const Recorded = z.looseObject({ atSeq: nat, action: z.looseObject({ type: z.string() }) });
 const Reason = z.enum(['version', 'game_version', 'seat_taken', 'bad_message', 'not_your_turn', 'room_closed']);
 const Seat = z.strictObject({
-  id, name: z.string(), kind: z.enum(['local', 'ai', 'guest', 'empty']), guest: z.nullable(id), away: z.boolean(), wins: nat, playing: z.boolean(),
+  id, name: z.string(), kind: z.enum(['local', 'ai', 'guest', 'empty']), guest: z.nullable(id), away: z.boolean(), wins: nat, playing: z.boolean(), open: z.boolean(),
 });
 
 // The host is trusted with the match (GDD 6, rule 2), not with its bytes: the shape is checked

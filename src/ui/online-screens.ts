@@ -39,6 +39,8 @@ export interface RoomSeatView {
   /** `local`, `ai`, `guest` or `empty`, and for a guest whether it left. */
   readonly kind: RoomSeat['kind'];
   readonly away: boolean;
+  /** True when it can be given now: left by its guest, or free for a late join. */
+  readonly open: boolean;
 }
 
 /** What the host's room over the match asks for. */
@@ -144,7 +146,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
   const typed = typedReplies(screen);
   const rows = seats.map(s => {
     const status = s.kind === 'guest' ? t(s.away ? 'room_state_away' : 'room_state_connected') : t(`room_kind_${s.kind}`);
-    const give = s.away && bar.present.length
+    const give = s.open && bar.present.length
       ? html`<select class="giveseat" data-seat="${s.id}" aria-label="${t('room_give_seat')}"><option value="">${t('room_give_seat')}</option>${bar.present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
       : '';
     return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}</li>`;
@@ -176,9 +178,8 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
     const rows = view.seats.map(s => {
       const me = s === mine;
       const what = s.away ? t('room_state_away') : s.kind === 'empty' ? t('room_free') : s.kind === 'guest' ? (me ? t('room_you') : t('room_kind_guest')) : t(`room_kind_${s.kind}`);
-      // Over the match only a seat its guest left can be taken; in the room, any free one.
-      const open = view.inMatch ? s.playing && s.away : s.kind === 'empty';
-      const action = open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
+      // The host says which seats can be taken now (in the room a free one; mid-match one its guest left, or a late join).
+      const action = s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
       return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
@@ -233,6 +234,7 @@ export const ONLINE_CSS = `
 .join .seats, .room .seats { list-style: none; padding: 0; }
 .join .seat.mine { outline: 3px solid var(--accent-edge); outline-offset: -3px; border-radius: 10px; }
 .room .startrow, .join .startrow { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.late { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink2); background: var(--field); border: 1px solid var(--line2); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
 .lobby .seat .status { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .lobby .seat .assign { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; pointer-events: auto; }
 `;

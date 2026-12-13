@@ -460,6 +460,13 @@ export class BoardScene {
     this.neonLights.forEach((l, i) => { l.intensity = (0.6 + 5.4 * k) * (0.85 + 0.15 * Math.sin(this.neonClock * 1.7 + i)); });
   }
 
+  /** A pawn for a player who came in mid-match (GDD 1 rule 18), on the start tile; nothing if it has one. */
+  joinPawn(seat: SeatView): void {
+    if (this.pawns.has(seat.id)) return;
+    this.addPawn(seat);
+    this.restAll();
+  }
+
   private addPawn(seat: SeatView): void {
     const g = makePawn(seat.styleIndex, seat.color, seat.dark);
     this.scene.add(g);

@@ -86,7 +86,12 @@ export type Command =
   | { readonly kind: 'resume' }
   /** GDD 19 rule 7: the clock holder says the hour; `period` is what `time_of_day` conditions read. */
   | { readonly kind: 'time'; readonly minute: number; readonly period: string }
-  | { readonly kind: 'launch'; readonly group: string; readonly launch: Launch; readonly subject: string | null };
+  | { readonly kind: 'launch'; readonly group: string; readonly launch: Launch; readonly subject: string | null }
+  /**
+   * GDD 1 rule 18 (late join, ADR-0012): a new player with a new pawn on the start tile. It
+   * plays from the next round; a player who already finished, left or is in the match is refused.
+   */
+  | { readonly kind: 'join'; readonly player: PlayerSetup };
 
 /** An input (rule 10). `by` is the author; a `timeout` comes from whoever holds the clock. */
 export type Action =
@@ -186,6 +191,8 @@ export type LogBody =
   | { type: 'chainStopped'; playerId: string }
   | { type: 'finished'; playerId: string; rank: number }
   | { type: 'kicked'; playerId: string }
+  /** GDD 1 rule 18: a player came in mid-match, on the start tile, with the starting attributes. */
+  | { type: 'joined'; playerId: string; name: string; controller: Controller; attrs: Record<string, number> }
   | { type: 'paused' }
   | { type: 'resumed' }
   /** GDD 19 rule 7: the hour of the match (minutes from midnight) and its period. */
@@ -222,6 +229,12 @@ export interface DirectorOptions {
   readonly rng?: Rng;
   /** The setup code of the Setup `pack` comes from (GDD 14 rule 27; ADR-0004): sealed in the chain and the record. */
   readonly setup?: string;
+}
+
+/** A late player's setup as a command carries it: an id, a name, a controller and a level that exist. */
+function validJoin(p: PlayerSetup | undefined): boolean {
+  return !!p && typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 40 && typeof p.name === 'string' && p.name.length <= 40
+    && (p.controller === 'human' || p.controller === 'ai') && (p.aiLevel === undefined || ['easy', 'normal', 'hard'].includes(p.aiLevel));
 }
 
 /** D2: the drawn event's index, every one equally likely. */
@@ -587,6 +600,7 @@ export class Director {
       if (c.kind === 'resume') return this.paused;
       if (c.kind === 'pause') return !this.paused;
       if (c.kind === 'kick') return this.players.some(p => p.id === c.playerId && !p.left);
+      if (c.kind === 'join') return validJoin(c.player) && !this.players.some(p => p.id === c.player.id) && c.player.id !== DIRECTOR_ENTITY;
       if (c.kind === 'time') return Number.isInteger(c.minute) && c.minute >= 0 && c.minute < 1440 && typeof c.period === 'string';
       if (!this.pack.events.has(c.group)) return false;
       if (typeof c.launch === 'object' && 'round' in c.launch && c.launch.round <= this.roundValue) return false; // AC-06
@@ -621,12 +635,33 @@ export class Director {
     run.tasks.push(this.list(w.actor, effects, { kind: 'event', id: ev.id }, 0, null));
   }
 
+  /**
+   * A late player (GDD 1 rule 18): on the start tile with the starting attributes, last in the
+   * turn order. Not in the round being played: rounds are planned from `racing()` when they
+   * start, so its first turn is in the next one.
+   */
+  private join(setup: PlayerSetup): void {
+    const attrs = new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes('player')).map(a => [a.id, a.initial]));
+    const p: PlayerState = {
+      id: setup.id, name: setup.name, controller: setup.controller, aiLevel: setup.aiLevel ?? 'normal',
+      pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs,
+    };
+    (this.players as PlayerState[]).push(p);
+    this.pack.rules.triggers.forEach((rule, i) => {
+      if (rule.at !== 'attribute_threshold' || rule.attribute === undefined || !attrs.has(rule.attribute)) return;
+      const threshold = rule.at_most !== undefined ? { at_most: rule.at_most } : { at_least: rule.at_least! };
+      this.watches.set(`${i}:${p.id}`, new ThresholdWatch(threshold, attrs.get(rule.attribute)!));
+    });
+    this.emit({ type: 'joined', playerId: p.id, name: p.name, controller: p.controller, attrs: Object.fromEntries(attrs) });
+  }
+
   private command(c: Command): void {
     switch (c.kind) {
       case 'pause': this.paused = true; this.emit({ type: 'paused' }); return;
       case 'resume': this.paused = false; this.emit({ type: 'resumed' }); return;
       case 'time': this.period = c.period; this.emit({ type: 'timeOfDay', minute: c.minute, period: c.period }); return;
       case 'kick': this.pushNow(this.newRun('command', c.playerId, undefined, this.newBatch(), c)); return;
+      case 'join': this.join(c.player); return;
       case 'launch': {
         const run = this.newRun('event', c.subject, c.group, this.newBatch());
         this.emit({ type: 'launched', by: 'master', group: c.group, launch: c.launch, subject: c.subject, launched: run.id });
