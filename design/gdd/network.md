@@ -199,7 +199,7 @@ invito).
 
 Nessuna formula di gioco. Le sole quantità sono di rete:
 
-- **Codici stanza possibili:** 30⁶ ≈ 729 milioni (alfabeto di 30 simboli senza
+- **Codici stanza possibili:** 31⁶ ≈ 887 milioni (alfabeto di 31 simboli senza
   0/O, 1/I/L); indovinarne uno è impraticabile con i limiti del server.
 - **Richieste al server** (piano Free di Cloudflare: 100.000 al giorno, ADR-0013):
   ogni messaggio che entra nel server ne conta una; una partita a 4 con 2

@@ -1,0 +1,19 @@
+{
+  "name": "open-oca-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The room server of Open Oca (ADR-0013): relay, limits, monitoring. Pure core, Cloudflare and Node adapters.",
+  "engines": {
+    "node": "^22.13 || ^24 || >=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}
