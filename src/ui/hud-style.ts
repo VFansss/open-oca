@@ -79,7 +79,7 @@ export const HUD_CSS = `
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .timeline .track { position: relative; display: flex; gap: 6px; align-items: flex-end; width: max-content; will-change: transform; }
 .timeline .track.slide { transition: transform var(--slide, .45s) cubic-bezier(.3,.7,.3,1); }
-@media (prefers-reduced-motion: reduce) { .timeline .track.slide { transition: none; } }
+/* Reduced motion (GDD 24 rule 3) is data-still on the root: the setting, or the device's on 'auto'. */
 .timeline .loop .no { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .timeline .loop .no svg { width: 34px; height: 34px; filter: drop-shadow(0 1px 1px rgba(255,255,255,.9)); }
 .timeline .loop.skipped .ic, .timeline .loop.skipped .lb { opacity: .45; }
@@ -323,4 +323,22 @@ export const HUD_CSS = `
   .optionspanel .vol { grid-template-columns: 1fr 3em; }
   .optionspanel .vol span { grid-column: 1 / -1; }
 }
+
+/* Accessibility (GDD 24). Rule 2: the text size scales every block of the interface. */
+.hud[data-big] > * { zoom: var(--text-scale, 1); }
+/* Rule 3: reduced motion, nothing slides, fades or shakes. */
+.hud[data-still] *, .hud[data-still] *::before, .hud[data-still] *::after { transition: none !important; animation: none !important; }
+/* Rule 6: high contrast, the soft greys become ink and the borders darker and thicker. */
+.hud[data-contrast] { --muted: var(--ink); --faint: var(--ink2); --line: #6f5f48; --line2: #8a7a62; --glass: var(--panel); --veil: rgba(40,35,50,.55); }
+.hud[data-contrast][data-ui="dark"] { --line: #c9bcd2; --line2: #a99cb4; }
+.hud[data-contrast] .panel, .hud[data-contrast] .card { border: 3px solid var(--line); }
+.hud[data-contrast] .player, .hud[data-contrast] .entry { border-width: 3px; }
+.hud[data-contrast] small, .hud[data-contrast] em { color: var(--ink); }
+/* Rule 9: the keyboard's and the gamepad's focus is always visible. */
+.hud :focus-visible { outline: 3px solid var(--accent-edge); outline-offset: 3px; }
+.hud[data-ui="dark"] :focus-visible { outline-color: var(--ink); }
+.srlive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--ink); background: var(--panel); }
+.optionspanel .pick { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 44px; }
+.optionspanel .pick select { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
+.optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); overflow-y: auto; }
 `;

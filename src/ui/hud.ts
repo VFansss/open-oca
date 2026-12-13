@@ -100,6 +100,26 @@ export interface HudCallbacks {
   onMute(on: boolean): void;
   /** Options, "Grafica": the performance mode or the frame-rate display, on or off (GDD 27). */
   onGraphics(kind: GraphicsKind, on: boolean): void;
+  /** Options, "Accessibility": one setting changed (GDD 24). */
+  onAccess(patch: AccessPatch): void;
+}
+
+/** The accessibility settings the options change (GDD 24 rules 2-6). */
+export interface AccessView {
+  readonly text_scale: number;
+  readonly reduce_motion: 'auto' | 'on' | 'off';
+  readonly colorblind: boolean;
+  readonly reading_scale: number;
+  readonly high_contrast: boolean;
+}
+
+/** One accessibility setting changed. */
+export type AccessPatch = Partial<AccessView>;
+
+/** The choices the accessibility section offers (from config.json). */
+export interface AccessChoices {
+  readonly textScales: readonly number[];
+  readonly readingScales: readonly number[];
 }
 
 /** The two graphics switches of the options (settings.md; GDD 27 rules 5, 12). */
@@ -116,6 +136,8 @@ export interface OptionsView {
   readonly muted: boolean;
   readonly performance: boolean;
   readonly show_fps: boolean;
+  readonly access: AccessView;
+  readonly choices: AccessChoices;
 }
 
 /** A track as the credits screen lists it (GDD 23 rule 8). */
@@ -202,6 +224,8 @@ export class Hud {
   private readonly actions: HTMLElement;
   private readonly card: HTMLElement;
   private readonly toastEl: HTMLElement;
+  /** Read aloud by a screen reader only: whose turn it is (GDD 24 rule 9). */
+  private readonly live: HTMLElement;
   private readonly perfHint: HTMLElement;
   private readonly fps: HTMLElement;
   private readonly focusBtn: HTMLButtonElement;
@@ -261,6 +285,11 @@ export class Hud {
     this.roll.addEventListener('click', () => this.cb.onRoll());
     this.card = el('div', 'card hidden', this.root);
     this.toastEl = el('div', 'toast hidden', this.root);
+    // A screen reader hears the messages and the cards as they come (GDD 24 rule 9).
+    this.toastEl.setAttribute('role', 'status');
+    this.card.setAttribute('aria-live', 'polite');
+    this.live = el('div', 'srlive', this.root);
+    this.live.setAttribute('aria-live', 'assertive');
     this.perfHint = el('div', 'perfhint hidden', this.root);
     this.perfHint.setAttribute('role', 'status');
     setHtml(this.perfHint, html`<span>${tr.t('perf_hint')}</span><button class="on">${tr.t('perf_hint_on')}</button><button class="no" aria-label="${tr.t('perf_hint_close')}">✕</button>`);
@@ -382,6 +411,8 @@ export class Hud {
         <h3>${t('options_graphics')}</h3>
         ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
+        <h3>${t('options_access')}</h3>
+        ${this.accessRows(view)}
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('options_help')}</p>
       </div>`);
@@ -391,12 +422,48 @@ export class Hud {
       this.cb.onVolume(input.dataset.kind as VolumeKind, v);
     }));
     this.screen.querySelector<HTMLInputElement>('.mute input')!.addEventListener('change', e => this.cb.onMute((e.target as HTMLInputElement).checked));
-    this.screen.querySelectorAll<HTMLInputElement>('.toggle input').forEach(input => input.addEventListener('change', () => {
+    this.screen.querySelectorAll<HTMLInputElement>('.toggle:not(.access) input').forEach(input => input.addEventListener('change', () => {
       this.cb.onGraphics(input.dataset.kind as GraphicsKind, input.checked);
+    }));
+    this.screen.querySelectorAll<HTMLSelectElement>('.access select').forEach(sel => sel.addEventListener('change', () => {
+      const k = sel.dataset.kind!;
+      this.cb.onAccess({ [k]: k === 'reduce_motion' ? sel.value : Number(sel.value) } as AccessPatch);
+    }));
+    this.screen.querySelectorAll<HTMLInputElement>('.access input').forEach(input => input.addEventListener('change', () => {
+      this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
     this.screen.classList.remove('hidden');
     this.screen.querySelector<HTMLInputElement>('.vol input')!.focus();
+  }
+
+  /** The options' accessibility rows (GDD 24): text size, motion, colours, reading time, contrast. */
+  private accessRows(view: OptionsView): SafeHtml {
+    const t = this.tr.t.bind(this.tr);
+    const a = view.access;
+    const pick = (kind: string, label: string, opts: [string, string][], cur: string): SafeHtml =>
+      html`<label class="access pick"><span>${label}</span><select data-kind="${kind}">${opts.map(([v, l]) =>
+        html`<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`)}</select></label>`;
+    const flag = (kind: 'colorblind' | 'high_contrast', label: string, hint: string): SafeHtml =>
+      html`<label class="access toggle"><input type="checkbox" data-kind="${kind}"${a[kind] ? ' checked' : ''}><span>${label}<small>${hint}</small></span></label>`;
+    const pct = (x: number): string => t('options_percent', { value: Math.round(x * 100) });
+    return html`
+      ${pick('text_scale', t('options_text_scale'), view.choices.textScales.map(x => [String(x), pct(x)]), String(a.text_scale))}
+      ${pick('reading_scale', t('options_reading'), view.choices.readingScales.map(x => [String(x), t('options_times', { value: x })]), String(a.reading_scale))}
+      ${pick('reduce_motion', t('options_motion'), [['auto', t('options_motion_auto')], ['on', t('options_motion_on')], ['off', t('options_motion_off')]], a.reduce_motion)}
+      ${flag('colorblind', t('options_colorblind'), t('options_colorblind_hint'))}
+      ${flag('high_contrast', t('options_contrast'), t('options_contrast_hint'))}`;
+  }
+
+  /**
+   * The accessibility look (GDD 24 rules 2, 3, 6): the text size, reduced motion and high
+   * contrast, as attributes on the HUD's root that the styles read.
+   */
+  setAccess(textScale: number, reduceMotion: boolean, highContrast: boolean): void {
+    this.root.style.setProperty('--text-scale', String(textScale));
+    this.root.toggleAttribute('data-big', textScale !== 1);
+    this.root.toggleAttribute('data-still', reduceMotion);
+    this.root.toggleAttribute('data-contrast', highContrast);
   }
 
   /** Where the open options screen came from, or null when it is closed. */
@@ -795,7 +862,11 @@ export class Hud {
   }
 
   /** Shows the roll button when the human may roll. */
-  setRollEnabled(on: boolean): void { this.roll.classList.toggle('hidden', !on); }
+  setRollEnabled(on: boolean, name = ''): void {
+    // The roll button appearing is the human's turn: a screen reader says it once (GDD 24 rule 9).
+    if (on && this.roll.classList.contains('hidden')) this.live.textContent = this.tr.t('turn_yours', { name });
+    this.roll.classList.toggle('hidden', !on);
+  }
 
   /** Shows a die face; `rolling` shakes it. Null hides it. */
   showDie(face: number | null, rolling = false): void {

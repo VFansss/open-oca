@@ -182,6 +182,13 @@ describe('MatchController', () => {
       expect(c.hold!.total).toBeCloseTo(Math.max(TIMING.cardSeconds, 10 / 3 + 1.5)); // title 2, text 6, options 2 words
     });
 
+    it('a reading scale of 2 doubles the reading time after the pick (GDD 24 rule 5)', () => {
+      const { c } = atFork();
+      c.readingScale = 2;
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'chose'; i++) c.step(DT);
+      expect(c.hold!.total).toBeCloseTo(Math.max(TIMING.cardSeconds, 2 * (10 / 3 + 1.5)));
+    });
+
     it('skip during the first seconds makes the AI pick at once', () => {
       const { c, d } = atFork();
       c.skip();

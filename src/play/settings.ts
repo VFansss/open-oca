@@ -11,6 +11,8 @@ const VERSION = 1;
 
 /** The interface's light: follow the hour, or always light or dark (GDD 32). */
 export type UiTheme = 'auto' | 'light' | 'dark';
+/** Reduced motion (GDD 24 rule 3): follow the device's setting, or always on or off. */
+export type ReduceMotion = 'auto' | 'on' | 'off';
 
 /** The saved settings, version 1 (rule 2). */
 export interface Settings {
@@ -31,6 +33,16 @@ export interface Settings {
   readonly performance: boolean;
   /** The frame-rate display in a corner of the screen (GDD 27 rule 12). */
   readonly show_fps: boolean;
+  /** The interface's text size, 1 to 1.5 (GDD 24 rule 2). */
+  readonly text_scale: number;
+  /** Fewer moving things: no transitions, no die tumble, no fades (GDD 24 rule 3). */
+  readonly reduce_motion: ReduceMotion;
+  /** The players' colours from the palette told apart with colour blindness (GDD 24 rule 4). */
+  readonly colorblind: boolean;
+  /** A card's reading time multiplied, 1 to 2 (GDD 24 rule 5). */
+  readonly reading_scale: number;
+  /** Stronger text and borders on the panels (GDD 24 rule 6). */
+  readonly high_contrast: boolean;
   /** The last lobby, checked by `restoreSetup` when it is used. */
   readonly lobby: unknown;
 }
@@ -50,6 +62,9 @@ export interface KeyValueStore {
 }
 
 const UI_THEMES: readonly UiTheme[] = ['auto', 'light', 'dark'];
+const REDUCE_MOTION: readonly ReduceMotion[] = ['auto', 'on', 'off'];
+/** The scales' step: the options offer 1, 1.25, 1.5 for the text, 1, 1.5, 2 for reading. */
+const SCALE_STEP = 0.25;
 const VOLUME_STEP = 0.05;
 const NAME_MAX = 16;
 
@@ -66,6 +81,12 @@ function speed(v: unknown): Speed {
 function level(v: unknown, fallback: number): number {
   const x = typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) / VOLUME_STEP) * VOLUME_STEP : fallback;
   return Number(x.toFixed(2));
+}
+
+/** A scale: clamped to min–max and rounded to the 0.25 step; not a number gives 1. */
+function scale(v: unknown, max: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 1;
+  return Math.round(Math.min(max, Math.max(1, v)) / SCALE_STEP) * SCALE_STEP;
 }
 
 /** Every field from its default. */
@@ -89,6 +110,11 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     wait_for_me: bool(raw.wait_for_me),
     performance: bool(raw.performance),
     show_fps: bool(raw.show_fps),
+    text_scale: scale(raw.text_scale, 1.5),
+    reduce_motion: REDUCE_MOTION.includes(raw.reduce_motion as ReduceMotion) ? raw.reduce_motion as ReduceMotion : 'auto',
+    colorblind: bool(raw.colorblind),
+    reading_scale: scale(raw.reading_scale, 2),
+    high_contrast: bool(raw.high_contrast),
     lobby: isObject(raw.lobby) ? raw.lobby : null,
   };
 }
@@ -135,6 +161,11 @@ export class SettingsStore {
     if (!isObject(raw) || (typeof raw.version === 'number' && raw.version > VERSION)) return defaultSettings(this.defaults);
     return validateSettings(raw, this.defaults);
   }
+}
+
+/** Whether motion is reduced: the setting, or the device's preference when it says 'auto'. */
+export function motionReduced(setting: ReduceMotion, devicePrefers: boolean): boolean {
+  return setting === 'auto' ? devicePrefers : setting === 'on';
 }
 
 /** The browser's storage, or null when reading it throws (blocked storage, sandboxed frame). */

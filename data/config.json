@@ -92,5 +92,11 @@
     "shadows": true,
     "shadow_map_size": 1024,
     "max_pixel_ratio": { "value": 2, "min": 0.5, "max": 3, "step": 0.25 }
+  },
+  "accessibility": {
+    "text_scales": [1, 1.25, 1.5],
+    "reading_scales": [1, 1.5, 2],
+    "colorblind_players": ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7", "#9a9a9a"],
+    "colorblind_variant_ink": "#2b2433"
   }
 }

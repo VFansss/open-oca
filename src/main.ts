@@ -13,13 +13,14 @@ import { MatchController, type Hold, type NetHooks } from './play/match-controll
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
 import { canStart, cycleSeat, defaultSetup, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, playersOf, renameSeat, restoreSetup, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
-import { browserStore, SettingsStore } from './play/settings';
+import { browserStore, motionReduced, SettingsStore } from './play/settings';
+import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { compactScreen, Hud, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
@@ -66,7 +67,10 @@ const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language
 function themeLook(id: string): { palette: { color: string; dark: string }[]; director: string; groups: Theme['event_groups'] } {
   const theme = pack.themes.get(id) ?? [...pack.themes.values()][0];
   return {
-    palette: theme.colors.players.map(p => ({ color: p.color, dark: darkVariant(p.color, theme.colors.variant_ink) })),
+    // The colour-blind palette replaces the theme's player colours, on this screen only (GDD 24 rule 4).
+    palette: settings.value.colorblind
+      ? colorblindPalette(config.accessibility.colorblindPlayers, config.accessibility.colorblindVariantInk)
+      : theme.colors.players.map(p => ({ color: p.color, dark: darkVariant(p.color, theme.colors.variant_ink) })),
     director: theme.colors.director,
     groups: theme.event_groups,
   };
@@ -229,6 +233,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
     else hud.showFps(on ? fpsMeter.reading : null);
   },
+  onAccess: patch => changeAccess(patch),
 });
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
@@ -238,7 +243,11 @@ function openOptions(): void {
   const from = scene === 'play' ? 'pause' : 'menu';
   if (from === 'menu') { scene = 'options'; offTable(); }
   const s = settings.value;
-  hud.showOptions({ volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps }, from);
+  hud.showOptions({
+    volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps,
+    access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
+    choices: config.accessibility,
+  }, from);
 }
 /** Back from the options to the menu they were opened from. */
 function closeOptions(): void {
@@ -404,11 +413,71 @@ function restart(): void {
   startMatch();
 }
 
+/** The gamepads' buttons in the last step: a press counts on the step it goes down (GDD 24 rule 7). */
+let padBefore: PadButtons[] = [];
+/** The visible controls the d-pad moves among: the open screen's, or the HUD's. */
+function focusables(): HTMLElement[] {
+  const all = [...document.querySelectorAll<HTMLElement>('.hud button, .hud select, .hud input, .hud a[href]')];
+  return all.filter(e => !(e as HTMLButtonElement).disabled && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
+}
+/**
+ * Reads the gamepads (GDD 24 rule 7): their new presses become the keys the game already
+ * reads, the d-pad moves the focus, and A clicks the focused control.
+ */
+function pollPad(): void {
+  const pads = navigator.getGamepads?.() ?? [];
+  const now: PadButtons[] = [];
+  pads.forEach((p, i) => {
+    if (!p) return;
+    const buttons = p.buttons.map(b => b.pressed);
+    now[i] = buttons;
+    const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement.getClientRects().length > 0;
+    const input = padPresses(buttons, padBefore[i] ?? [], focused);
+    if (input.keys.length || input.focus.length || input.activate) startAudio();
+    for (const k of input.keys) hit.add(k);
+    for (const step of input.focus) {
+      const list = focusables();
+      const at = moveFocus(list.length, list.indexOf(document.activeElement as HTMLElement), step);
+      if (at >= 0) list[at].focus();
+    }
+    if (input.activate) (document.activeElement as HTMLElement).click();
+  });
+  padBefore = now;
+}
+addEventListener('gamepadconnected', () => hud.toast(i18n.t('pad_connected')));
+
 /** The system's dark preference, for ui_theme auto (no day-night cycle in the MVP: GDD 32, rule 8). */
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 /** True when the interface is dark: chosen, or automatic on a dark system. */
 const uiDark = (): boolean => settings.value.ui_theme === 'dark' || (settings.value.ui_theme === 'auto' && prefersDark.matches);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/** True when motion is reduced: the setting, or the device's preference on 'auto' (GDD 24 rule 3). */
+const still = (): boolean => motionReduced(settings.value.reduce_motion, reducedMotion.matches);
+/** The accessibility look on the HUD: text size, reduced motion, contrast (GDD 24 rules 2, 3, 6). */
+function applyAccess(): void {
+  const s = settings.value;
+  hud.setAccess(s.text_scale, still(), s.high_contrast);
+  if (controller) controller.readingScale = s.reading_scale;
+}
+/** One accessibility setting changed in the options: saved, and shown at once (GDD 24 rule 8). */
+function changeAccess(patch: AccessPatch): void {
+  const before = settings.value.colorblind;
+  settings.set(patch);
+  applyAccess();
+  if (settings.value.colorblind !== before) recolour();
+}
+/** True when the colour-blind switch changed during a match: the colours change when it is over. */
+let recolourDue = false;
+/**
+ * The seat colours again after the colour-blind switch (GDD 24 rule 4): at once off the table;
+ * during a match after it, so the pawns and their rows never disagree.
+ */
+function recolour(): void {
+  if (scene === 'play') { recolourDue = true; return; }
+  recolourDue = false;
+  applyTheme(true);
+}
+reducedMotion.addEventListener('change', applyAccess);
 /**
  * Draws the interface light or dark as the settings say, and the table by day or by night
  * (GDD 32, rule 8). In a match with a clock the table keeps the clock's light (GDD 19 rule 10);
@@ -417,7 +486,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function applyUiTheme(): void {
   hud.setDark(uiDark());
   if (dayClock && scene === 'play') return;
-  board?.setNight(uiDark(), reducedMotion.matches);
+  board?.setNight(uiDark(), still());
   if (scene === 'play' && director && !onlineGuest && director.phase !== 'over') {
     const period = uiDark() ? 'night' : 'day';
     if (director.timePeriod !== period) director.act({ type: 'command', by: 'clock', command: { kind: 'time', minute: uiDark() ? 0 : 720, period } });
@@ -425,6 +494,7 @@ function applyUiTheme(): void {
 }
 prefersDark.addEventListener('change', applyUiTheme);
 applyUiTheme();
+applyAccess();
 
 /** Plays `p` from now on: its themes and colours in the lobby, its board behind it (GDD 3, GDD 31). */
 function usePack(p: Pack): void {
@@ -568,6 +638,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show }, net);
   controller.speed = setup.turbo;
+  controller.readingScale = settings.value.reading_scale;
   hud.setTurbo(setup.turbo);
   hud.setSeats(seats);
   hud.hideScreen();
@@ -737,9 +808,10 @@ function makeBoard(): BoardScene | null {
 /** Leaves any match for a screen over the table. */
 function offTable(): void {
   hud.showTable(false);
+  if (recolourDue && scene !== 'play') recolour();
   hud.hideCard();
   // Off the table the interface's switch is the hour again (GDD 19 rule 10).
-  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), reducedMotion.matches); }
+  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), still()); }
 }
 
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
@@ -801,7 +873,7 @@ function tickDayClock(d: Director): void {
 function showDayClock(instant: boolean): void {
   if (!dayClock) { hud.setClock(null); applyUiTheme(); return; }
   const night = dayClock.night;
-  board?.setNight(night, instant || reducedMotion.matches);
+  board?.setNight(night, instant || still());
   hud.setClock(formatMinute(dayClock.minute), night >= 0.5);
 }
 
@@ -911,6 +983,7 @@ function playInput(c: MatchController, d: Director): void {
 }
 
 function step(): void {
+  pollPad();
   if (pressed('KeyM')) {
     muted = !muted; settings.set({ muted }); applyVolumes();
     if (hud.optionsFrom) openOptions();
@@ -947,9 +1020,11 @@ function step(): void {
     board!.update(STEP);
     if (dieTimer > 0) {
       dieTimer -= STEP;
-      hud.showDie(dieTimer > 0 ? 1 + Math.floor(fxRng() * 6) : dieFace, dieTimer > 0);
+      // With reduced motion the die shows its face at once, without tumbling (GDD 24 rule 3).
+      const tumbling = dieTimer > 0 && !still();
+      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling);
     }
-    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll');
+    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : []);
     }
@@ -1028,6 +1103,9 @@ install({
       // GDD 19: the clock on this screen, the period the director reads, and the light on the table.
       time: { minute: dayClock ? Math.floor(dayClock.minute) : null, period: director?.timePeriod ?? null, night: board?.night ?? null,
         entries: director?.log.filter(e => e.type === 'timeOfDay').length ?? 0 },
+      // GDD 24: what the accessibility settings do on this screen.
+      access: { still: still(), readingScale: controller?.readingScale ?? null, palette: palette.map(p => p.color),
+        hold: controller?.hold ? { type: controller.hold.event.type, total: controller.hold.total } : null },
       online: onlineHost ? { role: 'host', seats: onlineHost.session.seats.map(x => ({ id: x.id, state: x.state, ...onlineHost!.seat(x.id) })), ready: onlineHost.session.ready }
         : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, reply: onlineGuest.reply, lost: onlineGuest.lost } : null,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,

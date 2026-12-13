@@ -84,6 +84,11 @@ export class MatchController {
    * AI run `turboSpeed` times faster; 'hyper' also keeps quiet the turns no human here plays.
    */
   speed: Speed = 'off';
+  /**
+   * The player's reading time (GDD 24 rule 5): a card's and a special tile's reading time are
+   * multiplied by it, 1 to 2. Screen time only: the match is the same.
+   */
+  readingScale = 1;
 
   constructor(
     readonly director: Director,
@@ -203,13 +208,13 @@ export class MatchController {
         if (this.humanAnswer(e)) return 0;
         // An `all` event waits for nobody: it holds the screen like the prototype's director card.
         const base = ev.target === 'all' ? t.directorCardSeconds : t.cardSeconds;
-        return Math.max(base, readingSeconds(ev, t, this.read));
+        return Math.max(base, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'chose': {
         // After an AI's pick, the card and the pick stay for their reading time, with the bar.
         const ev = this.director.eventOf(e.loopId);
         if (!ev || this.director.player(e.playerId).controller !== 'ai') return t.eventSeconds;
-        return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read));
+        return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'loopStarted': return t.loopSeconds;
       case 'attribute': return t.attributeSeconds;
@@ -219,7 +224,7 @@ export class MatchController {
         const tile = this.director.tile(e.index);
         if (!tile) return t.eventSeconds;
         const words = [tile.name, tile.text ?? ''].map(this.read).join(' ').split(/\s+/).filter(Boolean).length;
-        return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds, words / t.tileWordsPerSecond));
+        return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds * this.readingScale, words / t.tileWordsPerSecond * this.readingScale));
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
       case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked':

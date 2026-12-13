@@ -1,6 +1,6 @@
 // design/gdd/settings.md — the local profile: one JSON value, every field checked on its own.
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_KEY, SettingsStore, validateSettings, type KeyValueStore } from '../../../src/play/settings';
+import { SETTINGS_KEY, SettingsStore, motionReduced, validateSettings, type KeyValueStore } from '../../../src/play/settings';
 import { restoreSetup, defaultSetup, type SetupLimits } from '../../../src/play/match-setup';
 
 const DEFAULTS = { name: 'Tu', volume: 0.5, musicVolume: 0.7, sfxVolume: 1 } as const;
@@ -146,5 +146,27 @@ describe('the graphics switches (GDD 27 rules 10, 12, settings.md)', () => {
   it('keeps a saved true, and reads anything that is not true as off', () => {
     expect(validateSettings({ show_fps: true, performance: true }, DEFAULTS)).toMatchObject({ show_fps: true, performance: true });
     expect(validateSettings({ show_fps: 'sì', performance: 1 }, DEFAULTS)).toMatchObject({ show_fps: false, performance: false });
+  });
+});
+
+describe('the accessibility settings (GDD 24 rules 2-6)', () => {
+  it('start at normal text, motion as the device says, normal colours and reading time', () => {
+    expect(validateSettings({}, DEFAULTS)).toMatchObject({
+      text_scale: 1, reduce_motion: 'auto', colorblind: false, reading_scale: 1, high_contrast: false,
+    });
+  });
+
+  it('keep saved values, round the scales to the 0.25 step and clamp them', () => {
+    const s = validateSettings({ text_scale: 1.3, reading_scale: 7, reduce_motion: 'on', colorblind: true, high_contrast: true }, DEFAULTS);
+    expect(s).toMatchObject({ text_scale: 1.25, reading_scale: 2, reduce_motion: 'on', colorblind: true, high_contrast: true });
+    expect(validateSettings({ text_scale: 0.2, reading_scale: 'x', reduce_motion: 'maybe' }, DEFAULTS))
+      .toMatchObject({ text_scale: 1, reading_scale: 1, reduce_motion: 'auto' });
+  });
+
+  it('reduce motion on auto follows the device; on and off override it', () => {
+    expect(motionReduced('auto', true)).toBe(true);
+    expect(motionReduced('auto', false)).toBe(false);
+    expect(motionReduced('on', false)).toBe(true);
+    expect(motionReduced('off', true)).toBe(false);
   });
 });

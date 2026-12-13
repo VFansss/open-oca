@@ -112,6 +112,19 @@ export interface GameConfig {
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
   packLimits: PackLimits;
+  accessibility: AccessibilityConfig;
+}
+
+/** The accessibility options (GDD 24): the choices offered and the colour-blind palette. */
+export interface AccessibilityConfig {
+  /** The text sizes the options offer (rule 2). */
+  textScales: readonly number[];
+  /** The reading-time multipliers the options offer (rule 5). */
+  readingScales: readonly number[];
+  /** The players' colours with colour blindness, in seat order: Okabe–Ito (rule 4). */
+  colorblindPlayers: readonly string[];
+  /** The ink the dark variants of those colours are mixed with. */
+  colorblindVariantInk: string;
 }
 
 type Raw = typeof raw;
@@ -188,6 +201,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,
       idleFps: r.performance.idle_fps.value, fpsWindowSeconds: r.performance.fps_window_seconds.value, modePixelRatio: r.performance.mode_pixel_ratio.value,
       modeShadowMapSize: r.performance.mode_shadow_map_size,
+    },
+    accessibility: {
+      textScales: r.accessibility.text_scales, readingScales: r.accessibility.reading_scales,
+      colorblindPlayers: r.accessibility.colorblind_players, colorblindVariantInk: r.accessibility.colorblind_variant_ink,
     },
   };
 }

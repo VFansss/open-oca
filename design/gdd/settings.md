@@ -50,6 +50,11 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `wait_for_me` | sì/no | no | 30 Ritmo: spegne l'avanzamento automatico delle card |
 | `performance` | sì/no | no | 17 Rendering, 27 Prestazioni: solo ombre del sole e ombra di contatto finta (Opzioni, "Grafica") |
 | `show_fps` | sì/no | no | 27 Prestazioni, regola 12: l'etichetta degli FPS (Opzioni, "Grafica") |
+| `text_scale` | 1 · 1,25 · 1,5 (passo 0,25, limitato a 1–1,5) | 1 | 24 Accessibilità, regola 2 (Opzioni, "Accessibilità") |
+| `reduce_motion` | `auto` · `on` · `off` | `auto` (segue il dispositivo) | 24 Accessibilità, regola 3 |
+| `colorblind` | sì/no | no | 24 Accessibilità, regola 4 |
+| `reading_scale` | 1 · 1,5 · 2 (passo 0,25, limitato a 1–2) | 1 | 24 Accessibilità, regola 5; 30 Ritmo |
+| `high_contrast` | sì/no | no | 24 Accessibilità, regola 6 |
 | `lobby` | l'ultima configurazione della lobby (posti, nomi, livelli IA, tema) o `null` | `null` | 31 Lobby |
 
 **3. Lettura all'avvio.** Si legge la chiave una volta, prima di creare la lobby:
@@ -103,6 +108,7 @@ del suo posto.
 | 31 Lobby | `name`, `turbo`, `lobby` | la lobby a ogni modifica |
 | 32 Temi, 19 Illuminazione | `ui_theme` | — |
 | 17 Rendering, 27 Prestazioni | `performance`, `show_fps` | — |
+| 24 Accessibilità | `text_scale`, `reduce_motion`, `colorblind`, `reading_scale`, `high_contrast` | — |
 | 22 Schermate e menu | tutti i campi, per mostrarli | i cambiamenti del giocatore |
 
 ## Formulas
