@@ -37,6 +37,7 @@ export interface RoomHandlers {
 export interface JoinView {
   readonly state: 'preparing' | 'reply' | 'room' | 'error';
   readonly reply: string | null;
+  /** The name the player set, or empty: the host then keeps the lobby's name for the seat. */
   readonly name: string;
   /** The room before the match: every seat's name and whether it is connected. */
   readonly seats: readonly { readonly name: string; readonly connected: boolean }[];
@@ -114,7 +115,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       <ul class="seats">${view.seats.map(s => html`<li class="seat${s.connected ? '' : ' away'}"><b class="who">${s.name}</b><span class="status">${t(s.connected ? 'room_state_connected' : 'room_state_invite')}</span></li>`)}</ul>`;
   } else {
     body = html`<p class="sub">${t('join_intro')}</p>
-      <label class="row"><span>${t('join_name')}</span><input class="name" maxlength="16" value="${view.name}"></label>
+      <label class="row"><span>${t('join_name')}</span><input class="name" maxlength="16" value="${view.name}" placeholder="${t('join_name_hint')}"></label>
       <textarea class="replycode" readonly rows="4" aria-label="${t('join_copy')}">${view.reply ?? ''}</textarea>
       <button class="primary copy">${t('join_copy')}</button>`;
   }

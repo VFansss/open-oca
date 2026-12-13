@@ -554,9 +554,6 @@ function leaveOnline(): void {
 /** The ICE servers: data/config.json's; `?ice=none` (checks) uses none, only the addresses of this machine. */
 const network = params.get('ice') === 'none' ? { ...config.network, iceServers: [] } : config.network;
 
-/** The guest's name: the one saved, else "You" in the language on screen. */
-const guestName = (): string => settings.value.name || i18n.t('seat_you_name');
-
 /** Opens the page as a guest, from the invite in its address (GDD 6, rule 3). */
 function toJoin(invite: string): void {
   scene = 'join';
@@ -607,7 +604,7 @@ function showJoinScreen(): void {
   if (scene === 'play' && error) { scene = 'join'; offTable(); }
   if (scene !== 'join') return;
   const state = error ? 'error' : !g.reply ? 'preparing' : g.session.state === 'room' ? 'room' : 'reply';
-  hud.showJoin({ state, reply: g.reply, name: guestName(), seats: g.session.seats.map(s => ({ name: s.name, connected: s.connected })), error }, {
+  hud.showJoin({ state, reply: g.reply, name: settings.value.name, seats: g.session.seats.map(s => ({ name: s.name, connected: s.connected })), error }, {
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
     onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
   });

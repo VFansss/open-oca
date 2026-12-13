@@ -89,6 +89,7 @@
   "join_intro": "Copia questo codice di risposta e mandalo a chi ti ha invitato. La partita si apre qui appena lo incolla.",
   "join_copy": "Copia codice di risposta",
   "join_name": "Il tuo nome",
+  "join_name_hint": "Il tuo nome per gli altri",
   "join_room": "Collegato! Aspetto che chi ospita inizi la partita.",
   "join_bad_invite": "Questo link di invito è rotto o incompleto. Chiedine uno nuovo.",
   "join_refused_version": "Chi ospita gioca un'altra versione del gioco. Ricarica la pagina, o chiedi a chi ospita di farlo.",

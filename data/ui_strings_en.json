@@ -89,6 +89,7 @@
   "join_intro": "Copy this reply code and send it to whoever invited you. The match opens here once they paste it.",
   "join_copy": "Copy reply code",
   "join_name": "Your name",
+  "join_name_hint": "Your name for the others",
   "join_room": "Connected! Waiting for the host to start the match.",
   "join_bad_invite": "This invite link is broken or incomplete. Ask for a new one.",
   "join_refused_version": "The host plays another version of the game. Reload the page, or ask the host to.",
