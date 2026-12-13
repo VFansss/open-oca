@@ -306,6 +306,10 @@ export const HUD_CSS = `
   background: var(--surface); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(70,55,60,.25); }
 .musicpop input { width: 150px; accent-color: var(--accent-edge); }
 .musicpop output { min-width: 7.5em; text-align: left; font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.musicmute { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 6px; cursor: pointer; }
+.musicmute svg { width: 100%; height: 100%; display: block; }
+.musicmute:hover { background: var(--hover); }
+.musicmute[aria-pressed="true"] { opacity: .7; }
 
 /* "Opzioni" (GDD 23 rule 6): one row per volume, the mute under them. */
 .optionspanel { text-align: left; }

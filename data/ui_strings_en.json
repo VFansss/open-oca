@@ -254,6 +254,8 @@
   "pause_options": "Options",
   "music_quick": "Music volume",
   "music_off": "Music off",
+  "music_mute": "Turn the music off",
+  "music_unmute": "Turn the music on",
   "music_tag": "OST",
   "credits_music": "Soundtrack",
   "credits_track": "“{title}” — {artist}{album} · {license}",

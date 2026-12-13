@@ -90,7 +90,10 @@ sole/luna, un pulsante con la nota apre un piccolo cursore della sola musica; a 
 dice "Musica spenta" e la nota appare barrata. È la stessa impostazione
 (`music_volume`) delle Opzioni: i cursori mostrano sempre lo stesso valore.
 Chiudere la pausa chiude il cursore (richiesta dell'utente 2026-12-07: la nota
-anche nel menu principale, per coerenza).
+anche nel menu principale, per coerenza). A destra della percentuale un
+pulsante con l'altoparlante spegne la musica (porta `music_volume` a 0) e la
+riaccende al livello che aveva; se era già salvata a 0, al valore predefinito
+(`music_volume` di `data/config.json`) (richiesta dell'utente 2026-12-13).
 
 **8. Crediti.** "Crediti & Readme" elenca sotto "Colonna sonora" ogni traccia
 del pack: titolo, artista, album, licenza e il link alla pagina. Il repository
@@ -183,6 +186,10 @@ Prestazioni (peso della build).
   cursore a 0, **THEN** dice "Musica spenta" e la musica si ferma; "Opzioni"
   dalla pausa torna alla pausa; il valore scelto nel menu principale è quello
 della pausa (`pause-music-2026-12-07.png`, `main-menu-music-2026-12-07.png`).
+- **AC-07b** — **GIVEN** la musica al 40%, **WHEN** si preme l'altoparlante,
+  **THEN** dice "Musica spenta", la musica si ferma e il salvato è 0; premuto di
+  nuovo torna al 40%. Salvata a 0, lo riaccende al 60% predefinito (e2e
+  `music.spec.ts`; `music-mute-2026-12-13.png`).
 - **AC-08** — **GIVEN** "Crediti & Readme", **WHEN** si apre, **THEN** elenca le
   6 tracce con artista, licenza e link (`credits-music-2026-12-07.png`).
 

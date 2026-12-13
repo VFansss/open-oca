@@ -17,7 +17,7 @@ import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, showOnlineEntry, showPicker, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, roomBar, showHostRoom, showJoin, winsBadge, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -290,6 +290,8 @@ export class Hud {
   /** The pause menu's music button and its slider (GDD 23 rule 7). */
   /** The music volume the note buttons show (0–1). */
   private musicLevel = 0;
+  /** The level the mute button turns the music back on at: the last one above 0, else the default. */
+  private musicRestore = 0;
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
 
@@ -408,8 +410,12 @@ export class Hud {
   /** The music volume the note buttons (main menu, pause) show, `v` 0–1: their sliders and words. */
   setMusicQuick(v: number): void {
     this.musicLevel = v;
+    if (v > 0) this.musicRestore = v;
     this.root.querySelectorAll<HTMLElement>('.musicbtn').forEach(b => this.paintMusicQuick(b.parentElement!));
   }
+
+  /** The music volume the mute button turns on at when no level above 0 was seen (config default). */
+  setMusicDefault(v: number): void { if (this.musicRestore === 0) this.musicRestore = v; }
 
   /** The note button and its music slider, left of the sun/moon switch (GDD 23 rule 7). */
   private musicQuick(): SafeHtml {
@@ -417,6 +423,7 @@ export class Hud {
     return html`<button class="musicbtn" aria-expanded="false" aria-label="${t('music_quick')}" title="${t('music_quick')}">${noteSvg()}</button>
       <div class="musicpop hidden" role="group" aria-label="${t('music_quick')}">
         <input type="range" min="0" max="100" step="5" aria-label="${t('options_music')}"><output></output>
+        <button class="musicmute" aria-pressed="false"></button>
       </div>`;
   }
 
@@ -432,6 +439,11 @@ export class Hud {
       this.setMusicQuick(v);
       this.cb.onVolume('music_volume', v);
     });
+    pop.querySelector('.musicmute')!.addEventListener('click', () => {
+      const v = this.musicLevel > 0 ? 0 : this.musicRestore;
+      this.setMusicQuick(v);
+      this.cb.onVolume('music_volume', v);
+    });
     this.paintMusicQuick(parent);
   }
 
@@ -440,6 +452,11 @@ export class Hud {
     parent.querySelector<HTMLInputElement>('.musicpop input')!.value = String(Math.round(v * 100));
     parent.querySelector('.musicpop output')!.textContent = v > 0 ? this.tr.t('options_percent', { value: Math.round(v * 100) }) : this.tr.t('music_off');
     parent.querySelector('.musicbtn')!.classList.toggle('off', v === 0);
+    const mute = parent.querySelector<HTMLElement>('.musicmute')!, label = this.tr.t(v > 0 ? 'music_mute' : 'music_unmute');
+    mute.setAttribute('aria-pressed', String(v === 0));
+    mute.setAttribute('aria-label', label);
+    mute.title = label;
+    setHtml(mute, speakerSvg(v === 0));
   }
 
   /**
