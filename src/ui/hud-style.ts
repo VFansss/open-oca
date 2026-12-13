@@ -182,6 +182,7 @@ export const HUD_CSS = `
 .entry:hover { background: var(--hover); }
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
+.mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .creditspanel { text-align: left; width: min(520px, calc(100vw - 32px)); }
 .creditspanel h2 { text-align: center; }
 .creditspanel .readme { line-height: 1.5; color: var(--ink); }

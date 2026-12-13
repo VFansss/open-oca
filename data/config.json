@@ -7,6 +7,10 @@
     "ice_servers": ["stun:stun.l.google.com:19302"],
     "gather_seconds": { "value": 5, "min": 1, "max": 30, "step": 1 }
   },
+  "debug": {
+    "taps": { "value": 7, "min": 3, "max": 15, "step": 1 },
+    "tap_window_seconds": { "value": 3, "min": 1, "max": 10, "step": 0.5 }
+  },
   "time_of_day": {
     "periods": [["05:30", "dawn"], ["07:30", "day"], ["18:30", "dusk"], ["20:30", "night"]],
     "night": [["00:00", 1], ["05:30", 1], ["07:30", 0], ["18:30", 0], ["20:30", 1], ["24:00", 1]],

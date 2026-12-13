@@ -25,6 +25,7 @@ import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
+import { TapCounter } from './play/taps';
 import type { HostSession, RoomHooks, RoomSeat } from './game/net';
 import { inviteFrom, joinCode } from './play/signal-code';
 
@@ -231,6 +232,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onNewLocal: () => toPicker(false),
   onOnline: () => toOnline(),
   onCredits: () => toCredits(),
+  onVersionTap: () => versionTap(),
   onLoadPackScreen: () => { scene = 'loadpack'; offTable(); hud.showLoadPack(); },
   onBack: () => toMenu(),
   onOptions: () => openOptions(),
@@ -354,10 +356,19 @@ function applyTheme(rebuild: boolean): void {
 }
 
 /** The main menu's view: the pack in play, the title it gives, the packs to choose from (GDD 22, GDD 3). */
+/** The debug mode's hidden switch (GDD 22 rule 5d): the version tapped many times in a row. */
+const versionTaps = new TapCounter(config.debug.taps, config.debug.tapWindowSeconds);
+function versionTap(): void {
+  if (!versionTaps.tap(performance.now())) return;
+  settings.set({ debug: !settings.value.debug });
+  location.reload();
+}
+
 function menuView(): MenuView {
   return {
     packName: read(pack.manifest.name), presents: pack.manifest.id !== config.pack,
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
+    debug: settings.value.debug,
   };
 }
 
@@ -784,7 +795,7 @@ function openRoom(): void {
   if (onlineHost) return;
   wins.clear();
   const pageUrl = location.href.split('#')[0];
-  onlineHost = new OnlineHost(config.gameVersion, roomHooks, network, pageUrl, () => roomChanged());
+  onlineHost = new OnlineHost(config.gameVersion, roomHooks, network, pageUrl, () => roomChanged(), settings.value.debug);
 }
 
 /** The bar of the room: the guests without a seat, the invites not yet answered. */
@@ -839,7 +850,7 @@ function toJoin(invite: string): void {
   offTable();
   // The hello carries only a name the player set: "You" would name someone else on the host's screen,
   // so without one the seat keeps the lobby's name.
-  const g = new OnlineGuest(config.gameVersion, guestReplay, () => settings.value.name, d => guestMatch(d), () => showJoinScreen());
+  const g = new OnlineGuest(config.gameVersion, guestReplay, () => settings.value.name, d => guestMatch(d), () => showJoinScreen(), settings.value.debug);
   onlineGuest = g;
   showJoinScreen();
   void g.join(invite, network);
@@ -889,7 +900,7 @@ function guestMatch(d: Director): void {
 function showJoinScreen(): void {
   const g = onlineGuest;
   if (!g) return;
-  const error = g.badInvite ? 'join_bad_invite' : guestError(g.session.state, g.session.reason, g.lost);
+  const error = g.badInvite ? 'join_bad_invite' : guestError(g.session.state, g.session.reason, g.lost, g.failure);
   const st = g.session.state;
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
   if ((scene === 'play' || scene === 'results') && (error || st === 'room')) { scene = 'join'; offTable(); }
@@ -897,7 +908,7 @@ function showJoinScreen(): void {
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
   const state = error ? 'error' : !g.reply ? 'preparing' : st === 'room' || st === 'playing' ? 'room' : 'reply';
   hud.showJoin({
-    state, reply: g.reply, name: settings.value.name, error, you: g.session.you, present: g.session.present, inMatch: over,
+    state, reply: g.reply, name: settings.value.name, error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
     seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
   }, {
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),

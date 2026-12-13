@@ -4,7 +4,19 @@
 // each side waits for its addresses before writing its code, so one code each way
 // is enough. Messages are JSON, one per data-channel message, ordered and reliable.
 
+import { candidateKinds, failureReason, NetLog, type CandidateCount } from './net-log';
 import { decodeSignal, encodeSignal } from './signal-code';
+
+/** What a connection found and did (GDD 6 rule 12): the debug mode shows it, a failure names it. */
+export interface PeerDiag {
+  readonly log: NetLog;
+  /** The addresses this side offered, once its code is written. */
+  local: CandidateCount | null;
+  /** The addresses the other side offered, once its code is read. */
+  remote: CandidateCount | null;
+  /** Why the connection failed before it ever opened (a ui_strings key), or null. */
+  failure: string | null;
+}
 
 /** The channel as the sessions use it. */
 export interface PeerLink {
@@ -17,6 +29,9 @@ export interface PeerLink {
   onOpen: () => void;
   /** The channel closed or the connection failed. */
   onClose: () => void;
+  /** The connection's state changed (a line was added to `diag.log`). */
+  onState: () => void;
+  readonly diag: PeerDiag;
 }
 
 /** The ICE settings both sides use: data/config.json's `network` block. */
@@ -37,15 +52,19 @@ export interface HostOffer {
 export async function hostOffer(ice: IceSettings): Promise<HostOffer> {
   const pc = connection(ice);
   const link = wrap(pc, pc.createDataChannel('game', { ordered: true }));
+  link.diag.log.add(`host: ice servers ${ice.iceServers.join(' ') || 'none'}`);
   await pc.setLocalDescription(await pc.createOffer());
   await gathered(pc, ice.gatherSeconds);
+  link.found('local', pc.localDescription!.sdp);
   const code = encodeSignal({ type: 'offer', sdp: pc.localDescription!.sdp });
   return {
     code, link,
     async accept(reply: string): Promise<boolean> {
       const s = decodeSignal(reply);
       if (!s || s.type !== 'answer' || pc.signalingState !== 'have-local-offer') return false;
-      try { await pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }); return true; } catch { return false; }
+      try { await pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }); } catch { return false; }
+      link.found('remote', s.sdp);
+      return true;
     },
   };
 }
@@ -56,6 +75,8 @@ export async function guestAnswer(invite: string, ice: IceSettings): Promise<{ c
   if (!s || s.type !== 'offer') return null;
   const pc = connection(ice);
   const link = wrapLater(pc);
+  link.diag.log.add(`guest: ice servers ${ice.iceServers.join(' ') || 'none'}`);
+  link.found('remote', s.sdp);
   try {
     await pc.setRemoteDescription({ type: 'offer', sdp: s.sdp });
     await pc.setLocalDescription(await pc.createAnswer());
@@ -64,6 +85,7 @@ export async function guestAnswer(invite: string, ice: IceSettings): Promise<{ c
     return null;
   }
   await gathered(pc, ice.gatherSeconds);
+  link.found('local', pc.localDescription!.sdp);
   return { code: encodeSignal({ type: 'answer', sdp: pc.localDescription!.sdp }), link };
 }
 
@@ -83,13 +105,13 @@ function gathered(pc: RTCPeerConnection, seconds: number): Promise<void> {
 }
 
 /** A link over a channel the guest receives once the connection is up. */
-function wrapLater(pc: RTCPeerConnection): PeerLink {
+function wrapLater(pc: RTCPeerConnection): Link {
   const link = new Link(pc);
   pc.addEventListener('datachannel', e => link.attach(e.channel));
   return link;
 }
 
-function wrap(pc: RTCPeerConnection, ch: RTCDataChannel): PeerLink {
+function wrap(pc: RTCPeerConnection, ch: RTCDataChannel): Link {
   const link = new Link(pc);
   link.attach(ch);
   return link;
@@ -100,14 +122,36 @@ class Link implements PeerLink {
   onMessage: (data: unknown) => void = () => {};
   onOpen: () => void = () => {};
   onClose: () => void = () => {};
+  onState: () => void = () => {};
+  readonly diag: PeerDiag = { log: new NetLog(() => performance.now()), local: null, remote: null, failure: null };
   private ch: RTCDataChannel | null = null;
   private closed = false;
   private opened = false;
 
   constructor(private readonly pc: RTCPeerConnection) {
+    pc.addEventListener('icegatheringstatechange', () => this.state(`gathering: ${pc.iceGatheringState}`));
+    pc.addEventListener('iceconnectionstatechange', () => this.state(`ice: ${pc.iceConnectionState}`));
     pc.addEventListener('connectionstatechange', () => {
+      this.state(`connection: ${pc.connectionState}`);
+      if (pc.connectionState === 'failed' && !this.opened && this.diag.local) {
+        this.diag.failure = failureReason(this.diag.local, this.diag.remote);
+        this.diag.log.add(`failed: ${this.diag.failure}`);
+      }
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.lost();
     });
+  }
+
+  /** Records the addresses one side's SDP offers. */
+  found(side: 'local' | 'remote', sdp: string): void {
+    const c = candidateKinds(sdp);
+    this.diag[side] = c;
+    this.diag.log.addresses(side, c);
+    this.onState();
+  }
+
+  private state(line: string): void {
+    this.diag.log.add(line);
+    this.onState();
   }
 
   get open(): boolean { return this.ch?.readyState === 'open'; }
@@ -124,8 +168,8 @@ class Link implements PeerLink {
 
   attach(ch: RTCDataChannel): void {
     this.ch = ch;
-    ch.addEventListener('open', () => this.opening());
-    ch.addEventListener('close', () => this.lost());
+    ch.addEventListener('open', () => { this.diag.log.add('channel: open'); this.opening(); });
+    ch.addEventListener('close', () => { this.diag.log.add('channel: closed'); this.lost(); });
     ch.addEventListener('message', e => {
       const text = typeof e.data === 'string' ? e.data : '';
       let data: unknown = text;

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-13
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -86,6 +86,15 @@ Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
 Partita locale, il primo passo (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
 pack) si aggiungono qui.
+
+**5d. Modalità debug nascosta** *(richiesta dell'utente del 2026-12-13)*. Toccare
+la riga della versione nel menu principale **7 volte entro 3 secondi**
+(`config.json` `debug.taps`, `debug.tap_window_seconds`) accende la modalità
+debug, la salva nelle impostazioni (`debug`, GDD 23) e **ricarica la pagina**;
+altri 7 tocchi la spengono allo stesso modo. Accesa, la riga della versione
+finisce con "· **Debug**" e le schermate online mostrano il diario della
+connessione con "Copia il log" (GDD 6 regola 12). Nessun pulsante e nessuna
+voce di menu la annunciano: è per chi prova la rete.
 
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
@@ -263,6 +272,12 @@ riprendere").
   link; "Indietro" ed Esc tornano al menu, che non ha più un selettore di file
   (e2e "the main menu opens \"Carica un pack\"…",
   `production/qa/evidence/load-pack-screen-{desktop,phone}-2026-12-12.png`).
+- **AC-13** — **GIVEN** il menu principale, **WHEN** si tocca la versione 6
+  volte, **THEN** non succede nulla; **WHEN** la si tocca 7 volte entro 3 s,
+  **THEN** la pagina si ricarica con "· Debug" nella riga della versione e
+  l'invito della stanza mostra il diario di rete; 7 tocchi di nuovo la spengono
+  (`tests/unit/play/taps.test.ts`; e2e `debug-mode.spec.ts`;
+  `production/qa/evidence/debug-menu-2026-12-13.png`).
 - **AC-09** — **GIVEN** una partita giocata per 90 s di simulazione e 30 s di
   pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il

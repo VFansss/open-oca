@@ -262,5 +262,13 @@
   "music_tag": "OST",
   "credits_music": "Colonna sonora",
   "credits_track": "«{title}» — {artist}{album} · {license}",
-  "credits_album": ", {album}"
+  "credits_album": ", {album}",
+  "debug_on": "Debug",
+  "debug_netlog": "Debug: rete",
+  "debug_copy_log": "Copia il log",
+  "room_state_failed": "Collegamento non riuscito",
+  "net_fail_hidden": "Collegamento non riuscito: i browser hanno nascosto l'indirizzo di questo dispositivo e non ne hanno trovato uno pubblico (il server STUN non ha risposto). Sulla stessa rete o VPN, togli nel browser l'occultamento degli indirizzi; tra reti diverse serve un server di inoltro (TURN).",
+  "net_fail_no_public": "Collegamento non riuscito: nessun indirizzo pubblico trovato (il server STUN non ha risposto) e gli indirizzi locali non si raggiungono. Serve un server di inoltro (TURN).",
+  "net_fail_direct": "Collegamento non riuscito: le due reti non lasciano passare un collegamento diretto. Serve un server di inoltro (TURN).",
+  "net_fail_relay": "Collegamento non riuscito, nemmeno attraverso il server di inoltro."
 }

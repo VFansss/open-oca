@@ -93,6 +93,8 @@ export interface HudCallbacks {
   onOnline(): void;
   /** Main menu: "Crediti & Readme". */
   onCredits(): void;
+  /** Main menu: a tap on the game version (the debug mode's hidden switch, GDD 22 rule 5d). */
+  onVersionTap(): void;
   /** Main menu: "Carica un pack", the screen of the ways to load one (GDD 3, rule 1). */
   onLoadPackScreen(): void;
   /** Lobby and credits: "Indietro", to the main menu. */
@@ -206,6 +208,8 @@ export interface MenuView {
   readonly packId: string;
   /** The problems of the last pack that failed to load. */
   readonly packProblems: readonly string[];
+  /** The hidden debug mode is on: the version line says so (GDD 22 rule 5d). */
+  readonly debug: boolean;
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -578,9 +582,10 @@ export class Hud {
         ${packs ? html`<div class="packarea">${packs}</div>` : ''}
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
-        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
         ${this.uiToggle()}${this.musicQuick()}
       </div>`);
+    this.screen.querySelector('.mainmenu .version')!.addEventListener('click', () => this.cb.onVersionTap());
     this.bindUiToggle(this.screen);
     this.bindMusicQuick(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());

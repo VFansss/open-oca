@@ -8,7 +8,7 @@ import { guestAnswer, hostOffer, type HostOffer, type IceSettings, type PeerLink
 import { inviteLink } from './play/signal-code';
 
 /** Where an invite's connection is, before its guest says hello. */
-export type InviteStatus = 'preparing' | 'invite' | 'connecting';
+export type InviteStatus = 'preparing' | 'invite' | 'connecting' | 'failed';
 
 /** An invite as the host's room shows it. */
 export interface InviteView {
@@ -18,6 +18,10 @@ export interface InviteView {
   readonly link: string | null;
   /** The last reply pasted was not one. */
   readonly badReply: boolean;
+  /** Why the connection failed, a ui_strings key (status `failed`), else null (GDD 6 rule 12). */
+  readonly failure: string | null;
+  /** The connection's diary, in the debug mode only. */
+  readonly log: string | null;
 }
 
 /** One link to a guest, from its invite on. Its id is the guest's id in the room. */
@@ -43,6 +47,8 @@ export class OnlineHost {
     private readonly pageUrl: string,
     /** Called whenever something the room shows has changed. */
     private readonly onChange: () => void,
+    /** The debug mode: each invite shows its connection's diary, redrawn as it grows. */
+    private readonly debug = false,
   ) {
     this.session = new HostSession(gameVersion, { send: (guest, msg) => this.send(guest, msg) }, hooks);
   }
@@ -52,7 +58,11 @@ export class OnlineHost {
     const out: InviteView[] = [];
     for (const [id, l] of this.links) {
       if (l.status === 'open' || l.status === 'closed' || this.session.guests.some(g => g.id === id)) continue;
-      out.push({ id, status: l.status, link: l.offer ? inviteLink(this.pageUrl, l.offer.code) : null, badReply: l.badReply });
+      const diag = l.offer?.link.diag ?? null;
+      out.push({
+        id, status: l.status, link: l.offer ? inviteLink(this.pageUrl, l.offer.code) : null, badReply: l.badReply,
+        failure: diag?.failure ?? null, log: this.debug && diag ? diag.log.text() : null,
+      });
     }
     return out;
   }
@@ -102,6 +112,7 @@ export class OnlineHost {
   }
 
   private wire(id: string, link: PeerLink): void {
+    link.onState = () => { if (this.debug) this.onChange(); };
     link.onMessage = data => {
       const l = this.links.get(id);
       if (!l || l.status === 'closed') return;
@@ -114,6 +125,8 @@ export class OnlineHost {
     link.onClose = () => {
       const l = this.links.get(id);
       if (!l || l.status === 'closed') return;
+      // A connection that failed before its guest came in stays as an invite that says why (rule 12).
+      if (l.status !== 'open' && link.diag.failure) { l.status = 'failed'; this.onChange(); return; }
       l.status = 'closed';
       this.links.delete(id);
       this.session.left(id);
@@ -126,12 +139,15 @@ export class OnlineHost {
   }
 }
 
-/** Why the guest's screen shows an error: a ui_strings key. */
-export function guestError(state: GuestSession['state'], reason: RefuseReason | null, lost: boolean): string | null {
+/**
+ * Why the guest's screen shows an error: a ui_strings key. `failure` is why the connection
+ * failed before it ever opened (GDD 6 rule 12), shown in place of a plain "lost".
+ */
+export function guestError(state: GuestSession['state'], reason: RefuseReason | null, lost: boolean, failure: string | null = null): string | null {
   if (state === 'refused') return reason === 'version' || reason === 'game_version' ? 'join_refused_version' : 'join_lost';
   if (state === 'closed') return 'join_closed';
   if (state === 'desync') return 'join_desync';
-  return lost ? 'join_lost' : null;
+  return lost ? failure ?? 'join_lost' : null;
 }
 
 /** The guest of an online room, from an invite code. */
@@ -151,6 +167,8 @@ export class OnlineGuest {
     private readonly name: () => string,
     onMatch: (d: Director) => void,
     private readonly onChange: () => void,
+    /** The debug mode: the screen shows the connection's diary, redrawn as it grows. */
+    private readonly debug = false,
   ) {
     this.session = new GuestSession(gameVersion, replay, { send: msg => this.link?.send(msg) }, onMatch);
   }
@@ -161,11 +179,18 @@ export class OnlineGuest {
     if (!r) { this.badInvite = true; this.onChange(); return; }
     this.link = r.link;
     this.reply = r.code;
+    r.link.onState = () => { if (this.debug) this.onChange(); };
     r.link.onOpen = () => { this.session.hello(this.name()); this.onChange(); };
     r.link.onMessage = data => { this.session.receive(data); this.onChange(); };
     r.link.onClose = () => { this.lost = true; this.onChange(); };
     this.onChange();
   }
+
+  /** Why the connection failed before it opened (a ui_strings key), or null. */
+  get failure(): string | null { return this.link?.diag.failure ?? null; }
+
+  /** The connection's diary, in the debug mode only. */
+  get log(): string | null { return this.debug && this.link ? this.link.diag.log.text() : null; }
 
   /** Asks for a seat of the room. */
   sit(seat: string): void { this.session.sit(seat); }

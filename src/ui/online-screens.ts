@@ -11,9 +11,13 @@ import { html, setHtml, type SafeHtml } from './safe-html';
 /** An invite not yet answered, as the host's bar shows it. */
 export interface InviteCard {
   readonly id: string;
-  readonly status: 'preparing' | 'invite' | 'connecting';
+  readonly status: 'preparing' | 'invite' | 'connecting' | 'failed';
   readonly link: string | null;
   readonly badReply: boolean;
+  /** Why the connection failed (status `failed`): a ui_strings key (GDD 6 rule 12). */
+  readonly failure: string | null;
+  /** The connection's diary, in the debug mode only. */
+  readonly log: string | null;
 }
 
 /** What the host's bar shows: the guests without a seat and the invites. */
@@ -65,6 +69,8 @@ export interface JoinView {
   readonly error: string | null;
   /** True over the match, for a guest who watches: a seat waits for a player (GDD 6 rule 8). */
   readonly inMatch: boolean;
+  /** The connection's diary, in the debug mode only (GDD 6 rule 12). */
+  readonly log: string | null;
 }
 
 export interface JoinHandlers {
@@ -78,6 +84,21 @@ export interface JoinHandlers {
 function copy(field: HTMLInputElement | HTMLTextAreaElement, text: string): void {
   field.select();
   void navigator.clipboard?.writeText(text).catch(() => {});
+}
+
+/** The connection's diary and "Copy log", in the debug mode (GDD 22 rule 5d, GDD 6 rule 12). */
+export function netLog(log: string | null, t: Translator['t']): SafeHtml | '' {
+  return log === null ? '' : html`<details class="netlog" open><summary>${t('debug_netlog')}</summary>
+      <textarea class="logtext" readonly rows="6" aria-label="${t('debug_netlog')}">${log}</textarea>
+      <button class="entry copylog">${t('debug_copy_log')}</button></details>`;
+}
+
+/** Wires every "Copy log" under `root`. */
+function wireNetLogs(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>('.netlog').forEach(d => {
+    const field = d.querySelector<HTMLTextAreaElement>('.logtext')!;
+    d.querySelector('.copylog')?.addEventListener('click', () => copy(field, field.value));
+  });
 }
 
 /** A trophy count, only when there is one (GDD 31 rule 13: only for boasting). */
@@ -94,7 +115,9 @@ export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
     ? view.present.map(g => html`<li class="guest" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
     : html`<li class="none">${t('room_nobody')}</li>`;
   const invites = view.invites.map(v => html`<li class="invitecard" data-invite="${v.id}">
-      ${v.link ? html`<div class="invite">
+      ${v.status === 'failed' ? html`<div class="answer"><p class="bad">${t(v.failure ?? 'join_lost')}</p>
+          <button class="entry cancel" aria-label="${t('room_cancel')}">✕</button></div>`
+      : v.link ? html`<div class="invite">
           <input class="link" readonly value="${v.link}" aria-label="${t('room_link')}">
           <button class="entry copy">${t('room_copy')}</button>
         </div>
@@ -103,7 +126,7 @@ export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
           <button class="entry connect">${t('room_connect')}</button>
           <button class="entry cancel" aria-label="${t('room_cancel')}">✕</button>
         </div>${v.badReply ? html`<p class="bad">${t('room_bad_reply')}</p>` : ''}`
-      : html`<p class="status">${t(`room_state_${v.status}`)}</p>`}</li>`);
+      : html`<p class="status">${t(`room_state_${v.status}`)}</p>`}${netLog(v.log, t)}</li>`);
   return html`<div class="roombar">
       <div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present}</ul>
         <button class="entry invitebtn">${t('room_invite')}</button></div>
@@ -113,6 +136,7 @@ export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
 
 /** Wires the bar drawn by `roomBar` inside `root`. A reply being typed survives a redraw (`typed`). */
 export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers, typed: ReadonlyMap<string, string>): void {
+  wireNetLogs(root);
   root.querySelector('.roombar .invitebtn')?.addEventListener('click', () => on.onInvite());
   root.querySelectorAll<HTMLElement>('.roombar .invitecard').forEach(card => {
     const id = card.dataset.invite!;
@@ -197,8 +221,10 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
     <div class="panel lobby join">
       <h1>${t(view.state === 'room' ? 'room_title' : 'join_title')}</h1>
       ${body}
+      ${netLog(view.log, t)}
       <div class="startrow"><button class="entry back">${t(view.inMatch ? 'room_to_match' : 'back')}</button></div>
     </div>`);
+  wireNetLogs(screen);
   const field = screen.querySelector<HTMLTextAreaElement>('.join .replycode');
   screen.querySelector('.join .copy')?.addEventListener('click', () => { if (field) copy(field, view.reply ?? ''); });
   screen.querySelector<HTMLInputElement>('.join .name')?.addEventListener('change', e => on.onName((e.target as HTMLInputElement).value));
@@ -235,6 +261,10 @@ export const ONLINE_CSS = `
 .join .seat.mine { outline: 3px solid var(--accent-edge); outline-offset: -3px; border-radius: 10px; }
 .room .startrow, .join .startrow { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
 .late { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink2); background: var(--field); border: 1px solid var(--line2); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
+.netlog { text-align: left; margin-top: 8px; font-size: 13px; }
+.netlog summary { font-weight: 700; color: var(--muted); cursor: pointer; }
+.netlog .logtext { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospace; color: var(--ink); background: var(--field); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; pointer-events: auto; }
+.netlog .copylog { font-size: 14px; padding: 4px 12px; min-height: 36px; }
 .lobby .seat .status { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .lobby .seat .assign { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; pointer-events: auto; }
 `;

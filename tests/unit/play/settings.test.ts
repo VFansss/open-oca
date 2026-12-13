@@ -170,3 +170,11 @@ describe('the accessibility settings (GDD 24 rules 2-6)', () => {
     expect(motionReduced('off', true)).toBe(false);
   });
 });
+
+describe('the hidden debug mode (GDD 22 rule 5d)', () => {
+  it('starts off and keeps a saved true; anything else is off', () => {
+    expect(validateSettings({}, DEFAULTS).debug).toBe(false);
+    expect(validateSettings({ debug: true }, DEFAULTS).debug).toBe(true);
+    expect(validateSettings({ debug: 'yes' }, DEFAULTS).debug).toBe(false);
+  });
+});

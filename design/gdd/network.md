@@ -128,6 +128,25 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     schermata della stanza, ciascuno sul posto che aveva; i posti di chi era uscito
     tornano liberi. "Nuova partita" riparte subito con gli stessi posti. Solo
     tornare al menu principale chiude la stanza (gli ospiti sono avvisati).
+12. **Perché non si collega** *(richiesta dell'utente del 2026-12-13)*. Ogni
+    connessione conta gli indirizzi che ciascun lato ha messo nel suo codice:
+    **nascosti** (`.local`: il browser nasconde l'indirizzo del dispositivo,
+    raggiungibile solo sulla stessa rete locale), **locali** (LAN o VPN in
+    chiaro), **pubblici** (trovati dal server STUN), **di inoltro** (TURN). Se la
+    connessione fallisce prima di aprirsi, **sempre** (non solo in debug) chi
+    ospita vede al posto dell'invito, e l'ospite al posto di "connessione persa",
+    il motivo in parole semplici:
+    - un lato aveva un inoltro → "nemmeno attraverso il server di inoltro";
+    - nessun lato ha un indirizzo pubblico e uno aveva solo indirizzi nascosti →
+      "il browser ha nascosto l'indirizzo e lo STUN non ha risposto: sulla stessa
+      rete o VPN togli l'occultamento, tra reti diverse serve un TURN";
+    - nessun indirizzo pubblico, solo locali → "serve un TURN";
+    - indirizzi pubblici c'erano → "le due reti non lasciano passare un
+      collegamento diretto: serve un TURN".
+    Chi ospita chiude l'invito fallito con ✕. **In modalità debug** (GDD 22 regola
+    5d) l'invito e la schermata dell'ospite mostrano anche il **diario** della
+    connessione (server ICE, indirizzi dei due lati, ogni cambio di stato di ICE,
+    della connessione e del canale, con i secondi dall'inizio) e "Copia il log".
 
 ### Messaggi (protocollo 2)
 
@@ -265,6 +284,8 @@ Per i test, `?ice=none` usa una lista vuota.
 | AC-15 | Un ospite entra nella stanza senza posto e compare nella barra di chi ospita; prende un posto libero da sé, lo lascia, e chi ospita lo fa sedere; il posto mostra il suo nome | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-lobby-seated-2026-12-13.png`, `online-guest-room-2026-12-13.png` |
 | AC-16 | Dopo la classifica "Torna alla lobby" tiene aperta la stanza: chi ospita torna alla lobby con gli ospiti seduti, gli ospiti alla loro stanza | e2e `online.spec.ts` ✅; `online-lobby-wins-2026-12-13.png` |
 | AC-17 | A partita in corso chi ospita apre la stanza dalla pausa e invita un amico; l'amico si siede su un posto libero, entra dal via con l'etichetta "Entrato in corsa" (righe e classifica), tutti finiscono sullo stesso hash; nella partita dopo l'etichetta non c'è | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `late-join-host-rows-2026-12-13.png`, `late-join-results-2026-12-13.png` |
+| AC-18 | Il motivo di un fallimento si ricava dagli indirizzi dei due lati (inoltro, solo nascosti, solo locali, pubblici) e l'ospite lo vede al posto di "connessione persa" | `tests/unit/play/net-log.test.ts` ✅, `tests/unit/online.test.ts` ✅; il fallimento vero: **prova manuale** tra due reti |
+| AC-19 | In modalità debug l'invito di chi ospita e la schermata dell'ospite mostrano il diario (indirizzi dei due lati, stati, "channel: open") con "Copia il log"; senza debug il diario non c'è | e2e `debug-mode.spec.ts` ✅; `debug-guest-netlog-2026-12-13.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

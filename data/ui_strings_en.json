@@ -262,5 +262,13 @@
   "music_tag": "OST",
   "credits_music": "Soundtrack",
   "credits_track": "“{title}” — {artist}{album} · {license}",
-  "credits_album": ", {album}"
+  "credits_album": ", {album}",
+  "debug_on": "Debug",
+  "debug_netlog": "Debug: network",
+  "debug_copy_log": "Copy log",
+  "room_state_failed": "Could not connect",
+  "net_fail_hidden": "Could not connect: the browsers hid this device's address and found no public one (the STUN server did not answer). On the same network or VPN, turn off address hiding in the browser; between different networks a relay (TURN) server is needed.",
+  "net_fail_no_public": "Could not connect: no public address was found (the STUN server did not answer), and the local addresses do not reach each other. A relay (TURN) server is needed.",
+  "net_fail_direct": "Could not connect: the two networks do not let a direct connection through. A relay (TURN) server is needed.",
+  "net_fail_relay": "Could not connect, not even through the relay server."
 }

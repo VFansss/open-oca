@@ -55,6 +55,14 @@ export interface PackLimits {
   compressionRatio: number; ratioFromKb: number;
 }
 
+/** The hidden debug mode's switch (GDD 22 rule 5d): taps on the game version in the main menu. */
+export interface DebugTuning {
+  /** Taps in a row that turn it on or off. */
+  taps: number;
+  /** The longest the taps may take, first to last. */
+  tapWindowSeconds: number;
+}
+
 /** A match over the network (GDD 6, ADR-0009). */
 export interface NetworkTuning {
   /** STUN (or TURN) server URLs the peers find their public address with. */
@@ -85,6 +93,8 @@ export interface GameConfig {
   pack: string;
   /** A match over the network (GDD 6, ADR-0009). */
   network: NetworkTuning;
+  /** The hidden debug mode's switch (GDD 22 rule 5d). */
+  debug: DebugTuning;
   /** The time of day (GDD 19). */
   timeOfDay: TimeOfDayConfig;
   volume: number;
@@ -139,6 +149,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     sourceUrl: r.source_url,
     pack: r.pack,
     network: { iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value },
+    debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),
       night: r.time_of_day.night.map(([at, v]) => [toMinute(at as string), v as number] as const),
