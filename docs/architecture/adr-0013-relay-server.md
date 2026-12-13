@@ -138,8 +138,9 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
      `ratelimits` di Cloudflare ha finestre di 10 o 60 secondi, non di un'ora.
    - **Bun** (`server/src/bun/`): un processo con `Bun.serve` (WebSocket nativi)
      e `bun:sqlite`, senza dipendenze né build (Bun esegue il TypeScript); è il
-     server di sviluppo e delle e2e del gioco, e il self-hosting (Dockerfile su
-     `oven/bun`). I controlli, che girano su Node, lo avviano come processo figlio.
+     server di sviluppo e delle e2e del gioco, e il self-hosting (oggi `bun
+     src/bun/main.ts` su una macchina nostra; un Docker Compose è l'ultima tappa
+     del lavoro, dopo il deploy su Cloudflare). I controlli, che girano su Node, lo avviano come processo figlio.
      Era Node (`ws`, `node:sqlite`, un bundle esbuild) fino al 2026-12-13:
      l'utente preferisce Bun, e toglie una dipendenza e il passo di build.
 7. **Il gioco.** `data/config.json` `network.relay_url` (`wss://…`); `?relay=`
