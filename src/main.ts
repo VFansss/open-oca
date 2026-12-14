@@ -24,7 +24,7 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { compactScreen, Hud, type AccessPatch, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
@@ -722,7 +722,7 @@ function startMatch(): void {
   const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
   const online = onlineIds(setup);
   localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
-  beginMatch(d, chosen.pack, localSeats ? { localSeats, standIn: hostStandIns } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
+  beginMatch(d, chosen.pack, localSeats ? { localSeats, standIn: hostStandIns, cardSeconds: config.network.cardSecondsOnline } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
 }
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. */
@@ -1063,7 +1063,7 @@ function guestMatch(d: Director): void {
     const i = Number(x.id.slice(1)) || 0;
     return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
   });
-  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
+  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), cardSeconds: config.network.cardSecondsOnline, standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
   // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
   controller?.catchUp();
 }
@@ -1377,7 +1377,10 @@ function show(e: GameEvent): void {
       const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
       // Online, a card another device's player must answer waits for them: nothing to press here (GDD 6 rule 8c).
       const waiting = !forHuman && playingOnline() && subject !== null && controller?.humanAnswer(e) === true;
-      hud.showCard(ev, forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who }, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
+      // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
+      const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
+        : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
+      hud.showCard(ev, mode, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
       tone(392, 0.15);
       break;
     }
@@ -1463,7 +1466,7 @@ function readingHold(hold: Hold | null): boolean {
 /** The keys of a match: turbo, skip a card, roll, OK and the answers. */
 function playInput(c: MatchController, d: Director): void {
   if (pressed('KeyT')) toggleTurbo();
-  if ((pressed('Space') || pressed('Enter')) && hud.readingCard && readingHold(c.hold)) c.skip();
+  if ((pressed('Space') || pressed('Enter')) && hud.skippableCard && readingHold(c.hold)) c.skip();
   if (pressed('Space') || pressed('Enter')) {
     if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();

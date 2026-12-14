@@ -176,6 +176,18 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      gioco si risiede lì subito, senza "Siediti qui", e l'IA smette di giocarlo;
      se il vecchio collegamento sembra ancora aperto, lo sostituisce. Nessun altro
      vede mai il gettone.
+8e. **La carta da confermare** *(playtest del 2026-12-14, da riprovare: se non va
+   si torna indietro con `card_seconds_online` = 0)*. Online una carta senza
+   opzioni che un giocatore umano deve confermare (OK) resta su **tutti** gli
+   schermi `card_seconds_online` (7) secondi, con la barra che si riempie e
+   **senza pulsanti**, nemmeno per chi la riceve; poi il dispositivo di chi la
+   riceve manda l'OK da solo, una volta, e la partita va avanti per tutti insieme.
+   Il turbo online non c'è (regola 3b), quindi il tempo è uguale ovunque. Una
+   carta **con opzioni** aspetta ancora la scelta; la scelta fatta su un altro
+   dispositivo tiene la carta e la scelta sugli altri schermi per il loro tempo
+   di lettura, come quella di un'IA, così una risposta veloce non nasconde mai
+   la carta (BUG-008). Con `card_seconds_online` a 0 anche l'OK dato su un altro
+   dispositivo tiene la carta per il suo tempo di lettura.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
    ferma solo l'input di chi l'ha aperto. Ha "Stanza online" per chi ospita
    (regola 8b) e, dal 2026-12-13, anche per gli ospiti: codice e link da
@@ -332,6 +344,7 @@ In `data/config.json`, blocco `network`:
 | `lobby.max_rooms` (server) | 50 | 10–200 | quante stanze pubbliche dà al massimo `GET /lobbies`, le più recenti |
 | `lobby.list_min_seconds` (server) | 2 | 1–30 | ogni quanto al massimo una stanza passa il suo riepilogo all'hub |
 | `stall_seconds` | 10 | 5–60 | quanto un posto di un altro dispositivo può tenere ferma la partita prima che chi ospita possa andare avanti al posto suo (regola 8c) |
+| `card_seconds_online` | 7 | 0–30 | quanto una carta da confermare resta su tutti gli schermi prima di chiudersi da sola (regola 8e); 0 = spento, la carta aspetta l'OK; deve restare sotto `stall_seconds` |
 
 Per i test, `?ice=none` usa una lista vuota.
 
@@ -380,6 +393,7 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-26 | Un ospite esce: chi ospita fa giocare l'IA e la partita supera i suoi turni senza nessuno; lo stesso browser riapre il link e si risiede subito; chi ospita lo espelle (due pressioni), lui guarda e la partita finisce su un solo hash | `session.test.ts`, `match-controller.test.ts`, `comeback.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-standin-2026-12-13.png` |
 | AC-27 | Una stanza è privata finché chi ospita non spunta "Pubblica"; allora "Gioca online" di un altro dice che i servizi sono attivi e quante stanze pubbliche ci sono, "Stanze pubbliche" la mostra senza un'altra lettura, "Aggiorna" rilegge, "Entra" porta nella stanza; tolta la spunta, dopo un aggiornamento non c'è più | `lobby.test.ts`, `room.test.ts`, `hub.test.ts` (server), `lobbies.test.ts` ✅; e2e `online.spec.ts`, server Bun e Cloudflare ✅; `online-entry-status-2026-12-13.png`, `online-public-rooms-2026-12-13.png`, `online-host-public-2026-12-13.png` |
 | AC-28 | Senza server "Gioca online" dice "I servizi online non rispondono, per ora." e "Stanze pubbliche" dice perché, con "Aggiorna" | e2e `online.spec.ts`, `lobby-flow.spec.ts` ✅; `online-entry-down-2026-12-13.png` |
+| AC-29 | Online una carta da confermare resta `card_seconds_online` secondi su tutti gli schermi con la barra e senza pulsanti, poi si chiude da sola; il dispositivo di chi la riceve manda un solo OK; a mano non si conferma. Una scelta fatta su un altro dispositivo tiene la carta e la scelta per il loro tempo di lettura (BUG-008) | `match-controller.test.ts` ("a card a human answers, online") ✅; e2e `online.spec.ts` ✅ (le partite finiscono sullo stesso hash) |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

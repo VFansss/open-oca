@@ -223,7 +223,11 @@ export interface MenuView {
  * How a card is shown: to answer (this device's turn), to read (it advances on its own, "Skip"),
  * or to wait (online, another device's player must answer: nothing to press here, GDD 6 rule 8c).
  */
-export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string } | { kind: 'wait'; who: string };
+/**
+ * How a card is shown: to answer (buttons), to read (a bar fills, "Next" skips; `timed`, online,
+ * a card to OK that closes by itself for everyone at once: no button) or waiting for another device.
+ */
+export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string; timed?: boolean } | { kind: 'wait'; who: string };
 
 /** True on a phone-sized screen, where attributes take the short form (GDD 4, UI rule 2; hud-style.ts's breakpoint). */
 export function compactScreen(): boolean {
@@ -1084,6 +1088,8 @@ export class Hud {
         : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
       // Another device's player answers it: nothing to press here.
       : mode.kind === 'wait' ? []
+      // Online, a card to OK closes by itself for everyone at once: nothing to press (2026-12-14).
+      : mode.timed ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
@@ -1138,8 +1144,11 @@ export class Hud {
     this.turbo.replaceChildren(...fresh.childNodes);
   }
 
-  /** True when the card on screen is one to read, which advances on its own. */
-  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
+  /** True when the card on screen is one to read, which advances on its own: its bar fills. */
+  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.bar') !== null; }
+
+  /** True when the card on screen has "Next": a card to read that the player may skip. */
+  get skippableCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
   /** Hides the card and its answers. */
   hideCard(): void { this.card.classList.add('hidden'); this.clearAnswers(); }

@@ -84,7 +84,9 @@ stata annullata dall'utente il 2026-12-06).
 **6. La card.** GDD 9: titolo, testo, scelte; bordo nel colore del soggetto o
 grigio del regista; per una card da leggere, chi la vive e una barra che si
 riempie (`hold`); le scelte di un'IA sono elencate non premibili e quella scelta
-si evidenzia.
+si evidenzia. Online una card da confermare (senza opzioni) è una card da
+leggere **senza "Avanti" né "OK"**, uguale per tutti: la barra si riempie in
+`card_seconds_online` e la card si chiude da sola (GDD 6 regola 8e).
 
 **7. Il messaggio.** Una riga per gli eventi che la meritano ("Bruna tira 4",
 "Oca: Bruna avanza di 4, fino alla casella 13"), da `describe.ts` con i testi

@@ -430,4 +430,83 @@ describe('a match over the network (GDD 6, ADR-0009)', () => {
     // The turn on screen plays at its own pace, not quietly.
     expect(c.catching).toBe(false);
   });
+  // The playtest of 2026-12-14: a card someone else answered at once was never seen (BUG-008),
+  // and online a card to OK broke the pace (some pressed OK, some did not).
+  describe('a card a human answers, online', () => {
+    const note = { id: 'note', title: 'Multa', text: 'Paghi venti monete alla banca', target: 'current' as const, effects: [] };
+    const fork = {
+      id: 'fork', title: 'Il bivio', text: 'Destra o sinistra, decidi in fretta', target: 'current' as const,
+      options: [{ label: 'Destra', effects: [] }, { label: 'Sinistra', effects: [] }],
+    };
+    const ONLINE = 7;
+    /** Two human seats, `a` on tile 2 with `card`; the controller is this device's, with `here` played on it. */
+    function atCard(card: typeof note | typeof fork, here: string, cardSeconds?: number): { c: MatchController; d: Director; sent: unknown[] } {
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [card] } }),
+        players: seats(2).map(s => ({ ...s, controller: 'human' as const })), seed: 1, rng: scriptedRng([die(2), 0, die(1)]), matchId: 'm' });
+      d.start();
+      const sent: unknown[] = [];
+      const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} },
+        { localSeats: new Set([here]), act: a => { sent.push(a); return d.act(a); }, cardSeconds });
+      d.act({ type: 'roll', by: 'a' });
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'eventShown'; i++) c.step(DT);
+      return { c, d, sent };
+    }
+
+    it('a choice made on another device holds the card and the pick for their reading time (BUG-008)', () => {
+      const { c, d } = atCard(fork, 'b');
+      d.act({ type: 'choose', by: 'a', option: 1 }); // the answer came at once, before this screen showed the card
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'chose'; i++) c.step(DT);
+      expect(c.hold?.event.type).toBe('chose');
+      expect(c.hold!.total).toBeCloseTo(Math.max(TIMING.cardSeconds, 10 / 3 + 1.5));
+    });
+
+    it('a card to OK holds cardSeconds on every screen, the one who answers it included', () => {
+      expect(atCard(note, 'a', ONLINE).c.hold!.total).toBe(ONLINE);
+      expect(atCard(note, 'b', ONLINE).c.hold!.total).toBe(ONLINE);
+    });
+
+    it('when its time is over, the device of the one who answers it says OK by itself, once', () => {
+      const { c, d, sent } = atCard(note, 'a', ONLINE);
+      for (let t = 0; t < ONLINE - 0.5; t += DT) c.step(DT);
+      expect(sent).toEqual([]);
+      for (let t = 0; t < 1; t += DT) c.step(DT);
+      expect(sent).toEqual([{ type: 'ack', by: 'a' }]);
+      expect(d.phase).not.toBe('await_ack');
+    });
+
+    it('a guest says OK once, even while the host has not answered yet', () => {
+      const d = new Director({ pack: makePack({ length: 30, tiles: { 2: [{ type: 'event', group: 'q' }] }, events: { q: [note] } }),
+        players: seats(2).map(s => ({ ...s, controller: 'human' as const })), seed: 1, rng: scriptedRng([die(2), 0, die(1)]), matchId: 'm' });
+      d.start();
+      const sent: unknown[] = [];
+      // A guest: the input goes to the host, the director here changes only when its batch comes.
+      const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['a']), ai: false, act: a => { sent.push(a); return true; }, cardSeconds: ONLINE });
+      d.act({ type: 'roll', by: 'a' });
+      for (let t = 0; t < ONLINE + 3; t += DT) c.step(DT);
+      // An OK by hand is not sent either: online that card is never pressed, everyone moves on together.
+      expect(c.humanAct({ type: 'ack', by: 'a' })).toBe(false);
+      expect(sent).toEqual([{ type: 'ack', by: 'a' }]);
+    });
+
+    it('another device does not say OK for that player', () => {
+      const { c, sent } = atCard(note, 'b', ONLINE);
+      for (let t = 0; t < ONLINE + 1; t += DT) c.step(DT);
+      expect(sent).toEqual([]);
+    });
+
+    it('a card with options still waits for the answer, cardSeconds or not', () => {
+      const { c, sent } = atCard(fork, 'a', ONLINE);
+      expect(c.hold?.total ?? 0).toBe(0);
+      for (let t = 0; t < ONLINE + 1; t += DT) c.step(DT);
+      expect(sent).toEqual([]);
+    });
+
+    it('without cardSeconds, an OK given on another device holds the card for its reading time (BUG-008)', () => {
+      const { c, d } = atCard(note, 'b');
+      d.act({ type: 'ack', by: 'a' });
+      for (let i = 0; i < 600 && c.hold?.event.type !== 'action'; i++) c.step(DT);
+      expect(c.hold?.event.type).toBe('action');
+      expect(c.hold!.total).toBeCloseTo(Math.max(TIMING.cardSeconds, 6 / 3 + 1.5));
+    });
+  });
 });
