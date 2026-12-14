@@ -24,7 +24,7 @@
 
 | | |
 | :--- | :--- |
-| **Version** | `1.1.0` |
+| **Version** | `1.1.1` |
 | **Play** | <https://vfansss.github.io/open-oca/> |
 | **License** | `AGPL-3.0` |
 | **Languages** | English, Italiano |
