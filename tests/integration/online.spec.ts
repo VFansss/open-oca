@@ -203,6 +203,12 @@ test('a guest sees the host choice live, the start countdown explains the match,
   const guest = await joinByCode(host, browser);
   const guestErrors = errorsOf(guest);
   await expect(guest.locator('.join .explain .mode b')).toHaveText('Classic');
+  // The host's room on two columns: who is in it and "Public" on the left, the ways in on the right.
+  const [left, right] = await Promise.all(['.lobby .roomleft', '.lobby .roomcard'].map(async x => (await host.locator(x).boundingBox())!));
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  await expect(host.locator('.lobby .roomleft .public')).toBeVisible();
+  await expect(host.locator('.lobby .roomleft .present')).toContainText('Guest 1');
+  await host.screenshot({ path: evidence('online-host-lobby-two-columns') });
 
   // The host picks another Mode and Ruleset: the guest's room shows them with their descriptions.
   await host.locator('.lobby .change').click();
@@ -583,8 +589,13 @@ test('on a phone the room over the match fits the screen, and the copy buttons c
   await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
+  // The link is copied, not shown: a note at the top says what was copied (playtest of 2026-12-14).
+  await expect(host.locator('.lobby .roombar .link')).toBeHidden();
   await host.locator('.lobby .roombar .copy').click();
   await expect(host.locator('.lobby .roombar .copy')).toHaveText('Copied ✓');
+  await expect(host.locator('.copiednote')).toHaveText(`Link copied: ${link}`);
+  expect((await host.locator('.copiednote').boundingBox())!.y).toBeLessThan(40);
+  await host.screenshot({ path: 'production/qa/evidence/online-link-copied-phone-2026-12-14.png' });
   expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
   await host.locator('.lobby .roombar .copycode').click();
   expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);

@@ -89,10 +89,15 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    - Chi ospita manda il riepilogo alla sua stanza solo quando cambia; la stanza
      lo passa all'hub al più ogni `list_min_seconds` (2, `server/config.json`).
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
-   con in alto la **barra della stanza**: gli ospiti presenti che non hanno ancora
-   preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), una riga "Fai partecipare i tuoi amici usando il codice o un link invito" e
-   sotto due colonne, il **codice stanza** con "Copia codice" e il **link invito**
-   con "Copia link". Il nome di un ospite è quello che ha scritto; chi non ne ha
+   con in alto la **barra della stanza**, su due colonne (playtest del
+   2026-12-14; una sotto l'altra sul telefono). A sinistra, in un riquadro, la
+   spunta **"Pubblica"** (solo chi ospita, regola 3c) e **"Nella stanza"**: gli
+   ospiti presenti che non hanno ancora preso posto (ciascuno con le sue
+   vittorie, GDD 31 regola 13). A destra "Fai partecipare i tuoi amici con…", il
+   **codice della stanza** con "Copia codice", "— oppure —" e **"Link invito"**
+   con "Copia link": il link **non si vede**, si copia soltanto, e in alto
+   compare per qualche secondo "Copiato link https://…". La stanza dell'ospite
+   ha la stessa barra, senza "Pubblica". Il nome di un ospite è quello che ha scritto; chi non ne ha
    scritto uno è "Ospite N" (l'N-esimo entrato). Il posto di chi ospita, se
    resta col nome predefinito "Tu" (una stanza aperta senza passare da "Gioca
    online"), diventa "Padrone di casa" online, perché "Tu" sullo
