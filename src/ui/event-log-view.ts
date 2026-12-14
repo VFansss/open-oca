@@ -1,0 +1,208 @@
+// The event log on screen (GDD 21 rule 7b): a panel at the top right of a wide screen, the
+// newest line on top, the players' names bold in their colour and an attribute's change in
+// green or red under the line that caused it. A small switch at its top right cycles the
+// looks; its bottom-left corner drags to resize it, with a mouse or a finger. On a phone it
+// is not shown and the toasts stay (the CSS hides it; `active` tells the caller).
+
+import type { Translator } from '../game/i18n';
+import type { EventLogLook, EventLogSize } from '../play/settings';
+import { EventLog, nextLogLook, type LogLine, type Segment } from './event-log';
+import { logSvg } from './icons';
+import { html, setHtml, type SafeHtml } from './safe-html';
+
+/** A player's two colours: the light one for a dark panel, the dark one for a light panel. */
+export interface LogColors { readonly light: string; readonly dark: string }
+
+/** What the log tells its owner. */
+export interface LogViewHandlers {
+  /** The switch was pressed: the new look, to save. */
+  onLook(look: EventLogLook): void;
+  /** A drag of the corner ended: the new size, to save. */
+  onResize(size: EventLogSize): void;
+}
+
+/** The smallest the panel can be dragged to, and how much of the screen it may take. */
+const MIN_W = 200;
+const MIN_H = 96;
+const MAX_W_SHARE = 0.6;
+/** Room kept free under the panel for the action zone. */
+const BOTTOM_ROOM = 150;
+
+/** The panel, its switch and its lines. */
+export class EventLogView {
+  readonly el: HTMLElement;
+  private readonly list: HTMLElement;
+  private readonly toggle: HTMLButtonElement;
+  private readonly log: EventLog;
+  private look: EventLogLook;
+  private size: EventLogSize | null;
+
+  /**
+   * @param colors a player's colours by id, or null for a name the table does not know.
+   * @param maxLines how many lines are kept (config `hud.log_max_lines`).
+   */
+  constructor(
+    parent: HTMLElement,
+    private readonly tr: Translator,
+    private readonly colors: (id: string) => LogColors | null,
+    private readonly handlers: LogViewHandlers,
+    maxLines: number,
+    look: EventLogLook,
+    size: EventLogSize | null,
+  ) {
+    this.log = new EventLog(maxLines);
+    this.look = look;
+    this.size = size;
+    this.el = document.createElement('div');
+    this.el.className = 'eventlog hidden';
+    parent.appendChild(this.el);
+    setHtml(this.el, html`<div class="loghead"><small>${tr.t('log_title')}</small><button class="logtoggle">${logSvg()}</button></div>
+      <ol class="loglines" role="log" aria-label="${tr.t('log_title')}"></ol>
+      <div class="loggrip" aria-hidden="true"></div>`);
+    this.list = this.el.querySelector('.loglines')!;
+    this.toggle = this.el.querySelector('.logtoggle')!;
+    this.toggle.addEventListener('click', () => this.setLook(nextLogLook(this.look), true));
+    this.bindGrip(this.el.querySelector('.loggrip')!);
+    this.paint();
+  }
+
+  /** True when the lines go here and not to the toasts: the log is on and the screen is wide. */
+  get active(): boolean {
+    return this.look !== 'off' && !this.el.classList.contains('hidden') && getComputedStyle(this.el).display !== 'none';
+  }
+
+  /** The current look. */
+  get current(): EventLogLook { return this.look; }
+
+  /** Changes the look; `save` tells the owner (the switch, the key), false when set from the settings. */
+  setLook(look: EventLogLook, save = false): void {
+    this.look = look;
+    this.paint();
+    if (save) this.handlers.onLook(look);
+  }
+
+  /** Shown with the table, hidden with it. */
+  show(on: boolean): void {
+    this.el.classList.toggle('hidden', !on);
+  }
+
+  /** Empties the log, at a new match. */
+  clear(): void {
+    this.log.clear();
+    this.list.replaceChildren();
+  }
+
+  /** Adds a line on top, or a change under the top line; past the cap the oldest goes. */
+  add(segments: readonly Segment[], sub = false): void {
+    const at = this.log.push(segments, sub);
+    const line = this.log.lines[at];
+    const li = document.createElement('li');
+    li.className = line.sub ? 'sub new' : 'new';
+    setHtml(li, this.markup(line));
+    this.list.insertBefore(li, this.list.children[at] ?? null);
+    while (this.list.children.length > this.log.lines.length) this.list.lastElementChild!.remove();
+    this.list.scrollTop = 0;
+  }
+
+  private markup(line: LogLine): SafeHtml {
+    return html`${line.segments.map(s => {
+      if (s.kind === 'text') return s.text;
+      if (s.kind === 'delta') return html`<b class="delta ${s.value > 0 ? 'good' : 'bad'}">${s.text}</b>`;
+      const c = this.colors(s.id);
+      return c ? html`<b class="who" style="--pc:${c.light};--pd:${c.dark}">${s.text}</b>` : html`<b class="who">${s.text}</b>`;
+    })}`;
+  }
+
+  /** The look's class, the switch's words and the saved size. */
+  private paint(): void {
+    for (const l of ['off', 'strong', 'light', 'faint'] as const) this.el.classList.toggle(l, l === this.look);
+    const label = this.tr.t('log_toggle', { look: this.tr.t(`log_look_${this.look}`) });
+    this.toggle.setAttribute('aria-label', label);
+    this.toggle.title = label;
+    this.toggle.setAttribute('aria-pressed', String(this.look !== 'off'));
+    // On the HUD's root, so the frame-rate display can stand left of the panel.
+    if (this.size) {
+      this.el.parentElement?.style.setProperty('--logw', `${this.size.w}px`);
+      this.el.parentElement?.style.setProperty('--logh', `${this.size.h}px`);
+    }
+  }
+
+  /** The bottom-left corner: dragging it left widens the panel, down makes it taller. */
+  private bindGrip(grip: HTMLElement): void {
+    let start: { x: number; y: number; w: number; h: number } | null = null;
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      grip.setPointerCapture(e.pointerId);
+      start = { x: e.clientX, y: e.clientY, w: this.el.offsetWidth, h: this.el.offsetHeight };
+      this.el.classList.add('resizing');
+    });
+    grip.addEventListener('pointermove', e => {
+      if (!start) return;
+      this.size = fitLogSize(start.w + (start.x - e.clientX), start.h + (e.clientY - start.y), innerWidth, innerHeight);
+      this.paint();
+    });
+    const end = (): void => {
+      if (!start) return;
+      start = null;
+      this.el.classList.remove('resizing');
+      if (this.size) this.handlers.onResize(this.size);
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  }
+}
+
+/** A dragged size kept within what the screen has room for. */
+export function fitLogSize(w: number, h: number, screenW: number, screenH: number): EventLogSize {
+  const maxW = Math.max(MIN_W, Math.floor(screenW * MAX_W_SHARE));
+  const maxH = Math.max(MIN_H, screenH - BOTTOM_ROOM);
+  return { w: Math.round(Math.min(maxW, Math.max(MIN_W, w))), h: Math.round(Math.min(maxH, Math.max(MIN_H, h))) };
+}
+
+/** The log's styles: three looks, the switch, the corner; hidden on a phone and a short screen. */
+export const LOG_CSS = `
+.eventlog { position: absolute; top: 10px; right: 10px; z-index: 4; width: var(--logw, 320px); height: var(--logh, 38vh);
+  max-width: calc(60vw); max-height: calc(100vh - 150px); display: flex; flex-direction: column; border-radius: 14px;
+  font-size: 14px; line-height: 1.35; pointer-events: auto; box-sizing: border-box; --good: #2f7a4a; --bad: #b23a48; }
+.eventlog .loghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 2px 12px; flex: none; }
+.eventlog .loghead small { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: .75; }
+.eventlog .logtoggle { width: 30px; height: 30px; padding: 5px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); cursor: pointer; flex: none; }
+.eventlog .logtoggle svg { width: 100%; height: 100%; display: block; }
+.eventlog .loglines { list-style: none; margin: 0; padding: 2px 12px 12px; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; scrollbar-width: thin; }
+.eventlog .loglines li { overflow-wrap: anywhere; }
+.eventlog .loglines li.new { animation: logIn .35s ease-out; }
+.eventlog .loglines li.sub { margin-left: 6px; padding-left: 8px; border-left: 2px solid currentColor; border-left-color: color-mix(in srgb, currentColor 35%, transparent); font-size: .93em; }
+.eventlog b.who { color: var(--pd, inherit); font-weight: 800; }
+.eventlog b.delta { font-weight: 800; font-variant-numeric: tabular-nums; }
+.eventlog b.delta.good { color: var(--good); }
+.eventlog b.delta.bad { color: var(--bad); }
+.eventlog .loggrip { position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; cursor: nesw-resize; touch-action: none;
+  border-bottom-left-radius: 14px; background: linear-gradient(45deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 7px, transparent 7px) left bottom / 12px 12px no-repeat; opacity: .45; }
+.eventlog.resizing { user-select: none; }
+@keyframes logIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* Strong: an opaque dark panel, light text, the players' light colours. */
+.eventlog.strong { background: rgba(23,18,29,.94); color: #fbf6ff; border: 2px solid rgba(255,255,255,.2); box-shadow: 0 8px 24px rgba(20,14,28,.35);
+  --good: #8fe0a8; --bad: #ff9aa6; }
+.eventlog.strong b.who { color: var(--pc, inherit); }
+/* Light: a pale glass, the interface's ink, the players' dark colours. */
+.eventlog.light { background: rgba(255,250,242,.66); color: #3a3346; border: 1px solid rgba(74,68,88,.2); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(70,55,60,.15); }
+/* Faint: barely a background, the text half see-through until the pointer is on it. */
+.eventlog.faint { background: rgba(255,250,242,.12); color: #3a3346; text-shadow: 0 0 3px rgba(255,250,242,.9), 0 0 1px rgba(255,250,242,.9); }
+.eventlog.faint .loglines, .eventlog.faint .loghead small { opacity: .5; transition: opacity .2s; }
+.eventlog.faint:hover .loglines, .eventlog.faint:hover .loghead small { opacity: 1; }
+.eventlog.faint .loggrip { opacity: .25; }
+/* At night (the dark interface) the faint log's text is light, over a dark table. */
+.hud[data-ui="dark"] .eventlog.faint { background: rgba(23,18,29,.14); color: #f3ecf7; text-shadow: 0 0 3px rgba(23,18,29,.9), 0 0 1px rgba(23,18,29,.9); }
+.hud[data-ui="dark"] .eventlog.faint b.who { color: var(--pc, inherit); }
+.hud[data-ui="dark"] .eventlog.faint { --good: #8fe0a8; --bad: #ff9aa6; }
+/* Off: the switch alone, at the corner; the toasts are back. */
+.eventlog.off { width: auto; height: auto; background: none; border: 0; box-shadow: none; }
+.eventlog.off .loglines, .eventlog.off .loggrip, .eventlog.off .loghead small { display: none; }
+.eventlog.off .loghead { padding: 0; }
+.eventlog.off .logtoggle { width: 36px; height: 36px; opacity: .8; }
+@media (min-width: 701px) and (min-height: 481px) {
+  .hud:has(> .eventlog:not(.hidden):not(.off)) > .fps { right: calc(min(var(--logw, 320px), 60vw) + 20px); }
+  .hud:has(> .eventlog:not(.hidden).off) > .fps { right: 56px; }
+}
+@media (max-width: 700px), (max-height: 480px) { .eventlog { display: none; } }
+`;

@@ -24,6 +24,7 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
+import { logSegments, markedName, nextLogLook } from './ui/event-log';
 import type { SetupInfo } from './ui/setup-explain';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
@@ -276,6 +277,11 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicDefault(config.musicVolume);
 hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
+// The event log on a wide screen (GDD 21 rule 7b): its look and size are the player's.
+hud.initLog(settings.value.event_log, settings.value.event_log_size, {
+  onLook: look => settings.set({ event_log: look }),
+  onResize: size => settings.set({ event_log_size: size }),
+});
 
 /** "Opzioni" (GDD 23 rule 6): over the paused match from the pause menu, else from the main menu. */
 function openOptions(): void {
@@ -814,6 +820,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setTurbo(speed(), !playingOnline());
   hud.setSeats(seats);
   hud.hideScreen();
+  hud.clearLog();
   hud.showTable(true);
   // A guest's replica comes started, with the match so far: the screen catches up from its log.
   if (d.log.length === 0) d.start();
@@ -1493,15 +1500,29 @@ function show(e: GameEvent): void {
     case 'timeOfDay':
       // A guest's clock goes on from the host's hour (GDD 19 rule 8); the new period is told (rule 9).
       if (onlineGuest) dayClock?.sync(e.minute);
-      if (e.period !== shownPeriod && !quiet) hud.toast(i18n.t(`time_${e.period}`));
+      if (e.period !== shownPeriod && !quiet) {
+        const said = i18n.t(`time_${e.period}`);
+        if (hud.logActive) hud.logLine([{ kind: 'text', text: said }]); else hud.toast(said);
+      }
       shownPeriod = e.period;
       break;
   }
   shownRows.show(e);
-  if (line && !quiet && e.type !== 'rolled') hud.toast(line);
-  if (e.type === 'rolled' && line && !quiet) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+  if (line && !quiet) say(e, line);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
+}
+
+/**
+ * An event's line: into the log on a wide screen with the log on, the players' names apart
+ * and an attribute's change under its cause (GDD 21 rule 7b); otherwise a toast (rule 7).
+ */
+function say(e: GameEvent, line: string): void {
+  if (hud.logActive) {
+    const marked = describe(e, markedName, played ?? pack, i18n, read);
+    if (marked) hud.logLine(logSegments(e, marked, nameOf), e.type === 'attribute');
+  } else if (e.type === 'rolled') hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+  else hud.toast(line);
 }
 
 /** `show` for an event of the match before this guest came in: its result only, no card, toast or sound. */
@@ -1592,6 +1613,8 @@ function step(): void {
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
     // I opens the match explained and closes it (GDD 22 rule 8c).
     else if (pressed('KeyI') && !paused) { if (hud.matchInfoShown) hud.closeMatchInfo(); else openMatchInfo(); }
+    // L cycles the event log's look, as its switch does (GDD 21 rule 7b).
+    else if (pressed('KeyL') && !paused) hud.setLogLook(nextLogLook(hud.logLook), true);
     if (hud.matchInfoShown) hud.setMatchInfoTime(matchSeconds());
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused && !roomInMatch) playInput(c, d);

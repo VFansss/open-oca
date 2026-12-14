@@ -331,5 +331,11 @@
   "online_limit": "Too many rooms or connections from this network in a short time. Wait a few minutes and try again.",
   "online_version": "The room server speaks another version of the game. Reload the page.",
   "online_expired": "The room was closed: it stayed idle, or open, too long.",
-  "online_error": "The room server did not understand this game. Reload the page."
+  "online_error": "The room server did not understand this game. Reload the page.",
+  "log_title": "Events",
+  "log_toggle": "Event log: {look} (L)",
+  "log_look_off": "off, messages on top",
+  "log_look_strong": "dark panel",
+  "log_look_light": "light panel",
+  "log_look_faint": "barely visible"
 }

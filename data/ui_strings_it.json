@@ -331,5 +331,11 @@
   "online_limit": "Troppe stanze o connessioni da questa rete in poco tempo. Aspetta qualche minuto e riprova.",
   "online_version": "Il server delle stanze parla un'altra versione del gioco. Ricarica la pagina.",
   "online_expired": "La stanza è stata chiusa: è rimasta ferma, o aperta, troppo a lungo.",
-  "online_error": "Il server delle stanze non ha capito questo gioco. Ricarica la pagina."
+  "online_error": "Il server delle stanze non ha capito questo gioco. Ricarica la pagina.",
+  "log_title": "Eventi",
+  "log_toggle": "Registro eventi: {look} (L)",
+  "log_look_off": "spento, messaggi in alto",
+  "log_look_strong": "pannello scuro",
+  "log_look_light": "pannello chiaro",
+  "log_look_faint": "appena visibile"
 }

@@ -28,6 +28,9 @@ import { html, setHtml, type SafeHtml } from './safe-html';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
 import { SETUP_CSS, setupExplain, type SetupInfo } from './setup-explain';
+import { EventLogView, LOG_CSS, type LogViewHandlers } from './event-log-view';
+import type { Segment } from './event-log';
+import type { EventLogLook, EventLogSize } from '../play/settings';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo {
@@ -285,6 +288,8 @@ export class Hud {
   private readonly actions: HTMLElement;
   private readonly card: HTMLElement;
   private readonly toastEl: HTMLElement;
+  /** The event log at the top right of a wide screen (GDD 21 rule 7b); made by `initLog`. */
+  private log: EventLogView | null = null;
   /** Read aloud by a screen reader only: whose turn it is (GDD 24 rule 9). */
   private readonly live: HTMLElement;
   private readonly perfHint: HTMLElement;
@@ -328,7 +333,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -630,9 +635,10 @@ export class Hud {
     if (!this.seats.some(s => s.id === seat.id)) this.seats = [...this.seats, seat];
   }
 
-  /** Shows or hides the in-match parts (players, timeline). */
+  /** Shows or hides the in-match parts (players, timeline, the event log). */
   showTable(on: boolean): void {
     for (const e of [this.side, this.timeline, this.pauseBtn, this.topInfo]) e.classList.toggle('hidden', !on);
+    this.log?.show(on);
     if (!on) this.closeMatchInfo();
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     if (!on) this.showPauseMenu(false);
@@ -1284,6 +1290,34 @@ export class Hud {
     this.clockChip.setAttribute('aria-label', this.tr.t('clock_chip', { time }));
     setHtml(this.clockChip, html`${night ? moonSvg() : sunSvg()}<span>${time}</span>`);
   }
+
+  /**
+   * Makes the event log (GDD 21 rule 7b) with the saved look and size; the handlers save
+   * the switch's look and a dragged size. Called once, after the settings are read.
+   */
+  initLog(look: EventLogLook, size: EventLogSize | null, handlers: LogViewHandlers): void {
+    const colors = (id: string): { light: string; dark: string } | null => {
+      const s = this.seats.find(x => x.id === id);
+      return s ? { light: s.color, dark: s.dark } : null;
+    };
+    this.log = new EventLogView(this.root, this.tr, colors, handlers, this.cfg.hud.logMaxLines, look, size);
+    this.log.show(!this.pauseBtn.classList.contains('hidden'));
+  }
+
+  /** True when the match's lines go to the log, not to the toasts: it is on and the screen is wide. */
+  get logActive(): boolean { return this.log?.active ?? false; }
+
+  /** The log's look. */
+  get logLook(): EventLogLook { return this.log?.current ?? 'off'; }
+
+  /** Sets the log's look; `save` passes it to the handler, as the switch does. */
+  setLogLook(look: EventLogLook, save = false): void { this.log?.setLook(look, save); }
+
+  /** A line on top of the log; `sub` for an attribute's change under its cause. */
+  logLine(segments: readonly Segment[], sub = false): void { this.log?.add(segments, sub); }
+
+  /** Empties the log, at a new match. */
+  clearLog(): void { this.log?.clear(); }
 
   toast(text: string, seconds = this.cfg.screenTiming.toastSeconds): void {
     this.toastEl.textContent = text;

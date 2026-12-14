@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-14
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -107,6 +107,26 @@ leggere **senza "Avanti" né "OK"**, uguale per tutti: la barra si riempie in
 della tabella (GDD 5). Dura `toast_seconds`; quello del tiro `roll_seconds +
 roll_toast_extra_seconds`.
 
+**7b. Il registro eventi** (playtest del 2026-12-14). Su desktop e tablet le
+righe della regola 7 non sono più messaggi in alto: vanno in un **registro**
+in alto a destra, la più recente in cima; le vecchie scendono e, finito lo
+spazio, si scorrono (ne restano `log_max_lines`). Come una chat di un MMO:
+- i nomi dei giocatori sono **in grassetto, nel loro colore** (quello chiaro sul
+  pannello scuro, quello scuro sui pannelli chiari);
+- il cambio di un attributo ("Bruna: **−30** soldi", verde se sale, rosso se
+  scende) sta **sotto la riga che lo ha causato**, rientrato, non in cima;
+- anche il cambio di fascia dell'orologio (GDD 19 regola 9) va nel registro.
+
+Un pulsantino in alto a destra del registro (o il tasto `L`) cicla quattro
+stati: **spento** (tornano i messaggi in alto, resta solo il pulsantino) →
+**pannello scuro** (alto contrasto, il default) → **pannello chiaro** (vetro) →
+**appena visibile** (sfondo quasi trasparente, testo a metà opacità; torna pieno
+con il puntatore sopra). L'**angolo in basso a sinistra** si trascina, con il
+mouse o con il dito, per allargarlo o allungarlo. Stato e misura restano nelle
+impostazioni (`event_log`, `event_log_size`). Sul telefono (≤ 700 px) e sugli
+schermi bassi (≤ 480 px) il registro non c'è e restano i messaggi in alto. Si
+svuota a ogni nuova partita.
+
 **8. Turbo.** Pulsante sotto la lista giocatori, con `T` (GDD 30). Ha tre stati
 (decisione 2026-12-07), un passo per pressione:
 - spento: "Turbo" attenuato, che resta un pulsante premibile;
@@ -187,6 +207,11 @@ partita. La card: **nascosta → a cui rispondere / da leggere → nascosta**.
 **Durata del messaggio:** `toast_seconds` (2,5); per il tiro `roll_seconds +
 roll_toast_extra_seconds` (0,7 + 1 = 1,7).
 
+**Misura del registro:** larghezza `clamp(200, w, 60 % dello schermo)`,
+altezza `clamp(96, h, altezza schermo − 150)` (lo spazio sotto resta alla zona
+azioni); default 320 × 38 % dell'altezza. Righe tenute: `log_max_lines` in
+`config.json` `hud` (80, intervallo 10–300).
+
 **Attributi mostrati per riga:** `min(visibili, attributes_shown)`, con
 `attributes_shown` in `config.json` `hud` (3, intervallo 1–8).
 
@@ -211,6 +236,11 @@ roll_toast_extra_seconds` (0,7 + 1 = 1,7).
   precedente.
 - **Se la card copre la timeline sul telefono**: problema noto (GDD 20).
 - **Se un nome contiene `<b>`**: si vede come testo.
+- **Se il registro è acceso ma lo schermo è stretto**: messaggi in alto, come
+  con il registro spento; allargando la finestra le righe nuove vanno nel
+  registro.
+- **Se il contatore FPS è acceso con il registro**: il contatore si sposta a
+  sinistra del registro.
 
 ## Dependencies
 
@@ -298,6 +328,18 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   "Ora" sta su "Tu" nel turno dell'umano e scorre alla riga dell'IA nel suo
   (e2e `boot.spec.ts`; `marks-your-turn-*-2026-12-14.png`,
   `marks-ai-turn-*-2026-12-14.png`).
+- **AC-7b** — **GIVEN** una partita contro un'IA su uno schermo 1280×720,
+  **WHEN** si gioca qualche turno, **THEN** le righe vanno nel registro in alto
+  a destra e non nei messaggi in alto, la più recente in cima, i nomi in
+  grassetto nel colore del giocatore e il cambio di un attributo sotto la sua
+  causa; il pulsantino (o `L`) cicla scuro → chiaro → appena visibile → spento,
+  e da spento il messaggio successivo torna in alto; trascinando l'angolo in
+  basso a sinistra il registro si allarga verso sinistra e si allunga, e la
+  misura resta nelle impostazioni; su un telefono 390×664 il registro non si
+  vede e restano i messaggi (`event-log.test.ts`, `settings.test.ts`, e2e
+  `boot.spec.ts`; `event-log-strong-2026-12-14.png`,
+  `event-log-light-2026-12-14.png`, `event-log-faint-2026-12-14.png`,
+  `event-log-off-2026-12-14.png`).
 
 ## Open Questions
 

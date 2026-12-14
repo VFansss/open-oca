@@ -70,6 +70,12 @@ export function infoSvg(): SafeHtml {
     <circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.8" y="10.4" width="2.4" height="7" rx="1.1" fill="currentColor"/></svg>`;
 }
 
+/** Lines of text with a dot each: the event log's switch (GDD 21 rule 7b). */
+export function logSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="17" r="1.6"/>
+    <rect x="9" y="6" width="11" height="2" rx="1"/><rect x="9" y="11" width="11" height="2" rx="1"/><rect x="9" y="16" width="8" height="2" rx="1"/></g></svg>`;
+}
+
 /** Four corners: pointing out to fill the screen, pointing in to leave it. */
 export function fullscreenSvg(on: boolean): SafeHtml {
   const d = on

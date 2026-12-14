@@ -228,6 +228,101 @@ for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone'
   });
 }
 
+// GDD 21 rule 7b (playtest of 2026-12-14): on a wide screen the messages go to a log at the top
+// right, newest first, names bold in their colour, a change in green or red under its cause.
+test('the event log replaces the top messages on a wide screen, cycles four looks and resizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  // Play turns until the log holds a change of an attribute and a few lines.
+  const played = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000; n++) {
+      if (document.querySelector('.eventlog .loglines li.sub .delta') && document.querySelectorAll('.eventlog .loglines li').length >= 6) break;
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+    }
+    g.step(1, true);
+    return document.querySelectorAll('.eventlog .loglines li').length;
+  });
+  expect(played).toBeGreaterThanOrEqual(6);
+  const log = page.locator('.eventlog');
+  await expect(log).toHaveClass(/strong/);
+  await expect(log).toBeVisible();
+  // The toasts stay away while the log is on.
+  await expect(page.locator('.toast')).toBeHidden();
+  // Names bold in the seat's colour, a change marked good or bad.
+  const who = page.locator('.eventlog .loglines b.who').first();
+  expect(await who.getAttribute('style')).toMatch(/--pc:#[0-9a-f]{6}/i);
+  expect(await who.evaluate(b => getComputedStyle(b).fontWeight)).toBe('800');
+  await expect(page.locator('.eventlog .loglines li.sub .delta').first()).toHaveClass(/good|bad/);
+  // Newest first: after one more roll its line is on top.
+  const top = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 3000; n++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.step(1, false); break; }
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+    }
+    g.step(1, true);
+    return document.querySelector('.eventlog .loglines li')!.textContent;
+  });
+  expect(top).toMatch(/rolls \d+/);
+  // The newest line fades in (in real time): wait it out for the picture.
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-strong-2026-12-14.png' });
+  // The switch cycles strong → light → faint → off; L does the same.
+  const toggle = page.locator('.eventlog .logtoggle');
+  await toggle.click();
+  await expect(log).toHaveClass(/light/);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-light-2026-12-14.png' });
+  await page.evaluate(() => { const g = window.game!; g.press('KeyL'); g.step(1, true); });
+  await expect(log).toHaveClass(/faint/);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-faint-2026-12-14.png' });
+  await toggle.click();
+  await expect(log).toHaveClass(/off/);
+  await expect(page.locator('.eventlog .loglines')).toBeHidden();
+  await expect(toggle).toBeVisible();
+  // Off: the next message is a toast again.
+  await expect.poll(() => page.evaluate(() => {
+    const g = window.game!;
+    for (let i = 0; i < 30; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
+    g.step(1, true);
+    return !document.querySelector('.toast')!.classList.contains('hidden');
+  }), { timeout: 20_000 }).toBe(true);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-off-2026-12-14.png' });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings')!) as { event_log: string; event_log_size: { w: number; h: number } | null });
+  expect((await saved()).event_log).toBe('off');
+  await toggle.click();
+  await expect(log).toHaveClass(/strong/);
+  // The bottom-left corner drags: left widens the panel, down makes it taller; the size is kept.
+  const before = (await log.boundingBox())!;
+  const grip = (await page.locator('.eventlog .loggrip').boundingBox())!;
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 120, grip.y + grip.height / 2 + 60, { steps: 5 });
+  await page.mouse.up();
+  const after = (await log.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width + 100);
+  expect(after.height).toBeGreaterThan(before.height + 40);
+  expect(Math.abs(after.x + after.width - (before.x + before.width))).toBeLessThan(2);
+  expect((await saved()).event_log_size).toEqual({ w: Math.round(after.width), h: Math.round(after.height) });
+});
+
+test('on a phone the event log is not shown and the messages stay on top', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  await expect.poll(() => page.evaluate(() => {
+    const g = window.game!;
+    if ((g.state as { scene: string }).scene !== 'play') { g.press('Enter'); g.step(1, false); }
+    for (let i = 0; i < 30; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
+    g.step(1, true);
+    return !document.querySelector('.toast')!.classList.contains('hidden');
+  }), { timeout: 20_000 }).toBe(true);
+  await expect(page.locator('.eventlog')).toBeHidden();
+});
+
 test('dragging the view shows "back to focus", and pressing it brings the camera back', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=1');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
@@ -930,7 +1025,7 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
   expect(scene).toBe('play');
 });
 
-test('a player named <b>Ugo</b> reads as text in the message, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
+test('a player named <b>Ugo</b> reads as text in the event log, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');
   await name0.fill('<b>Ugo</b>');
@@ -943,9 +1038,10 @@ test('a player named <b>Ugo</b> reads as text in the message, the player row and
     const g = window.game!;
     for (let i = 0; i < 20; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
     g.step(1, true);
-    return document.querySelector('.toast')!.textContent;
+    // On a wide screen the messages go to the event log (GDD 21 rule 7b).
+    return document.querySelector('.eventlog .loglines')!.textContent;
   }), { timeout: 20_000 }).toContain('<b>Ugo</b> rolls');
-  const html = await page.evaluate(() => ['.toast', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
+  const html = await page.evaluate(() => ['.eventlog .loglines', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
   expect(html).not.toContain('<b>Ugo</b>');
   expect(html).toContain('&lt;b&gt;Ugo&lt;/b&gt;');
 });
