@@ -75,8 +75,9 @@ faccia del regista; sparisce all'inizio del loop successivo. Nell'MVP è un dado
   pari;
 - le due scelte (`1`, `2`) o "OK" (Spazio/Invio) per una card a cui rispondere;
 - "Avanti" (Spazio/Invio) per una card da leggere.
-Gli stessi pulsanti stanno anche nella card: due posti, un'azione (richiesta di
-coerenza). Le dimensioni restano quelle attuali (la richiesta di ingrandirli è
+I pulsanti stanno solo qui, non anche nella card: dal 2026-12-06 erano in due
+posti, ma sul telefono rubavano troppo schermo (richiesta dell'utente del
+2026-12-14: "in basso sono più belli"). Le dimensioni restano quelle attuali (la richiesta di ingrandirli è
 stata annullata dall'utente il 2026-12-06).
 
 **6. La card.** GDD 9: titolo, testo, scelte; bordo nel colore del soggetto o
@@ -108,7 +109,9 @@ Dopo l'hyperturbo si torna a spento. È uguale su desktop e telefono, e in lobby
 con l'orologio, un pulsante "i" apre un pannello in sola lettura: pack,
 playlist (se c'è), Modalità · Ruleset, tema, ora del giorno, giocatori (quante
 IA), velocità (solo in locale: online la decide chi ospita) e il codice della
-stanza online. Nessun campo da cambiare; `Esc` o "Chiudi" lo chiudono.
+stanza online. Nessun campo da cambiare; `Esc` o "Chiudi" lo chiudono. Su uno
+schermo verticale ogni valore sta sotto la sua voce, una riga dopo l'altra; su
+uno orizzontale accanto (richiesta del 2026-12-14).
 
 **10c. Schermi bassi e larghi** (richiesta del 2026-12-13, dal Retroid Pocket 6
 in orizzontale). Un pannello più alto dello schermo (menu, "Gioca online",
