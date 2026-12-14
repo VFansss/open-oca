@@ -18,6 +18,8 @@
 
 | Id | Gravità | Che cosa | Dove | Trovato |
 |---|---|---|---|---|
+| BUG-006 | S3 | In alcune carte Spazio e Invio non fanno niente. Da non correggere da solo: si rivedono tutti i tasti fisici insieme al gamepad (BUG-005) | desktop, partita online | playtest 2026-12-14 |
+| BUG-007 | S3 | Su Edge desktop musica e suoni non partono (su Firefox sì, stesso amico). Non riprodotto qui; mitigazione: ogni gesto riprova il contesto audio e la musica (prima la musica non riprovava dopo un primo `play()` rifiutato). Da riprovare su Edge | Edge, desktop | playtest 2026-12-14 |
 | BUG-005 | S3 | I comandi del gamepad non funzionano (tasti e croce). Bassa priorità per decisione dell'utente: si indaga più avanti. Da capire se il browser vede il pad (`gamepadconnected`, il messaggio "pad collegato") o se arriva ma la mappatura dei tasti (`padPresses`, GDD 24 regola 7) non è quella del dispositivo | Retroid Pocket 6, controlli integrati, nel browser (gioco servito da `build.py serve --lan --cloud`) | utente, 2026-12-13 |
 
 ## Chiusi
