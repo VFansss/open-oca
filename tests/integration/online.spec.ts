@@ -96,6 +96,17 @@ async function playOut(host: Page, guest: Page, onStep: (i: number) => Promise<v
   expect(g.hash).toBe(h.hash); // ADR-0001: one log on both peers
 }
 
+/**
+ * The host's "Play" (or "New match" on the results): online the start countdown comes first, on
+ * the host's steps (GDD 6 rule 5b; the pages here are stepped by hand), then the match.
+ */
+async function hostStarts(host: Page, button = '.lobby .start'): Promise<void> {
+  await host.locator(button).click();
+  await expect(host.locator('.countdown')).toBeVisible();
+  await host.evaluate(() => window.game!.step(60 * 8, false));
+  await expect(host.locator('.countdown')).toBeHidden();
+}
+
 /** The host's seat `id` as the room sees it. */
 const seatOf = async (host: Page, id: string): Promise<RoomSeat | undefined> => (await state(host)).online?.seats?.find(s => s.id === id);
 
@@ -136,7 +147,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   }
 
   // The match: both play their own seat until the results.
-  await host.locator('.lobby .start').click();
+  await hostStarts(host);
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
   // Online everyone plays at normal speed: no turbo, on either side (GDD 6 rule 3b).
   await expect(host.locator('.side .turbo')).toBeHidden();
@@ -178,6 +189,71 @@ test('a Chromium host and a Firefox guest play a match and end on the same hash'
   try { await onlineMatch(browser, ff as unknown as Browser, false); } finally { await ff.close(); }
 });
 
+// The playtest of 2026-12-14: a guest sees the host's Mode and Ruleset as they change (BUG-010),
+// everyone gets the start countdown with the match explained (GDD 6 rule 5b), and a guest back in
+// the room before the host waits for it, with no seat to press (BUG-009).
+test('a guest sees the host choice live, the start countdown explains the match, and a guest back first waits for the host', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const evidence = (name: string): string => `production/qa/evidence/${name}-2026-12-14.png`;
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=6&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const guest = await joinByCode(host, browser);
+  const guestErrors = errorsOf(guest);
+  await expect(guest.locator('.join .explain .mode b')).toHaveText('Classic');
+
+  // The host picks another Mode and Ruleset: the guest's room shows them with their descriptions.
+  await host.locator('.lobby .change').click();
+  await host.locator('.picker .pill.mode', { hasText: 'Sprint' }).click();
+  await host.locator('.picker .pill.ruleset', { hasText: 'Night run' }).click();
+  await host.locator('.picker .next').click();
+  await expect(guest.locator('.join .explain .mode b')).toHaveText('Sprint');
+  await expect(guest.locator('.join .explain .ruleset b')).toHaveText('Night run');
+  await expect(guest.locator('.join .explain .ruleset p')).toContainText('19:00');
+  await guest.screenshot({ path: evidence('online-guest-room-setup') });
+
+  // "Play": a countdown on both screens, the match explained beside it; nothing under it moves.
+  await host.locator('.lobby .start').click();
+  await expect(host.locator('.countdown .num')).toHaveText('7');
+  await expect.poll(async () => { await guest.evaluate(() => window.game!.step(1, true)); return guest.locator('.countdown').isVisible(); }, { timeout: 10_000 }).toBe(true);
+  await expect(guest.locator('.countdown .explain .ruleset b')).toHaveText('Night run');
+  await expect(guest.locator('.countdown .hint')).toContainText('press I');
+  await host.evaluate(() => window.game!.step(60 * 3, true));
+  await expect(host.locator('.countdown .num')).toHaveText('4');
+  await host.screenshot({ path: evidence('online-start-countdown-host') });
+  await guest.evaluate(() => window.game!.step(60 * 2, true));
+  await guest.screenshot({ path: evidence('online-start-countdown-guest') });
+  expect((await state(host)).scene).toBe('lobby');
+  await host.evaluate(() => window.game!.step(60 * 5, false));
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  await expect(guest.locator('.countdown')).toBeHidden();
+
+  // During the match I opens the match explained, with how long it has lasted.
+  await guest.locator('.join.overmatch .back').click(); // the room offers the free seats to one who watches
+  await guest.evaluate(() => { const g = window.game!; g.step(60 * 5, false); g.press('KeyI'); g.step(1, true); });
+  await expect(guest.locator('.matchinfo .explain .ruleset b')).toHaveText('Night run');
+  await expect(guest.locator('.matchinfo .elapsed')).toHaveText('0:05');
+  await guest.screenshot({ path: evidence('online-match-info') });
+  await guest.evaluate(() => { const g = window.game!; g.press('KeyI'); g.step(1, true); });
+  await expect(guest.locator('.matchinfo')).toBeHidden();
+
+  // The guest is back in the room first: it waits for the host, with no seat to take.
+  await playOut(host, guest);
+  await guest.locator('.results .tolobby').click();
+  await expect(guest.locator('.join .waithost')).toBeVisible();
+  await expect(guest.locator('.join .sit')).toHaveCount(0);
+  await guest.screenshot({ path: evidence('online-guest-waits-host') });
+  await host.locator('.results .tolobby').click();
+  await expect(guest.locator('.join .waithost')).toHaveCount(0, { timeout: 10_000 });
+  await expect(guest.locator('.join .sit').first()).toBeVisible();
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
+});
+
 // GDD 6 rule 4b: the host can always start, even alone; a guest in the room without a seat watches.
 test('the host starts with nobody seated; a guest in the room watches the match', async ({ browser }) => {
   test.setTimeout(120_000);
@@ -190,7 +266,7 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   await expect(host.locator('.roombar .present .guest')).toHaveText('Guest 1');
   // The host's theme is the match's: on the guest's screen its look and its music (GDD 23 rule 3).
   await host.locator('.lobby .theme').selectOption('cyberpunk');
-  await host.locator('.lobby .start').click();
+  await hostStarts(host);
   await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
   expect((await state(guest)).online?.seat).toBeNull();
   // The guest opens the room from its pause menu too: the code and link to pass on, what is played.
@@ -199,7 +275,7 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   await guest.locator('.menu .openroom').click();
   await expect(guest.locator('.join.overmatch .roombar .code')).toHaveText(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
   await expect(guest.locator('.join.overmatch .roombar .link')).toHaveValue(/#room=/);
-  await expect(guest.locator('.join .chosenrow')).toContainText('Classic');
+  await expect(guest.locator('.join .explain .mode b')).toHaveText('Classic');
   await expect(guest.locator('.pausebtn')).toBeHidden();
   await guest.screenshot({ path: shot('online-guest-room-over-match') });
   await guest.locator('.join .back').click();
@@ -227,7 +303,7 @@ test('a seat left mid-match is taken by a new guest who watched, and the match g
   const first = await joinRoom(browser, await roomLink(host, '.lobby'), null);
   await first.locator('.join .sit[data-seat="p3"]').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
-  await host.locator('.lobby .start').click();
+  await hostStarts(host);
   await expect.poll(async () => (await state(first)).scene, { timeout: 20_000 }).toBe('play');
   for (let i = 0; i < 30; i++) await Promise.all([play(host), play(first)]);
 
@@ -357,7 +433,7 @@ test('the AI plays a seat whose guest left, the guest comes back to it from the 
   const beaCtx = first.context();
   await first.locator('.join .sit[data-seat="p3"]').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
-  await host.locator('.lobby .start').click();
+  await hostStarts(host);
   await expect.poll(async () => (await state(first)).scene, { timeout: 20_000 }).toBe('play');
   for (let i = 0; i < 20; i++) await Promise.all([play(host), play(first)]);
 
@@ -427,7 +503,7 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   const hostErrors = errorsOf(host);
   await host.goto(build('scene=online-lobby&manual=1&ai=1&seed=4&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
-  await host.locator('.lobby .start').click();
+  await hostStarts(host);
   await expect.poll(async () => (await state(host)).scene).toBe('play');
   for (let i = 0; i < 120; i++) await play(host);
 
@@ -486,7 +562,7 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   await expect(host.locator('.results li', { hasText: 'Dora' }).locator('.late')).toBeVisible();
   await host.screenshot({ path: shot('late-join-results') });
   // A new match: Dora plays from the start, without the label.
-  await host.locator('.results .restart').click();
+  await hostStarts(host, '.results .restart');
   await expect.poll(async () => (await state(late)).online?.seat, { timeout: 20_000 }).toBe('p2');
   await host.evaluate(() => window.game!.step(30, true));
   await expect(host.locator('.player', { hasText: 'Dora' })).toBeVisible();
@@ -512,7 +588,7 @@ test('on a phone the room over the match fits the screen, and the copy buttons c
   expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
   await host.locator('.lobby .roombar .copycode').click();
   expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
-  await host.locator('.lobby .start').click();
+  await hostStarts(host);
   await expect.poll(async () => (await state(host)).scene).toBe('play');
   await host.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });
   const look = (sel: string) => host.locator(sel).evaluate(e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderRadius, c.fontSize]; });

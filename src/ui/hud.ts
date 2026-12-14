@@ -27,6 +27,7 @@ import { groupLook } from './group-look';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
+import { SETUP_CSS, setupExplain, type SetupInfo } from './setup-explain';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo {
@@ -257,6 +258,8 @@ export class Hud {
   private readonly infoBtn: HTMLElement;
   /** The match's settings, to read (the "i" beside the clock). */
   private readonly info: HTMLElement;
+  /** The online start countdown, over everything (GDD 6 rule 5b); made when first shown. */
+  private countdownEl: HTMLElement | null = null;
   /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
   private readonly nudge: HTMLElement;
   private clockShown = false;
@@ -313,7 +316,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -928,16 +931,63 @@ export class Hud {
     this.nudge.classList.remove('hidden');
   }
 
-  /** Shows what this match is, to read: a label and a value per row; "Close" or Esc closes it. */
-  showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[]): void {
+  /**
+   * Shows what this match is, to read: its playlist, Mode and Ruleset explained, a label and a
+   * value per row, and how long the match has lasted (`setMatchInfoTime` keeps it running);
+   * "Close" or Esc closes it (GDD 22 rule 8c).
+   */
+  showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[], info: SetupInfo, seconds: number): void {
     const t = this.tr.t.bind(this.tr);
     setHtml(this.info, html`<div class="panel"><h2>${t('info_title')}</h2>
-      <dl>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
+      ${setupExplain(info, t)}
+      <dl><dt>${t('info_elapsed')}</dt><dd class="elapsed">${formatDuration(seconds)}</dd>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
       <button class="primary close">${t('info_close')}</button></div>`);
     this.info.querySelector('.close')!.addEventListener('click', () => this.closeMatchInfo());
     this.info.classList.remove('hidden');
     this.info.querySelector<HTMLElement>('.close')!.focus({ preventScroll: true });
   }
+
+  /** Updates how long the match has lasted, on the "i" when it is open. */
+  setMatchInfoTime(seconds: number): void {
+    const cell = this.info.querySelector('.elapsed');
+    const text = formatDuration(seconds);
+    if (cell && cell.textContent !== text) cell.textContent = text;
+  }
+
+  /**
+   * The online start countdown (GDD 6 rule 5b), over every screen: the seconds left with a bar on
+   * the left, the match explained on the right, and how to see it again during the match. Nothing
+   * under it can be pressed. Call `setCountdown` on every step; `hideCountdown` ends it.
+   */
+  showCountdown(info: SetupInfo | null): void {
+    const t = this.tr.t.bind(this.tr);
+    if (!this.countdownEl) {
+      this.countdownEl = el('div', 'screen countdown', this.root);
+      this.countdownEl.setAttribute('role', 'dialog');
+      this.countdownEl.setAttribute('aria-modal', 'true');
+      this.countdownEl.style.zIndex = '50';
+    }
+    setHtml(this.countdownEl, html`<div class="panel"><h2>${t('countdown_title')}</h2>
+      <div class="cols"><div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
+      ${info ? setupExplain(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
+      <p class="hint">${t('countdown_hint')}</p></div>`);
+    this.countdownEl.classList.remove('hidden');
+  }
+
+  /** The countdown's seconds left (shown rounded up) and how much of it has passed, 0 to 1. */
+  setCountdown(seconds: number, fraction: number): void {
+    const box = this.countdownEl;
+    if (!box) return;
+    const num = box.querySelector<HTMLElement>('.num')!, text = String(Math.ceil(Math.max(0, seconds) - 1e-6)); // 4.0000001 left after 3 s of 1/60 steps is 4
+    if (num.textContent !== text) num.textContent = text;
+    box.querySelector<HTMLElement>('.bar span')!.style.width = `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%`;
+  }
+
+  /** Ends the countdown. */
+  hideCountdown(): void { this.countdownEl?.classList.add('hidden'); }
+
+  /** True while the countdown is on screen. */
+  get countdownShown(): boolean { return !!this.countdownEl && !this.countdownEl.classList.contains('hidden'); }
 
   /** Closes the match's settings. */
   closeMatchInfo(): void { this.info.classList.add('hidden'); }

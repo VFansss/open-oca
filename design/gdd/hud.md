@@ -109,10 +109,14 @@ Dopo l'hyperturbo si torna a spento. È uguale su desktop e telefono, e in lobby
 22).
 
 **10b. Questa partita** (richiesta del 2026-12-13). Accanto al pulsante di pausa,
-con l'orologio, un pulsante "i" apre un pannello in sola lettura: pack,
-playlist (se c'è), Modalità · Ruleset, tema, ora del giorno, giocatori (quante
-IA), velocità (solo in locale: online la decide chi ospita) e il codice della
-stanza online. Nessun campo da cambiare; `Esc` o "Chiudi" lo chiudono. Su uno
+con l'orologio, un pulsante "i" (o il tasto `I`) apre un pannello in sola
+lettura. In alto la **Modalità** e il **Ruleset**, ciascuno con il nome e la sua
+descrizione del pack (playtest del 2026-12-14: "spiegare il gamemode e il
+ruleset"); sotto, **da quanto si gioca** (`m:ss`, scorre mentre è aperto, ferma
+in pausa come la durata dei risultati), pack, playlist (se c'è), tema, ora del
+giorno, giocatori (quante IA), velocità (solo in locale: online la decide chi
+ospita) e il codice della stanza online. Nessun campo da cambiare; `Esc`, `I` o
+"Chiudi" lo chiudono. Su uno
 schermo verticale ogni valore sta sotto la sua voce, una riga dopo l'altra; su
 uno orizzontale accanto (richiesta del 2026-12-14).
 
@@ -252,10 +256,12 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   `players-cramped-*-2026-12-07.png`).
 
 - **AC-10** — **GIVEN** una partita locale su desktop e su telefono, **WHEN** si
-  preme "i" accanto all'orologio, **THEN** il pannello mostra pack, Modalità ·
-  Ruleset, tema, ora del giorno e giocatori, senza campi; `Esc` lo chiude e la
-  partita non è in pausa. Online mostra anche la stanza e non la velocità
-  (e2e `lobby-flow.spec.ts`, `online.spec.ts`; `match-info-*-2026-12-13.png`).
+  preme "i" accanto all'orologio (o `I`), **THEN** il pannello spiega Modalità e
+  Ruleset con le loro descrizioni e mostra da quanto si gioca, pack, tema, ora
+  del giorno e giocatori, senza campi; `Esc` o `I` lo chiudono e la partita non
+  è in pausa. Online mostra anche la stanza e non la velocità
+  (e2e `lobby-flow.spec.ts`, `online.spec.ts`; `match-info-*-2026-12-13.png`,
+  `online-match-info-2026-12-14.png`).
 - **AC-10c** — **GIVEN** uno schermo 640×360 in orizzontale, **WHEN** si apre il
   menu principale e poi "Gioca online", **THEN** i pannelli partono dall'alto
   (nessuna parte tagliata sopra) e scorrendo lo schermo "Crea una stanza" entra

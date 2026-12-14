@@ -15,7 +15,7 @@
 //   'closed'     the host closed the room                  never
 
 import type { Action, Director, MatchRecord } from '../director';
-import { parseHostMessage, PROTOCOL_VERSION, type GuestMessage, type RefuseReason, type RoomGuest, type RoomSeat } from './protocol';
+import { parseHostMessage, PROTOCOL_VERSION, type GuestMessage, type RefuseReason, type RoomGuest, type RoomSeat, type RoomSetup } from './protocol';
 
 /** Where the guest's messages go. */
 export interface GuestOutbox {
@@ -34,6 +34,15 @@ export class GuestSession {
   /** The room's seats, and the guests without one (rule 4b). */
   seats: readonly RoomSeat[] = [];
   present: readonly RoomGuest[] = [];
+  /** The lobby's choice the host told (rule 4c); null until the room comes, or when it tells none. */
+  setup: RoomSetup | null = null;
+  /** The seconds left before the match, as the host last told them; null when it is not counting down (rule 5b). */
+  starting: number | null = null;
+  /**
+   * True while the host is on a match, its results included: a guest back in the room before it
+   * waits for the host to come back to the lobby (BUG-009).
+   */
+  hostInMatch = false;
   /** Why the host refused or closed, when it did. */
   reason: RefuseReason | null = null;
   private director: Director | null = null;
@@ -95,6 +104,7 @@ export class GuestSession {
     switch (msg.t) {
       case 'room':
         this.you = msg.you; this.seats = msg.seats; this.present = msg.present;
+        this.setup = msg.setup; this.starting = msg.starting; this.hostInMatch = msg.inMatch;
         if (this.state === 'joining') this.state = 'room';
         // The host went back to the lobby: the match is over for everyone.
         if (!msg.inMatch && (this.state === 'playing' || this.state === 'desync')) { this.state = 'room'; this.seat = null; this.director = null; }

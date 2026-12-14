@@ -22,7 +22,7 @@
 // adds its player to the match with a `join` command before the welcome goes out.
 
 import type { Action, Director } from '../director';
-import { cleanName, parseGuestMessage, PROTOCOL_VERSION, type HostMessage, type RefuseReason, type RoomGuest, type RoomSeat } from './protocol';
+import { cleanName, parseGuestMessage, PROTOCOL_VERSION, type HostMessage, type RefuseReason, type RoomGuest, type RoomSeat, type RoomSetup } from './protocol';
 
 /** Where the host's messages go: the transport, or a test's loopback. */
 export interface HostOutbox {
@@ -46,6 +46,8 @@ export interface RoomHooks {
   wins(guest: string): number;
   /** The name of a guest who gave none: the `n`-th to come in. */
   defaultName(n: number): string;
+  /** The lobby's choice, told to the guests with the room (rule 4c); left out, none is told. */
+  setup?(): RoomSetup | null;
 }
 
 /** A guest of the room as the host knows it. */
@@ -65,6 +67,8 @@ export class HostSession {
   private sent = 0;
   private count = 0;
   private readonly standIns = new Set<string>();
+  /** The seconds left before the match starts, while the host counts down (rule 5b). */
+  private starting: number | null = null;
 
   /** @param gameVersion the host's game version: a guest on another refuses determinism (ADR-0001). */
   constructor(
@@ -161,6 +165,8 @@ export class HostSession {
   /** Starts lockstep on `director` (already started): every guest gets its welcome, on its seat or watching. */
   start(director: Director): void {
     this.director = director;
+    // The countdown ends with the match it announced; the room after the welcomes says so.
+    this.starting = null;
     this.sent = director.log.length;
     for (const g of this.guests) if (g.state === 'connected') this.welcome(g);
     this.roomChanged();
@@ -185,10 +191,20 @@ export class HostSession {
     for (const g of this.guests) if (g.state === 'connected') this.out.send(g.id, msg);
   }
 
-  /** Tells every guest the room as it is now: call it after any change of the seats. */
+  /**
+   * Starts the countdown to the match (rule 5b) with the `seconds` left, or ends it (null): every
+   * guest is told at once. The page counts and starts the match.
+   */
+  countdown(seconds: number | null): void {
+    this.starting = seconds;
+    this.roomChanged();
+  }
+
+  /** Tells every guest the room as it is now: call it after any change of the seats or the lobby's choice. */
   roomChanged(): void {
     const seats = this.seats(), present = this.present(), inMatch = this.director !== null;
-    for (const g of this.guests) if (g.state === 'connected') this.out.send(g.id, { t: 'room', you: g.id, seats, present, inMatch });
+    const setup = this.hooks.setup?.() ?? null, starting = this.starting;
+    for (const g of this.guests) if (g.state === 'connected') this.out.send(g.id, { t: 'room', you: g.id, seats, present, inMatch, setup, starting });
   }
 
   /** Closes the room: every guest is told, nothing more is sent. */

@@ -8,6 +8,7 @@ import type { RoomGuest, RoomSeat } from '../game/net';
 import { copyText, pageCopyWays } from './clipboard';
 import { pawnSvg } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
+import { setupExplain, type SetupInfo } from './setup-explain';
 
 /** The host's room on the server, as its bar shows it (GDD 6 rules 3 and 4). */
 export interface RoomCard {
@@ -74,8 +75,16 @@ export interface JoinView {
   readonly code: string;
   /** The room's link, to pass on to a friend. */
   readonly link: string;
-  /** The match's Mode · Ruleset, once the host's match is known; null before. */
-  readonly chosen: { readonly title: string; readonly detail: string; readonly playlist: boolean } | null;
+  /**
+   * The host's choice explained (playlist, Mode and Ruleset with their descriptions), live as the
+   * host changes it (GDD 6 rule 4c); null while it is not known.
+   */
+  readonly info: SetupInfo | null;
+  /**
+   * True when the host is still on the last match (its results) and this guest is already back in
+   * the room: seats cannot be taken or given back until the host comes back (BUG-009).
+   */
+  readonly waitHost: boolean;
   /** The name the player set, or empty: the host then gives one. */
   readonly name: string;
   /** The room: its seats (with their colours) and the guests without a seat. */
@@ -307,7 +316,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       const me = s === mine;
       const what = s.standIn ? t('room_state_standin') : s.away ? t('room_state_away') : s.kind === 'empty' ? t('room_free') : s.kind === 'guest' ? (me ? t('room_you') : t('room_kind_guest')) : t(`room_kind_${s.kind}`);
       // The host says which seats can be taken now (in the room a free one; mid-match one its guest left, or a late join).
-      const action = s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
+      const action = view.waitHost ? '' : s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
       return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
@@ -315,8 +324,8 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
     // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
     body = html`<div class="roombar"><div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present.length ? present : html`<li class="none">${t('room_nobody')}</li>`}</ul></div>
       ${roomCard({ status: 'open', code: view.code, link: view.link, error: null, log: null }, t)}</div>
-      ${view.chosen ? chosenRow(view.chosen, t) : ''}
-      <p class="sub">${t(view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
+      ${view.info ? setupExplain(view.info, t) : ''}
+      <p class="sub${view.waitHost ? ' waithost' : ''}">${t(view.waitHost ? 'join_wait_host' : view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
       <ul class="seats">${rows}</ul>`;
   } else {
     body = html`<p class="sub">${t('join_ask', { code: view.code })}</p>

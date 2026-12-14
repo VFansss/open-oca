@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { aiAction, standInAction, type AiTuning } from '../../../../src/game/ai';
 import { Director, replay, type MatchRecord, type PlayerSetup } from '../../../../src/game/director';
-import { GuestSession, HostSession, PROTOCOL_VERSION, type GuestMessage, type HostMessage, type RoomHooks, type RoomSeat } from '../../../../src/game/net';
+import { GuestSession, HostSession, PROTOCOL_VERSION, type GuestMessage, type HostMessage, type RoomHooks, type RoomSeat, type RoomSetup } from '../../../../src/game/net';
 import { makeRng } from '../../../../src/game/rng';
 import { classicPack } from '../fixtures';
 
@@ -30,6 +30,8 @@ function room(linkIds: string[]) {
   const toGuest = new Map<string, unknown[]>(linkIds.map(id => [id, []]));
   const toHost: { from: string; msg: unknown }[] = [];
   let host!: HostSession;
+  /** The lobby's choice the room tells the guests (protocol 4). */
+  const choice: { setup: RoomSetup | null } = { setup: null };
   const away = (guest: string | null): boolean => guest !== null && host.guests.find(g => g.id === guest)?.state === 'away';
   const hooks: RoomHooks = {
     seats: () => seats.map(x => ({ ...x, away: away(x.guest), wins: 0, open: x.kind === 'empty' || (x.playing && away(x.guest)) })),
@@ -51,6 +53,7 @@ function room(linkIds: string[]) {
     release: seat => { const x = seats.find(y => y.id === seat); if (x) Object.assign(x, { kind: 'empty', guest: null, playing: false }); },
     wins: () => 0,
     defaultName: n => `Guest ${n}`,
+    setup: () => choice.setup,
   };
   // JSON both ways, as on the wire.
   host = new HostSession(GAME, { send: (to, msg: HostMessage) => toGuest.get(to)!.push(JSON.parse(JSON.stringify(msg))) }, hooks);
@@ -82,7 +85,7 @@ function room(linkIds: string[]) {
     deliver();
     return director;
   };
-  return { host, guests, link, deliver, toHost, toGuest, seats, start };
+  return { host, guests, link, deliver, toHost, toGuest, seats, start, choice };
 }
 
 type Room = ReturnType<typeof room> & { director: Director };
@@ -295,6 +298,45 @@ describe('HostSession and GuestSession', () => {
     r.host.endMatch();
     r.deliver();
     expect([...r.guests.values()].map(g => [g.state, g.roomSeat?.id])).toEqual([['room', 'b'], ['room', 'c']]);
+  });
+
+  // The playtest of 2026-12-14: a guest saw the host's Mode and Ruleset only when the match
+  // started (BUG-010), had no countdown, and could press seats while the host was still on the
+  // results of the last match, with nothing happening (BUG-009).
+  it("the room tells the guests the lobby's choice as it changes (protocol 4, BUG-010)", () => {
+    const r = room(['g1']);
+    const g = r.guests.get('g1')!;
+    r.choice.setup = { pack: 'openoca', ruleset: 'classic', theme: 'diorama', playlist: null };
+    g.hello('Bea');
+    r.deliver();
+    expect(g.setup).toEqual({ pack: 'openoca', ruleset: 'classic', theme: 'diorama', playlist: null });
+    r.choice.setup = { pack: 'openoca', ruleset: 'sprint', theme: 'diorama', playlist: null };
+    r.host.roomChanged();
+    r.deliver();
+    expect(g.setup?.ruleset).toBe('sprint');
+  });
+
+  it("the host's countdown reaches every guest, and its end too", () => {
+    const r = room(['g1']);
+    const g = r.guests.get('g1')!;
+    g.hello('Bea');
+    r.deliver();
+    expect(g.starting).toBe(null);
+    r.host.countdown(7);
+    r.deliver();
+    expect(g.starting).toBe(7);
+    r.host.countdown(null);
+    r.deliver();
+    expect(g.starting).toBe(null);
+  });
+
+  it('a guest knows the host is still on the last match until it goes back to the lobby (BUG-009)', () => {
+    const r = startedRoom();
+    const g = r.guests.get('g1')!;
+    expect(g.hostInMatch).toBe(true);
+    r.host.endMatch();
+    r.deliver();
+    expect([g.hostInMatch, g.state]).toEqual([false, 'room']);
   });
 
   it('a guest sends one input at a time and none out of turn', () => {
