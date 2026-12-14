@@ -273,7 +273,7 @@ conferma prima di giocare.
 - **AC-10** — **GIVEN** una partita registrata con un derivato, **WHEN** si fa il
   replay con il base soltanto, **THEN** il replay rifiuta e nomina il derivato
   con la sua versione.
-- **AC-11** *(Vertical Slice)* — **GIVEN** `?pack=https://esempio.it/p.zip`, **WHEN**
+- **AC-11** *(Full Vision: spostato dal Vertical Slice dall'utente il 2026-12-14, con i pack della community)* — **GIVEN** `?pack=https://esempio.it/p.zip`, **WHEN**
   si apre il link, **THEN** il menu principale mostra "Pack da esempio.it" e chiede conferma
   prima di giocare.
 

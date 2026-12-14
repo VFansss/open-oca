@@ -19,25 +19,25 @@ Legenda: `[x]` fatto · `[ ]` da fare · `[-]` tagliato o spostato, con la decis
 - [x] Chi apre la stanza la guida; chi esce e rientra ritrova il suo posto (rientro automatico, l'IA al suo posto, espulsione: GDD 6 regola 8d).
 - [x] Stanze pubbliche ("Pubblica", "Stanze pubbliche", stato dei servizi: GDD 6 regola 3c).
 - [x] Lo stesso record dà lo stesso log in Chromium, Firefox e WebKit (`determinism.spec.ts` sui tre browser).
-- [ ] **(tu)** Decidere il pack dal link (pack-loading AC-11, `?pack=…zip`): costruirlo ora o spostarlo alla Full Vision con i pack della community. *Proposta: spostarlo, il link al gioco e alla stanza c'è già.*
-- [ ] **(tu)** Decidere la migrazione di chi ospita (GDD 6 OQ3): oggi, se chi ospita cade, la partita finisce. Va bene per il Vertical Slice?
+- [-] Il pack dal link (pack-loading AC-11, `?pack=…zip`). *Spostato alla Full Vision con i pack della community (decisione dell'utente 2026-12-14).*
+- [x] La migrazione di chi ospita (GDD 6 OQ3): non c'è; se chi ospita cade, la partita finisce. *Va bene così (decisione dell'utente 2026-12-14).*
 
 ### Sistemi del Vertical Slice
 - [x] Rete e regia (GDD 6): progettato, approvato, costruito.
 - [x] Illuminazione e ciclo giorno/notte (GDD 19): progettato e costruito.
 - [x] Accessibilità (GDD 24): progettato e costruito.
 - [x] Rotazione delle mappe: playlist (ADR-0011) su due tabelloni (`classic-63`, `sprint-40`), la partita dopo parte senza ricaricare.
-- [ ] **(tu)** Rivedere i GDD 19 e 24 (sono "Designed, da rivedere": scritti da Claude in autonomia) e approvarli.
+- [x] GDD 19 e 24 approvati dall'utente (2026-12-14).
 
 ### Criteri di accettazione dei GDD nuovi
 Gli AC automatici sono verdi. Restano le prove a mano del
 [QA plan](../qa/qa-plan-vertical-slice-2026-12-13.md):
-- [ ] **(tu)** Rete AC-10: entrare da reti diverse (casa ↔ 4G), almeno 9 volte su 10 (M-01).
-- [ ] **(tu)** Rete AC-11: 10 partite online su dispositivi veri senza desincronizzazione (M-02).
+- [~] **(tu)** Rete AC-10: entrare da reti diverse (M-01). *Dalla rete mobile entra (2026-12-14); resta un amico che entra dalla sua rete.*
+- [ ] **(tu)** Rete AC-11: 5 partite online su dispositivi veri senza desincronizzazione (M-02). *Erano 10: abbassate dall'utente il 2026-12-14.*
 - [-] Rete AC-21: il passaggio al collegamento diretto. *Rinviato dopo il Vertical Slice: il diretto è un di più (decisione dell'utente 2026-12-13).*
 - [x] Rete AC-22: i limiti del server (test del server, 2026-12-13).
-- [ ] **(tu)** Rete AC-23: il monitor sul server pubblicato, confrontato con la dashboard di Cloudflare (M-05). *I test ci sono.*
-- [ ] **(tu)** Luci AC-12: il ciclo giorno/notte a 60 fps sul Nord 2 (M-06).
+- [x] Rete AC-23: il monitor sul server pubblicato, confrontato con la dashboard di Cloudflare (M-05, 2026-12-14). *I numeri differiscono, ma in modo sano.*
+- [x] Luci AC-12: il ciclo giorno/notte sul Nord 2 (M-06, 2026-12-14). *Chrome, ciclo di 3 minuti: 65–90 fps, un calo a 57–58 per un istante solo al caricamento della mappa.*
 - [ ] **(tu)** Luci AC-13: l'orologio dell'ospite entro un minuto da quello di chi ospita (M-07).
 - [ ] **(tu)** Accessibilità: un gamepad vero e un lettore di schermo (M-08, M-09). *Il gamepad prima va sistemato: BUG-005.*
 
@@ -49,13 +49,13 @@ Gli AC automatici sono verdi. Restano le prove a mano del
 - [x] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`, 2026-12-13).
 - [ ] **(Claude)** BUG-005, il gamepad sul Retroid Pocket 6 (S3, bassa priorità; serve per M-08). *(tu: provare sul dispositivo dopo la correzione)*
 - [x] Peso della build ≤ 15 MB gzip (`performance.spec.ts` AC-01).
-- [ ] **(tu)** Frame rate nei budget sul Nord 2 e sul Retroid, luci comprese (M-11).
+- [~] **(tu)** Frame rate nei budget sul Nord 2 e sul Retroid, luci comprese (M-11). *Nord 2 fatto con M-06 (2026-12-14); resta il Retroid.*
 
 ### Non funzionali spostati dall'MVP
 - [x] ADR chieste dalla review di architettura: 0005–0009 (2026-12-13), più 0010–0013.
 - [x] Budget di prestazione in `project.yaml` (blocco `performance`, 2026-12-13).
 - [x] QA plan: [qa-plan-vertical-slice-2026-12-13.md](../qa/qa-plan-vertical-slice-2026-12-13.md) (2026-12-13).
-- [ ] **(tu)** Controllo a mano di prestazioni e impostazioni dopo un ricaricamento (M-11, M-12).
+- [x] Le impostazioni restano dopo un ricaricamento (M-12, 2026-12-14). *Le prestazioni sono la casella M-11 sopra.*
 - [ ] **(tu)** QA sign-off: la sezione 5 del QA plan, dopo le prove a mano e i playtest.
 
 ### Chiusura
@@ -79,9 +79,9 @@ menu sugli schermi bassi e larghi, versione 1.1.0 pubblicata.
 
 | Gate | Soglia | Come si misura | Stato |
 |---|---|---|---|
-| Connessione | ≥ 9 su 10 tra reti diverse | M-01 | [ ] |
-| Desincronizzazione | 0 in 10 partite | M-02, hash finale | [ ] |
-| Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [ ] |
+| Connessione | entra da reti diverse (mobile ✅, un amico da casa sua) | M-01 | [~] |
+| Desincronizzazione | 0 in 5 partite | M-02, hash finale | [ ] |
+| Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [x] Nord 2 (2026-12-14) |
 | Peso della build | ≤ 15 MB gzip | `performance.spec.ts` AC-01 | [x] |
 | Bug | 0 S1, 0 S2 | `production/qa/bugs.md` | [x] |
 
@@ -94,6 +94,6 @@ menu sugli schermi bassi e larghi, versione 1.1.0 pubblicata.
 | Chi ospita bara | accettato: tra amici va bene, il log ha un hash |
 | La riconnessione ricostruisce lo stato | chiuso: il rientro c'è (GDD 6 regola 8d) |
 | Il server costa | mitigato: limiti, tetto giornaliero e monitor (ADR-0013) |
-| Le luci superano il budget mobile | aperto: M-06 |
+| Le luci superano il budget mobile | chiuso: 65–90 fps sul Nord 2 (M-06, 2026-12-14) |
 | Licenza degli asset Meshy | spostato alla Full Vision con gli asset |
 | Primo gioco, scope ampio | aperto: si taglia con `/cut` |

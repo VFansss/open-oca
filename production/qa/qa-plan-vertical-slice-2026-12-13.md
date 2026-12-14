@@ -28,10 +28,11 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 
 ### Rete (GDD 6)
 
-- [ ] **M-01 Reti diverse** (AC-10). Chi ospita sulla rete di casa, un ospite in 4G e
-  uno su un'altra rete Wi-Fi. 10 tentativi di entrare nella stanza dal link.
-  *Passa*: almeno 9 riescono.
-- [ ] **M-02 Nessuna desincronizzazione** (AC-11). 10 partite intere online, 3 o più
+- [~] **M-01 Reti diverse** (AC-10). Chi ospita sulla rete di casa, un ospite in 4G e
+  uno su un'altra rete Wi-Fi (un amico da casa sua). *Passa*: entrano dal link.
+  *2026-12-14: dalla rete mobile entra; manca l'amico.* (Il conteggio "9 su 10"
+  è caduto: l'utente non ha dieci reti a disposizione.)
+- [ ] **M-02 Nessuna desincronizzazione** (AC-11). 5 partite intere online (erano 10: abbassate il 2026-12-14), 3 o più
   dispositivi diversi (PC, telefono, Retroid). *Passa*: nessun messaggio di
   desincronizzazione; a fine partita la classifica è la stessa su tutti.
 - [ ] **M-03 Uscire e rientrare**. A metà partita un ospite chiude la scheda; chi
@@ -40,15 +41,18 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 - [ ] **M-04 Stanza pubblica**. Chi ospita spunta "Pubblica"; un altro dispositivo
   apre "Gioca online" → "Stanze pubbliche" ed entra. *Passa*: la stanza c'è,
   l'ingresso funziona; tolta la spunta e premuto "Aggiorna", non c'è più.
-- [ ] **M-05 Monitor sul server pubblicato** (AC-23). Dopo una sera di partite,
+- [x] **M-05 Monitor sul server pubblicato** (AC-23). Dopo una sera di partite,
   `/monitor` con il token. *Passa*: stanze e richieste del giorno vicine a quelle
   della dashboard di Cloudflare; nessun IP o nome nei dati.
+  *Passa, 2026-12-14: i numeri differiscono, ma in modo sano.*
 
 ### Luci e ciclo giorno/notte (GDD 19)
 
-- [ ] **M-06 Frame rate con il ciclo** (AC-12). Sul OnePlus Nord 2, una partita con
+- [x] **M-06 Frame rate con il ciclo** (AC-12). Sul OnePlus Nord 2, una partita con
   un ciclo di 2 minuti, contatore FPS acceso. *Passa*: resta intorno ai 60 fps,
   mai sotto 50 per più di un istante, giorno e notte.
+  *Passa, 2026-12-14: Chrome, ciclo di 3 minuti, 65–90 fps (il limite impostato);
+  57–58 per un istante solo al caricamento della mappa. Firefox non provato.*
 - [ ] **M-07 Orologio online** (AC-13). Partita online con un ciclo; si confronta
   l'orologio di chi ospita e di un ospite tre volte. *Passa*: differenza entro un
   minuto di gioco.
@@ -69,9 +73,9 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 - [ ] **M-11 Prestazioni sul telefono**. Una partita intera sul Nord 2 e una sul
   Retroid, contatore FPS acceso. *Passa*: nei budget di
   `design/gdd/performance.md` (p95 < 16,7 ms; sotto i 20 ms accettabile).
-- [ ] **M-12 Impostazioni dopo un ricaricamento**. Si cambiano lingua, tema
+- [x] **M-12 Impostazioni dopo un ricaricamento**. Si cambiano lingua, tema
   dell'interfaccia, musica, accessibilità e la lobby; si ricarica la pagina.
-  *Passa*: tutto com'era.
+  *Passa*: tutto com'era. *Passa, 2026-12-14.*
 - [ ] **M-13 Schermi bassi e larghi**. Sul Retroid in orizzontale: menu, "Gioca
   online", opzioni, lobby, pausa, schermo intero. *Passa*: tutto raggiungibile,
   niente tagliato.

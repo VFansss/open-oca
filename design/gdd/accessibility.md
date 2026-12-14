@@ -1,6 +1,6 @@
 # Accessibilità
 
-> **Status**: Designed (2026-12-13, scritto e costruito da Claude in autonomia sulla richiesta dell'utente del 2026-12-13: "Accessibilità: fai tutto tu, in autonomia"; da rivedere)
+> **Status**: Approved (2026-12-13, scritto e costruito da Claude in autonomia sulla richiesta dell'utente del 2026-12-13: "Accessibilità: fai tutto tu, in autonomia"; approvato dall'utente il 2026-12-14)
 > **Author**: Claude (stesura e decisioni), utente (delega)
 > **Last Updated**: 2026-12-13
 > **Last Verified**: 2026-12-13 (costruito sul branch `feature/vertical-slice`, test unitari ed e2e verdi)

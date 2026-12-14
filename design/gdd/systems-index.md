@@ -143,17 +143,17 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 16 | Modalità spettatore | Gameplay | Alpha | Not Started | — | 6, 20, 28 |
 | 17 | Rendering 3D e scenografia | Core | MVP | Designed | [rendering.md](rendering.md) | 4, 7, 13, 26, 30, 32 |
 | 18 | Telecamera | Core | MVP | Designed | [camera.md](camera.md) | 17, 30 |
-| 19 | Illuminazione e ciclo giorno/notte (ora del giorno: fissa, da un'ora a un'altra, ciclo) | Core | Vertical Slice | Designed | [lighting-time-of-day.md](lighting-time-of-day.md) | 1, 10, 14, 17, 25, 31 |
+| 19 | Illuminazione e ciclo giorno/notte (ora del giorno: fissa, da un'ora a un'altra, ciclo) | Core | Vertical Slice | Approved | [lighting-time-of-day.md](lighting-time-of-day.md) | 1, 10, 14, 17, 25, 31 |
 | 20 | Timeline e card dei loop | UI | MVP | Designed | [timeline.md](timeline.md) | 1, 5, 10, 30 |
 | 21 | HUD di partita (inferred) | UI | MVP | Designed | [hud.md](hud.md) | 1, 4, 5, 13, 20, 30, 32 |
 | 22 | Schermate e menu (inferred) | UI | MVP | Designed | [screens.md](screens.md) | 5, 11, 31 |
 | 23 | Audio e musica | Audio | Vertical Slice | Designed | [audio.md](audio.md) | 1, 14 |
-| 24 | Accessibilità (inferred) | Meta | Vertical Slice | Designed | [accessibility.md](accessibility.md) | 18, 21, 22, 30, 32 |
+| 24 | Accessibilità (inferred) | Meta | Vertical Slice | Approved | [accessibility.md](accessibility.md) | 18, 21, 22, 30, 32 |
 | 25 | Impostazioni e profilo locale (inferred) | Persistence | MVP | Designed | [settings.md](settings.md) | — |
 | 26 | Pipeline degli asset e licenze | Meta | MVP | Designed | [asset-pipeline.md](asset-pipeline.md) | 2 |
 | 27 | Prestazioni e budget mobile (inferred) | Meta | MVP | Designed | [performance.md](performance.md) | 25, 26 |
 | 28 | Ruoli e amministrazione della stanza | Gameplay | Alpha | Not Started | — | 6, 13 |
-| 29 | Lancio di eventi dell'oca master | Gameplay | Alpha | Not Started | — | 1, 10, 28 |
+| 29 | Lancio di eventi dell'oca master | Gameplay | Full Vision | Not Started | — | 1, 10, 28 |
 | 30 | Ritmo di presentazione | UI | MVP | Designed | [presentation-pacing.md](presentation-pacing.md) | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
@@ -296,7 +296,7 @@ stessa ora.
 | 27 | 23 Audio e musica | Vertical Slice | Presentation | audio-director, sound-designer | S |
 | 28 | 24 Accessibilità | Vertical Slice | Polish | accessibility-specialist | M |
 | 29 | 28 Ruoli e amministrazione della stanza | Alpha | Feature | network-programmer, game-designer | M |
-| 30 | 29 Lancio di eventi dell'oca master | Alpha | Feature | game-designer, ux-designer | M |
+| 30 | 29 Lancio di eventi dell'oca master | Full Vision | Feature | game-designer, ux-designer | M |
 | 31 | 16 Modalità spettatore | Alpha | Presentation | ux-designer, network-programmer | S |
 | 32 | 15 Modalità endless | Full Vision | Feature | game-designer | S |
 | 33 | 33 Ghost: partite registrate e sfide offline | Alpha | Feature | game-designer, network-programmer | M |
