@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/ui/hud-style.ts"
+        ],
+        "createdAt": "2026-12-07T12:46:24.189Z",
+        "reason": "design/gdd/hud.md + players.md: the coloured stripe on player rows, lobby seats and results is the player's identity colour (information, not decoration); predates this session"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/ui/hud-style.ts"
+        ],
+        "createdAt": "2026-12-07T12:46:24.919Z",
+        "reason": "design/gdd/hud.md rule 6: the card and detail panel carry a band in the subject's colour by spec; predates this session"
+      }
+    ]
+  }
+}

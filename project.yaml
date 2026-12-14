@@ -57,6 +57,14 @@ naming:
   files: kebab-case
   scenes: snake_case
 
+# Game budgets, from design/gdd/performance.md (rules 1, 3, 7): the numbers stay there,
+# with their reasons; these are the shared targets the skills read.
+performance:
+  target_framerate: 60
+  frame_budget_ms: 16.7
+  draw_call_limit: 200
+  memory_ceiling_mb: 150
+
 commands:
   build: "npm run build"
   test: "npm test"

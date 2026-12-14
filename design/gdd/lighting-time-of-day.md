@@ -1,6 +1,6 @@
 # Illuminazione e ora del giorno
 
-> **Status**: Designed (2026-12-13, scritto e costruito da Claude sulla richiesta dell'utente del 2026-12-13; da rivedere)
+> **Status**: Approved (2026-12-14, dall'utente; scritto e costruito da Claude sulla richiesta dell'utente del 2026-12-13)
 > **Author**: Claude (stesura), utente (decisioni: ora fissa, da un'ora a un'altra in un tempo reale, ciclo continuo con la durata delle 24 ore; il Mode o il Ruleset la può fissare, altrimenti sceglie la lobby)
 > **Last Updated**: 2026-12-13
 > **Last Verified**: 2026-12-13 (costruito sul branch `feature/vertical-slice`, test unitari ed e2e verdi)
@@ -204,7 +204,7 @@ di partita (non in pausa locale); `wrap(x) = x mod 1440` sempre positivo.
 - **AC-09** (e2e) Senza orologio non c'è l'orologio sullo schermo e il periodo è `day` o `night` come il pulsante. *(time-of-day.spec.ts)*
 - **AC-10** (unit) L'orologio entra nel record e nell'hash; il replay arriva allo stesso hash e allo stesso periodo; una partita senza orologio non ha la chiave `clock`. *(director/time-of-day.test.ts)*
 - **AC-11** (unit) Chi tiene l'orologio manda un comando a ogni cambio di periodo, al massimo ogni `sync_seconds` e alla fine di un intervallo; un ospite che riceve un'ora va avanti da lì, mai un giorno indietro. *(play/clock.test.ts)*
-- **AC-12** (manuale) Su un telefono (Nord 2) il ciclo non abbassa i 60 fps (ADR-0006, Verification Required).
+- **AC-12** (manuale) Su un telefono (Nord 2) il ciclo non abbassa i 60 fps (ADR-0006, Verification Required). ✅ 2026-12-14, utente: Nord 2 su Chrome, ciclo di 3 minuti, tra 65 e 90 fps (il limite impostato); un calo a 57–58 solo per un istante al caricamento della mappa.
 - **AC-13** (manuale) In una partita online con un ciclo, l'ora dell'ospite resta entro un minuto di gioco da quella di chi ospita.
 
 ## Open Questions

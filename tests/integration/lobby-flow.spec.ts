@@ -152,7 +152,16 @@ for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone'
     await expect(info).not.toContainText('Room');
     // Nothing to change here: no field, no select.
     await expect(info.locator('input, select')).toHaveCount(0);
-    await page.screenshot({ path: `production/qa/evidence/match-info-${label}-2026-12-13.png` });
+    // A portrait screen puts each value under its label (request of 2026-12-14); a wide one beside it.
+    const dt = (await info.locator('dt').first().boundingBox())!;
+    const dd = (await info.locator('dd').first().boundingBox())!;
+    if (label === 'phone') {
+      expect(dd.y).toBeGreaterThanOrEqual(dt.y + dt.height - 1);
+      expect(dd.x).toBeLessThan(dt.x + 2);
+    } else {
+      expect(dd.x).toBeGreaterThan(dt.x + dt.width);
+    }
+    await page.screenshot({ path: `production/qa/evidence/match-info-${label}-2026-12-14.png` });
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.game!.step(1, true));
     await expect(info).toBeHidden();

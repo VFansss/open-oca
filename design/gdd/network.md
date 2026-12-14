@@ -317,7 +317,7 @@ Nessuna formula di gioco. Le sole quantità sono di rete:
 | 31 Lobby | modifica | tipo di posto Online |
 | 25 Ritmo | modifica | posti locali, IA spenta sugli ospiti, input inoltrato |
 | 14 Mode e Ruleset | usa | codice setup nel record |
-| 3 Caricamento pack | da fare | pack dal link (pack-loading AC-11) per giocare un pack non incluso |
+| 3 Caricamento pack | Full Vision | pack dal link (pack-loading AC-11) per giocare un pack non incluso; spostato alla Full Vision il 2026-12-14 |
 
 ## Tuning Knobs
 
@@ -364,17 +364,17 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-07 | Dalle schermate vere: host e ospite su due browser giocano dal link alla classifica sullo stesso hash | e2e `online.spec.ts` (Chromium↔Chromium e Chromium↔Firefox) ✅; screenshot `production/qa/evidence/online-*-2026-12-13.png` |
 | AC-08 | Chi ospita avvia sempre, anche senza ospiti seduti; un ospite senza posto guarda la partita sullo stesso hash | `session.test.ts` ✅; e2e `online.spec.ts` ✅ |
 | AC-09 | Un codice o un link di stanza che non esiste lo dice e lascia riprovare | e2e `online.spec.ts` — da rifare sul server |
-| AC-10 | Connessione tra reti diverse (casa ↔ 4G) riuscita in ≥ 9 tentativi su 10 | **prova manuale sui dispositivi** (quality gate della milestone) — da fare |
-| AC-11 | 10 partite online tra dispositivi veri senza desincronizzazione | **prova manuale** — da fare |
+| AC-10 | Connessione tra reti diverse (casa ↔ 4G) riuscita in ≥ 9 tentativi su 10 | **prova manuale sui dispositivi** (quality gate della milestone) — in parte: dalla rete mobile entra (utente, 2026-12-14); resta la prova di un amico da un'altra rete |
+| AC-11 | 5 partite online tra dispositivi veri senza desincronizzazione *(erano 10: abbassate dall'utente il 2026-12-14)* | **prova manuale** — da fare |
 | AC-15 | Un ospite entra nella stanza senza posto e compare nella barra di chi ospita; prende un posto libero da sé, lo lascia, e chi ospita lo fa sedere; il posto mostra il suo nome | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-lobby-seated-2026-12-13.png`, `online-guest-room-2026-12-13.png` |
 | AC-16 | Dopo la classifica "Torna alla lobby" tiene aperta la stanza: chi ospita torna alla lobby con gli ospiti seduti, gli ospiti alla loro stanza | e2e `online.spec.ts` ✅; `online-lobby-wins-2026-12-13.png` |
 | AC-17 | A partita in corso chi ospita apre la stanza dalla pausa e invita un amico; l'amico si siede su un posto libero, entra dal via con l'etichetta "Entrato in corsa" (righe e classifica), tutti finiscono sullo stesso hash; nella partita dopo l'etichetta non c'è | `session.test.ts` ✅; e2e `online.spec.ts` ✅; `late-join-host-rows-2026-12-13.png`, `late-join-results-2026-12-13.png` |
 | AC-18 | Ogni errore di collegamento (server irraggiungibile, stanza inesistente, piena, limite, server pieno, versione) mostra il suo motivo | `tests/unit/play/relay.test.ts` (ogni motivo del server → la sua frase) ✅; e2e `online.spec.ts` (irraggiungibile, stanza inesistente, link vecchio) ✅ 2026-12-13 |
 | AC-19 | In modalità debug la stanza di chi ospita e la schermata dell'ospite mostrano il diario (relay, percorso di ogni ospite, tentativi del diretto) con "Copia il log"; senza debug il diario non c'è | e2e `debug-mode.spec.ts` ✅ 2026-12-13 sul relay (server raggiunto, stanza aperta, ingresso degli ospiti); percorso e tentativi del diretto col passo 6 |
 | AC-20 | Chi ospita crea una stanza e riceve codice e link; due ospiti entrano uno dal link e uno dal codice scritto in minuscolo senza trattino, senza codici da rimandare, e la partita finisce sullo stesso hash | `server/tests/` e e2e `online.spec.ts` contro l'adattatore Bun — verificato 2026-12-13 (un ospite dal link, uno dal codice in minuscolo senza trattino, in due prove) |
-| AC-21 | Il passaggio al diretto non perde, non ripete e non scambia nessun messaggio; se il diretto non si apre si resta sul relay; il monitor conta diretti e relay | test di unità del passaggio e e2e — da fare |
-| AC-22 | Il server rifiuta, con il motivo, chi supera un limite (stanze per rete, collegamenti, messaggi al secondo, dimensione, ospiti per stanza, tetto giornaliero), e le partite in corso continuano quando scatta il tetto giornaliero | `server/tests/` — da fare |
-| AC-23 | `/monitor` con il token mostra live, oggi, 7 e 30 giorni e gli ultimi eventi, uguali su Bun e su Cloudflare; senza token risponde 401; nessun IP, nome o messaggio nei dati | `server/tests/` e prova sul deploy — da fare |
+| AC-21 | Il passaggio al diretto non perde, non ripete e non scambia nessun messaggio; se il diretto non si apre si resta sul relay; il monitor conta diretti e relay | **rinviato dopo il Vertical Slice** (decisione dell'utente 2026-12-13: il diretto, passo 6 di ADR-0013, è un di più; il relay basta) |
+| AC-22 | Il server rifiuta, con il motivo, chi supera un limite (stanze per rete, collegamenti, messaggi al secondo, dimensione, ospiti per stanza, tetto giornaliero), e le partite in corso continuano quando scatta il tetto giornaliero | `server/tests/core/hub.test.ts` (stanze per rete, per ora, collegamenti al minuto, tetto giornaliero senza IP), `room.test.ts` (dimensione, messaggi al secondo, ospiti per stanza), `bun/server.test.ts` (tetto → 503) ✅ 2026-12-13; il tetto ferma solo le stanze nuove, le partite in corso non passano di lì |
+| AC-23 | `/monitor` con il token mostra live, oggi, 7 e 30 giorni e gli ultimi eventi, uguali su Bun e su Cloudflare; senza token risponde 401; nessun IP, nome o messaggio nei dati | `server/tests/core/monitor.test.ts`, `monitor-api.test.ts`, scenario condiviso `monitorGuarded` su Bun e Cloudflare ✅ 2026-12-13; **prova sul deploy** ✅ 2026-12-14, utente: i numeri differiscono da quelli della dashboard di Cloudflare, ma in modo sano (contano cose diverse) |
 | AC-24 | Chi entra a partita in corso vede subito la partita com'è (non il replay); chi guarda è contato in "Spettatori: N" sotto i giocatori, solo se N ≥ 1 | e2e `online.spec.ts` (ingresso in corsa) ✅; `match-controller.test.ts` ✅ |
 | AC-25 | Online la carta di un altro dispositivo dice "In attesa di X…" senza pulsanti; dopo `stall_seconds` chi ospita ha "Vai avanti al posto suo" e la partita va avanti | e2e `online.spec.ts` ✅, `ai.test.ts` (`standInAction`), `stall.test.ts` ✅; `online-host-nudge-2026-12-13.png` |
 | AC-26 | Un ospite esce: chi ospita fa giocare l'IA e la partita supera i suoi turni senza nessuno; lo stesso browser riapre il link e si risiede subito; chi ospita lo espelle (due pressioni), lui guarda e la partita finisce su un solo hash | `session.test.ts`, `match-controller.test.ts`, `comeback.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-standin-2026-12-13.png` |
@@ -388,11 +388,15 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
    server prende il suo posto.
 2. ~~**Timeout e kick.**~~ Chiusa il 2026-12-13 (regola 8d): decide chi ospita,
    con "Fai giocare l'IA" ed "Espelli"; niente kick automatico.
-3. **Migrazione di chi ospita.** Se chi ospita cade la partita finisce. Va bene
-   per la Vertical Slice?
+3. ~~**Migrazione di chi ospita.**~~ Chiusa il 2026-12-14 (utente: "va
+   benissimo"): se chi ospita cade la partita finisce; nessuna migrazione.
 4. ~~**Un link per amico.**~~ Chiusa il 2026-12-13 (ADR-0013): un codice stanza
    e un link per tutti. Resta l'idea di un QR code per il telefono accanto.
 5. **Desincronizzazione:** oggi chiede un nuovo invito; chi ospita potrebbe
    rimandare da solo il benvenuto.
 6. **Pack non incluso:** l'ospite deve avere lo stesso pack; finché il pack non
    arriva dal link (pack-loading AC-11) online si giocano solo i pack inclusi.
+7. ~~**Chat vocale.**~~ Chiusa il 2026-12-13: niente voce. Jitsi incorporato in
+   una lobby non va più su meet.jit.si, e JaaS (8x8) dà 25 utenti attivi al mese,
+   contati per dispositivo, poi 0,99 $ l'uno: troppo stretto per un gioco
+   pubblico (decisione dell'utente). Chi vuole parlare usa un'app a parte.

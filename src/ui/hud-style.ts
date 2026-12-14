@@ -35,6 +35,12 @@ export const HUD_CSS = `
 .matchinfo dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 4px 0 6px; text-align: left; }
 .matchinfo dt { color: var(--muted); font-size: 13px; align-self: center; }
 .matchinfo dd { margin: 0; font-weight: 600; }
+/* A portrait screen: each value under its label, the rows one after the other (GDD 22 rule 10b). */
+@media (orientation: portrait) {
+  .matchinfo dl { grid-template-columns: 1fr; gap: 0; }
+  .matchinfo dt { font-size: 12px; margin-top: 10px; }
+  .matchinfo dt:first-child { margin-top: 0; }
+}
 .clockchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
 .clockchip svg { width: 18px; height: 18px; }
@@ -143,15 +149,10 @@ export const HUD_CSS = `
   background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
-.card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
-.card .opts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
-.card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
-.card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
+.card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--muted); }
 .card .choices li.picked { border: 3px solid var(--c); color: var(--ink); font-weight: 700; background: var(--surface); }
-.card .opt { text-align: left; border: 2px solid var(--c); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
-.card .opt:hover { background: var(--hover); }
 .hud .warn { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--w); color: #fff; font: 700 12px/1.5 system-ui, sans-serif; white-space: nowrap; }
 .card .who { font-style: italic; color: var(--muted); margin: 0; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
@@ -283,6 +284,10 @@ export const HUD_CSS = `
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
   .focus { top: auto; bottom: 14px; right: auto; left: 56px; }
+  /* Two answers or more fill the bottom right, often the whole width: the message and
+     "Back to focus" go above them (GDD 22 rule 5, request of 2026-12-14). */
+  .hud:has(.actions .act + .act) .focus { bottom: calc(14px + var(--zone, 108px) + 10px); }
+  .hud:has(.actions .act + .act) .toast { bottom: calc(14px + var(--zone, 108px) + 64px); }
 }
 
 /* The soundtrack banner (GDD 23 rule 5, after the "TRAX" banners): a round badge with the

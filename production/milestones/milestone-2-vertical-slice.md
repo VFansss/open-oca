@@ -1,121 +1,99 @@
 # Milestone: 2 — Vertical Slice
 
-> **Stato**: Attiva (aperta il 2026-12-12, dopo la chiusura dell'MVP; riscrive la bozza del 2026-12-06, da cui riprende criteri, quality gate, rischi e dipendenze ancora validi). Senza date, come l'MVP (decisione 2026-12-06): si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa. Si lavora come nell'MVP ("build over ceremony", 2026-12-07): design dei sistemi nuovi, poi costruzione e verifica pezzo per pezzo.
+> **Stato**: Attiva (aperta il 2026-12-12; riscritta come checklist il 2026-12-13). Senza date: si chiude quando ogni casella è spuntata, o tagliata con una decisione scritta, e `/gate-check` passa. Si lavora per caselle (decisione dell'utente 2026-12-13: "da ora in poi ragioniamo in checkbox").
 
-## Overview
+## Obiettivo
 
-- **Target Date**: nessuna
-- **Type**: Vertical Slice — "una partita completa e bella" (`design/gdd/systems-index.md`)
-- **Viene da**: `milestone-1-mvp.md` (chiusa 2026-12-12) e la sua sezione "Spostato al Vertical Slice"
+Una partita **online tra amici, aperta da un link**, giocata da persone vere: il
+playtest che verifica l'ipotesi del concept (gli imprevisti e gli attributi
+rendono divertente il gioco dell'oca) e il rischio "il dado resta noioso".
 
-## Milestone Goal
+Legenda: `[x]` fatto · `[ ]` da fare · `[-]` tagliato o spostato, con la decisione.
+**(tu)** = serve l'utente (persone, dispositivi, decisioni); **(Claude)** = codice o documenti.
 
-Una partita **online tra amici, in P2P, aperta da un link**, giocata da persone
-vere. È il playtest che verifica l'ipotesi del concept (gli imprevisti e gli
-attributi rendono divertente il gioco dell'oca) e il rischio "il dado resta
-noioso": nell'MVP c'era solo il playtest dello sviluppatore (decisione
-dell'utente 2026-12-12: il test in multiplayer è quello indicativo).
+## Criteri di chiusura
 
-## Success Criteria
+### Gioco online
+- [x] Partita online tra 2–6 persone su dispositivi diversi, dall'invito alla classifica, senza installazioni né account. *Con il server delle stanze (ADR-0013, relay) al posto del P2P puro: decisione 2026-12-13.*
+- [x] Il gioco si apre da un link: https://vfansss.github.io/open-oca/ (GitHub Pages da `master`, 2026-12-13); la stanza da un link o da un codice.
+- [x] Chi apre la stanza la guida; chi esce e rientra ritrova il suo posto (rientro automatico, l'IA al suo posto, espulsione: GDD 6 regola 8d).
+- [x] Stanze pubbliche ("Pubblica", "Stanze pubbliche", stato dei servizi: GDD 6 regola 3c).
+- [x] Lo stesso record dà lo stesso log in Chromium, Firefox e WebKit (`determinism.spec.ts` sui tre browser).
+- [-] Il pack dal link (pack-loading AC-11, `?pack=…zip`). *Spostato alla Full Vision con i pack della community (decisione dell'utente 2026-12-14).*
+- [x] La migrazione di chi ospita (GDD 6 OQ3): non c'è; se chi ospita cade, la partita finisce. *Va bene così (decisione dell'utente 2026-12-14).*
 
-- [ ] Una partita online P2P (WebRTC) tra 2–6 persone su dispositivi diversi, dall'invito alla classifica, senza installazioni né account
-- [ ] La partita si apre da un link (pack-loading AC-11, rinviato dall'MVP)
-- [ ] Chi apre la stanza fa da regista; chi esce e rientra ritrova la partita (GDD 6)
-- [ ] Lo stesso registro di partita dà lo stesso log su ogni peer (determinismo, ADR-0001), verificato in Chromium, Firefox e WebKit
-- [ ] Rotazione delle mappe (GDD 14, domanda aperta "rotazioni" rinviata al VS): almeno 2 mappe, la partita successiva parte senza ricaricare
-- [ ] Luci e ciclo giorno/notte nei budget di `performance.md` sul OnePlus Nord 2 (o spenti in modalità performance)
-- [ ] Almeno 3 playtest con persone vere, in multiplayer, documentati in `production/qa/playtests/`
-- [ ] Nei playtest la maggioranza dice che rigiocherebbe e sa raccontare almeno un imprevisto (Pilastro 2)
-- [ ] I sistemi Vertical Slice di `design/gdd/systems-index.md` progettati e costruiti: Rete e regia (6), Illuminazione e ciclo giorno/notte (19), Accessibilità (24); Mode e Ruleset (14) e Audio (23) sono già fatti nell'MVP
-- [ ] Tutti i criteri di accettazione dei GDD nuovi verificati (test, screenshot o playtest), o tagliati con una decisione scritta
-- [ ] I criteri non funzionali spostati dall'MVP (sotto) chiusi
-- [ ] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`)
-- [ ] `/gate-check` con esito PASS o CONCERNS accettati
+### Sistemi del Vertical Slice
+- [x] Rete e regia (GDD 6): progettato, approvato, costruito.
+- [x] Illuminazione e ciclo giorno/notte (GDD 19): progettato e costruito.
+- [x] Accessibilità (GDD 24): progettato e costruito.
+- [x] Rotazione delle mappe: playlist (ADR-0011) su due tabelloni (`classic-63`, `sprint-40`), la partita dopo parte senza ricaricare.
+- [x] GDD 19 e 24 approvati dall'utente (2026-12-14).
 
-## Feature List
+### Criteri di accettazione dei GDD nuovi
+Gli AC automatici sono verdi. Restano le prove a mano del
+[QA plan](../qa/qa-plan-vertical-slice-2026-12-13.md):
+- [~] **(tu)** Rete AC-10: entrare da reti diverse (M-01). *Dalla rete mobile entra (2026-12-14); resta un amico che entra dalla sua rete.*
+- [ ] **(tu)** Rete AC-11: 5 partite online su dispositivi veri senza desincronizzazione (M-02). *Erano 10: abbassate dall'utente il 2026-12-14.*
+- [-] Rete AC-21: il passaggio al collegamento diretto. *Rinviato dopo il Vertical Slice: il diretto è un di più (decisione dell'utente 2026-12-13).*
+- [x] Rete AC-22: i limiti del server (test del server, 2026-12-13).
+- [x] Rete AC-23: il monitor sul server pubblicato, confrontato con la dashboard di Cloudflare (M-05, 2026-12-14). *I numeri differiscono, ma in modo sano.*
+- [x] Luci AC-12: il ciclo giorno/notte sul Nord 2 (M-06, 2026-12-14). *Chrome, ciclo di 3 minuti: 65–90 fps, un calo a 57–58 per un istante solo al caricamento della mappa.*
+- [ ] **(tu)** Luci AC-13: l'orologio dell'ospite entro un minuto da quello di chi ospita (M-07).
+- [ ] **(tu)** Accessibilità: un gamepad vero e un lettore di schermo (M-08, M-09). *Il gamepad prima va sistemato: BUG-005.*
 
-### Must Ship
+### Playtest
+- [ ] **(tu)** Tre playtest online con persone vere, 3–6 giocatori, scritti in `production/qa/playtests/` (P-01…P-03).
+- [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2).
 
-| Feature | Design Doc | Status |
-|---|---|---|
-| Spike tecnico P2P: WebRTC, STUN, quando serve TURN, NAT reali (systems-index, rischio del sistema 6) | ADR-0009 (Accepted) | spike e POC fatti 2026-12-13 (in locale, Chromium e Firefox); **NAT reali da provare sui dispositivi** |
-| Rete e regia: stanza P2P, regista interim, log numerato condiviso, riconnessione | GDD 6 [network.md](../../design/gdd/network.md) (Approved 2026-12-13) | POC costruita 2026-12-13 |
-| Ingresso da link: invito alla stanza, pack e Setup dal link | pack-loading.md (AC-11), GDD 6 | da costruire |
-| Illuminazione e ciclo giorno/notte | GDD 19 (da scrivere) | da progettare |
-| Accessibilità | GDD 24 (da scrivere) | da progettare |
-| Rotazione delle mappe (Mode/Ruleset) | modes-rulesets.md (domanda aperta) | da decidere e costruire |
+### Qualità
+- [x] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`, 2026-12-13).
+- [ ] **(Claude)** BUG-005, il gamepad sul Retroid Pocket 6 (S3, bassa priorità; serve per M-08). *(tu: provare sul dispositivo dopo la correzione)*
+- [x] Peso della build ≤ 15 MB gzip (`performance.spec.ts` AC-01).
+- [~] **(tu)** Frame rate nei budget sul Nord 2 e sul Retroid, luci comprese (M-11). *Nord 2 fatto con M-06 (2026-12-14); resta il Retroid.*
 
-### Should Ship (dalla bozza del 2026-12-06)
+### Non funzionali spostati dall'MVP
+- [x] ADR chieste dalla review di architettura: 0005–0009 (2026-12-13), più 0010–0013.
+- [x] Budget di prestazione in `project.yaml` (blocco `performance`, 2026-12-13).
+- [x] QA plan: [qa-plan-vertical-slice-2026-12-13.md](../qa/qa-plan-vertical-slice-2026-12-13.md) (2026-12-13).
+- [x] Le impostazioni restano dopo un ricaricamento (M-12, 2026-12-14). *Le prestazioni sono la casella M-11 sopra.*
+- [ ] **(tu)** QA sign-off: la sezione 5 del QA plan, dopo le prove a mano e i playtest.
 
-| Feature | Design Doc | Cut Impact | Status |
+### Chiusura
+- [ ] **(Claude)** `/gate-check` del Vertical Slice, dopo tutte le caselle sopra.
+
+## Facoltativi (non bloccano la chiusura)
+
+- [ ] Terza mappa del pack openoca *(la rotazione gira già su due)*
+- [-] Asset 3D definitivi (Meshy) con licenza verificata. *Spostati alla Full Vision ("pack base completo, con asset a licenza verificata"): oggi nel gioco non c'è nessun asset Meshy.*
+- [-] Chat vocale. *Tagliata il 2026-12-13 (GDD 6 OQ7): Jitsi incorporato non va più sul server pubblico, e JaaS ha 25 utenti al mese.*
+- [-] Collegamento diretto tra browser (ADR-0013 passo 6). *Dopo il Vertical Slice.*
+- [-] Docker Compose per il server (passo 8). *Dopo il Vertical Slice: serve per chi ospita il server da sé.*
+
+## Già fatto oltre il piano
+
+Spettatori ("Spettatori: N"), ingresso in corsa ("Entrato in corsa"), "Vai avanti
+al posto suo", modalità debug con il diario della connessione, schermo intero,
+menu sugli schermi bassi e larghi, versione 1.1.0 pubblicata.
+
+## Quality gate
+
+| Gate | Soglia | Come si misura | Stato |
 |---|---|---|---|
-| Seconda e terza mappa del pack openoca | pack-format.md | la rotazione gira su 2 mappe | da fare |
-| Asset 3D definitivi (Meshy) con licenza verificata | asset-pipeline.md | si resta sui placeholder | licenza da verificare |
+| Connessione | entra da reti diverse (mobile ✅, un amico da casa sua) | M-01 | [~] |
+| Desincronizzazione | 0 in 5 partite | M-02, hash finale | [ ] |
+| Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [x] Nord 2 (2026-12-14) |
+| Peso della build | ≤ 15 MB gzip | `performance.spec.ts` AC-01 | [x] |
+| Bug | 0 S1, 0 S2 | `production/qa/bugs.md` | [x] |
 
-### Stretch
+## Rischi
 
-| Feature | Value Add |
+| Rischio | Stato |
 |---|---|
-| 16 Modalità spettatore | anticipa l'Alpha |
-
-### Non funzionali spostati dall'MVP (decisione dell'utente 2026-12-12)
-
-| Voce | Status |
-|---|---|
-| Controllo manuale delle prestazioni e delle impostazioni salvate dopo un ricaricamento (avviso dello smoke 2026-12-12) | da fare |
-| QA plan (`/qa-plan`) e QA sign-off (`/team-qa`) | da fare |
-| ADR chieste da `docs/architecture/architecture-review-2026-12-05.md`: log bus, rendering mobile, formato della localizzazione; più l'ADR della rete (dallo spike) | fatto 2026-12-13: ADR-0005 (caricamento), 0006 (rendering mobile), 0007 (localizzazione), 0008 (log bus), 0009 (rete) |
-| Budget di prestazione in `project.yaml` (oggi solo nel GDD 27) | da fare |
-
-### Dopo il Vertical Slice (già deciso)
-
-- Validazione del pack sul Nord 2 (pack-format AC-28) e misura sul Retroid Pocket 6 (performance AC-06): con la creazione dei pack
-- Caricamento di un pack da file (screens AC-10, sospeso)
-
-## Quality Gates
-
-| Gate | Threshold | Measurement Method |
-|---|---|---|
-| Connessione | ≥ 9 su 10 tentativi tra reti diverse riescono (con TURN se serve) | prove manuali documentate |
-| Desincronizzazione | 0 log diversi tra i peer in 10 partite | hash finale del log confrontato |
-| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2, luci comprese | misura sul dispositivo |
-| Peso della build | ≤ 15 MB gzip (budget dell'MVP, colonna sonora compresa) | `npm run build:single`, `performance.spec.ts` AC-01 |
-| Critical / high bugs | 0 S1, 0 S2 aperti | `production/qa/bugs.md` |
-
-## Risk Register
-
-| Risk | Probability | Impact | Mitigation | Owner | Status |
-|---|---|---|---|---|---|
-| Il dado resta noioso anche con gli imprevisti | Media | Alto | playtest in multiplayer appena una partita online gira; tarare frequenza e varietà degli eventi nel pack | utente | aperto |
-| Con solo STUN alcune reti non si connettono (serve TURN) | Media | Alto | spike tecnico per primo; decidere TURN in un'ADR | Claude | aperto |
-| Un regista interim non fidato può barare | Bassa | Basso | tra amici è accettabile (systems-index); il log numerato con hash (ADR-0001) rende visibile una manomissione | Claude | accettato |
-| La riconnessione deve ricostruire lo stato | Media | Medio | replay dal record (ADR-0001, già sotto budget) | Claude | aperto |
-| Un server di segnalazione serve comunque (e costa) | Alta | Medio | scelta nel GDD 6; il Pilastro 1 vieta account, non server | utente | aperto |
-| La rete richiede modifiche al regista | Media | Alto | GDD 6 prima del codice; il regista è già senza rete con log numerato (GDD 1) | Claude | aperto |
-| Luci giorno/notte oltre il budget mobile | Media | Medio | modalità performance; spegnere su mobile (Pilastro 4) | Claude | aperto |
-| Licenza degli asset Meshy | Media | Alto | verificare prima di pubblicare asset | utente | aperto |
-| Primo gioco, scope ampio | Alta | Alto | tagli con `/cut` se il lavoro cresce oltre l'obiettivo | utente | aperto |
-
-## Internal Dependencies
-
-| Feature | Depends On | Status |
-|---|---|---|
-| Rete (6) | Regista (1), Giocatori (13) | fatti nell'MVP |
-| Rotazione (14) | Regista (1), Caricamento (3), Vittoria (11) | fatti nell'MVP |
-| Luci (19) | Mode/Ruleset (14), Rendering (17), Impostazioni (25) | fatti nell'MVP |
-
-## External Dependencies
-
-| Dependency | Provider | Status | Risk if Delayed |
-|---|---|---|---|
-| Persone per i playtest in multiplayer | utente | da organizzare | l'ipotesi non si verifica |
-| Un server STUN (pubblico) ed eventualmente TURN | da scegliere nello spike | — | alcune reti non si connettono |
-| Pubblicazione su GitHub Pages | `.github/workflows/build.yml` | c'è; pubblica da `master` | il link non esiste finché il branch non entra in `master` |
-
-## Review Schedule
-
-| Quando | Review Type | Attendees |
-|---|---|---|
-| dopo lo spike P2P | ADR della rete e revisione dello scope | utente, Claude |
-| quando una partita online gira | primo playtest in multiplayer | utente, persone invitate |
-| alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |
+| Il dado resta noioso anche con gli imprevisti | aperto: lo dicono i playtest |
+| Alcune reti non si connettono | mitigato: il relay non ha bisogno di STUN/TURN; lo conferma M-01 |
+| Chi ospita bara | accettato: tra amici va bene, il log ha un hash |
+| La riconnessione ricostruisce lo stato | chiuso: il rientro c'è (GDD 6 regola 8d) |
+| Il server costa | mitigato: limiti, tetto giornaliero e monitor (ADR-0013) |
+| Le luci superano il budget mobile | chiuso: 65–90 fps sul Nord 2 (M-06, 2026-12-14) |
+| Licenza degli asset Meshy | spostato alla Full Vision con gli asset |
+| Primo gioco, scope ampio | aperto: si taglia con `/cut` |

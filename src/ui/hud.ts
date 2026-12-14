@@ -327,6 +327,10 @@ export class Hud {
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
     this.actions = el('div', 'actions', this.root);
+    // The zone's height, for what sits above it on a phone: the message and "Back to focus" (rule 5).
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => this.root.style.setProperty('--zone', `${this.actions.offsetHeight}px`)).observe(this.actions);
+    }
     this.roll = el('button', 'roll hidden', this.actions);
     setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`);
     this.roll.addEventListener('click', () => this.cb.onRoll());
@@ -1088,16 +1092,15 @@ export class Hud {
     const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
       : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
     const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
-    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}${bar}`);
     this.clearAnswers();
-    const inCard = this.card.querySelector<HTMLElement>('.opts')!;
+    // The answers sit only in the action zone, bottom right: twice took too much of a phone's screen
+    // (GDD 22 rule 5, request of 2026-12-14).
     actions.forEach((a, k) => {
-      for (const host of [inCard, this.actions]) {
-        const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
-        b.style.setProperty('--c', color);
-        setHtml(b, a.html);
-        b.addEventListener('click', a.act);
-      }
+      const b = el('button', `act ${a.cls}${k === 0 ? ' main' : ''}`, this.actions);
+      b.style.setProperty('--c', color);
+      setHtml(b, a.html);
+      b.addEventListener('click', a.act);
     });
     this.card.classList.remove('hidden');
   }

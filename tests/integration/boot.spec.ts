@@ -397,7 +397,46 @@ test('Enter right after "Back to the main menu" opens the first step, even befor
   expect(scene).toBe('pick');
 });
 
-test('the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
+// Request of 2026-12-14: on a phone held upright the answers live only bottom right, so the
+// message and "Back to focus" must not sit on them.
+test('on an upright phone the message and "Back to focus" clear the answers of a card', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en');
+  // Arrange: play until a card waits for the human's answer.
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 40000 && g.scene === 'play'; n++) {
+      if (document.querySelector('.card:not(.hidden)') && document.querySelector('.actions .act.opt:not(.ok)')) { g.step(1, true); return true; }
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  // Act: the message and the camera's "Back to focus" both on screen.
+  await page.evaluate(() => {
+    const toast = document.querySelector<HTMLElement>('.toast')!;
+    toast.textContent = 'You — Chance (tile 7)';
+    toast.classList.remove('hidden');
+    document.querySelector('.hud .focus')!.classList.remove('hidden');
+  });
+  // Assert: neither overlaps a button of the action zone.
+  const answers = await Promise.all((await page.locator('.actions .act').all()).map(b => b.boundingBox()));
+  expect(answers.length).toBeGreaterThan(1);
+  for (const sel of ['.toast', '.hud .focus']) {
+    const r = (await page.locator(sel).boundingBox())!;
+    for (const a of answers) {
+      const apart = r.x + r.width <= a!.x || a!.x + a!.width <= r.x || r.y + r.height <= a!.y || a!.y + a!.height <= r.y;
+      expect(apart, `${sel} overlaps an answer`).toBe(true);
+    }
+  }
+  await page.screenshot({ path: 'production/qa/evidence/card-answers-phone-upright-2026-12-14.png' });
+  await ctx.close();
+});
+
+test('the answers to a card are only in the action zone, the main one at the bottom', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   // Arrange: play the human's turns until a card waits for the human's answer.
   const found = await page.evaluate(() => {
@@ -414,11 +453,10 @@ test('the answers to a card are in the card and in the action zone, the main one
   expect(found).toBe(true);
   await page.evaluate(() => window.game!.step(1, true));
 
-  // Assert (2026-12-06): every answer is both in the card and in the zone, in the same order;
+  // Assert (2026-12-14): the answers are only in the zone, bottom right, not again in the card;
   // the main answer is the lowest button of the zone.
-  const inCard = await page.locator('.card .opts button').allInnerTexts();
-  expect(inCard.length).toBeGreaterThan(0);
-  expect(await page.locator('.actions .act').allInnerTexts()).toEqual(inCard);
+  await expect(page.locator('.card button')).toHaveCount(0);
+  expect((await page.locator('.actions .act').allInnerTexts()).length).toBeGreaterThan(0);
   const main = await page.locator('.actions .act.main').boundingBox();
   for (const b of await page.locator('.actions .act').all()) {
     expect((await b.boundingBox())!.y).toBeLessThanOrEqual(main!.y);
@@ -516,9 +554,9 @@ test('hyperturbo hides the cards of the turns no human plays, and the match ends
   expect(hyper.frames).toBeLessThan(turbo.frames);
 });
 
-// Request of 2026-12-06: a card to read offers "Avanti" in the card and in the action
-// zone; an AI's options are listed in the card and its pick is marked.
-test('a card to read has "Next" in both places, and an AI pick is marked in the card', async ({ page }) => {
+// A card to read offers "Avanti" in the action zone only (request of 2026-12-14; it was in both
+// places since 2026-12-06); an AI's options are listed in the card and its pick is marked.
+test('a card to read has "Next" only in the action zone, and an AI pick is marked in the card', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   await page.evaluate(() => {
     const g = window.game!;
@@ -529,7 +567,7 @@ test('a card to read has "Next" in both places, and an AI pick is marked in the 
     }
     g.step(1, true);
   });
-  await expect(page.locator('.card .opts .skip')).toBeVisible();
+  await expect(page.locator('.card button')).toHaveCount(0);
   await expect(page.locator('.actions .act.skip')).toBeVisible();
   // Pressing "Avanti" in the zone goes on: the card on screen changes or closes.
   const title = await page.locator('.card h3').innerText();
@@ -910,7 +948,7 @@ test('pack texts set to <b>ciao</b> read as text in the lobby, the credits, the 
     g.press('Enter'); g.step(1, false);
     for (let n = 0; n < 40000 && g.scene === 'play'; n++) {
       const card = document.querySelector('.card:not(.hidden)');
-      if (card && card.querySelector('.opts .opt:not(.ok)')) { g.step(1, true); return true; }
+      if (card && document.querySelector('.actions .act.opt:not(.ok)')) { g.step(1, true); return true; }
       if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
       g.step(1, false);
     }
