@@ -339,7 +339,11 @@ export class Hud {
     this.track = el('div', 'track', this.timeline);
     this.track.style.setProperty('--slide', `${cfg.screenTiming.timelineSlideSeconds}s`);
     // Shown again, resized or turned (phone): centre without sliding.
-    new ResizeObserver(() => this.centre(false)).observe(this.timeline);
+    new ResizeObserver(() => {
+      this.centre(false);
+      // "Back to focus" sits just above the timeline on a wide screen (playtest of 2026-12-14).
+      this.root.style.setProperty('--tlh', `${this.timeline.offsetHeight}px`);
+    }).observe(this.timeline);
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
     this.actions = el('div', 'actions', this.root);

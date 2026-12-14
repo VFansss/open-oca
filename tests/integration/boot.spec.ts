@@ -225,6 +225,12 @@ test('dragging the view shows "back to focus", and pressing it brings the camera
   await page.evaluate(() => window.game!.step(1, true));
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
   await expect(page.locator('button.focus')).toBeVisible();
+  // On a wide screen it sits just above the timeline, at its left end (playtest of 2026-12-14).
+  const [focus, timeline] = await Promise.all(['button.focus', '.timeline'].map(async x => (await page.locator(x).boundingBox())!));
+  expect(focus.y + focus.height).toBeLessThanOrEqual(timeline.y);
+  expect(timeline.y - (focus.y + focus.height)).toBeLessThan(20);
+  expect(Math.abs(focus.x - timeline.x)).toBeLessThan(20);
+  await page.screenshot({ path: 'production/qa/evidence/back-to-focus-desktop-2026-12-14.png' });
   await page.locator('button.focus').click();
   await page.evaluate(() => window.game!.step(60, true)); // GDD 18 AC-03: within 1 s
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(false);

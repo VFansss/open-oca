@@ -117,7 +117,10 @@ Dopo l'hyperturbo si torna a spento. È uguale su desktop e telefono, e in lobby
 (GDD 31) (`turbo-off-2026-12-07.png`, `turbo-on-2026-12-07.png`,
 `hyperturbo-button-2026-12-07.png`).
 
-**9. Torna al focus.** Visibile solo quando la telecamera è girata (GDD 18).
+**9. Torna al focus.** Visibile solo quando la telecamera è girata (GDD 18). Su
+uno schermo largo sta subito **sopra la timeline, al suo lato sinistro**
+(playtest del 2026-12-14: in alto a destra era fuori mano); sul telefono in basso
+a sinistra, sopra le risposte quando ce ne sono (regola 5).
 
 **10. Pausa.** Pulsante con il simbolo ⏸ e `Esc`/`P`; apre il menu di pausa (GDD
 22).

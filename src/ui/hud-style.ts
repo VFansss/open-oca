@@ -181,7 +181,8 @@ export const HUD_CSS = `
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
 .perfhint .on { min-height: 40px; border: 0; border-radius: 10px; background: var(--ink2); color: var(--panel); font-weight: 700; padding: 0 14px; }
 .perfhint .no { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
-.focus { position: absolute; right: 18px; top: 14px; border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
+/* Above the timeline, at its left end (playtest of 2026-12-14: top right was out of the way). */
+.focus { position: absolute; left: max(12px, calc(50% - 490px)); bottom: calc(12px + var(--tlh, 98px) + 10px); border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil); pointer-events: auto; }
@@ -299,7 +300,7 @@ export const HUD_CSS = `
   .actions { right: 10px; bottom: 14px; }
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
-  .focus { top: auto; bottom: 14px; right: auto; left: 56px; }
+  .focus { bottom: 14px; left: 56px; }
   /* Two answers or more fill the bottom right, often the whole width: the message and
      "Back to focus" go above them (GDD 22 rule 5, request of 2026-12-14). */
   .hud:has(.actions .act + .act) .focus { bottom: calc(14px + var(--zone, 108px) + 10px); }
