@@ -76,8 +76,7 @@ export const HUD_CSS = `
 .turbo .bolts { display: inline-flex; gap: 1px; color: var(--strong); }
 .turbo .bolt { width: 11px; height: 15px; }
 .side .turbo.on, .lobby .turbo.on { border-color: var(--strong); }
-.side .turbo.hyper, .lobby .turbo.hyper { background: var(--strong); color: #fff; }
-.turbo.hyper .bolts { color: #fff; }
+/* Hyperturbo reads like turbo, a second bolt more (playtest 2026-12-14: the white one did not read). */
 .side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 12px; padding: 5px 10px 5px 6px;
   border-left: 5px solid var(--c); box-shadow: 0 2px 6px rgba(70,55,60,.15); min-width: 190px; transition: transform .2s; }

@@ -109,6 +109,9 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('pointerup', () => startAudio());
+// Some browsers count only a click or a touch's end as a gesture for sound (BUG-007).
+addEventListener('click', () => startAudio());
+addEventListener('touchend', () => startAudio());
 
 
 // ---- Sound: short tones and the soundtrack, started on the first gesture (GDD 23) ----------
@@ -136,6 +139,8 @@ function startAudio(): void {
     if (musicOn) music.connect(ac, out);
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
+  // A play refused on an earlier gesture is tried again on this one (BUG-007, Edge).
+  if (musicOn) music.resume();
 }
 /** Puts the saved volumes on the gains (GDD 23 rule 6): general (or mute), effects, music. */
 function applyVolumes(): void {

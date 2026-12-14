@@ -23,6 +23,22 @@ function setup(volume = 0.6) {
 }
 
 describe('the soundtrack player (GDD 23)', () => {
+  it('a play the browser refused is tried again on the next gesture (BUG-007)', async () => {
+    // Arrange: the first play is refused, as a browser does without a gesture it accepts.
+    const { el, player, connect } = setup();
+    let refuse = true;
+    el.play = function (this: FakeAudio) { this.plays++; if (refuse) return Promise.reject(new Error('NotAllowedError')); this.paused = false; return Promise.resolve(); };
+    player.setTheme('k', [track('Town')], 'sequence');
+    connect();
+    await Promise.resolve();
+    expect(el.paused).toBe(true);
+    // Act: the next gesture.
+    refuse = false;
+    player.resume();
+    // Assert
+    expect([el.paused, el.plays]).toEqual([false, 2]);
+  });
+
   it('waits for the first gesture: the theme chosen before plays then, with its banner once', () => {
     const { el, banners, player, connect } = setup();
     player.setTheme('openoca/diorama', [track('Town')], 'sequence');
