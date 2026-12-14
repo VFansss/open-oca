@@ -47,14 +47,14 @@ Gli AC automatici sono verdi. Restano le prove a mano del
 - [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2). *Le due domande non sono state fatte per iscritto: da confermare.*
 
 ### Dal playtest del 2026-12-14
-- [ ] **(Claude)** Diario degli eventi a destra, con quattro livelli (spento, forte, leggero, quasi trasparente) e ridimensionabile.
-- [ ] **(Claude)** "TU" e il gettone "ORA" accanto alle righe dei giocatori; più contrasto sul giocatore di turno col tema chiaro.
-- [ ] **(Claude)** Online: una carta sparisce da sola dopo 7 secondi, uguale per tutti. *Da riprovare: se non va, si torna indietro.*
-- [ ] **(Claude)** Conto alla rovescia prima di una partita online, con Modalità e Ruleset spiegati.
-- [ ] **(Claude)** La "i" spiega Modalità e Ruleset e dice da quanto dura la partita.
-- [ ] **(Claude)** La lobby di chi ospita su due colonne (Pubblica e Nella stanza; codice, oppure copia link).
-- [ ] **(Claude)** "Torna al focus" sul desktop in alto a sinistra della timeline; "Turbo ⚡⚡" leggibile; Crediti su due colonne.
-- [ ] **(Claude)** BUG-008…011: la carta di un altro che risponde in fretta, la lobby di un ospite, i pulsanti della carta sul desktop.
+- [x] **(Claude)** Diario degli eventi a destra, con quattro livelli (spento, forte, leggero, quasi trasparente) e ridimensionabile (2026-12-14). *Tasto `L`; sul telefono restano i messaggi in alto.*
+- [x] **(Claude)** "TU" e il gettone "ORA" accanto alle righe dei giocatori; più contrasto sul giocatore di turno col tema chiaro.
+- [x] **(Claude)** Online: una carta sparisce da sola dopo 7 secondi, uguale per tutti (2026-12-14). *(tu) da riprovare: se non va, `card_seconds_online` a 0 la toglie.*
+- [x] **(Claude)** Conto alla rovescia prima di una partita online, con Modalità e Ruleset spiegati (2026-12-14). *`start_countdown_seconds` a 0 lo toglie.*
+- [x] **(Claude)** La "i" spiega Modalità e Ruleset e dice da quanto dura la partita.
+- [x] **(Claude)** La lobby di chi ospita su due colonne (Pubblica e Nella stanza; codice, oppure copia link).
+- [x] **(Claude)** "Torna al focus" sul desktop in alto a sinistra della timeline; "Turbo ⚡⚡" leggibile; Crediti su due colonne.
+- [x] **(Claude)** BUG-008…011: la carta di un altro che risponde in fretta, la lobby di un ospite, i pulsanti della carta sul desktop.
 - [ ] **(tu)** Riprovare su Edge la musica (BUG-007).
 
 ### Qualità
