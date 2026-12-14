@@ -232,7 +232,18 @@ export const HUD_CSS = `
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.creditspanel { text-align: left; width: min(520px, calc(100vw - 32px)); }
+.creditspanel { text-align: left; width: min(820px, calc(100vw - 32px)); }
+.creditspanel .creditcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: start; }
+.creditspanel section { min-width: 0; }
+.creditspanel section h3 { margin: 4px 0 6px; font-size: 18px; color: var(--ink); }
+.creditspanel section.pack { border-left: 1px dashed var(--line2); padding-left: 24px; }
+.creditspanel .packname small, .creditspanel .license, .creditspanel .authors { color: var(--ink2); font-size: 14px; }
+.creditspanel .about { line-height: 1.5; color: var(--ink); }
+.creditspanel h4 { margin: 12px 0 4px; font-size: 15px; }
+@media (max-width: 700px) {
+  .creditspanel .creditcols { grid-template-columns: 1fr; }
+  .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line2); padding-top: 10px; }
+}
 .creditspanel h2 { text-align: center; }
 .creditspanel .readme { line-height: 1.5; color: var(--ink); }
 .creditspanel a.source { font-weight: 700; color: #7a55c8; font-size: 17px; }
@@ -381,7 +392,6 @@ export const HUD_CSS = `
    under the pause button on a phone; small, never in the way of a tap. */
 .fps { position: absolute; right: 10px; top: 10px; z-index: 7; pointer-events: none; padding: 3px 8px; border-radius: 8px;
   background: rgba(20,16,26,.72); color: #f4f0fa; font: 600 12px/1.3 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.creditspanel h3 { margin: 12px 0 4px; font-size: 15px; }
 .creditspanel ul.music { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .creditspanel ul.music a { color: inherit; }
 

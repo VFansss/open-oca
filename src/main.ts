@@ -1375,7 +1375,8 @@ function toLobby(): void {
 function toCredits(): void {
   scene = 'credits';
   offTable();
-  hud.showCredits(read(pack.manifest.name), musicCredits());
+  const mf = pack.manifest;
+  hud.showCredits({ name: read(mf.name), version: mf.version, authors: mf.authors ?? [], license: mf.license, description: mf.description ? read(mf.description) : '' }, musicCredits());
 }
 
 /**

@@ -154,6 +154,16 @@ export interface OptionsView {
   readonly choices: AccessChoices;
 }
 
+/** The pack in use as the credits show it, in the player's language. */
+export interface PackCredit {
+  readonly name: string;
+  readonly version: string;
+  readonly authors: readonly string[];
+  readonly license: string;
+  /** The pack's description, or empty. */
+  readonly description: string;
+}
+
 /** A track as the credits screen lists it (GDD 23 rule 8). */
 export interface TrackCredit extends TrackInfo {
   readonly license: string;
@@ -704,7 +714,7 @@ export class Hud {
   }
 
   /** "Crediti & Readme": what the game is, where its code lives, what it is made with. */
-  showCredits(packName: string, music: readonly TrackCredit[] = []): void {
+  showCredits(pack: PackCredit, music: readonly TrackCredit[] = []): void {
     const t = this.tr.t.bind(this.tr);
     const url = this.cfg.sourceUrl;
     // The soundtrack's authors, with the licence and the page each track comes from (GDD 23 rule 8).
@@ -713,14 +723,26 @@ export class Hud {
       const link = m.source ? html` <a href="${m.source}" target="_blank" rel="noopener noreferrer">${m.source.replace(/^https:\/\//, '')}</a>` : '';
       return html`<li>${line}${link}</li>`;
     });
+    // Two columns (playtest of 2026-12-14): the game on the left, the pack on the right; one
+    // under the other on a phone.
     setHtml(this.screen, html`
       <div class="panel creditspanel">
         <h2>${t('credits_title')}</h2>
-        <p class="readme">${t('credits_readme')}</p>
-        <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-        <p class="sub">${t('credits_made')}<br>${t('credits_pack', { name: packName })}</p>
-        ${tracks.length ? html`<h3>${t('credits_music')}</h3><ul class="music">${tracks}</ul>` : ''}
-        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+        <div class="creditcols">
+          <section class="game"><h3>Open Oca</h3>
+            <p class="readme">${t('credits_readme')}</p>
+            <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
+            <p class="sub">${t('credits_made')}</p>
+            <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+          </section>
+          <section class="pack"><h3>${t('credits_pack_title')}</h3>
+            <p class="packname"><b>${pack.name}</b> <small>${t('credits_pack_version', { version: pack.version })}</small></p>
+            ${pack.authors.length ? html`<p class="authors">${t('credits_authors', { names: pack.authors.join(', ') })}</p>` : ''}
+            ${pack.description ? html`<p class="about">${pack.description}</p>` : ''}
+            <p class="license">${t('credits_license', { license: pack.license })}</p>
+            ${tracks.length ? html`<h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul>` : ''}
+          </section>
+        </div>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
       </div>`);

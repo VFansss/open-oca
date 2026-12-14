@@ -58,7 +58,20 @@ test('the main menu leads to the lobby and to the credits, and back', async ({ p
   await page.locator('.mainmenu .tocredits').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('credits');
   await expect(page.locator('.creditspanel a.source')).toHaveAttribute('href', 'https://github.com/VFansss/open-oca');
-  await page.screenshot({ path: 'production/qa/evidence/credits-2026-12-06.png' });
+  // Two columns (playtest of 2026-12-14): the game on the left, the pack in use on the right.
+  const [game, packCol] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack'].map(async x => (await page.locator(x).boundingBox())!));
+  expect(packCol.x).toBeGreaterThan(game.x + game.width);
+  await expect(page.locator('.creditspanel section.game')).toContainText('Game version');
+  await expect(page.locator('.creditspanel section.pack .packname')).toContainText('The classic game of the goose');
+  await expect(page.locator('.creditspanel section.pack')).toContainText('By open-oca');
+  await expect(page.locator('.creditspanel section.pack')).toContainText('Licence: CC-BY-4.0');
+  await expect(page.locator('.creditspanel section.pack ul.music li').first()).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/credits-two-columns-2026-12-14.png' });
+  await page.setViewportSize({ width: 390, height: 664 });
+  const [g2, p2] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack'].map(async x => (await page.locator(x).boundingBox())!));
+  expect(p2.y).toBeGreaterThanOrEqual(g2.y + g2.height);
+  await page.screenshot({ path: 'production/qa/evidence/credits-phone-2026-12-14.png', fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
   // GDD 31 rule 1b: Enter opens the first step, Enter again the lobby; Back goes one step back each time.
