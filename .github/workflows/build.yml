@@ -53,7 +53,9 @@ jobs:
 
       - name: Upload Pages artifact
         id: pages
-        if: steps.project.outputs.present == 'true' && github.ref == 'refs/heads/master'
+        # Only a push or a manual run on master publishes: a pull request whose run starts after it
+        # was merged can see github.ref as master, and Pages refuses its refs/pull/N/merge.
+        if: steps.project.outputs.present == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
@@ -72,7 +74,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: web
-    if: github.ref == 'refs/heads/master' && needs.web.outputs.pages_ready == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && needs.web.outputs.pages_ready == 'true'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
