@@ -75,9 +75,10 @@ faccia del regista; sparisce all'inizio del loop successivo. Nell'MVP è un dado
   pari;
 - le due scelte (`1`, `2`) o "OK" (Spazio/Invio) per una card a cui rispondere;
 - "Avanti" (Spazio/Invio) per una card da leggere.
-I pulsanti stanno solo qui, non anche nella card: dal 2026-12-06 erano in due
-posti, ma sul telefono rubavano troppo schermo (richiesta dell'utente del
-2026-12-14: "in basso sono più belli"). Le dimensioni restano quelle attuali (la richiesta di ingrandirli è
+Su uno schermo largo gli stessi pulsanti stanno anche nella card: due posti,
+un'azione (richiesta di coerenza del 2026-12-06). Sul telefono, e su uno schermo
+basso e largo, stanno solo qui: nella card rubavano troppo schermo (richieste
+dell'utente del 2026-12-14, la seconda dal playtest: "da desktop è sparito"). Le dimensioni restano quelle attuali (la richiesta di ingrandirli è
 stata annullata dall'utente il 2026-12-06).
 
 **6. La card.** GDD 9: titolo, testo, scelte; bordo nel colore del soggetto o

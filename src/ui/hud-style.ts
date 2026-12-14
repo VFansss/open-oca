@@ -148,7 +148,14 @@ export const HUD_CSS = `
   background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
-.card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
+.card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.card .opts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
+.card .opt { text-align: left; border: 2px solid var(--c); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
+.card .opt:hover { background: var(--hover); }
+/* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
+@media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
+.card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--muted); }
 .card .choices li.picked { border: 3px solid var(--c); color: var(--ink); font-weight: 700; background: var(--surface); }

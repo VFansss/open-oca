@@ -1092,15 +1092,18 @@ export class Hud {
     const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
       : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
     const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
-    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}${bar}`);
+    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
     this.clearAnswers();
-    // The answers sit only in the action zone, bottom right: twice took too much of a phone's screen
-    // (GDD 22 rule 5, request of 2026-12-14).
+    // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or
+    // short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).
+    const inCard = this.card.querySelector<HTMLElement>('.opts')!;
     actions.forEach((a, k) => {
-      const b = el('button', `act ${a.cls}${k === 0 ? ' main' : ''}`, this.actions);
-      b.style.setProperty('--c', color);
-      setHtml(b, a.html);
-      b.addEventListener('click', a.act);
+      for (const host of [inCard, this.actions]) {
+        const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
+        b.style.setProperty('--c', color);
+        setHtml(b, a.html);
+        b.addEventListener('click', a.act);
+      }
     });
     this.card.classList.remove('hidden');
   }
