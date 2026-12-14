@@ -80,7 +80,17 @@ export const HUD_CSS = `
 .side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 12px; padding: 5px 10px 5px 6px;
   border-left: 5px solid var(--c); box-shadow: 0 2px 6px rgba(70,55,60,.15); min-width: 190px; transition: transform .2s; }
-.player.turn { transform: translateX(6px); box-shadow: 0 0 0 2px var(--c), 0 3px 10px rgba(70,55,60,.25); }
+.player.turn { transform: translateX(6px); box-shadow: 0 0 0 3px var(--d), 0 3px 10px rgba(70,55,60,.3); }
+/* "YOU" and "NOW" beside the rows (playtest of 2026-12-14): strong contrast in every theme. NOW
+   slides from row to row; on your row it sits over YOU. */
+.mark { position: absolute; top: 0; left: 0; z-index: 1; padding: 2px 8px; border-radius: 999px; font: 800 12px/18px var(--font); letter-spacing: 1px;
+  text-transform: uppercase; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(40,35,50,.3); }
+.mark.hidden { display: none; }
+.mark.you { background: var(--panel); color: var(--ink); border: 2px solid var(--ink); }
+.mark.now { background: var(--ink); color: var(--panel); border: 2px solid var(--panel); transition: transform .35s ease; z-index: 2; }
+.mark.now.onyou { margin: -15px 0 0 30px; }
+/* On a phone the marks are left of the rows: NOW goes up and to the left, off the row. */
+@media (max-width: 700px) { .mark.now.onyou { margin: -15px 0 0 -30px; } }
 .player .who { display: flex; flex-direction: column; flex: 1; }
 /* Players the panel has no room for (GDD 21, rule 2b): a quiet marker between the leader and the next in turn. */
 .playersgap { align-self: center; padding: 0 10px; border-radius: 999px; background: var(--glass); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 18px; }

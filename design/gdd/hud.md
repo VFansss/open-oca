@@ -45,7 +45,21 @@ solo**, la zona azioni in basso a destra, con lo stesso tasto ovunque.
 **2. La lista giocatori.** Una riga per giocatore, in ordine di posto: pedina,
 nome, "(tu)" se c'è un solo umano (GDD 13), casella, stato ("1° arrivato", "in
 trappola", "salta il turno") e gli attributi. Chi ha il loop a schermo è
-evidenziato. Si aggiorna quando lo schermo mostra l'evento (GDD 30, regola 8).
+evidenziato: la riga si sposta un poco e ha un bordo di 3 px nel colore **scuro**
+del giocatore (playtest del 2026-12-14: col tema chiaro il bordo chiaro non si
+vedeva). Si aggiorna quando lo schermo mostra l'evento (GDD 30, regola 8).
+
+**2a. "Tu" e "Ora"** (playtest del 2026-12-14: "non si capisce di chi è il
+turno"). Accanto alle righe, fuori da esse: a destra su uno schermo largo, a
+sinistra sul telefono (dove la lista sta a destra).
+- **"Tu"** sta accanto alla riga del giocatore di questo dispositivo, solo se
+  qui gioca un solo umano (online: il proprio posto; nessuno per chi guarda);
+- **"Ora"** è un gettone che **scorre** fino alla riga di chi ha il turno a
+  schermo (0,35 s; fermo con il movimento ridotto). Sulla riga di "Tu" si
+  appoggia sopra "Tu", un po' più in alto e di lato: si leggono tutti e due, ed
+  è il tuo turno.
+Contrasto forte in ogni tema: "Tu" chiaro con bordo scuro, "Ora" scuro con testo
+chiaro.
 
 **2b. Lista stretta** (decisione 2026-12-07, dal playtest sul Nord 2). Se i
 giocatori sono più di quanti ne entrano (`players_visible_phone` 3 su telefono,
@@ -275,6 +289,12 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   premuto di nuovo lo toglie; in un'app installata non c'è
   (`fullscreen.test.ts`, e2e `lobby-flow.spec.ts`;
   `fullscreen-main-menu-2026-12-13.png`, `fullscreen-in-match-2026-12-13.png`).
+- **AC-2a** — **GIVEN** una partita contro un'IA su desktop e su telefono,
+  **WHEN** è il turno dell'umano e poi dell'IA, **THEN** "Tu" sta accanto alla
+  riga dell'umano (a destra delle righe su desktop, a sinistra sul telefono),
+  "Ora" sta su "Tu" nel turno dell'umano e scorre alla riga dell'IA nel suo
+  (e2e `boot.spec.ts`; `marks-your-turn-*-2026-12-14.png`,
+  `marks-ai-turn-*-2026-12-14.png`).
 
 ## Open Questions
 

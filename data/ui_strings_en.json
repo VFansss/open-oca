@@ -226,6 +226,8 @@
   "mute": "Audio",
   "seat_you_name": "You",
   "you": "you",
+  "mark_you": "You",
+  "mark_now": "Now",
   "timeline_now": "now",
   "timeline_future": "future",
   "more_attributes": "Show {n} more values",

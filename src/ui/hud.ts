@@ -258,6 +258,8 @@ export class Hud {
   private readonly infoBtn: HTMLElement;
   /** The match's settings, to read (the "i" beside the clock). */
   private readonly info: HTMLElement;
+  private readonly youMark: HTMLElement;
+  private readonly nowMark: HTMLElement;
   /** The online start countdown, over everything (GDD 6 rule 5b); made when first shown. */
   private countdownEl: HTMLElement | null = null;
   /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
@@ -322,6 +324,13 @@ export class Hud {
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
     this.side = el('div', 'side', this.root);
     this.players = el('div', 'players', this.side);
+    // "YOU" beside this device's player and "NOW" sliding to the player whose turn it is (playtest
+    // of 2026-12-14: whose turn it is was not clear). Outside the rows, which are drawn again.
+    this.youMark = el('span', 'mark you hidden', this.side);
+    this.nowMark = el('span', 'mark now hidden', this.side);
+    this.youMark.setAttribute('aria-hidden', 'true');
+    this.nowMark.setAttribute('aria-hidden', 'true');
+    new ResizeObserver(() => this.placeMarks()).observe(this.players);
     this.watchers = el('div', 'watchers hidden', this.side);
     this.turbo = el('button', 'turbo', this.side);
     this.turbo.addEventListener('click', () => this.cb.onTurbo());
@@ -1021,7 +1030,7 @@ export class Hud {
       const attrs = html`${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
-      return html`<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
+      return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
         <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
@@ -1033,6 +1042,31 @@ export class Hud {
         this.updatePlayers(this.rows, this.turnId);
       });
     }
+    this.youMark.textContent = t('mark_you');
+    this.nowMark.textContent = t('mark_now');
+    this.placeMarks();
+  }
+
+  /**
+   * Puts "YOU" beside the row of the one human on this device and "NOW" beside the row whose turn
+   * it is, right of the rows on a wide screen and left of them on a phone (the rows are on the
+   * right there). On the same row "NOW" sits on "YOU": it is your turn.
+   */
+  private placeMarks(): void {
+    const humans = this.seats.filter(x => x.human);
+    const you = humans.length === 1 ? humans[0].id : null;
+    const left = window.matchMedia('(max-width: 700px)').matches;
+    const place = (mark: HTMLElement, id: string | null): void => {
+      const row = id === null ? null : this.players.querySelector<HTMLElement>(`.player[data-id="${CSS.escape(id)}"]`);
+      mark.classList.toggle('hidden', !row);
+      if (!row) return;
+      const y = row.offsetTop + row.offsetHeight / 2 - mark.offsetHeight / 2;
+      const x = left ? row.offsetLeft - mark.offsetWidth - 6 : row.offsetLeft + row.offsetWidth + 12;
+      mark.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    };
+    place(this.youMark, you);
+    place(this.nowMark, this.turnId);
+    this.nowMark.classList.toggle('onyou', you !== null && you === this.turnId);
   }
 
   /**

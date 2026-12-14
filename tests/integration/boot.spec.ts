@@ -170,6 +170,51 @@ test('the human can roll only when the screen has caught up', async ({ page }) =
   expect(r.after).toBeGreaterThan(0);
 });
 
+// The playtest of 2026-12-14: whose turn it is was not clear. "You" beside this device's player,
+// "Now" beside the player whose turn it is: right of the rows on a wide screen, left on a phone.
+for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 664 }]] as const) {
+  test(`"You" marks this device's player and "Now" slides to the player whose turn it is (${label})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+    const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+    const centre = (b: { y: number; height: number }) => b.y + b.height / 2;
+    // The human's turn: "Now" sits on "You", beside the human's row.
+    await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      let n = 0;
+      while (!(g.state as { humanTurn: boolean }).humanTurn && n++ < 600) g.step(1, false);
+      g.step(30, true);
+    });
+    await expect(page.locator('.side .mark.you')).toHaveText('You');
+    await expect(page.locator('.side .mark.now')).toHaveText('Now');
+    await expect(page.locator('.side .mark.now')).toHaveClass(/onyou/);
+    const row = await box('.player.turn'), you = await box('.side .mark.you');
+    expect(Math.abs(centre(you) - centre(row))).toBeLessThan(4);
+    if (label === 'desktop') expect(you.x).toBeGreaterThan(row.x + row.width);
+    else expect(you.x + you.width).toBeLessThan(row.x);
+    // "Now" slides in real time (.35 s) and stops on "You", a little up and to the side.
+    await expect.poll(async () => Math.abs(centre(await box('.side .mark.now')) - centre(you) + 15)).toBeLessThan(4);
+    await page.screenshot({ path: `production/qa/evidence/marks-your-turn-${label}-2026-12-14.png` });
+    // The AI's turn: "Now" has slid to its row, "You" stays on the human's.
+    await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Space'); g.step(1, false);
+      let n = 0;
+      // Until the screen has caught up with the AI's turn: its row is the one on screen.
+      const s = () => g.state as { actor: string | null; controller: string | null };
+      while (!(s().actor === 'p1' && s().controller === 'caughtUp') && n++ < 3000) { g.press('Enter'); g.step(1, false); }
+      g.step(1, true);
+    });
+    await expect(page.locator('.side .mark.now')).not.toHaveClass(/onyou/);
+    const ai = await box('.player.turn');
+    // It slides in real time (.35 s): wait for it to get there.
+    await expect.poll(async () => Math.abs(centre(await box('.side .mark.now')) - centre(ai))).toBeLessThan(4);
+    expect(Math.abs(centre(await box('.side .mark.you')) - centre(ai))).toBeGreaterThan(10);
+    await page.screenshot({ path: `production/qa/evidence/marks-ai-turn-${label}-2026-12-14.png` });
+  });
+}
+
 test('dragging the view shows "back to focus", and pressing it brings the camera back', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=1');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
