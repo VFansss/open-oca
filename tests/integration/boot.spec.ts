@@ -386,17 +386,68 @@ test('in debug mode the Event log button opens the match log beside the ranking,
   await ctx.close();
 });
 
-test('on a phone the event log is not shown and the messages stay on top', async ({ page }) => {
+test('on a phone the event log is not shown and the messages stay on top, in their short form', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
-  await expect.poll(() => page.evaluate(() => {
+  // The messages shown while a few turns are played (playtest of 2026-12-15: short on a phone).
+  const said = await page.evaluate(() => {
     const g = window.game!;
-    if ((g.state as { scene: string }).scene !== 'play') { g.press('Enter'); g.step(1, false); }
-    for (let i = 0; i < 30; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
+    const seen = new Set<string>();
+    g.press('Enter'); g.step(1, false);
+    for (let i = 0; i < 4000 && ![...seen].some(t => t.includes('🎲')); i++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+      const toast = document.querySelector('.toast')!;
+      if (!toast.classList.contains('hidden') && toast.textContent) seen.add(toast.textContent);
+    }
     g.step(1, true);
-    return !document.querySelector('.toast')!.classList.contains('hidden');
-  }), { timeout: 20_000 }).toBe(true);
+    return [...seen];
+  });
+  expect(said.some(t => /^\S+ · 🎲 \d+$/.test(t))).toBe(true);
+  expect(said.filter(t => / rolls \d| moves (forward|back) /.test(t))).toEqual([]);
   await expect(page.locator('.eventlog')).toBeHidden();
+});
+
+// Playtest of 2026-12-15: the plain button left of the log's switch turns its lines short and back.
+test('the short-lines button turns the log lines short and back, and the choice is kept', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000; n++) {
+      const texts = [...document.querySelectorAll('.eventlog .loglines li')].map(li => li.textContent ?? '');
+      if (document.querySelector('.eventlog .loglines li.sub .delta') && texts.some(t => / moves (forward|back) /.test(t)) && texts.some(t => / rolls \d/.test(t))) break;
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+    }
+    g.step(1, true);
+  });
+  const lines = (): Promise<string[]> => page.locator('.eventlog .loglines li').allTextContents();
+  const full = await lines();
+  expect(full.some(t => / moves (forward|back) /.test(t))).toBe(true);
+  // A plain button, no ring, left of the switch.
+  const short = page.locator('.eventlog .loghead .logshort');
+  const [btn, toggle] = await Promise.all([short, page.locator('.eventlog .logtoggle')].map(async l => (await l.boundingBox())!));
+  expect(btn.x + btn.width).toBeLessThanOrEqual(toggle.x + 1);
+  expect(await short.evaluate(b => getComputedStyle(b).borderTopWidth)).toBe('0px');
+  await expect(short).toHaveAttribute('aria-pressed', 'false');
+  await short.click();
+  await expect(short).toHaveAttribute('aria-pressed', 'true');
+  const terse = await lines();
+  expect(terse).toHaveLength(full.length);
+  expect(terse.filter(t => / rolls \d| moves (forward|back) | — /.test(t))).toEqual([]);
+  expect(terse.some(t => /^\S+ · 🎲 \d+$/.test(t))).toBe(true);
+  expect(terse.some(t => / · → \d+ \([+-]\d+\)$/.test(t))).toBe(true);
+  await expect(page.locator('.eventlog .loglines li.sub .delta').first()).toHaveClass(/good|bad/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings')!).event_log_short)).toBe(true);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-short-2026-12-15.png' });
+  // Pressed again, the full lines come back.
+  await short.click();
+  expect(await lines()).toEqual(full);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings')!).event_log_short)).toBe(false);
 });
 
 test('dragging the view shows "back to focus", and pressing it brings the camera back', async ({ page }) => {

@@ -25,6 +25,7 @@ import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinis
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
+import { logFits } from './ui/event-log-view';
 import type { SetupInfo } from './ui/setup-explain';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
@@ -220,8 +221,10 @@ let seats: SeatInfo[] = [];
 let dieTimer = 0, dieFace = 1;
 /** The roller's colour on the die's border (GDD 21 rule 4). */
 let dieEdge: string | null = null;
+/** A log line in its two forms, full and short. */
+interface HeldLine { readonly segs: Segment[]; readonly short: Segment[] }
 /** A roll's log line, held until the die stops tumbling (GDD 21 rule 7b). */
-let pendingRoll: Segment[] | null = null;
+let pendingRoll: HeldLine | null = null;
 const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: looks only
 
 const hud = new Hud(document.body, config, pack, i18n, read, {
@@ -286,7 +289,8 @@ hud.initLog(settings.value.event_log, settings.value.event_log_size, settings.va
   onLook: look => settings.set({ event_log: look }),
   onResize: size => settings.set({ event_log_size: size }),
   onMove: top => settings.set({ event_log_top: top }),
-});
+  onShort: short => settings.set({ event_log_short: short }),
+}, settings.value.event_log_short);
 
 /** "Opzioni" (GDD 23 rule 6): over the paused match from the pause menu, else from the main menu. */
 function openOptions(): void {
@@ -1433,7 +1437,9 @@ function show(e: GameEvent): void {
   const d = director!, b = board!;
   // A guest coming in mid-match: the match so far is drawn as it stands, not shown (GDD 6 rule 8).
   if (controller?.catching) { catchUpShow(e); return; }
-  const line = describe(e, nameOf, played ?? pack, i18n, read);
+  // The toasts read short on a phone, where there is no room to enjoy the pack's prose, or
+  // when the player chose the short lines (playtest of 2026-12-15).
+  const line = describe(e, nameOf, played ?? pack, i18n, read, hud.logShort || !logFits());
   // Hyperturbo (GDD 30 rule 5b): the turns no human here plays show their moves and tags only.
   const quiet = controller?.quiet(e) ?? false;
   // A card stays up for its countdown only: when anything else comes on screen (its
@@ -1529,11 +1535,14 @@ function show(e: GameEvent): void {
 function say(e: GameEvent, line: string | null, quiet: boolean): void {
   // The log keeps every line, also while it is off or on a phone: the results show it (rule 7c).
   const p = played ?? pack;
-  const marked = describe(e, markedName, p, i18n, read) ?? cardLine(e, markedName, p, i18n, read, g => hud.groupLabel(g));
+  const group = (g: string): string => hud.groupLabel(g);
+  const marked = describe(e, markedName, p, i18n, read) ?? cardLine(e, markedName, p, i18n, read, group);
   if (marked) {
-    const segs = logSegments(e, marked, nameOf);
+    // Each line in both forms, full and short: the log's button switches between them.
+    const short = describe(e, markedName, p, i18n, read, true) ?? cardLine(e, markedName, p, i18n, read, group, true) ?? marked;
+    const line: HeldLine = { segs: logSegments(e, marked, nameOf), short: logSegments(e, short, nameOf) };
     // "X rolls Y" once the die has stopped on Y, not while it tumbles.
-    if (e.type === 'rolled' && !still()) { flushRoll(); pendingRoll = segs; } else logLine(segs, e.type === 'attribute');
+    if (e.type === 'rolled' && !still()) { flushRoll(); pendingRoll = line; } else logLine(line.segs, e.type === 'attribute', line.short);
   }
   if (!line || quiet || hud.logActive) return;
   if (e.type === 'rolled') hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
@@ -1541,17 +1550,17 @@ function say(e: GameEvent, line: string | null, quiet: boolean): void {
 }
 
 /** A line into the log, after a roll still held: the log keeps the order things happened in. */
-function logLine(segs: readonly Segment[], sub = false): void {
+function logLine(segs: readonly Segment[], sub = false, short: readonly Segment[] = segs): void {
   flushRoll();
-  hud.logLine(segs, sub);
+  hud.logLine(segs, sub, short);
 }
 
 /** The held roll's line, into the log now. */
 function flushRoll(): void {
   if (!pendingRoll) return;
-  const segs = pendingRoll;
+  const held = pendingRoll;
   pendingRoll = null;
-  hud.logLine(segs);
+  hud.logLine(held.segs, false, held.short);
 }
 
 /** `show` for an event of the match before this guest came in: its result only, no card, toast or sound. */

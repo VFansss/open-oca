@@ -40,10 +40,13 @@ export function causeLabel(cause: string, pack: Pack, read: ReadText): string | 
 
 /**
  * The line shown for an event, or null when the event shows nothing by itself
- * (bookkeeping events, or ones another part of the screen already shows).
+ * (bookkeeping events, or ones another part of the screen already shows). `short` gives the
+ * game's short form (playtest of 2026-12-15): the player, the cause, the effect, without the
+ * pack's prose ("Bruna · Reindeer · → 49 (+4)"); a line with no short form keeps its full one.
  */
-export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText): string | null {
-  const t = tr.t.bind(tr);
+export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, short = false): string | null {
+  const t = (key: string, vars: Readonly<Record<string, string | number>> = {}): string =>
+    tr.t(short && tr.has(`${key}_short`) ? `${key}_short` : key, vars);
   switch (e.type) {
     case 'rolled': return t('event_rolled', { name: name(e.playerId), total: e.total });
     case 'moved': {
@@ -52,7 +55,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       const why = causeLabel(e.cause, pack, read);
       if (!why || e.to === e.from) return null;
       const n = Math.abs(e.to - e.from);
-      return t(e.to > e.from ? 'event_moved_forward' : 'event_moved_back', { why, name: name(e.playerId), n, to: e.to });
+      return t(e.to > e.from ? 'event_moved_forward' : 'event_moved_back', { why, name: name(e.playerId), n, to: e.to, delta: signed(e.to - e.from) });
     }
     case 'landed': {
       const tile = pack.board.tiles.get(e.index);

@@ -1,7 +1,8 @@
 // The event log on screen (GDD 21 rule 7b): a panel at the top right of a wide screen, the
 // newest line on top, the players' names bold in their colour and an attribute's change in
 // green or red under the line that caused it. A small switch at its top right cycles the
-// looks; the handle at its top left moves it up and down, its bottom-left corner resizes it,
+// looks, and a plain one left of it switches the lines to their short form (playtest of
+// 2026-12-15); the handle at its top left moves it up and down, its bottom-left corner resizes it,
 // with a mouse or a finger. It keeps every line of the match, also while off or on a phone,
 // for the results screen (rule 7c). On a phone it is not shown and the toasts stay (the CSS
 // hides it; `active` tells the caller).
@@ -9,7 +10,7 @@
 import type { Translator } from '../game/i18n';
 import type { EventLogLook, EventLogSize } from '../play/settings';
 import { EventLog, nextLogLook, type LogLine, type Segment } from './event-log';
-import { logSvg, moveVerticalSvg } from './icons';
+import { logSvg, moveVerticalSvg, shortLinesSvg } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
 /** A player's two colours: the light one for a dark panel, the dark one for a light panel. */
@@ -23,6 +24,16 @@ export interface LogViewHandlers {
   onResize(size: EventLogSize): void;
   /** A drag of the handle (or its arrow keys) ended: the new distance from the top, to save. */
   onMove(top: number): void;
+  /** The short-lines button was pressed: the lines' new form, to save. */
+  onShort(short: boolean): void;
+}
+
+/** The screens the log is drawn on; on a narrower or shorter one it is hidden (the CSS below). */
+const WIDE_QUERY = '(min-width: 701px) and (min-height: 481px)';
+
+/** True on a screen wide enough for the log; on a phone the toasts stay, and they read short. */
+export function logFits(): boolean {
+  return typeof matchMedia !== 'function' || matchMedia(WIDE_QUERY).matches;
 }
 
 /** The smallest the panel can be dragged to, and how much of the screen it may take. */
@@ -40,7 +51,9 @@ export class EventLogView {
   readonly el: HTMLElement;
   private readonly list: HTMLElement;
   private readonly toggle: HTMLButtonElement;
+  private readonly shortBtn: HTMLButtonElement;
   private readonly log: EventLog;
+  private short: boolean;
   private look: EventLogLook;
   private size: EventLogSize | null;
   private top: number | null;
@@ -49,6 +62,7 @@ export class EventLogView {
    * @param colors a player's colours by id, or null for a name the table does not know.
    * @param shownLines how many lines the panel draws (config `hud.log_max_lines`).
    * @param keptLines how many the match keeps for the results (config `hud.log_kept_lines`).
+   * @param short the lines in their short form (setting `event_log_short`).
    */
   constructor(
     parent: HTMLElement,
@@ -60,8 +74,10 @@ export class EventLogView {
     look: EventLogLook,
     size: EventLogSize | null,
     top: number | null,
+    short = false,
   ) {
     this.log = new EventLog(keptLines);
+    this.short = short;
     this.look = look;
     this.size = size;
     this.top = top;
@@ -69,12 +85,14 @@ export class EventLogView {
     this.el.className = 'eventlog hidden';
     parent.appendChild(this.el);
     setHtml(this.el, html`<div class="loghead"><button class="logmove" aria-label="${tr.t('log_move')}" title="${tr.t('log_move')}">${moveVerticalSvg()}</button>
-      <small>${tr.t('log_title')}</small><button class="logtoggle">${logSvg()}</button></div>
+      <small>${tr.t('log_title')}</small><button class="logshort" aria-label="${tr.t('log_short')}" title="${tr.t('log_short')}">${shortLinesSvg()}</button><button class="logtoggle">${logSvg()}</button></div>
       <ol class="loglines" role="log" aria-label="${tr.t('log_title')}"></ol>
       <div class="loggrip" aria-hidden="true"></div>`);
     this.list = this.el.querySelector('.loglines')!;
     this.toggle = this.el.querySelector('.logtoggle')!;
     this.toggle.addEventListener('click', () => this.setLook(nextLogLook(this.look), true));
+    this.shortBtn = this.el.querySelector('.logshort')!;
+    this.shortBtn.addEventListener('click', () => this.setShort(!this.short, true));
     this.bindGrip(this.el.querySelector('.loggrip')!);
     this.bindMove(this.el.querySelector('.logmove')!);
     this.paint();
@@ -95,6 +113,22 @@ export class EventLogView {
     if (save) this.handlers.onLook(look);
   }
 
+  /** True when the lines are in their short form. */
+  get isShort(): boolean { return this.short; }
+
+  /** Switches the lines' form and redraws them; `save` tells the owner (the button). */
+  setShort(short: boolean, save = false): void {
+    this.short = short;
+    this.paint();
+    this.list.replaceChildren(...this.log.lines.slice(0, this.shownLines).map(l => {
+      const li = document.createElement('li');
+      if (l.sub) li.className = 'sub';
+      setHtml(li, this.markup(l));
+      return li;
+    }));
+    if (save) this.handlers.onShort(short);
+  }
+
   /** Shown with the table, hidden with it. */
   show(on: boolean): void {
     this.el.classList.toggle('hidden', !on);
@@ -106,9 +140,12 @@ export class EventLogView {
     this.list.replaceChildren();
   }
 
-  /** Adds a line on top, or a change under the top line; the panel draws the newest `shownLines`. */
-  add(segments: readonly Segment[], sub = false): void {
-    const at = this.log.push(segments, sub);
+  /**
+   * Adds a line on top, or a change under the top line, with its short form; the panel draws
+   * the newest `shownLines`.
+   */
+  add(segments: readonly Segment[], sub = false, short: readonly Segment[] = segments): void {
+    const at = this.log.push(segments, sub, short);
     const line = this.log.lines[at];
     const li = document.createElement('li');
     li.className = line.sub ? 'sub new' : 'new';
@@ -124,13 +161,13 @@ export class EventLogView {
     return html`${this.log.lines.map(l => html`<li${l.sub ? html` class="sub"` : ''}>${this.markup(l)}</li>`)}`;
   }
 
-  /** The whole match's lines as plain text, newest first, a change indented under its cause. */
+  /** The whole match's lines as plain text, in the form shown, newest first, a change indented under its cause. */
   plainText(): string {
-    return logText(this.log.lines);
+    return logText(this.log.lines, this.short);
   }
 
   private markup(line: LogLine): SafeHtml {
-    return html`${line.segments.map(s => {
+    return html`${(this.short ? line.short : line.segments).map(s => {
       if (s.kind === 'text') return s.text;
       if (s.kind === 'delta') return html`<b class="delta ${s.value > 0 ? 'good' : 'bad'}">${s.text}</b>`;
       const c = this.colors(s.id);
@@ -145,6 +182,7 @@ export class EventLogView {
     this.toggle.setAttribute('aria-label', label);
     this.toggle.title = label;
     this.toggle.setAttribute('aria-pressed', String(this.look !== 'off'));
+    this.shortBtn.setAttribute('aria-pressed', String(this.short));
     // On the HUD's root, so the frame-rate display can stand left of the panel.
     const root = this.el.parentElement?.style;
     if (this.size) {
@@ -211,9 +249,9 @@ export class EventLogView {
   }
 }
 
-/** The whole match's lines as plain text, newest first, a change indented under its cause. */
-export function logText(lines: readonly LogLine[]): string {
-  return lines.map(l => `${l.sub ? '    ' : ''}${l.segments.map(s => s.text).join('')}`).join('\n');
+/** The whole match's lines as plain text, newest first, a change indented under its cause; `short` for their short form. */
+export function logText(lines: readonly LogLine[], short = false): string {
+  return lines.map(l => `${l.sub ? '    ' : ''}${(short ? l.short : l.segments).map(s => s.text).join('')}`).join('\n');
 }
 
 /**
@@ -244,6 +282,11 @@ export const LOG_CSS = `
 .eventlog .logmove svg { width: 100%; height: 100%; display: block; }
 .eventlog .logtoggle { width: 30px; height: 30px; padding: 5px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); cursor: pointer; flex: none; }
 .eventlog .logtoggle svg { width: 100%; height: 100%; display: block; }
+/* The short-lines switch: plain, no ring; lit while the short form is on. */
+.eventlog .logshort { width: 28px; height: 28px; padding: 4px; border: 0; border-radius: 8px; background: none; color: inherit; opacity: .55; cursor: pointer; flex: none; }
+.eventlog .logshort:hover, .eventlog .logshort:focus-visible { opacity: 1; }
+.eventlog .logshort[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+.eventlog .logshort svg { width: 100%; height: 100%; display: block; }
 .eventlog .loglines { list-style: none; margin: 0; padding: 2px 12px 12px; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; scrollbar-width: thin; }
 .eventlog .loglines li { overflow-wrap: anywhere; }
 .eventlog .loglines li.new { animation: logIn .35s ease-out; }
@@ -274,7 +317,7 @@ export const LOG_CSS = `
 .hud[data-ui="dark"] .eventlog.faint { --good: #8fe0a8; --bad: #ff9aa6; }
 /* Off: the switch alone, at the corner; the toasts are back. */
 .eventlog.off { width: auto; height: auto; background: none; border: 0; box-shadow: none; }
-.eventlog.off .loglines, .eventlog.off .loggrip, .eventlog.off .loghead small, .eventlog.off .logmove { display: none; }
+.eventlog.off .loglines, .eventlog.off .loggrip, .eventlog.off .loghead small, .eventlog.off .logmove, .eventlog.off .logshort { display: none; }
 .eventlog.off .loghead { padding: 0; }
 .eventlog.off .logtoggle { width: 36px; height: 36px; opacity: .8; }
 @media (min-width: 701px) and (min-height: 481px) {

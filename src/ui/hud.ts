@@ -1329,12 +1329,12 @@ export class Hud {
    * Makes the event log (GDD 21 rule 7b) with the saved look and size; the handlers save
    * the switch's look and a dragged size. Called once, after the settings are read.
    */
-  initLog(look: EventLogLook, size: EventLogSize | null, top: number | null, handlers: LogViewHandlers): void {
+  initLog(look: EventLogLook, size: EventLogSize | null, top: number | null, handlers: LogViewHandlers, short = false): void {
     const colors = (id: string): { light: string; dark: string } | null => {
       const s = this.seats.find(x => x.id === id);
       return s ? { light: s.color, dark: s.dark } : null;
     };
-    this.log = new EventLogView(this.root, this.tr, colors, handlers, this.cfg.hud.logMaxLines, this.cfg.hud.logKeptLines, look, size, top);
+    this.log = new EventLogView(this.root, this.tr, colors, handlers, this.cfg.hud.logMaxLines, this.cfg.hud.logKeptLines, look, size, top, short);
     this.log.show(!this.pauseBtn.classList.contains('hidden'));
   }
 
@@ -1347,8 +1347,11 @@ export class Hud {
   /** Sets the log's look; `save` passes it to the handler, as the switch does. */
   setLogLook(look: EventLogLook, save = false): void { this.log?.setLook(look, save); }
 
-  /** A line on top of the log; `sub` for an attribute's change under its cause. */
-  logLine(segments: readonly Segment[], sub = false): void { this.log?.add(segments, sub); }
+  /** True when the log's lines are in their short form (its button, playtest of 2026-12-15). */
+  get logShort(): boolean { return this.log?.isShort ?? false; }
+
+  /** A line on top of the log, with its short form; `sub` for an attribute's change under its cause. */
+  logLine(segments: readonly Segment[], sub = false, short: readonly Segment[] = segments): void { this.log?.add(segments, sub, short); }
 
   /** Empties the log, at a new match. */
   clearLog(): void { this.log?.clear(); }

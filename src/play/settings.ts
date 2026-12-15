@@ -53,6 +53,8 @@ export interface Settings {
   readonly event_log_size: EventLogSize | null;
   /** The event log's distance from the top in pixels, moved by its handle; null is the top. */
   readonly event_log_top: number | null;
+  /** The log's lines in their short form, without the pack's prose (playtest of 2026-12-15). */
+  readonly event_log_short: boolean;
   /** The hidden debug mode: network diagnostics on the online screens (GDD 22 rule 5d). */
   readonly debug: boolean;
   /** The last lobby, checked by `restoreSetup` when it is used. */
@@ -148,6 +150,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     event_log: LOG_LOOKS.includes(raw.event_log as EventLogLook) ? raw.event_log as EventLogLook : 'strong',
     event_log_size: logSize(raw.event_log_size),
     event_log_top: logTop(raw.event_log_top),
+    event_log_short: bool(raw.event_log_short),
     debug: bool(raw.debug),
     lobby: isObject(raw.lobby) ? raw.lobby : null,
   };

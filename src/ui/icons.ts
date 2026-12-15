@@ -76,6 +76,12 @@ export function logSvg(): SafeHtml {
     <rect x="9" y="6" width="11" height="2" rx="1"/><rect x="9" y="11" width="11" height="2" rx="1"/><rect x="9" y="16" width="8" height="2" rx="1"/></g></svg>`;
 }
 
+/** Three short lines and a dot each: the event log's switch to its short lines (playtest of 2026-12-15). */
+export function shortLinesSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="4" y="6" width="7" height="2.4" rx="1.2"/><rect x="4" y="11" width="7" height="2.4" rx="1.2"/><rect x="4" y="16" width="7" height="2.4" rx="1.2"/>
+    <path d="M14.5 9.5 19 12l-4.5 2.5z"/></g></svg>`;
+}
+
 /** Two arrows, up and down, with a grip between: the event log's handle to move it (GDD 21 rule 7b). */
 export function moveVerticalSvg(): SafeHtml {
   return html`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M12 2.5 7.5 7.5h9z"/><path d="M12 21.5 7.5 16.5h9z"/>

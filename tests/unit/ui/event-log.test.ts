@@ -88,6 +88,22 @@ describe('event log', () => {
     expect(cardLine(ev({ type: 'eventShown', eventId: 'sleigh', targets: ['a', 'b'] }), name, cards, i18n, read, label)).toBe('Santa Claus: sleigh');
   });
 
+  it('a card drawn reads short as the player and its title; for everyone, the group and its title', () => {
+    const cards = makePack({ events: { bankruptcy: [textEvent('bankrupt')], director: [textEvent('sleigh', [], 'all')] } });
+    const label = (g: string): string => ({ bankruptcy: 'Bankruptcy', director: 'Santa Claus' })[g] ?? g;
+    expect(cardLine(ev({ type: 'eventShown', eventId: 'bankrupt', targets: ['b'] }), name, cards, i18n, read, label, true)).toBe('Bruno · bankrupt');
+    expect(cardLine(ev({ type: 'eventShown', eventId: 'sleigh', targets: ['a', 'b'] }), name, cards, i18n, read, label, true)).toBe('Santa Claus · sleigh');
+  });
+
+  it('keeps each line in both forms; the short one is the full one when none is given', () => {
+    const log = new EventLog(10);
+    const t = (text: string) => [{ kind: 'text' as const, text }];
+    log.push(t('Oca: Anna moves forward 5, to tile 10'), false, t('Anna · Oca · → 10 (+5)'));
+    log.push(t('Round 2'));
+    expect(logText(log.lines)).toBe('Round 2\nOca: Anna moves forward 5, to tile 10');
+    expect(logText(log.lines, true)).toBe('Round 2\nAnna · Oca · → 10 (+5)');
+  });
+
   it('has no card line for another event or a card the pack lacks', () => {
     expect(cardLine(ev({ type: 'rolled', playerId: 'a', dice: [3], total: 3 }), name, pack, i18n, read, g => g)).toBeNull();
     expect(cardLine(ev({ type: 'eventShown', eventId: 'missing', targets: ['a'] }), name, pack, i18n, read, g => g)).toBeNull();

@@ -142,6 +142,32 @@ Il registro **tiene ogni riga della partita** (fino a `log_kept_lines`), anche
 mentre è spento o sul telefono; il pannello ne disegna le ultime
 `log_max_lines`.
 
+**Righe corte** (playtest del 2026-12-15). Ogni riga ha anche una **forma
+corta**, fatta dal gioco per ogni pack, senza nulla da scrivere nel pack: chi,
+la causa, l'effetto, senza la prosa del pack. Le righe **non si uniscono**:
+ciascuna diventa la sua versione corta.
+
+| Riga intera | Riga corta |
+|---|---|
+| Bruna tira 4 | Bruna · 🎲 4 |
+| Bruna — Renna: La renna ti porta avanti… | Bruna · Renna |
+| Renna: Bruna avanza di 4, fino alla casella 49 | Bruna · Renna · → 49 (+4) |
+| Bruna: −35 torroni | Bruna · −35 torroni |
+| Bruna — Bancarotta: Carbone | Bruna · Carbone |
+| Bruna arriva al traguardo! (#1) | Bruna · 🏁 #1 |
+| Partita finita: vince Bruna! | 🏆 Bruna |
+
+Una riga che è già corta ("Round 3", le fasce dell'orologio) resta com'è. Le
+righe corte si usano:
+- **sul telefono** e sugli schermi bassi, sempre, nei messaggi in alto: lì non
+  c'è spazio per godersi il testo del pack;
+- **su desktop** quando si preme il **pulsantino senza bordo a sinistra di
+  quello del registro**: tutte le righe, anche quelle già scritte, passano alla
+  forma corta, e ripremendolo tornano intere. La scelta resta nelle impostazioni
+  (`event_log_short`) e vale anche per i messaggi in alto a registro spento e per
+  il registro del riepilogo (regola 7c). A registro spento il pulsantino non si
+  vede.
+
 **7c. Il registro nel riepilogo** (playtest del 2026-12-15). **Solo in modalità
 debug** (GDD 22 regola 5d) la schermata di fine partita ha un pulsante **"Log
 eventi"** a sinistra di "Torna alla lobby"; fuori dal debug non c'è né il
@@ -374,6 +400,15 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   trascinato e non si sposta di lato, e la posizione resta nelle impostazioni
   (e2e `boot.spec.ts`; `event-log-moved-2026-12-15.png`). Una carta pescata ha
   la riga "nome — gruppo: titolo" (`event-log.test.ts`).
+- **AC-7b3** — **GIVEN** il registro acceso su 1280×720 con qualche turno giocato,
+  **WHEN** si preme il pulsantino senza bordo a sinistra di quello del registro,
+  **THEN** le righe sono le stesse ma corte: nessun "tira N", "avanza di" o "—",
+  il tiro è "nome · 🎲 N", uno spostamento finisce con "→ casella (±N)", il cambio
+  di un attributo resta rientrato e colorato; la scelta resta nelle impostazioni;
+  ripremuto, tornano le righe intere uguali a prima (e2e `boot.spec.ts`;
+  `event-log-short-2026-12-15.png`). Su 390×664 i messaggi in alto sono corti:
+  "nome · 🎲 N", mai "tira N" (e2e `boot.spec.ts`). Ogni riga di evento ha la sua
+  forma corta in inglese e in italiano (`describe.test.ts`).
 - **AC-7c** — **GIVEN** una partita finita su 1280×720, **WHEN** si guarda il
   riepilogo **fuori dal debug**, **THEN** c'è solo la classifica, senza pulsante
   né registro. **In debug**, "Log eventi" sta a sinistra di "Torna alla lobby",

@@ -26,10 +26,14 @@ export type Segment =
   | { readonly kind: 'player'; readonly id: string; readonly text: string }
   | { readonly kind: 'delta'; readonly value: number; readonly text: string };
 
-/** One line of the log. `sub` lines (an attribute's change) sit under the line that caused them. */
+/**
+ * One line of the log, in its full form and its short one (playtest of 2026-12-15). `sub`
+ * lines (an attribute's change) sit under the line that caused them.
+ */
 export interface LogLine {
   readonly id: number;
   readonly segments: readonly Segment[];
+  readonly short: readonly Segment[];
   readonly sub: boolean;
 }
 
@@ -89,15 +93,16 @@ export function logSegments(e: GameEvent, marked: string, name: NameOf): Segment
  * director's event reads in the log; "Santa Claus: Sleigh ride" for a card for everyone.
  * Null for any other event, or a card the pack does not have.
  */
-export function cardLine(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, groupLabel: (group: string) => string): string | null {
+export function cardLine(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, groupLabel: (group: string) => string, short = false): string | null {
   if (e.type !== 'eventShown') return null;
+  const k = (key: string): string => short ? `${key}_short` : key;
   for (const [group, list] of pack.events) {
     const ev = list.find(x => x.id === e.eventId);
     if (!ev) continue;
     const title = read(ev.title);
     return e.targets.length === 1
-      ? tr.t('log_card', { name: name(e.targets[0]), group: groupLabel(group), title })
-      : tr.t('log_card_all', { group: groupLabel(group), title });
+      ? tr.t(k('log_card'), { name: name(e.targets[0]), group: groupLabel(group), title })
+      : tr.t(k('log_card_all'), { group: groupLabel(group), title });
   }
   return null;
 }
@@ -116,10 +121,10 @@ export class EventLog {
   /**
    * Adds a line and drops the oldest past the cap; returns where it went. A line goes on top;
    * a `sub` line goes under the top line and the sub lines it already has, so a change reads
-   * under the line that caused it.
+   * under the line that caused it. `short` is the line's short form, the full one if not given.
    */
-  push(segs: readonly Segment[], sub = false): number {
-    const line: LogLine = { id: this.#next++, segments: segs, sub };
+  push(segs: readonly Segment[], sub = false, short: readonly Segment[] = segs): number {
+    const line: LogLine = { id: this.#next++, segments: segs, short, sub };
     let at = 0;
     if (sub && this.#lines.length > 0) {
       at = 1;
