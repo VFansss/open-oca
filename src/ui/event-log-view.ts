@@ -282,9 +282,15 @@ export const LOG_CSS = `
   .hud:has(> .eventlog:not(.hidden).off) > .fps { right: 56px; }
 }
 @media (max-width: 700px), (max-height: 480px) { .eventlog { display: none; } }
-/* The results screen (rule 7c): the match's log on the right of the ranking, to read and copy. */
+/* The results screen (rule 7c): in debug mode, "Event log" opens the match's log on the right of
+   the ranking, to read and copy. Closed, the ranking stands alone. */
+.results .matchlog[hidden] { display: none; }
+.results.haslog { width: min(540px, calc(100vw - 32px)); }
+.results.haslog .startrow { flex-wrap: wrap; }
+.results.haslog .startrow button { white-space: nowrap; }
 .results.withlog { width: min(980px, calc(100vw - 32px)); }
-.results .resultcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; text-align: left; }
+.results .showlog[aria-expanded="true"] { border-color: var(--accent-edge); }
+.results.withlog .resultcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; text-align: left; }
 .results .matchlog { display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--line2); border-radius: 14px; background: var(--field); }
 .results .matchlog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line2); }
 .results .matchlog header small { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }

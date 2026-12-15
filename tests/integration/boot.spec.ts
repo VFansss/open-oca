@@ -331,13 +331,40 @@ test('the event log replaces the top messages on a wide screen, cycles four look
   await page.screenshot({ path: 'production/qa/evidence/event-log-moved-2026-12-15.png' });
 });
 
-// GDD 21 rule 7c: the match's log on the right of the results, to read again and copy.
-test('the results show the match log beside the ranking, and Copy copies it as text', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] });
-  const page = await ctx.newPage();
+// GDD 21 rule 7c: out of debug mode the results show the ranking alone, with no way to the log.
+test('out of debug mode the results have no event log and no button for it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en');
   const { state } = await playMatch(page);
   expect(state.scene).toBe('results');
+  await expect(page.locator('.results .tolobby')).toBeVisible();
+  await expect(page.locator('.results .showlog')).toHaveCount(0);
+  await expect(page.locator('.results .matchlog')).toHaveCount(0);
+});
+
+// GDD 21 rule 7c (playtest of 2026-12-15): in debug mode "Event log", left of "Back to the lobby",
+// opens the match's log on the right of the ranking, to read again and copy.
+test('in debug mode the Event log button opens the match log beside the ranking, and Copy copies it as text', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { if (!localStorage.getItem('open-oca.settings')) localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, debug: true })); });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en');
+  const { state } = await playMatch(page);
+  expect(state.scene).toBe('results');
+  // Closed at first: the ranking stands alone, the button sits left of "Back to the lobby".
+  await expect(page.locator('.results .matchlog')).toBeHidden();
+  const show = page.locator('.results .startrow .showlog');
+  await expect(show).toHaveText('Event log');
+  const back = (await page.locator('.results .startrow .tolobby').boundingBox())!;
+  const showBox = (await show.boundingBox())!;
+  expect(showBox.x + showBox.width).toBeLessThanOrEqual(back.x);
+  // One row, each label on one line.
+  expect(Math.abs(showBox.y - back.y)).toBeLessThan(2);
+  expect(showBox.height).toBeLessThan(50);
+  await page.screenshot({ path: 'production/qa/evidence/results-log-closed-2026-12-15.png' });
+  await show.click();
+  await expect(show).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.results .matchlog')).toBeVisible();
   const lines = page.locator('.results .matchlog ol.loglines > li');
   expect(await lines.count()).toBeGreaterThan(20);
   await expect(lines.first()).toContainText('Match over');
@@ -353,6 +380,9 @@ test('the results show the match log beside the ranking, and Copy copies it as t
   expect(text.split('\n')[0]).toContain('Match over');
   expect(text).toMatch(/\n {4}\S+: [+-]\d+ /);
   expect(text.split('\n').length).toBe(await lines.count());
+  // Pressed again, it closes.
+  await show.click();
+  await expect(page.locator('.results .matchlog')).toBeHidden();
   await ctx.close();
 });
 

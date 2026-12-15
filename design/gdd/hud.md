@@ -142,12 +142,14 @@ Il registro **tiene ogni riga della partita** (fino a `log_kept_lines`), anche
 mentre è spento o sul telefono; il pannello ne disegna le ultime
 `log_max_lines`.
 
-**7c. Il registro nel riepilogo** (playtest del 2026-12-15). La schermata di fine
-partita mostra il registro della partita **a destra della classifica** (sotto,
-sul telefono), con gli stessi colori, e un pulsante **Copia** che lo copia come
-testo (la più recente in cima, i cambi rientrati di quattro spazi sotto la loro
-causa) e lo dice con una nota in alto. Serve a rileggere la partita e a
-mandarla a chi cerca un bug.
+**7c. Il registro nel riepilogo** (playtest del 2026-12-15). **Solo in modalità
+debug** (GDD 22 regola 5d) la schermata di fine partita ha un pulsante **"Log
+eventi"** a sinistra di "Torna alla lobby"; fuori dal debug non c'è né il
+pulsante né il registro. Il registro parte chiuso: il pulsante lo apre **a destra
+della classifica** (sotto, sul telefono) e premuto di nuovo lo chiude. Ha gli
+stessi colori e un pulsante **Copia** che lo copia come testo (la più recente in
+cima, i cambi rientrati di quattro spazi sotto la loro causa) e lo dice con una
+nota in alto. Serve a rileggere la partita e a mandarla a chi cerca un bug.
 
 **8. Turbo.** Pulsante sotto la lista giocatori, con `T` (GDD 30). Ha tre stati
 (decisione 2026-12-07), un passo per pressione:
@@ -373,9 +375,12 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   (e2e `boot.spec.ts`; `event-log-moved-2026-12-15.png`). Una carta pescata ha
   la riga "nome — gruppo: titolo" (`event-log.test.ts`).
 - **AC-7c** — **GIVEN** una partita finita su 1280×720, **WHEN** si guarda il
-  riepilogo, **THEN** il registro della partita sta a destra della classifica,
-  con "Partita finita" in cima; **Copia** lo copia come testo, una riga per riga
-  del registro, e una nota lo dice (e2e `boot.spec.ts`;
+  riepilogo **fuori dal debug**, **THEN** c'è solo la classifica, senza pulsante
+  né registro. **In debug**, "Log eventi" sta a sinistra di "Torna alla lobby",
+  sulla stessa riga, e il registro è chiuso; premuto, il registro si apre a
+  destra della classifica con "Partita finita" in cima; **Copia** lo copia come
+  testo, una riga per riga del registro, e una nota lo dice; premuto di nuovo,
+  si chiude (e2e `boot.spec.ts`; `results-log-closed-2026-12-15.png`,
   `results-match-log-2026-12-15.png`).
 
 ## Open Questions

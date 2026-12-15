@@ -949,8 +949,8 @@ export class Hud {
     b.setAttribute('aria-pressed', String(this.dark));
   }
 
-  /** The final ranking. */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map()): void {
+  /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
@@ -958,19 +958,27 @@ export class Hud {
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
-    // The match's log on the right of the ranking, to read again and copy (GDD 21 rule 7c).
-    const log = this.log?.plainText() ? this.log : null;
+    // In debug mode only, the match's log opens on the right of the ranking, to read again and
+    // copy (GDD 21 rule 7c, playtest of 2026-12-15): closed until "Event log" is pressed.
+    const log = debug && this.log?.plainText() ? this.log : null;
     const standings = html`<ol>${list}</ol>`;
-    setHtml(this.screen, html`<div class="panel results${log ? ' withlog' : ''}"><h2>${t('results_title')}</h2>
+    setHtml(this.screen, html`<div class="panel results${log ? ' haslog' : ''}"><h2>${t('results_title')}</h2>
       ${playlist ? html`<p class="playlistpos">${t('results_playlist', { n: playlist.n, total: playlist.total, name: playlist.name })}</p>` : ''}
       <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p>
-      ${log ? html`<div class="resultcols"><div>${standings}</div><section class="matchlog"><header><small>${t('log_title')}</small>
+      ${log ? html`<div class="resultcols"><div>${standings}</div><section class="matchlog" hidden><header><small>${t('log_title')}</small>
         <button class="copylog" data-toast="${t('log_copied')}">${t('log_copy')}</button></header>
         <ol class="loglines">${log.listMarkup()}</ol></section></div>` : standings}
-      <div class="startrow"><button class="entry tolobby">${t('results_lobby')}</button>
+      <div class="startrow">${log ? html`<button class="entry showlog" aria-expanded="false">${t('results_show_log')}</button>` : ''}<button class="entry tolobby">${t('results_lobby')}</button>
       <button class="primary restart">${playlist ? t('results_next', { name: playlist.next }) : t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
     this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
+    const showBtn = this.screen.querySelector<HTMLElement>('.showlog');
+    showBtn?.addEventListener('click', () => {
+      const open = showBtn.getAttribute('aria-expanded') !== 'true';
+      showBtn.setAttribute('aria-expanded', String(open));
+      this.screen.querySelector('.results')!.classList.toggle('withlog', open);
+      this.screen.querySelector<HTMLElement>('.matchlog')!.hidden = !open;
+    });
     const copyBtn = this.screen.querySelector<HTMLElement>('.copylog');
     if (copyBtn && log) copyBtn.addEventListener('click', () => {
       void copyText(log.plainText(), pageCopyWays()).then(ok => { if (ok) copiedNote(copyBtn.dataset.toast!); });

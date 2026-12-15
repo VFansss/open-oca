@@ -248,6 +248,7 @@
   "ui_to_light": "Passa all'interfaccia chiara",
   "match_duration": "Durata: {time}",
   "results_lobby": "Torna alla lobby",
+  "results_show_log": "Log eventi",
   "menu_presents": "Open Oca presents",
   "options_title": "Opzioni",
   "options_audio": "Audio",

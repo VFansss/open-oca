@@ -1678,7 +1678,7 @@ function step(): void {
       hud.hideCard();
       if (!onlineGuest) countWin(d);
       flushRoll();
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById());
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug);
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
