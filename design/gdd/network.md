@@ -90,8 +90,11 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      lo passa all'hub al più ogni `list_min_seconds` (2, `server/config.json`).
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
    con in alto la card **"Fai partecipare i tuoi amici con…"** (playtest del
-   2026-12-15): tre riquadri affiancati, che sul telefono diventano una riga
-   che scorre di lato:
+   2026-12-15): tre riquadri affiancati. Sul telefono diventano **tre pill su
+   una riga sola**, ciascuna col contenuto in linea e senza le frasi di
+   spiegazione: "☐ Pubblica", il codice col suo pulsante copia, l'icona del
+   link con copia e condividi (su un telefono molto stretto la riga scorre di
+   lato):
    - **Pubblica**: la spunta, solo per chi ospita (regola 3c);
    - **Codice della stanza**: il codice con un pulsante a icona (copia);
    - **Link diretto**: il pulsante a icona per copiarlo e, dove il browser ha
@@ -436,7 +439,7 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-28 | Senza server "Gioca online" dice "I servizi online non rispondono, per ora." e "Stanze pubbliche" dice perché, con "Aggiorna" | e2e `online.spec.ts`, `lobby-flow.spec.ts` ✅; `online-entry-down-2026-12-13.png` |
 | AC-29 | Online una carta da confermare resta `card_seconds_online` secondi su tutti gli schermi con la barra e senza pulsanti, poi si chiude da sola; il dispositivo di chi la riceve manda un solo OK; a mano non si conferma. Una scelta fatta su un altro dispositivo tiene la carta e la scelta per il loro tempo di lettura (BUG-008) | `match-controller.test.ts` ("a card a human answers, online") ✅; e2e `online.spec.ts` ✅ (le partite finiscono sullo stesso hash) |
 | AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 7 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
-| AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e in una riga che scorre su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
+| AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e come tre pill su una riga, tutte in vista e alte una riga, su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-32 | Nella stanza online, di chi ospita e dell'ospite, ci sono musica, sole/luna e schermo intero come nel menu principale; sole/luna cambia l'aspetto e lo rimette, la musica apre il suo riquadro; sul telefono il titolo sta sotto i tre pulsanti | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 

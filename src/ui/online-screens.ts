@@ -147,6 +147,8 @@ function copy(field: HTMLInputElement | HTMLTextAreaElement | null, text: string
 
 /** Three dots joined by two lines: "share", as on a phone. */
 const SHARE_ICON = html`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/></svg>`;
+/** Two chain links: the direct link's mark in its pill on a phone. */
+const LINK_ICON = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>`;
 /** A tick: shown on a copy button for a moment after it copied. */
 const TICK_ICON = html`<svg class="tick" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
 
@@ -209,7 +211,7 @@ function shareCard(room: RoomCard, isPublic: boolean | undefined, t: Translator[
           <span class="slotrow"><b class="code" aria-label="${t('room_code')}">${room.code}</b>
           <button class="iconbtn copycode" aria-label="${t('room_copy_code')}" title="${t('room_copy_code')}" data-toast="${t('room_code_copied', { code: room.code })}">${COPY_ICON}${TICK_ICON}</button></span>
           <span class="hint">${t('room_code_hint')}</span></div>
-        <div class="slot linkslot"><span class="label">${t('room_direct_link')}</span>
+        <div class="slot linkslot"><span class="label">${t('room_direct_link')}</span><span class="linkicon" aria-hidden="true">${LINK_ICON}</span>
           <input class="link" type="hidden" value="${room.link}">
           <span class="slotrow"><button class="iconbtn copy" aria-label="${t('room_copy')}" title="${t('room_copy')}" data-toast="${t('room_link_copied', { link: room.link })}">${COPY_ICON}${TICK_ICON}</button>${share}</span>
           <span class="hint">${t('room_link_hint')}</span></div>
@@ -404,7 +406,7 @@ export const ONLINE_CSS = `
 .presentrow .present li { border: 2px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
 .presentrow .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
 .presentrow .present li.mine { border-color: var(--accent-edge); }
-/* How friends come in: three slots side by side, a row that scrolls on a narrow screen (2026-12-15). */
+/* How friends come in: three slots side by side; on a phone, three pills on a row (2026-12-15). */
 .roombar.share .sharetitle { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--ink); }
 .roombar .shareslots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; scrollbar-width: thin; }
 .roombar .slot { scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 2px solid var(--line2); border-radius: 12px; background: var(--surface); min-width: 0; }
@@ -419,6 +421,26 @@ export const ONLINE_CSS = `
 .roombar .iconbtn .tick { display: none; }
 .roombar .iconbtn.done svg { display: none; }
 .roombar .iconbtn.done .tick { display: block; color: var(--accent-edge); }
+.roombar .linkicon { display: none; }
+/* On a phone the three ways in are pills on one row (playtest of 2026-12-15): each one's
+   content in a line, no explanations; the code is its own label, the link has its icon. */
+@media (max-width: 700px) {
+  .roombar.share { padding: 8px 6px; }
+  .roombar.share .sharetitle { margin: 0 4px 6px; }
+  .roombar .shareslots { display: flex; gap: 4px; justify-content: space-between; scroll-snap-type: none; }
+  .roombar .slot { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 4px; padding: 3px 3px 3px 8px; border-radius: 999px; }
+  .roombar .slot .hint, .roombar .codeslot > .label, .roombar .linkslot > .label { display: none; }
+  .roombar .slotrow { min-height: 0; gap: 3px; }
+  .roombar .publicslot { padding-right: 9px; }
+  .roombar .publicslot .slotrow { order: -1; align-items: center; }
+  .roombar .publicslot input { margin: 0; width: 18px; height: 18px; }
+  .roombar .publicslot > .label { font-size: 11px; letter-spacing: 0; }
+  .roombar .slot .code { font-size: 14px; letter-spacing: .5px; }
+  .roombar .linkicon { display: block; color: var(--ink2); }
+  .roombar .linkicon svg { display: block; width: 16px; height: 16px; }
+  .roombar .iconbtn { width: 30px; height: 30px; border-radius: 50%; }
+  .roombar .iconbtn svg { width: 15px; height: 15px; }
+}
 /* Two columns (playtest of 2026-12-14): the room and "Public" in a box on the left, the ways in on the right. */
 .copiednote { position: fixed; top: 12px; left: 0; right: 0; margin: 0 auto; width: fit-content; z-index: 60; max-width: min(92vw, 640px); box-sizing: border-box; padding: 8px 16px; border-radius: 12px;
   background: var(--panel); color: var(--ink); border: 2px solid var(--accent-edge); box-shadow: 0 6px 18px rgba(70,55,60,.25); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; }

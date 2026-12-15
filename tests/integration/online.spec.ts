@@ -622,8 +622,19 @@ test('on a phone the room over the match fits the screen, the copy buttons copy 
     const box = (await b.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(title.y + 1);
   }
-  // On a phone the three ways in are a row that scrolls sideways.
-  expect(await host.locator('.lobby .roombar .shareslots').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
+  // On a phone the three ways in are pills on one row, all in view, each in a single line
+  // (playtest of 2026-12-15), with no explanations.
+  const row = (await host.locator('.lobby .roombar .shareslots').boundingBox())!;
+  const pills = await Promise.all(['.publicslot', '.codeslot', '.linkslot'].map(async x => (await host.locator(`.lobby .roombar ${x}`).boundingBox())!));
+  for (const p of pills) {
+    expect(p.height).toBeLessThan(46);
+    expect(Math.abs((p.y + p.height / 2) - (pills[0].y + pills[0].height / 2))).toBeLessThan(2);
+    expect(p.x + p.width).toBeLessThanOrEqual(row.x + row.width + 1);
+  }
+  expect(pills[1].x).toBeGreaterThan(pills[0].x + pills[0].width);
+  expect(pills[2].x).toBeGreaterThan(pills[1].x + pills[1].width);
+  expect(await host.locator('.lobby .roombar .shareslots').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await expect(host.locator('.lobby .roombar .slot .hint').first()).toBeHidden();
   await host.screenshot({ path: 'production/qa/evidence/online-share-slots-phone-2026-12-15.png' });
   await host.locator('.lobby .roombar .copy').click();
   await expect(host.locator('.lobby .roombar .copy')).toHaveClass(/done/);
