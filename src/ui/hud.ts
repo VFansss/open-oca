@@ -18,7 +18,7 @@ import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
-import { ONLINE_CSS, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { ONLINE_CSS, copiedNote, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -29,6 +29,7 @@ import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-co
 import type { ClockSetting } from '../game/pack';
 import { SETUP_CSS, setupExplain, type SetupInfo } from './setup-explain';
 import { EventLogView, LOG_CSS, type LogViewHandlers } from './event-log-view';
+import { copyText, pageCopyWays } from './clipboard';
 import type { Segment } from './event-log';
 import type { EventLogLook, EventLogSize } from '../play/settings';
 
@@ -942,13 +943,23 @@ export class Hud {
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
-    setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
+    // The match's log on the right of the ranking, to read again and copy (GDD 21 rule 7c).
+    const log = this.log?.plainText() ? this.log : null;
+    const standings = html`<ol>${list}</ol>`;
+    setHtml(this.screen, html`<div class="panel results${log ? ' withlog' : ''}"><h2>${t('results_title')}</h2>
       ${playlist ? html`<p class="playlistpos">${t('results_playlist', { n: playlist.n, total: playlist.total, name: playlist.name })}</p>` : ''}
-      <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p><ol>${list}</ol>
+      <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p>
+      ${log ? html`<div class="resultcols"><div>${standings}</div><section class="matchlog"><header><small>${t('log_title')}</small>
+        <button class="copylog" data-toast="${t('log_copied')}">${t('log_copy')}</button></header>
+        <ol class="loglines">${log.listMarkup()}</ol></section></div>` : standings}
       <div class="startrow"><button class="entry tolobby">${t('results_lobby')}</button>
       <button class="primary restart">${playlist ? t('results_next', { name: playlist.next }) : t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
     this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
+    const copyBtn = this.screen.querySelector<HTMLElement>('.copylog');
+    if (copyBtn && log) copyBtn.addEventListener('click', () => {
+      void copyText(log.plainText(), pageCopyWays()).then(ok => { if (ok) copiedNote(copyBtn.dataset.toast!); });
+    });
     this.screen.classList.remove('hidden');
   }
 
@@ -1176,10 +1187,10 @@ export class Hud {
     this.roll.classList.toggle('hidden', !on);
   }
 
-  /** Shows a die face; `rolling` shakes it. Null hides it. */
-  showDie(face: number | null, rolling = false): void {
+  /** Shows a die face; `rolling` shakes it; `edge` is the roller's colour on its border. Null hides it. */
+  showDie(face: number | null, rolling = false, edge: string | null = null): void {
     if (face === null) { this.die.classList.add('hidden'); return; }
-    setHtml(this.die, dieSvg(face, '#4a3f52'));
+    setHtml(this.die, dieSvg(face, '#4a3f52', edge));
     this.die.classList.remove('hidden');
     this.die.classList.toggle('rolling', rolling);
   }
@@ -1295,12 +1306,12 @@ export class Hud {
    * Makes the event log (GDD 21 rule 7b) with the saved look and size; the handlers save
    * the switch's look and a dragged size. Called once, after the settings are read.
    */
-  initLog(look: EventLogLook, size: EventLogSize | null, handlers: LogViewHandlers): void {
+  initLog(look: EventLogLook, size: EventLogSize | null, top: number | null, handlers: LogViewHandlers): void {
     const colors = (id: string): { light: string; dark: string } | null => {
       const s = this.seats.find(x => x.id === id);
       return s ? { light: s.color, dark: s.dark } : null;
     };
-    this.log = new EventLogView(this.root, this.tr, colors, handlers, this.cfg.hud.logMaxLines, look, size);
+    this.log = new EventLogView(this.root, this.tr, colors, handlers, this.cfg.hud.logMaxLines, this.cfg.hud.logKeptLines, look, size, top);
     this.log.show(!this.pauseBtn.classList.contains('hidden'));
   }
 
@@ -1409,6 +1420,9 @@ export class Hud {
     const s = this.seat(it.subject!);
     return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
   }
+
+  /** An event group's name as the player reads it ("Bankruptcy", or the theme's own). */
+  groupLabel(group: string): string { return this.groupInfo(group).label; }
 
   /** How an event group looks: core defaults, then the theme's own (GDD 32, rule 2b). The label is plain text. */
   private groupInfo(group: string): { icon: string; color: string; label: string } {

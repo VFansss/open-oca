@@ -193,4 +193,11 @@ describe('the event log (GDD 21 rule 7b)', () => {
     expect(validateSettings({ event_log_size: { w: 'wide', h: 300 } }, DEFAULTS).event_log_size).toBeNull();
     expect(validateSettings({ event_log_size: [300, 300] }, DEFAULTS).event_log_size).toBeNull();
   });
+
+  it('keeps a moved position rounded and within bounds; anything else is the top', () => {
+    expect(validateSettings({}, DEFAULTS).event_log_top).toBeNull();
+    expect(validateSettings({ event_log_top: 212.7 }, DEFAULTS).event_log_top).toBe(213);
+    expect(validateSettings({ event_log_top: -5 }, DEFAULTS).event_log_top).toBe(0);
+    expect(validateSettings({ event_log_top: 'low' }, DEFAULTS).event_log_top).toBeNull();
+  });
 });

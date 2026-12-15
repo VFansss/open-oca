@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-14
+> **Last Updated**: 2026-12-15
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -82,7 +82,8 @@ altri e su telefono solo icona e valore (GDD 4).
 
 **4. Il dado.** Compare al tiro, rotola per `roll_seconds` e si ferma sulla
 faccia del regista; sparisce all'inizio del loop successivo. Nell'MVP è un dado
-2D (GDD 17, regola 11).
+2D (GDD 17, regola 11). Il suo **bordo ha il colore di chi tira** (playtest del
+2026-12-15: si capisce subito di chi è il tiro).
 
 **5. La zona azioni.** Contiene solo ciò che si può fare adesso:
 - "Tira il dado" (Spazio o Invio) quando un umano deve tirare e lo schermo è in
@@ -115,17 +116,38 @@ spazio, si scorrono (ne restano `log_max_lines`). Come una chat di un MMO:
   pannello scuro, quello scuro sui pannelli chiari);
 - il cambio di un attributo ("Bruna: **−30** soldi", verde se sale, rosso se
   scende) sta **sotto la riga che lo ha causato**, rientrato, non in cima;
-- anche il cambio di fascia dell'orologio (GDD 19 regola 9) va nel registro.
+- anche il cambio di fascia dell'orologio (GDD 19 regola 9) va nel registro;
+- una **carta pescata** ha la sua riga, solo nel registro (i messaggi in alto
+  non la ripetono: la carta è già a schermo): "Bruna — Bancarotta: Carbone",
+  con il nome del gruppo (quello del tema, se ne ha uno), così una bancarotta o
+  un evento del regista si leggono; "Babbo Natale: Giro in slitta" per una
+  carta per tutti (playtest del 2026-12-15);
+- "Bruna tira 4" entra **quando il dado si ferma**, non mentre rotola; con il
+  movimento ridotto subito.
 
 Un pulsantino in alto a destra del registro (o il tasto `L`) cicla quattro
 stati: **spento** (tornano i messaggi in alto, resta solo il pulsantino) →
 **pannello scuro** (alto contrasto, il default) → **pannello chiaro** (vetro) →
 **appena visibile** (sfondo quasi trasparente, testo a metà opacità; torna pieno
-con il puntatore sopra). L'**angolo in basso a sinistra** si trascina, con il
-mouse o con il dito, per allargarlo o allungarlo. Stato e misura restano nelle
-impostazioni (`event_log`, `event_log_size`). Sul telefono (≤ 700 px) e sugli
-schermi bassi (≤ 480 px) il registro non c'è e restano i messaggi in alto. Si
-svuota a ogni nuova partita.
+con il puntatore sopra). L'**angolo in basso a sinistra** (squadrato, perché si
+veda la presa) si trascina, con il mouse o con il dito, per allargarlo o
+allungarlo. La **maniglia ↕ in alto a sinistra** lo sposta **solo in
+verticale** (anche con le frecce ↑ ↓ quando ha il focus); il registro resta
+tutto sullo schermo. Stato, misura e posizione restano nelle impostazioni
+(`event_log`, `event_log_size`, `event_log_top`). Sul telefono (≤ 700 px) e
+sugli schermi bassi (≤ 480 px) il registro non c'è e restano i messaggi in alto.
+Si svuota a ogni nuova partita.
+
+Il registro **tiene ogni riga della partita** (fino a `log_kept_lines`), anche
+mentre è spento o sul telefono; il pannello ne disegna le ultime
+`log_max_lines`.
+
+**7c. Il registro nel riepilogo** (playtest del 2026-12-15). La schermata di fine
+partita mostra il registro della partita **a destra della classifica** (sotto,
+sul telefono), con gli stessi colori, e un pulsante **Copia** che lo copia come
+testo (la più recente in cima, i cambi rientrati di quattro spazi sotto la loro
+causa) e lo dice con una nota in alto. Serve a rileggere la partita e a
+mandarla a chi cerca un bug.
 
 **8. Turbo.** Pulsante sotto la lista giocatori, con `T` (GDD 30). Ha tre stati
 (decisione 2026-12-07), un passo per pressione:
@@ -209,8 +231,11 @@ roll_toast_extra_seconds` (0,7 + 1 = 1,7).
 
 **Misura del registro:** larghezza `clamp(200, w, 60 % dello schermo)`,
 altezza `clamp(96, h, altezza schermo − 150)` (lo spazio sotto resta alla zona
-azioni); default 320 × 38 % dell'altezza. Righe tenute: `log_max_lines` in
-`config.json` `hud` (80, intervallo 10–300).
+azioni) se il registro è in cima, `clamp(96, h, altezza schermo − top − 10)` se è
+stato spostato; default 320 × 38 % dell'altezza. Posizione:
+`top = clamp(10, top, altezza schermo − altezza registro − 10)`. Righe disegnate:
+`log_max_lines` in `config.json` `hud` (80, intervallo 10–300); righe tenute per
+il riepilogo: `log_kept_lines` (3000, intervallo 100–20000).
 
 **Attributi mostrati per riga:** `min(visibili, attributes_shown)`, con
 `attributes_shown` in `config.json` `hud` (3, intervallo 1–8).
@@ -340,6 +365,18 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
   `boot.spec.ts`; `event-log-strong-2026-12-14.png`,
   `event-log-light-2026-12-14.png`, `event-log-faint-2026-12-14.png`,
   `event-log-off-2026-12-14.png`).
+- **AC-7b2** — **GIVEN** il registro acceso su 1280×720, **WHEN** l'umano tira,
+  **THEN** "Tu tiri N" non c'è mentre il dado rotola ed è in cima quando si
+  ferma, e il bordo del dado ha il colore dell'umano; l'angolo in basso a
+  sinistra è squadrato; trascinando la maniglia ↕ il registro scende di quanto
+  trascinato e non si sposta di lato, e la posizione resta nelle impostazioni
+  (e2e `boot.spec.ts`; `event-log-moved-2026-12-15.png`). Una carta pescata ha
+  la riga "nome — gruppo: titolo" (`event-log.test.ts`).
+- **AC-7c** — **GIVEN** una partita finita su 1280×720, **WHEN** si guarda il
+  riepilogo, **THEN** il registro della partita sta a destra della classifica,
+  con "Partita finita" in cima; **Copia** lo copia come testo, una riga per riga
+  del registro, e una nota lo dice (e2e `boot.spec.ts`;
+  `results-match-log-2026-12-15.png`).
 
 ## Open Questions
 

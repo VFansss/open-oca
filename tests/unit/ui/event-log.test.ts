@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../../../src/game/director';
 import { describe as describeEvent } from '../../../src/ui/describe';
-import { EventLog, LOG_LOOKS, logSegments, markDelta, markedName, nextLogLook, segments } from '../../../src/ui/event-log';
+import { EventLog, LOG_LOOKS, cardLine, logSegments, markDelta, markedName, nextLogLook, segments } from '../../../src/ui/event-log';
+import { fitLogSize, fitLogTop, logText } from '../../../src/ui/event-log-view';
 import { i18n } from '../../../src/game/i18n';
 import { textIn, type Text } from '../../../src/game/pack';
-import { makePack } from '../game/fixtures';
+import { makePack, textEvent } from '../game/fixtures';
 
 const pack = makePack();
 const read = (t: Text): string => textIn(t, 'it', 'it');
@@ -73,5 +74,40 @@ describe('event log', () => {
     expect(log.lines[0].sub).toBe(true);
     log.clear();
     expect(log.lines).toHaveLength(0);
+  });
+
+  it('names the player and the group of a card drawn, so a bankruptcy reads in the log', () => {
+    const cards = makePack({ events: { bankruptcy: [textEvent('bankrupt')], director: [textEvent('sleigh', [], 'all')] } });
+    const label = (g: string): string => ({ bankruptcy: 'Bankruptcy', director: 'Santa Claus' })[g] ?? g;
+    const one = ev({ type: 'eventShown', eventId: 'bankrupt', targets: ['b'] });
+    const marked = cardLine(one, markedName, cards, i18n, read, label)!;
+    expect(segments(marked, name)).toEqual([
+      { kind: 'player', id: 'b', text: 'Bruno' },
+      { kind: 'text', text: ' — Bankruptcy: bankrupt' },
+    ]);
+    expect(cardLine(ev({ type: 'eventShown', eventId: 'sleigh', targets: ['a', 'b'] }), name, cards, i18n, read, label)).toBe('Santa Claus: sleigh');
+  });
+
+  it('has no card line for another event or a card the pack lacks', () => {
+    expect(cardLine(ev({ type: 'rolled', playerId: 'a', dice: [3], total: 3 }), name, pack, i18n, read, g => g)).toBeNull();
+    expect(cardLine(ev({ type: 'eventShown', eventId: 'missing', targets: ['a'] }), name, pack, i18n, read, g => g)).toBeNull();
+  });
+
+  it('copies the match as text, newest first, a change indented under its cause', () => {
+    const log = new EventLog(10);
+    log.push([{ kind: 'player', id: 'b', text: 'Bruno' }, { kind: 'text', text: ' — Toll' }]);
+    log.push([{ kind: 'player', id: 'b', text: 'Bruno' }, { kind: 'text', text: ': ' }, { kind: 'delta', value: -30, text: '-30' }, { kind: 'text', text: ' coins' }], true);
+    log.push([{ kind: 'text', text: 'Round 2' }]);
+    expect(logText(log.lines)).toBe('Round 2\nBruno — Toll\n    Bruno: -30 coins');
+  });
+
+  it('keeps a moved panel on screen and a resized one within the screen', () => {
+    expect(fitLogTop(-50, 300, 720)).toBe(10);
+    expect(fitLogTop(600, 300, 720)).toBe(410);
+    expect(fitLogTop(200.4, 300, 720)).toBe(200);
+    // At the top the bottom keeps room for the action zone; moved down it may reach the edge.
+    expect(fitLogSize(300, 2000, 1280, 720)).toEqual({ w: 300, h: 570 });
+    expect(fitLogSize(300, 2000, 1280, 720, 200)).toEqual({ w: 300, h: 510 });
+    expect(fitLogSize(50, 10, 1280, 720)).toEqual({ w: 200, h: 96 });
   });
 });

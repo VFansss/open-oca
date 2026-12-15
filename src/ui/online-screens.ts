@@ -110,7 +110,7 @@ export interface JoinHandlers {
 }
 
 /** A note at the top of the screen for a few seconds: what was just copied. */
-function copiedNote(text: string): void {
+export function copiedNote(text: string): void {
   document.querySelector('.copiednote')?.remove();
   const note = document.createElement('div');
   note.className = 'copiednote';

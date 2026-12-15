@@ -133,7 +133,7 @@ test('a full match against one AI ends on the results screen with a ranking', as
   expect(state.scene).toBe('results');
   expect(state.match!.ranking).toHaveLength(2);
   expect(events).toBeGreaterThan(20);
-  await expect(page.locator('.results li')).toHaveCount(2);
+  await expect(page.locator('.results ol:not(.loglines) > li')).toHaveCount(2);
   // GDD 11, AC-07: Enter on the results goes back to the lobby.
   expect(await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); return g.scene; })).toBe('lobby');
   expect(errors).toEqual([]);
@@ -257,8 +257,9 @@ test('the event log replaces the top messages on a wide screen, cycles four look
   expect(await who.getAttribute('style')).toMatch(/--pc:#[0-9a-f]{6}/i);
   expect(await who.evaluate(b => getComputedStyle(b).fontWeight)).toBe('800');
   await expect(page.locator('.eventlog .loglines li.sub .delta').first()).toHaveClass(/good|bad/);
-  // Newest first: after one more roll its line is on top.
-  const top = await page.evaluate(() => {
+  // Newest first: after one more roll its line is on top, once the die has stopped (playtest of
+  // 2026-12-15: not while it tumbles). The die's border is the roller's colour.
+  const roll = await page.evaluate(() => {
     const g = window.game!;
     for (let n = 0; n < 3000; n++) {
       if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.step(1, false); break; }
@@ -266,9 +267,16 @@ test('the event log replaces the top messages on a wide screen, cycles four look
       g.step(1, false);
     }
     g.step(1, true);
-    return document.querySelector('.eventlog .loglines li')!.textContent;
+    const top = (): string => document.querySelector('.eventlog .loglines li')!.textContent!;
+    const tumbling = top();
+    const edge = document.querySelector('.die svg rect')!.getAttribute('stroke');
+    g.step(60, true);
+    return { tumbling, stopped: top(), edge };
   });
-  expect(top).toMatch(/rolls \d+/);
+  expect(roll.tumbling).not.toMatch(/rolls \d+/);
+  expect(roll.stopped).toMatch(/^You rolls \d+$/);
+  const youColor = await page.locator('.side .player').first().evaluate(r => getComputedStyle(r).getPropertyValue('--c').trim());
+  expect(roll.edge?.toLowerCase()).toBe(youColor.toLowerCase());
   // The newest line fades in (in real time): wait it out for the picture.
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'production/qa/evidence/event-log-strong-2026-12-14.png' });
@@ -308,6 +316,44 @@ test('the event log replaces the top messages on a wide screen, cycles four look
   expect(after.height).toBeGreaterThan(before.height + 40);
   expect(Math.abs(after.x + after.width - (before.x + before.width))).toBeLessThan(2);
   expect((await saved()).event_log_size).toEqual({ w: Math.round(after.width), h: Math.round(after.height) });
+  // The corner is square, so the grip shows whole (playtest of 2026-12-15).
+  expect(await log.evaluate(l => getComputedStyle(l).borderBottomLeftRadius)).toBe('0px');
+  // The handle at the top left moves the panel down only; the place is kept.
+  const handle = (await page.locator('.eventlog .logmove').boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 - 200, handle.y + handle.height / 2 + 120, { steps: 5 });
+  await page.mouse.up();
+  const moved = (await log.boundingBox())!;
+  expect(Math.abs(moved.y - after.y - 120)).toBeLessThan(2);
+  expect(Math.abs(moved.x - after.x)).toBeLessThan(2);
+  expect(await saved()).toMatchObject({ event_log_top: Math.round(moved.y) });
+  await page.screenshot({ path: 'production/qa/evidence/event-log-moved-2026-12-15.png' });
+});
+
+// GDD 21 rule 7c: the match's log on the right of the results, to read again and copy.
+test('the results show the match log beside the ranking, and Copy copies it as text', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en');
+  const { state } = await playMatch(page);
+  expect(state.scene).toBe('results');
+  const lines = page.locator('.results .matchlog ol.loglines > li');
+  expect(await lines.count()).toBeGreaterThan(20);
+  await expect(lines.first()).toContainText('Match over');
+  await expect(page.locator('.results .matchlog b.who').first()).toBeVisible();
+  // The log is right of the ranking.
+  const ranking = (await page.locator('.results ol:not(.loglines)').boundingBox())!;
+  const log = (await page.locator('.results .matchlog').boundingBox())!;
+  expect(log.x).toBeGreaterThan(ranking.x + ranking.width);
+  await page.screenshot({ path: 'production/qa/evidence/results-match-log-2026-12-15.png' });
+  await page.locator('.results .copylog').click();
+  await expect(page.locator('.copiednote')).toHaveText('Match log copied');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text.split('\n')[0]).toContain('Match over');
+  expect(text).toMatch(/\n {4}\S+: [+-]\d+ /);
+  expect(text.split('\n').length).toBe(await lines.count());
+  await ctx.close();
 });
 
 test('on a phone the event log is not shown and the messages stay on top', async ({ page }) => {

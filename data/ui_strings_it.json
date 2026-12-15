@@ -337,5 +337,10 @@
   "log_look_off": "spento, messaggi in alto",
   "log_look_strong": "pannello scuro",
   "log_look_light": "pannello chiaro",
-  "log_look_faint": "appena visibile"
+  "log_look_faint": "appena visibile",
+  "log_card": "{name} — {group}: {title}",
+  "log_card_all": "{group}: {title}",
+  "log_move": "Sposta il registro in su o in giù (↑ ↓)",
+  "log_copy": "Copia",
+  "log_copied": "Registro della partita copiato"
 }

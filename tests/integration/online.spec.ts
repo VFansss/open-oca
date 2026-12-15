@@ -565,7 +565,7 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
   expect((await state(host)).logLength).toBeGreaterThan(before);
 
   await playOut(host, late);
-  await expect(host.locator('.results li', { hasText: 'Dora' }).locator('.late')).toBeVisible();
+  await expect(host.locator('.results ol:not(.loglines) > li', { hasText: 'Dora' }).locator('.late')).toBeVisible();
   await host.screenshot({ path: shot('late-join-results') });
   // A new match: Dora plays from the start, without the label.
   await hostStarts(host, '.results .restart');

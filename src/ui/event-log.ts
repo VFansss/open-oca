@@ -4,7 +4,9 @@
 // players' names apart, so they can be drawn bold in their colour) and keeps the list.
 
 import type { GameEvent } from '../game/director';
-import type { NameOf } from './describe';
+import type { Translator } from '../game/i18n';
+import type { Pack } from '../game/pack';
+import type { NameOf, ReadText } from './describe';
 import { signed } from './describe';
 
 /** How the log looks: off (the toasts come back), a strong panel, a light one, a faint one. */
@@ -79,6 +81,25 @@ export function markDelta(parts: readonly Segment[], value: number): Segment[] {
 export function logSegments(e: GameEvent, marked: string, name: NameOf): Segment[] {
   const parts = segments(marked, name);
   return e.type === 'attribute' ? markDelta(parts, e.applied) : parts;
+}
+
+/**
+ * The line of a card drawn, for the log only (the card itself is on screen; the toasts say
+ * nothing): "Bruna — Bankruptcy: Coal", with the group's label, so a bankruptcy or a
+ * director's event reads in the log; "Santa Claus: Sleigh ride" for a card for everyone.
+ * Null for any other event, or a card the pack does not have.
+ */
+export function cardLine(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, groupLabel: (group: string) => string): string | null {
+  if (e.type !== 'eventShown') return null;
+  for (const [group, list] of pack.events) {
+    const ev = list.find(x => x.id === e.eventId);
+    if (!ev) continue;
+    const title = read(ev.title);
+    return e.targets.length === 1
+      ? tr.t('log_card', { name: name(e.targets[0]), group: groupLabel(group), title })
+      : tr.t('log_card_all', { group: groupLabel(group), title });
+  }
+  return null;
 }
 
 /** The lines of a match, newest first, at most `max` of them. */

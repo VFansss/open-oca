@@ -51,6 +51,8 @@ export interface Settings {
   readonly event_log: EventLogLook;
   /** The event log's size, dragged by its corner; null until the player resizes it. */
   readonly event_log_size: EventLogSize | null;
+  /** The event log's distance from the top in pixels, moved by its handle; null is the top. */
+  readonly event_log_top: number | null;
   /** The hidden debug mode: network diagnostics on the online screens (GDD 22 rule 5d). */
   readonly debug: boolean;
   /** The last lobby, checked by `restoreSetup` when it is used. */
@@ -77,6 +79,7 @@ const LOG_LOOKS: readonly EventLogLook[] = ['off', 'strong', 'light', 'faint'];
 /** A saved log size is kept within these bounds; the screen clamps it again to what fits. */
 const LOG_W = [160, 1600] as const;
 const LOG_H = [80, 1600] as const;
+const LOG_TOP = [0, 3000] as const;
 /** The scales' step: the options offer 1, 1.25, 1.5 for the text, 1, 1.5, 2 for reading. */
 const SCALE_STEP = 0.25;
 const VOLUME_STEP = 0.05;
@@ -110,6 +113,12 @@ function logSize(v: unknown): EventLogSize | null {
   return { w: clamp(v.w, LOG_W), h: clamp(v.h, LOG_H) };
 }
 
+/** A saved log position: a finite number, rounded and kept within bounds; anything else is null. */
+function logTop(v: unknown): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  return Math.round(Math.min(LOG_TOP[1], Math.max(LOG_TOP[0], v)));
+}
+
 /** Every field from its default. */
 export function defaultSettings(d: SettingsDefaults): Settings {
   return validateSettings({}, d);
@@ -138,6 +147,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     high_contrast: bool(raw.high_contrast),
     event_log: LOG_LOOKS.includes(raw.event_log as EventLogLook) ? raw.event_log as EventLogLook : 'strong',
     event_log_size: logSize(raw.event_log_size),
+    event_log_top: logTop(raw.event_log_top),
     debug: bool(raw.debug),
     lobby: isObject(raw.lobby) ? raw.lobby : null,
   };

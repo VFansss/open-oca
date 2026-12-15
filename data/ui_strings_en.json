@@ -337,5 +337,10 @@
   "log_look_off": "off, messages on top",
   "log_look_strong": "dark panel",
   "log_look_light": "light panel",
-  "log_look_faint": "barely visible"
+  "log_look_faint": "barely visible",
+  "log_card": "{name} — {group}: {title}",
+  "log_card_all": "{group}: {title}",
+  "log_move": "Move the log up or down (↑ ↓)",
+  "log_copy": "Copy",
+  "log_copied": "Match log copied"
 }

@@ -24,7 +24,7 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { logSegments, markedName, nextLogLook } from './ui/event-log';
+import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import type { SetupInfo } from './ui/setup-explain';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
@@ -218,6 +218,10 @@ let controller: MatchController | null = null;
 let board: BoardScene | null = null;
 let seats: SeatInfo[] = [];
 let dieTimer = 0, dieFace = 1;
+/** The roller's colour on the die's border (GDD 21 rule 4). */
+let dieEdge: string | null = null;
+/** A roll's log line, held until the die stops tumbling (GDD 21 rule 7b). */
+let pendingRoll: Segment[] | null = null;
 const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: looks only
 
 const hud = new Hud(document.body, config, pack, i18n, read, {
@@ -278,9 +282,10 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
 hud.setMusicDefault(config.musicVolume);
 hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 // The event log on a wide screen (GDD 21 rule 7b): its look and size are the player's.
-hud.initLog(settings.value.event_log, settings.value.event_log_size, {
+hud.initLog(settings.value.event_log, settings.value.event_log_size, settings.value.event_log_top, {
   onLook: look => settings.set({ event_log: look }),
   onResize: size => settings.set({ event_log_size: size }),
+  onMove: top => settings.set({ event_log_top: top }),
 });
 
 /** "Opzioni" (GDD 23 rule 6): over the paused match from the pause menu, else from the main menu. */
@@ -821,6 +826,8 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setSeats(seats);
   hud.hideScreen();
   hud.clearLog();
+  pendingRoll = null;
+  dieEdge = null;
   hud.showTable(true);
   // A guest's replica comes started, with the match so far: the screen catches up from its log.
   if (d.log.length === 0) d.start();
@@ -1441,7 +1448,8 @@ function show(e: GameEvent): void {
     case 'rolled':
       dieTimer = config.timing.rollSeconds;
       dieFace = e.dice[0];
-      hud.showDie(dieFace, true);
+      dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
+      hud.showDie(dieFace, true, dieEdge);
       tone(220, 0.08, 'square', 0.15);
       break;
     case 'moved':
@@ -1502,13 +1510,14 @@ function show(e: GameEvent): void {
       if (onlineGuest) dayClock?.sync(e.minute);
       if (e.period !== shownPeriod && !quiet) {
         const said = i18n.t(`time_${e.period}`);
-        if (hud.logActive) hud.logLine([{ kind: 'text', text: said }]); else hud.toast(said);
+        logLine([{ kind: 'text', text: said }]);
+        if (!hud.logActive) hud.toast(said);
       }
       shownPeriod = e.period;
       break;
   }
   shownRows.show(e);
-  if (line && !quiet) say(e, line);
+  say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
 }
@@ -1517,12 +1526,32 @@ function show(e: GameEvent): void {
  * An event's line: into the log on a wide screen with the log on, the players' names apart
  * and an attribute's change under its cause (GDD 21 rule 7b); otherwise a toast (rule 7).
  */
-function say(e: GameEvent, line: string): void {
-  if (hud.logActive) {
-    const marked = describe(e, markedName, played ?? pack, i18n, read);
-    if (marked) hud.logLine(logSegments(e, marked, nameOf), e.type === 'attribute');
-  } else if (e.type === 'rolled') hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+function say(e: GameEvent, line: string | null, quiet: boolean): void {
+  // The log keeps every line, also while it is off or on a phone: the results show it (rule 7c).
+  const p = played ?? pack;
+  const marked = describe(e, markedName, p, i18n, read) ?? cardLine(e, markedName, p, i18n, read, g => hud.groupLabel(g));
+  if (marked) {
+    const segs = logSegments(e, marked, nameOf);
+    // "X rolls Y" once the die has stopped on Y, not while it tumbles.
+    if (e.type === 'rolled' && !still()) { flushRoll(); pendingRoll = segs; } else logLine(segs, e.type === 'attribute');
+  }
+  if (!line || quiet || hud.logActive) return;
+  if (e.type === 'rolled') hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   else hud.toast(line);
+}
+
+/** A line into the log, after a roll still held: the log keeps the order things happened in. */
+function logLine(segs: readonly Segment[], sub = false): void {
+  flushRoll();
+  hud.logLine(segs, sub);
+}
+
+/** The held roll's line, into the log now. */
+function flushRoll(): void {
+  if (!pendingRoll) return;
+  const segs = pendingRoll;
+  pendingRoll = null;
+  hud.logLine(segs);
 }
 
 /** `show` for an event of the match before this guest came in: its result only, no card, toast or sound. */
@@ -1634,8 +1663,9 @@ function step(): void {
       dieTimer -= STEP;
       // With reduced motion the die shows its face at once, without tumbling (GDD 24 rule 3).
       const tumbling = dieTimer > 0 && !still();
-      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling);
+      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling, dieEdge);
     }
+    if (dieTimer <= 0) flushRoll();
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : []);
@@ -1647,6 +1677,7 @@ function step(): void {
       hud.showTable(false);
       hud.hideCard();
       if (!onlineGuest) countWin(d);
+      flushRoll();
       hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById());
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
