@@ -220,6 +220,8 @@ export const HUD_CSS = `
 .panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
 .panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
 @media (max-width: 480px) { .mainmenu:has(> .fsbtn.corner) .logo { margin-top: 46px; } }
+/* The online room's title clears the corner's buttons on a narrow screen (playtest of 2026-12-15). */
+@media (max-width: 640px) { .panel.lobby:has(> .uitoggle) > h1 { margin-top: 46px; } }
 /* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
 @media (max-width: 520px) { .panel { box-sizing: border-box; } }
 .fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }

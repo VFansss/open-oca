@@ -215,6 +215,18 @@ test('a guest sees the host choice live, the start countdown explains the match,
   const present = (await host.locator('.lobby .players-col .presentrow').boundingBox())!;
   const seatList = (await host.locator('.lobby .players-col .seats').boundingBox())!;
   expect(present.y + present.height).toBeLessThanOrEqual(seatList.y + 1);
+  // The menu's corner in the room, for the host and the guest: music, sun/moon, full screen.
+  for (const [page, panel] of [[host, '.panel.lobby'], [guest, '.panel.join']] as const) {
+    for (const b of ['.musicbtn', '.uitoggle', '.fsbtn.corner']) await expect(page.locator(`${panel} > ${b}`)).toBeVisible();
+  }
+  const before = await guest.locator('.hud').getAttribute('data-ui');
+  await guest.locator('.panel.join > .uitoggle').click();
+  await expect(guest.locator('.hud')).not.toHaveAttribute('data-ui', before!);
+  await guest.locator('.panel.join > .uitoggle').click();
+  await expect(guest.locator('.hud')).toHaveAttribute('data-ui', before!);
+  await host.locator('.panel.lobby > .musicbtn').click();
+  await expect(host.locator('.panel.lobby > .musicpop')).toBeVisible();
+  await host.locator('.panel.lobby > .musicbtn').click();
   await host.screenshot({ path: 'production/qa/evidence/online-host-share-slots-2026-12-15.png' });
 
   // The host picks another Mode and Ruleset: the guest's room shows them with their descriptions.
@@ -602,6 +614,14 @@ test('on a phone the room over the match fits the screen, the copy buttons copy 
   const link = await roomLink(host, '.lobby');
   // The link is copied, not shown: a note at the top says what was copied (playtest of 2026-12-14).
   await expect(host.locator('.lobby .roombar .link')).toBeHidden();
+  // On a phone the title clears the corner's three buttons.
+  const title = (await host.locator('.lobby > h1').boundingBox())!;
+  const corner = await host.locator('.panel.lobby > .musicbtn, .panel.lobby > .uitoggle, .panel.lobby > .fsbtn.corner').all();
+  expect(corner.length).toBeGreaterThanOrEqual(2);
+  for (const b of corner) {
+    const box = (await b.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(title.y + 1);
+  }
   // On a phone the three ways in are a row that scrolls sideways.
   expect(await host.locator('.lobby .roombar .shareslots').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
   await host.screenshot({ path: 'production/qa/evidence/online-share-slots-phone-2026-12-15.png' });

@@ -825,6 +825,8 @@ export class Hud {
         <p class="help">${view.canStart ? t(view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
     if (wasLobby) keepPlace(this.screen, draw); else draw();
+    // The online room has the menu's corner: music, sun/moon, full screen (playtest of 2026-12-15).
+    if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.lobby')!);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
     each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
@@ -876,6 +878,18 @@ export class Hud {
   /** The guest's join screen (GDD 6). */
   showJoin(view: JoinView, on: JoinHandlers): void {
     showJoin(this.screen, this.tr, view, on);
+    // The room before the match has the menu's corner too; over the match the pause menu has it.
+    if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.join')!);
+  }
+
+  /** The corner of the main menu (music, sun/moon, full screen), added to `panel` and wired. */
+  private addCorner(panel: HTMLElement): void {
+    const box = document.createElement('div');
+    setHtml(box, html`${this.uiToggle()}${this.musicQuick()}`);
+    panel.append(...box.childNodes);
+    this.bindUiToggle(panel);
+    this.bindMusicQuick(panel);
+    this.setMusicQuick(this.musicLevel);
   }
 
   /** True while the guest's screen is on show. */
