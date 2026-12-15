@@ -18,7 +18,7 @@ import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
-import { ONLINE_CSS, copiedNote, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -806,6 +806,7 @@ export class Hud {
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
+            ${view.room ? presentRow(view.room.bar.present, t) : ''}
             <ul class="seats">${rows}</ul>
             ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>

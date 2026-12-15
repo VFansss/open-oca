@@ -126,7 +126,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   // The guest comes into the room without a seat: the host's bar shows it.
   const guest = await joinRoom(guestBrowser, link, 'Bea', shots);
   const guestErrors = errorsOf(guest);
-  await expect(host.locator('.roombar .present .guest')).toHaveText('Bea');
+  await expect(host.locator('.presentrow .present .guest')).toHaveText('Bea');
   expect((await state(guest)).online?.state).toBe('room');
   // The host's seat, left as "You" in the lobby, is "Host" to the guest.
   await expect(guest.locator('.join .seats')).toContainText('Host');
@@ -135,7 +135,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await guest.locator('.join .sit[data-seat="p3"]').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
   await expect(host.locator('.seat .name[data-i="3"]')).toHaveValue('Bea');
-  await expect(host.locator('.roombar .present .guest')).toHaveCount(0);
+  await expect(host.locator('.presentrow .present .guest')).toHaveCount(0);
   await guest.locator('.join .stand').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('empty');
   await host.locator('.seat .assign[data-i="3"]').selectOption({ label: 'Bea' });
@@ -203,12 +203,19 @@ test('a guest sees the host choice live, the start countdown explains the match,
   const guest = await joinByCode(host, browser);
   const guestErrors = errorsOf(guest);
   await expect(guest.locator('.join .explain .mode b')).toHaveText('Classic');
-  // The host's room on two columns: who is in it and "Public" on the left, the ways in on the right.
-  const [left, right] = await Promise.all(['.lobby .roomleft', '.lobby .roomcard'].map(async x => (await host.locator(x).boundingBox())!));
-  expect(right.x).toBeGreaterThan(left.x + left.width);
-  await expect(host.locator('.lobby .roomleft .public')).toBeVisible();
-  await expect(host.locator('.lobby .roomleft .present')).toContainText('Guest 1');
-  await host.screenshot({ path: evidence('online-host-lobby-two-columns') });
+  // The ways in side by side: Public, the room's code, the direct link (playtest of 2026-12-15).
+  const slots = await Promise.all(['.publicslot', '.codeslot', '.linkslot'].map(async x => (await host.locator(`.lobby .roombar ${x}`).boundingBox())!));
+  expect(slots[1].x).toBeGreaterThan(slots[0].x + slots[0].width);
+  expect(slots[2].x).toBeGreaterThan(slots[1].x + slots[1].width);
+  expect(Math.abs(slots[2].y - slots[0].y)).toBeLessThan(2);
+  await expect(host.locator('.lobby .roombar .public')).toBeVisible();
+  await expect(host.locator('.lobby .roombar .copycode svg').first()).toBeVisible();
+  // "In the room" over the list of players.
+  await expect(host.locator('.lobby .players-col .presentrow .present')).toContainText('Guest 1');
+  const present = (await host.locator('.lobby .players-col .presentrow').boundingBox())!;
+  const seatList = (await host.locator('.lobby .players-col .seats').boundingBox())!;
+  expect(present.y + present.height).toBeLessThanOrEqual(seatList.y + 1);
+  await host.screenshot({ path: 'production/qa/evidence/online-host-share-slots-2026-12-15.png' });
 
   // The host picks another Mode and Ruleset: the guest's room shows them with their descriptions.
   await host.locator('.lobby .change').click();
@@ -269,7 +276,7 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(host.locator('.lobby .start')).toBeEnabled();
   const guest = await joinByCode(host, browser);
-  await expect(host.locator('.roombar .present .guest')).toHaveText('Guest 1');
+  await expect(host.locator('.presentrow .present .guest')).toHaveText('Guest 1');
   // The host's theme is the match's: on the guest's screen its look and its music (GDD 23 rule 3).
   await host.locator('.lobby .theme').selectOption('cyberpunk');
   await hostStarts(host);
@@ -392,7 +399,7 @@ test('a public room is in the list "Play online" read at once; the list reads ag
   await room.locator('.go').click();
   await guest.locator('.join .go').click();
   await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
-  await expect(host.locator('.roombar .present .guest')).toHaveCount(1);
+  await expect(host.locator('.presentrow .present .guest')).toHaveCount(1);
 
   // Private again: after a refresh the room is gone.
   await box.uncheck();
@@ -581,24 +588,36 @@ test('a guest who comes in mid-match takes a free seat, plays from the start til
 
 // GDD 6 rules 4 and 8: on a phone the room over the match fits the screen, from its title to
 // "Back to the match"; the pause menu's room button looks like its neighbours; "Copy" copies.
-test('on a phone the room over the match fits the screen, and the copy buttons copy', async ({ browser }) => {
+test('on a phone the room over the match fits the screen, the copy buttons copy and the link shares', async ({ browser }) => {
   test.setTimeout(90_000);
   // The clipboard as a browser that lets the page copy (the fallback over plain http is a unit test).
   const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  // A phone's share sheet, recorded: what the page hands it.
+  await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: (data: ShareData) => { (window as unknown as { shared: ShareData }).shared = data; return Promise.resolve(); } });
+  });
   const host = await ctx.newPage();
   await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=en'));
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   // The link is copied, not shown: a note at the top says what was copied (playtest of 2026-12-14).
   await expect(host.locator('.lobby .roombar .link')).toBeHidden();
+  // On a phone the three ways in are a row that scrolls sideways.
+  expect(await host.locator('.lobby .roombar .shareslots').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
+  await host.screenshot({ path: 'production/qa/evidence/online-share-slots-phone-2026-12-15.png' });
   await host.locator('.lobby .roombar .copy').click();
-  await expect(host.locator('.lobby .roombar .copy')).toHaveText('Copied ✓');
+  await expect(host.locator('.lobby .roombar .copy')).toHaveClass(/done/);
   await expect(host.locator('.copiednote')).toHaveText(`Link copied: ${link}`);
   expect((await host.locator('.copiednote').boundingBox())!.y).toBeLessThan(40);
   await host.screenshot({ path: 'production/qa/evidence/online-link-copied-phone-2026-12-14.png' });
   expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
   await host.locator('.lobby .roombar .copycode').click();
-  expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  const code = await host.evaluate(() => navigator.clipboard.readText());
+  expect(code).toMatch(/^[2-9A-Z]{3}-[2-9A-Z]{3}$/);
+  await expect(host.locator('.copiednote')).toHaveText(`Room code copied: ${code}`);
+  // Share hands the link to the phone's share sheet, with a line that names the room.
+  await host.locator('.lobby .roombar .share').click();
+  expect(await host.evaluate(() => (window as unknown as { shared: ShareData }).shared)).toEqual({ title: 'Open Oca', text: `Come and play Open Oca with me! Room ${code}`, url: link });
   await hostStarts(host);
   await expect.poll(async () => (await state(host)).scene).toBe('play');
   await host.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });

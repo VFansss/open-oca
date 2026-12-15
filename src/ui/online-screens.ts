@@ -128,8 +128,14 @@ function copy(field: HTMLInputElement | HTMLTextAreaElement | null, text: string
   field?.select();
   void copyText(text, pageCopyWays()).then(ok => {
     if (ok && button instanceof HTMLElement && button.dataset.toast) copiedNote(button.dataset.toast);
-    // The button says it for a moment: "Copied ✓".
-    if (!ok || !(button instanceof HTMLElement) || !button.dataset.done) return;
+    if (!ok || !(button instanceof HTMLElement)) return;
+    // An icon button shows a tick for a moment; a button with words says "Copied ✓".
+    if (button.classList.contains('iconbtn')) {
+      button.classList.add('done');
+      setTimeout(() => button.classList.remove('done'), 1500);
+      return;
+    }
+    if (!button.dataset.done) return;
     // A button with an icon changes only its words.
     const words = button.querySelector<HTMLElement>('.lbl') ?? button;
     const was = words.textContent;
@@ -137,6 +143,16 @@ function copy(field: HTMLInputElement | HTMLTextAreaElement | null, text: string
     setTimeout(() => { words.textContent = was; }, 1500);
     field?.select();
   });
+}
+
+/** Three dots joined by two lines: "share", as on a phone. */
+const SHARE_ICON = html`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/></svg>`;
+/** A tick: shown on a copy button for a moment after it copied. */
+const TICK_ICON = html`<svg class="tick" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+
+/** The phone's share sheet, where the browser has one (`navigator.share`). */
+function canShare(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 }
 
 /** Two sheets, one over the other: "copy". */
@@ -168,47 +184,52 @@ function chosenRow(chosen: { title: string; detail: string; playlist: boolean },
   return html`<div class="chosenrow"><div><small>${t(chosen.playlist ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${chosen.title}</b>${chosen.detail ? html` <span>${chosen.detail}</span>` : ''}</div></div>`;
 }
 
-/** The room's code, its link with "Copy", or what keeps it from being there (GDD 6 rules 3, 4, 12). */
-function roomCard(room: RoomCard, t: Translator['t']): SafeHtml {
+/**
+ * How friends come in (GDD 6 rule 4, playtest of 2026-12-15): side by side, "Public" (the host's,
+ * once the room is open), the room's code with a copy icon, the direct link with copy and, where
+ * the browser has a share sheet, share. Or what keeps the room from being there (rules 3, 12).
+ */
+function shareCard(room: RoomCard, isPublic: boolean | undefined, t: Translator['t']): SafeHtml {
   if (room.status === 'error') {
-    return html`<div class="roomcard"><p class="bad" role="alert">${t(room.error ?? 'online_error')}</p>
-      <button class="entry retry">${t('room_retry')}</button></div>`;
+    return html`<div class="roombar share"><p class="bad" role="alert">${t(room.error ?? 'online_error')}</p>
+      <button class="entry retry">${t('room_retry')}</button>${netLog(room.log, t)}</div>`;
   }
-  if (room.status === 'creating' || !room.code || !room.link) return html`<div class="roomcard"><p class="status">${t('room_creating')}</p></div>`;
-  // The link is long and says nothing to read: it is copied, not shown; a note at the top says what
-  // was copied (playtest of 2026-12-14). The field stays, hidden, for the page's copy.
-  return html`<div class="roomcard">
-      <p class="status">${t('room_share')}</p>
-      <div class="coderow"><span class="label">${t('room_code')}</span><b class="code" aria-label="${t('room_code')}">${room.code}</b>
-        <button class="entry copycode" data-done="${t('room_copied')}">${t('room_copy_code')}</button></div>
-      <p class="or"><span>${t('room_or')}</span></p>
-      <div class="invite"><span class="label">${t('room_link')}</span>
-        <input class="link" type="hidden" value="${room.link}">
-        <button class="entry copy" data-done="${t('room_copied')}" data-toast="${t('room_link_copied', { link: room.link })}">${COPY_ICON}<span class="lbl">${t('room_copy')}</span></button></div>
-    </div>`;
+  if (room.status === 'creating' || !room.code || !room.link) {
+    return html`<div class="roombar share"><p class="status">${t('room_creating')}</p>${netLog(room.log, t)}</div>`;
+  }
+  const pub = isPublic === undefined ? '' : html`<label class="slot publicslot"><span class="label">${t('room_slot_public')}</span>
+      <span class="slotrow"><input type="checkbox" class="public"${isPublic ? html` checked` : ''}><span class="hint">${t('room_public_hint')}</span></span></label>`;
+  // The link is long and says nothing to read: it is copied or shared, not shown; a note at the top
+  // says what was copied (playtest of 2026-12-14). The field stays, hidden, for the page's copy.
+  const share = canShare()
+    ? html`<button class="iconbtn share" aria-label="${t('room_share_link')}" title="${t('room_share_link')}" data-text="${t('room_share_text', { code: room.code })}">${SHARE_ICON}</button>` : '';
+  return html`<div class="roombar share"><p class="sharetitle">${t('room_share')}</p>
+      <div class="shareslots">${pub}
+        <div class="slot codeslot"><span class="label">${t('room_code')}</span>
+          <span class="slotrow"><b class="code" aria-label="${t('room_code')}">${room.code}</b>
+          <button class="iconbtn copycode" aria-label="${t('room_copy_code')}" title="${t('room_copy_code')}" data-toast="${t('room_code_copied', { code: room.code })}">${COPY_ICON}${TICK_ICON}</button></span>
+          <span class="hint">${t('room_code_hint')}</span></div>
+        <div class="slot linkslot"><span class="label">${t('room_direct_link')}</span>
+          <input class="link" type="hidden" value="${room.link}">
+          <span class="slotrow"><button class="iconbtn copy" aria-label="${t('room_copy')}" title="${t('room_copy')}" data-toast="${t('room_link_copied', { link: room.link })}">${COPY_ICON}${TICK_ICON}</button>${share}</span>
+          <span class="hint">${t('room_link_hint')}</span></div>
+      </div>${netLog(room.log, t)}</div>`;
 }
 
 /**
- * The host's bar (GDD 6 rule 4b): the guests in the room without a seat, and the room's code
- * and link to give friends.
+ * The host's bar (GDD 6 rule 4b): how friends come in. Who is in the room without a seat is
+ * `presentRow`, over the list of players (playtest of 2026-12-15).
  */
 export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
-  const present = view.present.length
-    ? view.present.map(g => html`<li class="guest" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
-    : html`<li class="none">${t('room_nobody')}</li>`;
-  // Two columns (playtest of 2026-12-14): who is in the room and "Public" in a box on the left, how
-  // to let friends in on the right. One under the other on a phone.
-  return html`<div class="roombar two">
-      <div class="roomleft">${publicBox(view, t)}<div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present}</ul></div></div>
-      ${view.room ? roomCard(view.room, t) : ''}${netLog(view.room?.log ?? null, t)}
-    </div>`;
+  return view.room ? shareCard(view.room, view.room.status === 'open' ? view.public : undefined, t) : html``;
 }
 
-/** The host's "Public" box, once the room is open (GDD 6 rule 3c): private unless ticked. */
-function publicBox(view: RoomBarView, t: Translator['t']): SafeHtml | '' {
-  if (view.public === undefined || view.room?.status !== 'open') return '';
-  return html`<label class="publicrow"><input type="checkbox" class="public"${view.public ? html` checked` : ''}>
-    <span><b>${t('room_public')}</b> ${t('room_public_desc')}</span></label>`;
+/** "In the room": the guests without a seat, over the list of players (GDD 6 rule 4b); `you` marks this guest. */
+export function presentRow(present: readonly RoomGuest[], t: Translator['t'], you: string | null = null): SafeHtml {
+  const items = present.length
+    ? present.map(g => html`<li class="guest${g.id === you ? ' mine' : ''}" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
+    : html`<li class="none">${t('room_nobody')}</li>`;
+  return html`<div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${items}</ul></div>`;
 }
 
 /** Wires the bar drawn by `roomBar` inside `root`. */
@@ -219,6 +240,12 @@ export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
   copyLink?.addEventListener('click', () => { if (link) copy(null, link.value, copyLink); });
   const copyCode = root.querySelector('.roombar .copycode');
   copyCode?.addEventListener('click', () => copy(null, root.querySelector('.roombar .code')?.textContent ?? '', copyCode));
+  // The phone's share sheet: closing it without sharing is no error.
+  const share = root.querySelector<HTMLElement>('.roombar .share');
+  share?.addEventListener('click', () => {
+    if (!link || !canShare()) return;
+    navigator.share({ title: 'Open Oca', text: share.dataset.text ?? '', url: link.value }).catch(() => {});
+  });
   root.querySelector('.roombar .retry')?.addEventListener('click', () => on.onRetry());
   const pub = root.querySelector<HTMLInputElement>('.roombar .public');
   pub?.addEventListener('change', () => on.onPublic?.(pub.checked));
@@ -303,6 +330,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       ${roomBar(bar, t)}
       ${chosenRow(chosen, t)}
       <p class="sub">${t('room_in_match')}</p>
+      ${presentRow(bar.present, t)}
       <ul class="seats">${rows}</ul>
       <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
     </div>`);
@@ -337,12 +365,11 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
       return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
-    const present = view.present.map(g => html`<li class="guest${g.id === view.you ? ' mine' : ''}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`);
     // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
-    body = html`<div class="roombar two"><div class="roomleft"><div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present.length ? present : html`<li class="none">${t('room_nobody')}</li>`}</ul></div></div>
-      ${roomCard({ status: 'open', code: view.code, link: view.link, error: null, log: null }, t)}</div>
+    body = html`${roomBar({ present: [], room: { status: 'open', code: view.code, link: view.link, error: null, log: null } }, t)}
       ${view.info ? setupExplain(view.info, t) : ''}
       <p class="sub${view.waitHost ? ' waithost' : ''}">${t(view.waitHost ? 'join_wait_host' : view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
+      ${presentRow(view.present, t, view.you)}
       <ul class="seats">${rows}</ul>`;
   } else {
     body = html`<p class="sub">${t('join_ask', { code: view.code })}</p>
@@ -370,27 +397,29 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
 /** The screens' own styles, added to the HUD's. */
 export const ONLINE_CSS = `
 .roombar { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 8px 10px; margin-bottom: 10px; text-align: left; }
-.roombar .presentrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.roombar .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-.roombar .present { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; flex: 1; }
-.roombar .present li { border: 2px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
-.roombar .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
-.roombar .present li.mine { border-color: var(--accent-edge); }
-.roombar .roomcard { border-top: 1px dashed var(--line2); margin-top: 8px; padding-top: 8px; }
-.roombar .roomcard > .status { font-size: 15px; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
-.roombar .coderow, .roombar .invite { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 0; }
-.roombar .coderow .label, .roombar .invite .label { flex-basis: 100%; }
-.roombar .or { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-.roombar .or::before, .roombar .or::after { content: ''; flex: 1; border-top: 1px dashed var(--line2); }
-.roombar .entry.copy { display: inline-flex; align-items: center; gap: 6px; }
+.roombar .label, .presentrow .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+/* "In the room", over the list of players (playtest of 2026-12-15). */
+.presentrow { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin: 0 0 8px; text-align: left; }
+.presentrow .present { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; flex: 1; }
+.presentrow .present li { border: 2px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
+.presentrow .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
+.presentrow .present li.mine { border-color: var(--accent-edge); }
+/* How friends come in: three slots side by side, a row that scrolls on a narrow screen (2026-12-15). */
+.roombar.share .sharetitle { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.roombar .shareslots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; scrollbar-width: thin; }
+.roombar .slot { scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 2px solid var(--line2); border-radius: 12px; background: var(--surface); min-width: 0; }
+.roombar .slotrow { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.roombar .slot .hint { font-size: 13px; line-height: 1.3; color: var(--ink2); }
+.roombar .publicslot { cursor: pointer; pointer-events: auto; }
+.roombar .slot .code { font-size: 24px; letter-spacing: 2px; }
+.roombar .publicslot .slotrow { align-items: flex-start; }
+.roombar .publicslot input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; accent-color: var(--accent-edge); }
+.roombar .iconbtn { width: 40px; height: 40px; flex: none; display: inline-grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink2); cursor: pointer; }
+.roombar .iconbtn:hover { border-color: var(--line2); color: var(--ink); }
+.roombar .iconbtn .tick { display: none; }
+.roombar .iconbtn.done svg { display: none; }
+.roombar .iconbtn.done .tick { display: block; color: var(--accent-edge); }
 /* Two columns (playtest of 2026-12-14): the room and "Public" in a box on the left, the ways in on the right. */
-.roombar.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: start; }
-.roombar.two .roomleft { border: 2px solid var(--line2); border-radius: 12px; padding: 8px 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
-.roombar.two .roomleft .publicrow { margin: 0; padding: 0 0 8px; border-top: 0; border-bottom: 1px dashed var(--line2); }
-.roombar.two .presentrow { flex-direction: column; align-items: flex-start; }
-.roombar.two .roomcard { border-top: 0; margin-top: 0; padding-top: 0; }
-.roombar.two .netlog { grid-column: 1 / -1; }
-@media (max-width: 560px) { .roombar.two { grid-template-columns: 1fr; } }
 .copiednote { position: fixed; top: 12px; left: 0; right: 0; margin: 0 auto; width: fit-content; z-index: 60; max-width: min(92vw, 640px); box-sizing: border-box; padding: 8px 16px; border-radius: 12px;
   background: var(--panel); color: var(--ink); border: 2px solid var(--accent-edge); box-shadow: 0 6px 18px rgba(70,55,60,.25); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; }
 .roombar .code { font: 700 26px ui-monospace, monospace; letter-spacing: 3px; color: var(--ink); user-select: all; }
@@ -398,9 +427,6 @@ export const ONLINE_CSS = `
 .room .seat .who, .join .seat .who { flex: 1; text-align: left; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
-.roombar .publicrow { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); text-align: left; font-size: 14px; color: var(--ink2); cursor: pointer; pointer-events: auto; }
-.roombar .publicrow input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent-edge); flex: none; }
-.roombar .publicrow b { color: var(--ink); }
 .publicrooms { width: min(640px, 94vw); }
 .publicrooms .manual { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; text-align: left; }
 .publicrooms .manual p { margin: 0 0 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
@@ -422,7 +448,6 @@ export const ONLINE_CSS = `
 .room .entry.standin, .room .entry.kick { font-size: 13px; padding: 4px 10px; min-height: 34px; }
 .room .entry.kick.sure { border-color: #b23a48; color: #b23a48; font-weight: 700; }
 .roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
-.roombar .entry.copy, .roombar .entry.copycode, .roombar .entry.retry, .join .entry.sit, .join .entry.stand, .lobby .entry.free { font-size: 14px; padding: 4px 12px; min-height: 36px; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }
 .join .go { margin-top: 10px; }
 .join .name { font: 600 16px system-ui, sans-serif; }
