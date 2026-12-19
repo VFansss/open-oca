@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-19 (Open Questions: la scelta dei personaggi, lavoro a parte)
+> **Last Updated**: 2026-12-20 (regola 6b: colore e figura di ogni posto)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -76,6 +76,28 @@ posto (GDD 13, regola 4). Un posto vuoto ha il campo nome disattivato.
 
 **6. Livello IA.** Un menu "Facile / Normale / Difficile" accanto a ogni posto
 IA (GDD 12).
+
+**6b. Colore e figura** *(decisioni dell'utente del 2026-12-20)*. Ogni posto ha un
+`look`: un colore (uno dei 12 del tema, GDD 13 regola 6) e una figura (una figura
+del pack, per id, oppure uno dei 6 archetipi, GDD 13 regola 7).
+- **Default:** il posto `i` ha il colore `i`, la figura `i` del pack se c'è,
+  altrimenti l'archetipo `i mod 6`.
+- **Come si sceglie:** nella riga del posto c'è la sua pedina; cliccarla (o
+  Invio/Spazio col focus) apre un pannello con un'**anteprima 3D** della pedina che
+  gira, la griglia dei **colori** e quella delle **figure** (le figure del pack,
+  poi gli archetipi, ognuna col suo nome). La scelta si vede subito
+  nell'anteprima e nella riga. "Fatto", Esc o un clic fuori chiudono il pannello.
+- **Niente doppioni:** un colore o una figura che un altro posto occupato sta
+  usando è **ingrigito** e non si può scegliere. Un posto vuoto non tiene niente:
+  quando torna occupato, se il suo colore o la sua figura sono stati presi,
+  prende il primo colore e la prima figura liberi, nell'ordine della griglia.
+- Il `look` fa parte di `MatchSetup` (regola 1), si salva con la lobby (GDD 25)
+  e torna con "Torna alla lobby". Cambiando pack, una figura che il pack nuovo
+  non ha torna al default del posto.
+- **In rete** ognuno sceglie il proprio: chi ospita per sé e per le IA, ogni ospite
+  per il suo posto (GDD 6; fino alla parte online del pack, gli ospiti vedono i
+  default). Il `look` non entra nel regista né nel record della partita: è solo
+  presentazione.
 
 **7. Tema.** Se il pack ha più temi, un menu; se ne ha uno, il suo nome. Cambiare
 tema cambia subito i colori dei posti nella lobby (GDD 32).
@@ -274,6 +296,16 @@ scorre dentro il pannello (GDD 22).
 - **AC-26** — **GIVEN** un giocatore entrato a partita in corso (GDD 6 regola
   8b), **THEN** la sua riga e la classifica dicono "Entrato in corsa"; **WHEN** si
   gioca la partita dopo, **THEN** l'etichetta non c'è (e2e `online.spec.ts`).
+- **AC-27** *(2026-12-20)* — **GIVEN** la lobby con un pack di 1 figura e 2 posti
+  occupati, **THEN** il posto 0 ha il colore 0 e la figura del pack, il posto 1 il
+  colore 1 e l'archetipo 1; **WHEN** si apre il pannello del posto 1, **THEN** il
+  colore 0 e la figura del pack sono ingrigiti e non si scelgono; **WHEN** il posto 1
+  sceglie il colore 5 e l'archetipo 3 e parte la partita, **THEN** la sua pedina è
+  l'archetipo 3 su una pedana del colore 5 (test unitario di `MatchSetup`, e2e con
+  screenshot `lobby-look-panel`).
+- **AC-28** *(2026-12-20)* — **GIVEN** il posto 2 vuoto col colore 2, **WHEN** il
+  posto 1 sceglie il colore 2 e poi il posto 2 torna occupato, **THEN** il posto 2
+  prende il primo colore libero (test unitario).
 
 ## Open Questions
 
@@ -281,4 +313,3 @@ scorre dentro il pannello (GDD 22).
 |---|---|---|
 | Regole della partita modificabili in lobby (`max_rounds`, `win`) | utente, game-designer | Vertical Slice (oca master, GDD 14) |
 | Mostrare il seed a schermo per rigiocare una partita | utente | dopo l'MVP |
-| Scegliere il personaggio di ogni posto (figure del pack, archetipi, colore; online chi sceglie). Per ora la figura di un posto è fissa (GDD 13, regola 7) | utente + ux-designer | lavoro a parte, dopo le figure nei pack (utente, 2026-12-19) |

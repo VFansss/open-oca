@@ -20,12 +20,12 @@ giocatore lascia. Più umani possono giocare sullo stesso dispositivo, a turno.
 ## Overview
 
 Una partita di open-oca ha da 2 a 6 giocatori, tra persone e IA. Ognuno occupa un
-**posto**: il posto decide l'ordine dei turni, il colore (dal tema)
-e, finché la lobby non permette di sceglierlo, l'archetipo della pedina. Il
+**posto**: il posto decide l'ordine dei turni; colore e figura della pedina si
+scelgono nella lobby (GDD 31 regola 6b). Il
 regista conosce solo `id`, nome e chi controlla il posto (umano o IA); colori
 e modelli appartengono alla presentazione. L'art bible (§5) separa
-**identità** e **personaggio**: due giocatori possono avere lo stesso archetipo,
-mai lo stesso colore.
+**identità** e **personaggio**; per decisione dell'utente del 2026-12-20 due
+giocatori non hanno mai né lo stesso colore né la stessa figura.
 
 ## Detailed Design
 
@@ -54,10 +54,11 @@ l'umano di turno: il gioco firma l'azione con l'id di chi deve agire (GDD 1,
 regola 10). L'etichetta "(tu)" accanto a un nome compare solo quando nella
 partita c'è **un solo** umano.
 
-**6. Identità: il colore** (decisione dell'utente del 2026-12-19: "solo colore"). Il giocatore del posto `i` prende il colore
-`i` della lista dei 12 colori del tema (GDD 32, art bible §4c). Con al massimo 6
-posti e 12 colori, due giocatori non hanno mai lo stesso colore. I simboli dei
-giocatori, che prima affiancavano il colore, non esistono più.
+**6. Identità: il colore** (decisione dell'utente del 2026-12-19: "solo colore"). Il colore di un giocatore è uno dei 12
+colori del tema (GDD 32, art bible §4c), scelto nella lobby (GDD 31 regola 6b,
+decisione del 2026-12-20); di default il posto `i` prende il colore `i`. Due
+giocatori non hanno mai lo stesso colore. I simboli dei giocatori, che prima
+affiancavano il colore, non esistono più.
 Il colore scuro (`dark`) di ogni colore si calcola con la formula del GDD 2 (D4).
 
 **7. Personaggio: pedana e figura** *(decisione dell'utente del 2026-12-19)*.
@@ -65,11 +66,14 @@ La pedina è una **pedana** disegnata dal gioco nel colore del giocatore, con il
 bordo nel colore scuro, e sopra una **figura**. Se il pack ha delle figure
 (GDD 2, regola 13), il posto `i` prende la figura `i` finché ce ne sono; gli
 altri posti prendono l'archetipo `i mod numero_archetipi` del tema (art bible
-§5). Il gioco porta ogni figura del pack all'altezza della pedina, la centra
+§5). Questo è il **default**: nella lobby ogni posto sceglie la sua figura tra
+quelle del pack e gli archetipi, e due giocatori non hanno mai la stessa figura
+(GDD 31 regola 6b, decisione del 2026-12-20). Il gioco porta ogni figura del pack all'altezza della pedina, la centra
 sulla pedana e ve la appoggia; la figura guarda verso +Z, come le pedine della
-pipeline (GDD 26, regola 7). La scelta del personaggio va ripensata da capo con
-un lavoro a parte (Open Questions): fino ad allora la figura di un posto è
-fissa. Il personaggio non ha effetti sulle regole.
+pipeline (GDD 26, regola 7). Il personaggio non ha effetti sulle regole.
+Di notte, attorno alla pedana, una luce morbida del colore del giocatore
+illumina il terreno, così la pedina si trova subito sul tabellone (richiesta
+dell'utente del 2026-12-20); di giorno non c'è.
 
 **8. Attributi.** Ogni giocatore parte con gli attributi del pack che hanno
 `player` tra le entità (GDD 4), con il loro `initial`, e con posizione 0.
@@ -174,9 +178,9 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
 - **Se il `.glb` di una figura non si apre nel browser**, anche se il validatore
   l'ha accettato: quel posto prende il suo archetipo, il diario di debug lo dice e
   la partita parte lo stesso.
-- **Nella lobby, nella lista giocatori e nella timeline** resta l'icona 2D
-  dell'archetipo del posto: la figura del pack si vede sul tabellone, finché la
-  nuova scelta dei personaggi non decide altrimenti.
+- **Nella lista giocatori e nella timeline** resta un'icona 2D: l'archetipo
+  scelto, oppure, per una figura del pack, l'archetipo del posto. La figura del
+  pack si vede sul tabellone e nell'anteprima della lobby.
 - **In rete** tutti giocano lo stesso pack (GDD 6, regola 3d), quindi ogni
   schermo dà a ogni posto la stessa figura.
 
