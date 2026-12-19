@@ -9,19 +9,28 @@ export interface Walk {
   to: number;
   /** True when the walk overshot the finish and came back. */
   bounced: boolean;
+  /** Times the walk went from the last tile to tile 1 on a board that wraps (GDD 34, rule 2). */
+  laps: number;
 }
 
 /**
  * Walks `steps` tiles from `from` (negative walks back), one tile at a time.
  * Past the finish it bounces back when `exactFinish` is set, otherwise it stops
- * there; it never goes below the start.
+ * there; it never goes below the start. On a board that `wraps` (GDD 34, rules 1–3)
+ * there is no finish: after `length` comes tile 1, and before tile 1 comes `length`.
  */
-export function walk(length: number, exactFinish: boolean, from: number, steps: number): Walk {
+export function walk(length: number, exactFinish: boolean, from: number, steps: number, wraps = false): Walk {
   const path: number[] = [];
   let pos = from;
   let dir = Math.sign(steps);
   let bounced = false;
+  let laps = 0;
   for (let i = 0; i < Math.abs(steps); i++) {
+    if (wraps) {
+      if (dir > 0 && pos === length) { pos = 1; laps++; } else if (dir < 0 && pos <= 1) pos = length; else pos += dir;
+      path.push(pos);
+      continue;
+    }
     if (dir > 0 && pos === length) {
       if (!exactFinish) break;
       dir = -1;
@@ -31,5 +40,5 @@ export function walk(length: number, exactFinish: boolean, from: number, steps: 
     pos += dir;
     path.push(pos);
   }
-  return { path, to: pos, bounced };
+  return { path, to: pos, bounced, laps };
 }

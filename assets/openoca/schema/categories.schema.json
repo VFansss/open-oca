@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9_-]{1,40}$"
+      },
+      "name": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}$"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "color": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "attribute": {
+        "type": "string",
+        "pattern": "^[a-z0-9_-]{1,40}$"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "color",
+      "attribute"
+    ],
+    "additionalProperties": false
+  },
+  "title": "categories.json"
+}

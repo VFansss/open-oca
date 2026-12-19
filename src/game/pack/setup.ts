@@ -86,6 +86,9 @@ export function resolveSetup(pack: Pack, choice: SetupChoice): Setup {
     tileTypes: mode.tileTypes,
     board: mode.board,
     events: mode.themeEvents.get(theme)!,
+    categories: mode.categories,
+    questions: mode.themeQuestions.get(theme) ?? new Map(),
+    lapsAttribute: mode.lapsAttribute,
   });
   const fixed: SetupChoice = { ruleset: rs.id, theme, players: choice.players };
   const fingerprint = setupFingerprint(pack, rs.id, theme);

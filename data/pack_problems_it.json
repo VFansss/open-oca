@@ -83,7 +83,7 @@
   "move_zero": "Un movimento di 0 caselle non fa nulla.",
   "group_empty": "Il gruppo di eventi {id} è vuoto.",
   "event_options_all": "Un evento con scelte deve avere target current, non all.",
-  "event_options_count": "Un evento con scelte deve averne esattamente 2, ne ha {count}.",
+  "event_options_count": "Un evento con scelte deve averne da 2 a {max}, ne ha {count}.",
   "by_destination_no_move_to": "Il rilievo by_destination richiede un effetto move_to.",
   "move_to_self": "La casella {tile} porta a sé stessa: arrivandoci i suoi effetti ripartono, fino a max_chain.",
   "move_to_cycle": "Dei salti formano un giro ({tiles}): in partita lo ferma max_chain.",
@@ -125,5 +125,12 @@
   "translation_unknown_key": "La traduzione nomina la chiave {key}, che il file base non ha.",
   "translation_id_mismatch": "La voce della traduzione ha id \"{id}\", quella del file base \"{expected}\": i suoi testi non si prendono.",
   "translation_not_text": "Si traducono solo i testi: qui il file base ha altro, o meno voci.",
-  "translation_twice": "Questo testo ha già la lingua {lang}."
+  "translation_twice": "Questo testo ha già la lingua {lang}.",
+  "unknown_category": "Categoria di domande non definita: {id}.",
+  "category_without_questions": "La categoria {category} non ha domande nel tema {theme}: ogni categoria ne vuole almeno una.",
+  "questions_without_categories": "La Modalità {mode} ha domande ma nessuna categoria: indica un file di categorie nella Modalità.",
+  "duplicate_answers": "La domanda {id} ha due risposte con le stesse parole.",
+  "trap_needs_escape_on_wrap": "La trappola della casella {tile} ha bisogno di un'uscita (pari o dispari) su un tabellone che gira: su un giro nessuno è mai dietro.",
+  "wrap_without_finish": "Un tabellone che gira non ha un arrivo: la vittoria \"{type}\" non può succedere. Usa \"collect\".",
+  "collect_without_categories": "La vittoria \"collect\" ha bisogno di categorie con i loro spicchi, e questa Modalità non ne ha."
 }

@@ -19,7 +19,7 @@ export const Text = z.union([z.string(), z.record(z.string().check(z.regex(/^[a-
 export type Text = z.infer<typeof Text>;
 
 /** The engine's closed effect vocabulary (rule 4). */
-export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event'] as const;
+export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question'] as const;
 
 export const Effect = z.discriminatedUnion('type', [
   z.strictObject({
@@ -36,6 +36,8 @@ export const Effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('release') }),
   z.strictObject({ type: z.literal('reroll') }),
   z.strictObject({ type: z.literal('event'), group: id }),
+  // GDD 34 rule 8: a question of a category, asked at the end of the effect list like an event.
+  z.strictObject({ type: z.literal('question'), category: id }),
 ]);
 export type Effect = z.infer<typeof Effect>;
 
@@ -100,10 +102,14 @@ const Dice = z.strictObject({ count: int(1, 6), faces: int(2, 100) });
 const Win = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('first') }),
   z.strictObject({ type: z.literal('percent'), value: z.number().check(z.gt(0), z.maximum(1)) }),
+  // GDD 34 rule 21: whoever holds every category's token.
+  z.strictObject({ type: z.literal('collect') }),
 ]);
 const MaxRounds = z.nullable(int(1, 9999));
 const MaxChain = int(1, 20);
 const MinLeadLoops = int(0, 5);
+/** GDD 34, Q2: seconds to think about a question, after reading it. */
+const AnswerThink = z.number().check(z.minimum(1), z.maximum(15));
 
 export const Rules = z.strictObject({
   dice: Dice,
@@ -114,6 +120,11 @@ export const Rules = z.strictObject({
   min_lead_loops: z.optional(MinLeadLoops),
   triggers: z.array(TriggerRule),
   director: z.optional(DirectorPresence),
+  /** GDD 34 rule 22: once every token is held, one more right answer wins. */
+  final_question: z.optional(z.boolean()),
+  /** GDD 34 rule 17: a right answer in one's own turn gives another roll. */
+  correct_answer_rolls_again: z.optional(z.boolean()),
+  answer_think_seconds: z.optional(AnswerThink),
 });
 export type Rules = z.infer<typeof Rules>;
 
@@ -153,6 +164,8 @@ export const AttributesFile = z.array(z.unknown());
 
 export const Board = z.strictObject({
   length: int(2, 9999),
+  /** GDD 34 rule 1: no finish; after `length` comes tile 1 again. */
+  wrap: z.optional(z.boolean()),
   tiles: z.record(z.string().check(z.regex(/^\d{1,4}$/)), z.strictObject({
     type: id,
     name: z.optional(Text),
@@ -173,6 +186,23 @@ export const EventDef = z.strictObject({
   default: z.optional(z.int()),
 });
 export type EventDef = z.infer<typeof EventDef>;
+
+/** The most options an event, or answers a question, can have (GDD 9 rule 11, GDD 34 rule 9). */
+export const MAX_OPTIONS = 4;
+
+const hexColor = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
+
+/** GDD 34 rule 7: a category of questions and the attribute of its token. */
+export const Category = z.strictObject({ id, name: Text, color: hexColor, attribute: id });
+export type Category = z.infer<typeof Category>;
+/** `categories/<file>.json`: a list of categories. */
+export const Categories = z.array(Category);
+
+/** GDD 34 rule 9: a question; the first answer is the right one, the game shuffles them. */
+export const Question = z.strictObject({ id, category: id, text: Text, answers: z.array(Text).check(z.minLength(2), z.maxLength(MAX_OPTIONS)) });
+export type Question = z.infer<typeof Question>;
+/** `questions.json` of a Mode or of a Mode's theme: a list of questions. */
+export const Questions = z.array(Question);
 
 export const Events = z.record(id, z.array(EventDef));
 
@@ -224,11 +254,15 @@ export const ModeDef = z.strictObject({
   themes: Ref,
   /** GDD 19 rule 3: the Mode's clock; without it the lobby chooses. */
   time: z.optional(ClockSetting),
+  /** GDD 34 rule 7: the categories file the Mode's questions belong to. */
+  categories: z.optional(refPath),
+  /** GDD 34 rule 4: the attribute that counts laps on a board that wraps. */
+  laps_attribute: z.optional(id),
 });
 export type ModeDef = z.infer<typeof ModeDef>;
 
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
-export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops'] as const;
+export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
 export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
 
@@ -251,6 +285,9 @@ export const RulesetDef = z.strictObject({
   exact_finish: z.optional(z.boolean()),
   max_chain: z.optional(MaxChain),
   min_lead_loops: z.optional(MinLeadLoops),
+  final_question: z.optional(z.boolean()),
+  correct_answer_rolls_again: z.optional(z.boolean()),
+  answer_think_seconds: z.optional(AnswerThink),
 });
 export type RulesetDef = z.infer<typeof RulesetDef>;
 
@@ -417,4 +454,6 @@ export const FILE_SCHEMAS = {
   board: Board,
   events: Events,
   theme: Theme,
+  categories: Categories,
+  questions: Questions,
 } as const;

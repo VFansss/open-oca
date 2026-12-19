@@ -103,10 +103,10 @@ describe('JSON and texts', () => {
 });
 
 describe('effects, tiles, board, events, attributes', () => {
-  it('AC-12: an unknown effect type lists all nine known effects', () => {
+  it('AC-12: an unknown effect type lists all ten known effects', () => {
     const r = check(edit<Json>(fixture(), 'tile_types.json', t => { t.goose.effects = [{ type: 'teleport' }]; }));
     expect(codes(errors(r))).toEqual(['bad_effect_type']);
-    expect(EFFECT_TYPES).toHaveLength(9);
+    expect(EFFECT_TYPES).toHaveLength(10);
     const listed = String(errors(r)[0].params.allowed).split(', ');
     expect(listed).toEqual([...EFFECT_TYPES]);
     for (const e of EFFECT_TYPES) expect(errors(r)[0].message).toContain(e);
@@ -116,7 +116,7 @@ describe('effects, tiles, board, events, attributes', () => {
     const samples: Record<string, object> = {
       attribute: { type: 'attribute', attribute: 'money', delta: 1 }, move: { type: 'move', by: 2 }, move_to: { type: 'move_to', to: 3 },
       move_again: { type: 'move_again' }, skip: { type: 'skip', turns: 1 }, trap: { type: 'trap' }, release: { type: 'release' },
-      reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' },
+      reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' }, question: { type: 'question', category: 'history' },
     };
     expect(Object.keys(samples).sort()).toEqual([...EFFECT_TYPES].sort());
     for (const [type, sample] of Object.entries(samples)) expect(EffectSchema.safeParse(sample).success, type).toBe(true);

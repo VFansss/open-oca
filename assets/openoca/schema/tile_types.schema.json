@@ -226,6 +226,24 @@
                 "group"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "question"
+                },
+                "category": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_-]{1,40}$"
+                }
+              },
+              "required": [
+                "type",
+                "category"
+              ],
+              "additionalProperties": false
             }
           ]
         }

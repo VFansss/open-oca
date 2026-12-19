@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type TriggerRule } from '../pack';
+import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -72,8 +72,10 @@ export interface LoopInfo {
   readonly subject: string | null;
   /** An event loop's group. */
   readonly group?: string;
-  /** An event loop's event, once drawn (rule 9: drawn when the loop starts). */
+  /** An event loop's event, once drawn (rule 9: drawn when the loop starts); a question's card for a question loop. */
   readonly event?: EventDef;
+  /** GDD 34 rule 8: a question loop's category. */
+  readonly category?: string;
 }
 
 /** What the director waits for. */
@@ -186,6 +188,14 @@ export type LogBody =
   | { type: 'stuck'; playerId: string; index: number; total?: number }
   | { type: 'trapEscaped'; playerId: string; index: number; total: number }
   | { type: 'reroll'; playerId: string }
+  /** GDD 34 rule 2: a walk went from the last tile to tile 1 (`laps` times in this walk). */
+  | { type: 'lapped'; playerId: string; laps: number }
+  /** GDD 34 rules 11–12: the question drawn, and where each of its answers is shown (`order[i]` is the pack's answer index). */
+  | { type: 'questionDrawn'; category: string; questionId: string; order: number[]; subject: string | null }
+  /** GDD 34 rule 11: a category's deck ran out and was shuffled again. */
+  | { type: 'deckReshuffled'; category: string }
+  /** GDD 34 rule 13: the answer shown at `index` (null: the time ran out), and whether it was the right one. */
+  | { type: 'answered'; playerId: string; questionId: string; index: number | null; correct: boolean }
   /** GDD 10, presence of the director: the chance drawn in the window, and the event it planned. */
   | { type: 'directorPresence'; presence: number; fired: boolean; launched: number | null }
   | { type: 'chainStopped'; playerId: string }
@@ -209,6 +219,8 @@ export interface TimelineItem {
   readonly group?: string;
   /** An event loop's event, shown once the loop has started. */
   readonly event?: EventDef;
+  /** GDD 34: a question loop's category. */
+  readonly category?: string;
   readonly round: number;
   /** A turn that is (or will be) skipped: its player does not play it (request 17). */
   readonly skipped?: boolean;
@@ -253,6 +265,7 @@ export const DIRECTOR_ENTITY = 'director';
  */
 type Scope = {
   deferredEvents: Array<{ group: string; subject: string }>;
+  deferredQuestions: Array<{ category: string; subject: string }>;
   deferredNow: Run[];
   held: Array<{ pid: string; effect: Effect; source: Source; depth: number }>;
 };
@@ -262,13 +275,14 @@ type Task =
   | { k: 'begin' }
   | { k: 'roll' }
   | { k: 'land'; pid: string; depth: number; scope: Scope | null }
-  | { k: 'list'; pid: string; effects: readonly Effect[]; i: number; source: Source; depth: number; scope: Scope | null; events: string[] }
-  | { k: 'boundary'; pid: string; source: Source; events: string[]; scope: Scope | null }
+  | { k: 'list'; pid: string; effects: readonly Effect[]; i: number; source: Source; depth: number; scope: Scope | null; events: string[]; questions: string[] }
+  | { k: 'boundary'; pid: string; source: Source; events: string[]; questions: string[]; scope: Scope | null }
   | { k: 'step2'; pid: string; source: Source }
   | { k: 'thresholds' }
   | { k: 'allEnd'; scope: Scope }
   | { k: 'runLoop'; run: Run }
   | { k: 'eventEffect'; group: string; subject: string }
+  | { k: 'questionEffect'; category: string; subject: string }
   | { k: 'kick'; playerId: string };
 
 type Wait = { kind: 'roll' | 'choice' | 'ack'; actor: string };
@@ -291,6 +305,10 @@ interface Run {
   lastRoll: number;
   /** An extra turn from a `reroll` outside the player's own turn: it does not use up a `skip` (GDD 8, rule 8). */
   bonus?: boolean;
+  /** GDD 34 rule 8: a question loop's category. */
+  readonly category?: string;
+  /** GDD 34 rule 12: the drawn question and the pack index of the answer shown at each place. */
+  question?: { readonly q: Question; readonly order: readonly number[] };
 }
 
 type Ref = 'current' | 'first' | 'none';
@@ -342,6 +360,10 @@ export class Director {
   private readonly watches = new Map<string, ThresholdWatch>();
   /** T3: the round of a rule's last firing, per rule and subject. */
   private readonly lastFired = new Map<string, number>();
+  /** GDD 34 rule 11: each category's deck, shuffled, and how many of it were drawn. */
+  private readonly decks = new Map<string, { order: number[]; next: number }>();
+  /** GDD 34 rule 22: who answered right after holding every token (only with `final_question`). */
+  private readonly finalists = new Set<string>();
 
   constructor(opts: DirectorOptions) {
     if (opts.players.length < 1) throw new Error('Director: at least one player');
@@ -439,6 +461,30 @@ export class Director {
     });
   }
 
+  /**
+   * GDD 34: the question waiting for an answer, with the place of the right one among the
+   * shown answers, or null. The AI reads it (GDD 34 rule 26); the screen never shows `right`
+   * before the answer.
+   */
+  get pendingQuestion(): { readonly questionId: string; readonly category: string; readonly answers: number; readonly right: number } | null {
+    const t = this.top;
+    if (!t?.question || t.wait?.kind !== 'choice') return null;
+    return { questionId: t.question.q.id, category: t.category!, answers: t.question.order.length, right: t.question.order.indexOf(0) };
+  }
+
+  /** The question a question loop drew, by loop id, and the place of its right answer (for the screen, after the answer). */
+  questionOf(loopId: number | null): { readonly category: string; readonly right: number } | undefined {
+    if (loopId === null) return undefined;
+    const run = [...this.stack, ...this.history].find(r => r.id === loopId);
+    return run?.question ? { category: run.category!, right: run.question.order.indexOf(0) } : undefined;
+  }
+
+  /** GDD 34 rule 21: how many category tokens a player holds. */
+  tokens(playerId: string): number {
+    const p = this.player(playerId);
+    return this.pack.categories.filter(c => (p.attrs.get(c.attribute) ?? 0) >= 1).length;
+  }
+
   /** The events of a group, as the pack lists them (for the AI's look ahead); empty for an unknown group. */
   groupEvents(group: string): readonly EventDef[] { return this.pack.events.get(group) ?? []; }
 
@@ -487,7 +533,7 @@ export class Director {
     };
     const row = (r: Run, status: TimelineItem['status'], shown = r.started): TimelineItem => ({
       key: `l${r.id}`, kind: r.kind, status, loopId: r.id, subject: r.subject, group: r.group,
-      event: shown ? r.event : undefined, round: r.round,
+      event: shown ? r.event : undefined, round: r.round, ...(r.category ? { category: r.category } : {}),
       ...(willSkip(r) ? { skipped: true } : {}),
     });
     // The screen may lag behind the rules: loops it has not shown yet are still future.
@@ -576,6 +622,11 @@ export class Director {
     if (this.started) throw new Error('Director: already started');
     this.started = true;
     this.emit({ type: 'matchStarted', seed: this.seed, players: this.players.map(p => p.id), pack: { id: this.pack.manifest.id, version: this.pack.manifest.version } });
+    // GDD 34, Q1: each category's deck, shuffled in the Mode's category order.
+    for (const c of this.pack.categories) {
+      const n = this.pack.questions.get(c.id)?.length ?? 0;
+      this.decks.set(c.id, { order: shuffled(n, this.rng), next: 0 });
+    }
     for (const l of this.evaluate('match_start', { ref: 'none' })) this.headOfRound(1, l, true);
     this.run();
   }
@@ -625,7 +676,9 @@ export class Director {
     if (w.kind === 'roll') { run.tasks.push({ k: 'roll' }); return; }
     const ev = run.event!;
     let effects: readonly Effect[];
-    if (w.kind === 'choice') {
+    if (w.kind === 'choice' && run.question) {
+      effects = this.answerQuestion(run, w.actor, a.type === 'choose' ? a.option : null);
+    } else if (w.kind === 'choice') {
       const option = a.type === 'choose' ? a.option : (ev.default ?? 0);
       this.emit({ type: 'chose', playerId: w.actor, eventId: ev.id, option });
       effects = ev.options![option].effects;
@@ -734,7 +787,10 @@ export class Director {
     const actor = run.kind === 'command' ? null : run.subject;
     this.emit({ type: 'loopStarted', kind: run.kind, subject: run.subject, group: run.group });
     if (run.kind === 'turn' && !this.isRacing(run.subject)) { this.drop(run, 'actor_gone'); return; }
-    if (run.kind === 'event') {
+    if (run.kind === 'event' && run.category !== undefined) {
+      if (!this.isRacing(run.subject)) { this.drop(run, run.subject === null ? 'no_subject' : 'actor_gone'); return; }
+      this.drawQuestion(run);
+    } else if (run.kind === 'event') {
       const list = this.pack.events.get(run.group!)!;
       const index = drawIndex(this.rng(), list.length);
       run.event = list[index];
@@ -752,13 +808,14 @@ export class Director {
   /** A loop's task list is empty: another roll, or the loop's end (rule 14). */
   private finishLoop(run: Run): void {
     if (!run.closing) {
-      if (run.kind === 'turn' && run.rollsLeft > 0 && this.isRacing(run.subject) && this.player(run.subject!).pos < this.pack.board.length) {
+      if (run.kind === 'turn' && run.rollsLeft > 0 && this.isRacing(run.subject) && (this.pack.board.wrap || this.player(run.subject!).pos < this.pack.board.length)) {
         run.wait = { kind: 'roll', actor: run.subject! };
         return;
       }
       run.closing = true;
       for (const p of this.racing()) {
-        if (p.pos === this.pack.board.length) {
+        // GDD 11 rule 1; GDD 34 rule 21: on a board that wraps, finishing is collecting.
+        if (this.pack.rules.win.type === 'collect' ? this.completed(p) : (!this.pack.board.wrap && p.pos === this.pack.board.length)) {
           p.finishedRank = ++this.finishedCount;
           p.trapped = null;
           this.emit({ type: 'finished', playerId: p.id, rank: p.finishedRank });
@@ -834,10 +891,15 @@ export class Director {
         run.tasks.push({ k: 'thresholds' });
         for (const l of [...t.scope.deferredNow].reverse()) run.tasks.push({ k: 'runLoop', run: l });
         for (const e of [...t.scope.deferredEvents].reverse()) run.tasks.push({ k: 'eventEffect', group: e.group, subject: e.subject });
+        for (const q of [...t.scope.deferredQuestions].reverse()) run.tasks.push({ k: 'questionEffect', category: q.category, subject: q.subject });
         return;
       }
       case 'runLoop': return this.pushNow(t.run);
       case 'eventEffect': return this.pushNow(this.newRun('event', t.subject, t.group, this.newBatch()));
+      case 'questionEffect': {
+        const run = this.newRun('event', t.subject, undefined, this.newBatch(), undefined, t.category);
+        return this.pushNow(run);
+      }
       case 'kick': {
         const p = this.player(t.playerId);
         p.left = true;
@@ -855,7 +917,7 @@ export class Director {
       if (ev.target === 'all') {
         const targets = this.racing();
         this.emit({ type: 'eventShown', eventId: ev.id, targets: targets.map(p => p.id) });
-        const scope: Scope = { deferredEvents: [], deferredNow: [], held: [] };
+        const scope: Scope = { deferredEvents: [], deferredQuestions: [], deferredNow: [], held: [] };
         run.tasks.push({ k: 'allEnd', scope });
         for (const p of [...targets].reverse()) run.tasks.push(this.list(p.id, ev.effects ?? [], { kind: 'event', id: ev.id }, 0, scope));
         return;
@@ -914,13 +976,13 @@ export class Director {
   }
 
   private list(pid: string, effects: readonly Effect[], source: Source, depth: number, scope: Scope | null): Task {
-    return { k: 'list', pid, effects, i: 0, source, depth, scope, events: [] };
+    return { k: 'list', pid, effects, i: 0, source, depth, scope, events: [], questions: [] };
   }
 
   /** Rule 8: one effect at a time, each to the end (a move lands before the next effect). */
   private step(run: Run, t: Extract<Task, { k: 'list' }>): void {
     if (t.i >= t.effects.length) {
-      run.tasks.push({ k: 'boundary', pid: t.pid, source: t.source, events: t.events, scope: t.scope });
+      run.tasks.push({ k: 'boundary', pid: t.pid, source: t.source, events: t.events, questions: t.questions, scope: t.scope });
       return;
     }
     const e = t.effects[t.i];
@@ -999,6 +1061,10 @@ export class Director {
       case 'event':
         t.events.push(e.group);
         return;
+      case 'question':
+        // GDD 34 rule 8: asked at the list's end, like an event, and only to a player in the race.
+        t.questions.push(e.category);
+        return;
     }
   }
 
@@ -1007,11 +1073,13 @@ export class Director {
     if (t.scope) {
       // Inside an `all` event: set aside what would play "now"; tile rules still fire on arrival.
       for (const g of t.events) t.scope.deferredEvents.push({ group: g, subject: t.pid });
+      for (const c of t.questions) t.scope.deferredQuestions.push({ category: c, subject: t.pid });
       if (t.source.kind === 'tile') t.scope.deferredNow.push(...this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }));
       return;
     }
     run.tasks.push({ k: 'step2', pid: t.pid, source: t.source });
     for (const g of [...t.events].reverse()) run.tasks.push({ k: 'eventEffect', group: g, subject: t.pid });
+    for (const c of [...t.questions].reverse()) run.tasks.push({ k: 'questionEffect', category: c, subject: t.pid });
   }
 
   /** The turn loop of a player on the stack (for `reroll` and `move_again` inside an event). */
@@ -1077,7 +1145,7 @@ export class Director {
         const w = this.watches.get(`${i}:${entity}`);
         if (!w || (entity !== DIRECTOR_ENTITY && !this.isRacing(entity))) continue;
         // Arriving wins: a pawn on the finish has arrived at this loop's end, no threshold sends it back (user, cross-review S2-3).
-        if (entity !== DIRECTOR_ENTITY && this.player(entity).pos === this.pack.board.length) continue;
+        if (entity !== DIRECTOR_ENTITY && !this.pack.board.wrap && this.player(entity).pos === this.pack.board.length) continue;
         if (!w.evaluate(attrs.get(rule.attribute!)!)) continue;
         const run = this.fire(rule, entity, { ref: 'current' }, batch, false);
         if (run) nows.push(run);
@@ -1149,7 +1217,7 @@ export class Director {
   /** At `loop_end` only arrivals and `empty` end the match; `max_rounds` only before planning a round. */
   private checkEnd(beforeRound: boolean): boolean {
     const win = this.pack.rules.win;
-    const needed = win.type === 'first' ? 1 : Math.max(1, Math.ceil(win.value * this.players.length));
+    const needed = win.type === 'percent' ? Math.max(1, Math.ceil(win.value * this.players.length)) : 1;
     if (this.finishedCount >= needed) return this.endMatch('win');
     if (this.racing().length === 0) return this.endMatch(this.finishedCount === 0 ? 'empty' : 'allFinished');
     const max = this.pack.rules.max_rounds;
@@ -1162,9 +1230,13 @@ export class Director {
    * breaks the rest. Attributes never rank (decision 2026-12-05: money is a means).
    */
   private endMatch(reason: EndReason): true {
+    // GDD 34 rule 24: in a match of tokens they rank, then laps, before the tile.
+    const collect = this.pack.rules.win.type === 'collect';
+    const laps = (p: PlayerState): number => (this.pack.lapsAttribute ? p.attrs.get(this.pack.lapsAttribute) ?? 0 : 0);
     this.rankingValue = [...this.players].sort((a, b) =>
       Number(a.left) - Number(b.left)
       || (a.finishedRank ?? Infinity) - (b.finishedRank ?? Infinity)
+      || (collect ? this.tokens(b.id) - this.tokens(a.id) || laps(b) - laps(a) : 0)
       || b.pos - a.pos).map(p => p.id);
     const dropped = [
       ...this.stack, ...this.queue, ...[...this.roundHead.values()].flat(), ...this.projected.map(p => p.run),
@@ -1172,6 +1244,58 @@ export class Director {
     this.over = true;
     this.emit({ type: 'matchOver', reason, ranking: this.rankingValue, dropped });
     return true;
+  }
+
+  // ── Questions (GDD 34) ───────────────────────────────────────────────────────────
+
+  /** Rules 11–12: the top of the category's deck (shuffled again when it ran out), its answers shuffled. */
+  private drawQuestion(run: Run): void {
+    const cat = this.pack.categories.find(c => c.id === run.category)!;
+    const list = this.pack.questions.get(cat.id)!;
+    const deck = this.decks.get(cat.id)!;
+    if (deck.next >= deck.order.length) {
+      deck.order = shuffled(list.length, this.rng);
+      deck.next = 0;
+      this.emit({ type: 'deckReshuffled', category: cat.id });
+    }
+    const q = list[deck.order[deck.next++]];
+    const order = shuffled(q.answers.length, this.rng);
+    run.question = { q, order };
+    run.event = {
+      id: q.id, title: cat.name, text: q.text, target: 'current',
+      options: order.map(i => ({ label: q.answers[i], effects: [] })),
+    };
+    this.emit({ type: 'questionDrawn', category: cat.id, questionId: q.id, order, subject: run.subject });
+  }
+
+  /**
+   * Rules 13–17 and 22: the answer, right or wrong (a timeout is wrong); a right one gives the
+   * category's token when missing. In the player's own turn the turn ends, unless a right
+   * answer rolls again. Returns the effects to apply.
+   */
+  private answerQuestion(run: Run, pid: string, option: number | null): readonly Effect[] {
+    const { q, order } = run.question!;
+    const correct = option !== null && order[option] === 0;
+    this.emit({ type: 'answered', playerId: pid, questionId: q.id, index: option, correct });
+    const p = this.player(pid);
+    const cat = this.pack.categories.find(c => c.id === run.category)!;
+    const complete = this.tokens(pid) === this.pack.categories.length;
+    if (correct && complete && this.pack.rules.final_question) this.finalists.add(pid);
+    const turn = this.turnOf(pid);
+    if (turn) {
+      turn.rollsLeft = 0;
+      if (correct && this.pack.rules.correct_answer_rolls_again) {
+        turn.rollsLeft = 1;
+        this.emit({ type: 'reroll', playerId: pid });
+      }
+    }
+    return correct && (p.attrs.get(cat.attribute) ?? 0) < 1 ? [{ type: 'attribute', attribute: cat.attribute, set: 1 }] : [];
+  }
+
+  /** Rule 21: holds every token (and, with `final_question`, answered right after that). */
+  private completed(p: PlayerState): boolean {
+    if (this.pack.categories.length === 0 || this.tokens(p.id) < this.pack.categories.length) return false;
+    return !this.pack.rules.final_question || this.finalists.has(p.id);
   }
 
   // ── Small helpers ────────────────────────────────────────────────────────────────
@@ -1190,10 +1314,11 @@ export class Director {
 
   private newBatch(): number { return this.nextBatch++; }
 
-  private newRun(kind: LoopKind, subject: string | null, group: string | undefined, batch: number, command?: Command): Run {
+  private newRun(kind: LoopKind, subject: string | null, group: string | undefined, batch: number, command?: Command, category?: string): Run {
     return {
       id: this.nextId++, kind, round: this.roundValue, subject, group, batch, command,
       tasks: [], wait: null, started: false, closing: false, rollsLeft: 0, lastRoll: 0,
+      ...(category !== undefined ? { category } : {}),
     };
   }
 
@@ -1218,11 +1343,22 @@ export class Director {
 
   private moveBy(p: PlayerState, steps: number, cause: string): void {
     const from = p.pos;
-    const w = walk(this.pack.board.length, this.pack.rules.exact_finish, from, steps);
+    const w = walk(this.pack.board.length, this.pack.rules.exact_finish, from, steps, this.pack.board.wrap);
     p.pos = w.to;
     this.lastSteps.set(p.id, steps);
     p.trapped = null;
     this.emit({ type: 'moved', playerId: p.id, from, to: w.to, path: w.path, bounced: w.bounced, cause });
+    if (w.laps > 0) {
+      // GDD 34 rules 2 and 4: each lap is a +1 of the Mode's laps attribute, with its bounds and thresholds.
+      this.emit({ type: 'lapped', playerId: p.id, laps: w.laps });
+      const id = this.pack.lapsAttribute;
+      const def = id ? this.pack.attributes.get(id) : undefined;
+      if (id && def) {
+        const c = applyDelta(p.attrs.get(id) ?? def.initial, w.laps, { min: def.min, max: def.max });
+        p.attrs.set(id, c.value);
+        this.emit({ type: 'attribute', entity: p.id, attribute: id, ...c, cause: 'lap' });
+      }
+    }
   }
 
   private placePawn(p: PlayerState, to: number, cause: string): void {
@@ -1245,6 +1381,16 @@ export class Director {
     entry.h = this.chain;
     this.log.push(Object.freeze(entry) as unknown as GameEvent);
   }
+}
+
+/** GDD 34, Q1: the indices 0…n−1 shuffled by Fisher–Yates from the last one down, n−1 draws. */
+export function shuffled(n: number, rng: Rng): number[] {
+  const out = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 /** ADR-0001: the next link of the chain. */
@@ -1328,7 +1474,7 @@ export function verify(pack: Pack, record: MatchRecord, log: readonly GameEvent[
 }
 
 function info(r: Run): LoopInfo {
-  return { id: r.id, kind: r.kind, round: r.round, subject: r.subject, group: r.group, event: r.event };
+  return { id: r.id, kind: r.kind, round: r.round, subject: r.subject, group: r.group, event: r.event, ...(r.category ? { category: r.category } : {}) };
 }
 
 /** T2: `from ≤ round ≤ to` and `(round − from) mod every = 0`. */
