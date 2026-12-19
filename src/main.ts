@@ -36,6 +36,7 @@ import { TapCounter } from './play/taps';
 import type { HookSeat, HostSession, RoomHooks } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
+import { packFigures } from './world/components/pack-figures';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -71,6 +72,8 @@ for (const id of bundledPackIds()) {
 let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
+/** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
+let figureModels: Awaited<ReturnType<typeof packFigures>> = [];
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language);
 /** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
@@ -650,6 +653,7 @@ applyAccess();
 function usePack(p: Pack): void {
   pack = p;
   hud.setPack(p);
+  watchFigures(p);
   const ruleset = rulesetOf(p, setup.ruleset).id;
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
@@ -657,6 +661,17 @@ function usePack(p: Pack): void {
   limits = limitsOf(p, ruleset, setup.playlist);
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
+}
+
+/** Decodes the figures of `p` (GDD 13 rule 7); the table on screen puts them on when they are ready. */
+function watchFigures(p: Pack): void {
+  figureModels = [];
+  if (p.figures.length === 0) return;
+  void packFigures(p).then(list => {
+    if (pack !== p) return;
+    figureModels = list;
+    board?.setFigures(list);
+  });
 }
 
 /** A pack the player chose from disk: opened within the limits, merged with its base, validated (GDD 3, rules 2–4, 12). */
@@ -1134,7 +1149,7 @@ function guestReplay(record: MatchRecord): Director {
 function guestMatch(d: Director): void {
   const g = onlineGuest!, r = guestRecord!;
   const p = packs.get(r.pack.id)!;
-  if (p !== pack) { pack = p; hud.setPack(p); }
+  if (p !== pack) { pack = p; hud.setPack(p); watchFigures(p); }
   const code = r.setup ? parseSetupCode(r.setup) : null;
   const chosen = code ? resolveSetup(p, code.choice) : null;
   // GDD 19 rule 8: the host's clock, followed from its time commands.
@@ -1225,7 +1240,7 @@ function showFatal(title: string, lines: string[]): void {
 function makeBoard(): BoardScene | null {
   try {
     const b = new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
-      cheap, performance: settings.value.performance, theme: currentTheme(),
+      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels,
     });
     b.setNight(uiDark(), true);
     return b;

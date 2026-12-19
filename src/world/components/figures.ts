@@ -43,11 +43,44 @@ const SKIN = '#f3d3b8';
 export const PAWN_NAMES = ['Cavaliere', 'Maga', 'Contadina', 'Re', 'Esploratore', 'Monaco'] as const;
 
 /**
- * A pawn for seat `index`, about 0.9 units tall, in the seat's colours.
+ * The base every pawn stands on (GDD 13 rule 7, "ben visibile"): a full disc of the player's
+ * colour, wider than any figure's feet, ringed by the dark colour; its top face is at 0.08.
+ * Each seat sits a hair higher than the one before, so two bases that overlap on a tile
+ * never flicker.
+ */
+export function makeBase(index: number, color: string, dark: string): THREE.Group {
+  const base = group(
+    mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.07, 20), dark, 0, 0.035, 0),
+    mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 20), color, 0, 0.04, 0));
+  base.name = 'base';
+  return base;
+}
+
+/**
+ * A pawn for seat `index`, about 0.9 units tall: the base in the seat's colours and on it
+ * `figure` (a pack's, GDD 13 rule 7) or else the seat's archetype.
+ */
+export function makePawn(index: number, color: string, dark: string, figure?: THREE.Object3D | null): THREE.Group {
+  const fig = figure ?? makeArchetype(index, color, dark);
+  fig.name = 'figure';
+  const body = group(makeBase(index, color, dark), fig);
+  body.position.y = (index % 12) * 0.002;
+  body.name = 'body';
+  return group(body);
+}
+
+/**
+ * The archetype of seat `index`, standing on a base's top face, in the seat's colours.
  * Each seat has its own silhouette, never one shape recoloured.
  */
-export function makePawn(index: number, color: string, dark: string): THREE.Group {
-  const base = mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.08, 10), dark, 0, 0.04, 0);
+export function makeArchetype(index: number, color: string, dark: string): THREE.Group {
+  const g = archetypeBody(index, color, dark);
+  g.name = 'figure'; // the bodies were drawn standing at 0.08, on the old base
+  return g;
+}
+
+function archetypeBody(index: number, color: string, dark: string): THREE.Group {
+  const base = new THREE.Group(); // the old base's place: the new one is makeBase's
   switch (index % PAWN_NAMES.length) {
     case 0: // Cavaliere: armoured body, helmet with a crest
       return group(base,

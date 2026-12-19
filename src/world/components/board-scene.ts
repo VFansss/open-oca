@@ -10,7 +10,8 @@ import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
-import { makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
+import { makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
+import { figureIndexForSeat, isPackFigure } from './pack-figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
@@ -23,6 +24,7 @@ interface Hop { from: THREE.Vector3; to: THREE.Vector3; t: number; seconds: numb
 
 interface Pawn {
   readonly group: THREE.Group;
+  readonly seat: SeatView;
   tile: number;
   hops: Hop[];
 }
@@ -37,6 +39,8 @@ export interface SceneOptions {
   theme?: Theme;
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
+  /** The pack's figures, fitted to a base (pack-figures.ts), in pack order; null for one that did not load. */
+  figures?: readonly (THREE.Object3D | null)[];
 }
 
 /** The 3D view of a match. */
@@ -75,6 +79,8 @@ export class BoardScene {
   private sun!: THREE.DirectionalLight;
   /** A check's cheap table: its pixel ratio is the check's, not the performance mode's. */
   private readonly cheap: boolean;
+  /** The pack's figures: seat i stands figure i on its base while there are some (GDD 13 rule 7). */
+  private figures: readonly (THREE.Object3D | null)[];
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -86,6 +92,7 @@ export class BoardScene {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.cheap = opts.cheap;
+    this.figures = opts.figures ?? [];
     const theme = opts.theme;
     this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
     this.look = theme?.scene ?? {};
@@ -206,6 +213,7 @@ export class BoardScene {
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
+      if (isPackFigure(o)) return; // the pack's figures are shared with the next table (pack-figures.ts)
       o.geometry.dispose();
       for (const m of ([] as THREE.Material[]).concat(o.material)) {
         if (shared.has(m)) continue;
@@ -490,9 +498,34 @@ export class BoardScene {
   get pawnIds(): string[] { return [...this.pawns.keys()]; }
 
   private addPawn(seat: SeatView): void {
-    const g = makePawn(seat.styleIndex, seat.color, seat.dark);
+    const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat));
     this.scene.add(g);
-    this.pawns.set(seat.id, { group: g, tile: 0, hops: [] });
+    this.pawns.set(seat.id, { group: g, seat, tile: 0, hops: [] });
+  }
+
+  /** A copy of the pack figure this seat takes, or null when it keeps its archetype (GDD 13 rule 7). */
+  private figureFor(seat: SeatView): THREE.Object3D | null {
+    const i = figureIndexForSeat(seat.styleIndex, this.figures.length);
+    const f = i === null ? null : this.figures[i];
+    return f ? f.clone() : null;
+  }
+
+  /**
+   * The pack's figures arrived (they decode after the table is built): each pawn puts on its
+   * figure, or its archetype again for a seat with none.
+   */
+  setFigures(figures: readonly (THREE.Object3D | null)[]): void {
+    this.figures = figures;
+    for (const p of this.pawns.values()) {
+      const body = p.group.getObjectByName('body');
+      const old = body?.getObjectByName('figure');
+      if (!body || !old) continue;
+      body.remove(old);
+      old.traverse(o => { if (o instanceof THREE.Mesh && !isPackFigure(o)) o.geometry.dispose(); });
+      const next = this.figureFor(p.seat) ?? makeArchetype(p.seat.styleIndex, p.seat.color, p.seat.dark);
+      next.name = 'figure';
+      body.add(next);
+    }
   }
 
   // ── Animation and camera ─────────────────────────────────────────────────────────
@@ -513,7 +546,7 @@ export class BoardScene {
       const c = this.tileCenter(tile);
       list.forEach((p, k) => {
         const a = (k / list.length) * Math.PI * 2;
-        const r = list.length > 1 ? 0.24 : 0;
+        const r = list.length > 1 ? 0.3 : 0; // a base's radius is 0.35: two side by side barely overlap
         p.group.position.set(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
       });
     }
