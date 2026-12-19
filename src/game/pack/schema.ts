@@ -39,6 +39,9 @@ export const Effect = z.discriminatedUnion('type', [
 ]);
 export type Effect = z.infer<typeof Effect>;
 
+/** A figure of `figures.json` (GDD 2 rule 13): its model is a `.glb` under `figures/`. */
+export const Figure = z.strictObject({ id, name: Text, model: z.string() });
+
 export const Manifest = z.strictObject({
   game_version: semver,
   id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)),

@@ -123,5 +123,13 @@
   "translation_unknown_key": "The translation names the key {key}, which the base file does not have.",
   "translation_id_mismatch": "The translation's entry has id \"{id}\", the base file's has \"{expected}\": its texts are not taken.",
   "translation_not_text": "Only texts are translated: here the base file has something else, or fewer entries.",
-  "translation_twice": "This text already has the language {lang}."
+  "translation_twice": "This text already has the language {lang}.",
+  "figure_unreadable": "The figure's model cannot be read as a glTF 2.0 binary file.",
+  "figure_too_many_triangles": "The figure has {triangles} triangles: at most {max}.",
+  "figure_too_many_images": "The figure has {count} images: at most {max}, the colour texture.",
+  "figure_image_too_big": "The figure's image is {width}×{height} px: at most {max} px per side.",
+  "figure_image_format": "The figure's image is {format}: only PNG or JPEG.",
+  "figure_extension": "The figure needs the extension {extension}, which the game cannot decode.",
+  "figure_model_path": "The model {model} must be a .glb file in the figures/ folder.",
+  "figure_model_missing": "The model {model} is not in the pack."
 }

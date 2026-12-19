@@ -12,7 +12,10 @@ import { compareSemver, parseSemver, validatePack, type Pack, type ValidateOptio
 export const MAX_DERIVED_LEVELS = 3;
 
 /** The data files merged by meaning (rule 6); every other file is replaced by path. */
-const MERGED = new Set(['rules.json', 'attributes.json', 'tile_types.json', 'board.json', 'events.json']);
+const MERGED = new Set(['rules.json', 'attributes.json', 'tile_types.json', 'board.json', 'events.json', 'figures.json']);
+
+/** A translation of `pack.json` (GDD 2 rule 3b): it belongs to the pack whose manifest it translates. */
+const MANIFEST_TRANSLATION = /^pack\.[a-z]{2,3}(-[A-Za-z0-9]{2,8})*\.json$/;
 
 /** A base pack in the chain under the loaded one: what a match record names (rule 9). */
 export interface BaseRef {
@@ -86,6 +89,9 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
   }
   const { base: _base, ...manifest } = top.manifest;
   merged.set('pack.json', encode(manifest));
+  // The manifest is the loaded pack's: a base's translations of its own manifest (`pack.it.json`)
+  // would translate another pack's name, and their ids would not match (GDD 2 rule 3b).
+  for (const path of [...merged.keys()]) if (MANIFEST_TRANSLATION.test(path) && !top.root.has(path)) merged.delete(path);
 
   const r = validatePack(merged, opts);
   if (!r.ok) return r;

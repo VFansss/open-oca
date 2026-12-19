@@ -294,12 +294,16 @@ pack derivato può contenere soltanto `pack.json`, `figures.json` e i modelli.
   |---|---|---|
   | Il file si legge | glTF 2.0 binario: intestazione, versione 2, blocco JSON | `figure_unreadable` |
   | Triangoli, sommati su tutte le primitive | ≤ 3.000 (GDD 27, regola 4) | `figure_too_many_triangles` |
-  | Immagini incorporate | al massimo 1, PNG o JPEG | `figure_too_many_images` |
+  | Immagini incorporate | al massimo 1 | `figure_too_many_images` |
+  | Formato dell'immagine | PNG o JPEG, letto dai byte | `figure_image_format` |
   | Lato dell'immagine | ≤ 1024 px | `figure_image_too_big` |
   | Estensioni richieste (`extensionsRequired`) | nessuna: niente Draco, meshopt o KTX2, che chiedono un decodificatore | `figure_extension` |
-  | Risorse esterne (`uri` di buffer o immagini) | nessuna: tutto sta nel `.glb` (GDD 3, regola 10) | `figure_external` |
+  | Risorse esterne (`uri` di buffer o immagini) | nessuna: tutto sta nel `.glb` (GDD 3, regola 10) | `glb_external_uri` (controllo del contenitore, per ogni `.glb`) |
 
-  Scheletri e animazioni sono ammessi; per ora il gioco li ignora. Un `.glb` in
+  Il percorso di `model` fuori da `figures/` è `figure_model_path`, un modello
+  che manca `figure_model_missing`. In un pack derivato due voci con lo stesso
+  `id` si fondono (GDD 3, regola 6). Scheletri e animazioni sono ammessi; per
+  ora il gioco li ignora. Un `.glb` in
   `figures/` che nessuna figura usa è un file inutilizzato (avviso).
 - Le figure non dipendono dal tema: un tema cambia tutto tranne i personaggi
   (GDD 32, regola 6).

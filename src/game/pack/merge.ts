@@ -73,6 +73,7 @@ export function mergeFile(path: string, base: JsonValue | undefined, over: JsonV
       return merged;
     }
     case 'attributes.json':
+    case 'figures.json':
       return mergeById(base, over, lang);
     case 'tile_types.json': {
       // Same key: fields merge, but `effects` is replaced whole.

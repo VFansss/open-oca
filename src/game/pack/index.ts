@@ -18,5 +18,6 @@ export { SETUP_FINGERPRINT_HEX, eventCount, parseSetupCode, resolveSetup, rulese
 export type { Setup, SetupChoice, SetupCode } from './setup';
 export { darkVariant, luminance } from './color';
 export { loadPack, MAX_DERIVED_LEVELS } from './load';
+export { FIGURE_LIMITS, FIGURES_FILE, imageSize, inspectGlb, type GlbInfo, type PackFigure } from './figures';
 export { themedPack } from './themed';
 export type { BaseRef, LoadOptions, LoadResult } from './load';

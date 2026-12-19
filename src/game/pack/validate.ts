@@ -6,10 +6,11 @@ import { Fnv64 } from '../hash';
 import { COLOR_RULES, contrast, darkVariant, deltaE, lab, luminance } from './color';
 import { AUDIO_FILE, checkContainer, findRoot, pathIsSafe, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
+import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PlaylistDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Attribute, Board, Figure, EFFECT_TYPES, Effect, EventDef, Manifest, ModeDef, PlaylistDef, PositionAttribute, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
   type ClockSetting, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -58,6 +59,8 @@ export interface Pack {
   readonly file: (path: string) => Uint8Array | undefined;
   /** GDD 2 rule 3b: the languages of the pack's translation files, without the default one, sorted. */
   readonly languages: readonly string[];
+  /** GDD 2 rule 13: the pack's figures in seat order; none when it has no `figures.json`. */
+  readonly figures: readonly PackFigure[];
 }
 
 /** A Mode as the validator resolved it (GDD 14 rule 20): what is played. */
@@ -283,9 +286,17 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     : null;
   for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, allGroups);
   for (const [name, theme] of themes) if (theme.music) checkThemeMusic(problems, name, theme.music, readable);
+  const figures = readFigures(docs, root, readable, lang, problems, (value, at) => {
+    const r = Figure.safeParse(value);
+    if (r.success) return r.data;
+    translate(r.error.issues, FIGURES_FILE, at, value, problems);
+    return null;
+  });
   // Edge Cases: an asset nobody names is a warning (the preview is the lobby's, GDD 31).
   const cited = new Set(['preview.png']);
   for (const [name, theme] of themes) for (const t of theme.music?.tracks ?? []) cited.add(musicPath(name, t.file));
+  const figuresDoc = docs.get(FIGURES_FILE);
+  if (Array.isArray(figuresDoc)) for (const f of figuresDoc) if (isObject(f) && typeof f.model === 'string') cited.add(f.model);
   for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
 
   // A Ruleset names a Mode file: one that failed is reported there, not as unknown here.
@@ -314,6 +325,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     modes, rulesets, defaultRuleset, playlists,
     file: fileOf(root, readable),
     languages: [...languages].sort(),
+    figures,
   });
   return { ok: true, pack, hash: pack.hash, problems: problems.list };
 }
@@ -1325,7 +1337,7 @@ function audioOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<st
 }
 
 function isKnownJson(path: string): boolean {
-  return (Object.values(FILES) as string[]).includes(path) || THEME_FILE.test(path) || THEME_EVENTS.test(path) || LIBRARY_FILE.test(path);
+  return (Object.values(FILES) as string[]).includes(path) || path === FIGURES_FILE || THEME_FILE.test(path) || THEME_EVENTS.test(path) || LIBRARY_FILE.test(path);
 }
 
 /** Every readable file of the pack by path, outside the frozen tables, for the setup fingerprint (GDD 14, F2). */
