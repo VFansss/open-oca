@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "h01",
+    "text": "In che anno è caduto il muro di Berlino?",
+    "answers": [
+      "1989",
+      "1991",
+      "1985",
+      "1979"
+    ]
+  },
+  {
+    "id": "h02",
+    "text": "Chi è stato il primo uomo a camminare sulla Luna?",
+    "answers": [
+      "Neil Armstrong",
+      "Jurij Gagarin",
+      "Buzz Aldrin",
+      "John Glenn"
+    ]
+  },
+  {
+    "id": "h03",
+    "text": "Quale città antica fu sepolta dal Vesuvio nel 79 d.C.?",
+    "answers": [
+      "Pompei",
+      "Cartagine",
+      "Troia",
+      "Sparta"
+    ]
+  },
+  {
+    "id": "h04",
+    "text": "Chi ha dipinto la volta della Cappella Sistina?",
+    "answers": [
+      "Michelangelo",
+      "Raffaello",
+      "Leonardo da Vinci",
+      "Caravaggio"
+    ]
+  },
+  {
+    "id": "h05",
+    "text": "In che anno Cristoforo Colombo arrivò per la prima volta in America?",
+    "answers": [
+      "1492",
+      "1512",
+      "1453",
+      "1498"
+    ]
+  },
+  {
+    "id": "h06",
+    "text": "Quale impero costruì Machu Picchu?",
+    "answers": [
+      "Gli Inca",
+      "Gli Aztechi",
+      "I Maya",
+      "Gli Olmechi"
+    ]
+  },
+  {
+    "id": "h07",
+    "text": "Chi fu il primo imperatore di Roma?",
+    "answers": [
+      "Augusto",
+      "Giulio Cesare",
+      "Nerone",
+      "Traiano"
+    ]
+  },
+  {
+    "id": "h08",
+    "text": "In che anno iniziò la prima guerra mondiale?",
+    "answers": [
+      "1914",
+      "1918",
+      "1905",
+      "1939"
+    ]
+  },
+  {
+    "id": "h09",
+    "text": "Quale paese regalò la Statua della Libertà agli Stati Uniti?",
+    "answers": [
+      "Francia",
+      "Regno Unito",
+      "Spagna",
+      "Italia"
+    ]
+  },
+  {
+    "id": "h10",
+    "text": "Come si chiamava la nave che affondò al suo primo viaggio nel 1912?",
+    "answers": [
+      "Titanic",
+      "Lusitania",
+      "Britannic",
+      "Olympic"
+    ]
+  },
+  {
+    "id": "h11",
+    "text": "Chi inventò in Europa la stampa a caratteri mobili?",
+    "answers": [
+      "Johannes Gutenberg",
+      "Galileo Galilei",
+      "Isaac Newton",
+      "Martin Lutero"
+    ]
+  },
+  {
+    "id": "h12",
+    "text": "La tomba di quale faraone fu trovata quasi intatta nel 1922?",
+    "answers": [
+      "Tutankhamon",
+      "Ramses II",
+      "Cheope",
+      "Akhenaton"
+    ]
+  },
+  {
+    "id": "h13",
+    "text": "In che anno nacque il Regno d'Italia?",
+    "answers": [
+      "1861",
+      "1848",
+      "1870",
+      "1915"
+    ]
+  },
+  {
+    "id": "h14",
+    "text": "Quale vallo costruirono i Romani nel nord della Britannia?",
+    "answers": [
+      "Il Vallo di Adriano",
+      "La Grande Muraglia",
+      "La Porta Antonina",
+      "Il Vallo di Offa"
+    ]
+  },
+  {
+    "id": "h15",
+    "text": "Chi era chiamata la Pulzella d'Orléans?",
+    "answers": [
+      "Giovanna d'Arco",
+      "Maria Antonietta",
+      "Caterina de' Medici",
+      "Eleonora d'Aquitania"
+    ]
+  },
+  {
+    "id": "h16",
+    "text": "In che anno Guglielmo il Conquistatore vinse la battaglia di Hastings?",
+    "answers": [
+      "1066",
+      "1215",
+      "1100",
+      "966"
+    ]
+  },
+  {
+    "id": "h17",
+    "text": "Quale civiltà inventò la scrittura cuneiforme?",
+    "answers": [
+      "I Sumeri",
+      "Gli Egizi",
+      "I Greci",
+      "I Fenici"
+    ]
+  },
+  {
+    "id": "h18",
+    "text": "Chi guidò la prima spedizione intorno al mondo, partita nel 1519?",
+    "answers": [
+      "Ferdinando Magellano",
+      "Vasco da Gama",
+      "James Cook",
+      "Amerigo Vespucci"
+    ]
+  },
+  {
+    "id": "h19",
+    "text": "Quale città fu divisa in Est e Ovest tra il 1949 e il 1990?",
+    "answers": [
+      "Berlino",
+      "Vienna",
+      "Praga",
+      "Varsavia"
+    ]
+  },
+  {
+    "id": "h20",
+    "text": "Chi guidò le camicie rosse nella spedizione dei Mille?",
+    "answers": [
+      "Giuseppe Garibaldi",
+      "Camillo Cavour",
+      "Giuseppe Mazzini",
+      "Vittorio Emanuele II"
+    ]
+  },
+  {
+    "id": "g01",
+    "text": "Qual è la capitale dell'Australia?",
+    "answers": [
+      "Canberra",
+      "Sydney",
+      "Melbourne",
+      "Perth"
+    ]
+  },
+  {
+    "id": "g02",
+    "text": "Qual è il fiume più lungo d'Italia?",
+    "answers": [
+      "Po",
+      "Tevere",
+      "Adige",
+      "Arno"
+    ]
+  },
+  {
+    "id": "g03",
+    "text": "Qual è l'oceano più grande della Terra?",
+    "answers": [
+      "Pacifico",
+      "Atlantico",
+      "Indiano",
+      "Artico"
+    ]
+  },
+  {
+    "id": "g04",
+    "text": "Qual è la montagna più alta del mondo?",
+    "answers": [
+      "Everest",
+      "K2",
+      "Kilimangiaro",
+      "Monte Bianco"
+    ]
+  },
+  {
+    "id": "g05",
+    "text": "In quale paese si trova la città di Marrakech?",
+    "answers": [
+      "Marocco",
+      "Egitto",
+      "Tunisia",
+      "Algeria"
+    ]
+  },
+  {
+    "id": "g06",
+    "text": "Qual è il più grande deserto caldo del mondo?",
+    "answers": [
+      "Sahara",
+      "Gobi",
+      "Kalahari",
+      "Atacama"
+    ]
+  },
+  {
+    "id": "g07",
+    "text": "Qual è la capitale del Canada?",
+    "answers": [
+      "Ottawa",
+      "Toronto",
+      "Montréal",
+      "Vancouver"
+    ]
+  },
+  {
+    "id": "g08",
+    "text": "Qual è il paese con più abitanti?",
+    "answers": [
+      "India",
+      "Cina",
+      "Stati Uniti",
+      "Indonesia"
+    ]
+  },
+  {
+    "id": "g09",
+    "text": "Quale stretto separa la Sicilia dal resto d'Italia?",
+    "answers": [
+      "Stretto di Messina",
+      "Canale d'Otranto",
+      "Bocche di Bonifacio",
+      "Stretto di Gibilterra"
+    ]
+  },
+  {
+    "id": "g10",
+    "text": "In quale continente si trova la foresta amazzonica?",
+    "answers": [
+      "America del Sud",
+      "Africa",
+      "Asia",
+      "Oceania"
+    ]
+  },
+  {
+    "id": "g11",
+    "text": "Qual è la capitale del Giappone?",
+    "answers": [
+      "Tokyo",
+      "Kyoto",
+      "Osaka",
+      "Hiroshima"
+    ]
+  },
+  {
+    "id": "g12",
+    "text": "Quale paese ha la forma di uno stivale?",
+    "answers": [
+      "Italia",
+      "Grecia",
+      "Portogallo",
+      "Croazia"
+    ]
+  },
+  {
+    "id": "g13",
+    "text": "Qual è il paese più piccolo del mondo?",
+    "answers": [
+      "Città del Vaticano",
+      "Monaco",
+      "San Marino",
+      "Liechtenstein"
+    ]
+  },
+  {
+    "id": "g14",
+    "text": "Quale fiume attraversa Parigi?",
+    "answers": [
+      "Senna",
+      "Loira",
+      "Rodano",
+      "Tamigi"
+    ]
+  },
+  {
+    "id": "g15",
+    "text": "Qual è la capitale della Spagna?",
+    "answers": [
+      "Madrid",
+      "Barcellona",
+      "Siviglia",
+      "Valencia"
+    ]
+  },
+  {
+    "id": "g16",
+    "text": "Qual è l'isola più grande del Mar Mediterraneo?",
+    "answers": [
+      "Sicilia",
+      "Sardegna",
+      "Cipro",
+      "Creta"
+    ]
+  },
+  {
+    "id": "g17",
+    "text": "Quale paese è fatto di circa 17.000 isole?",
+    "answers": [
+      "Indonesia",
+      "Filippine",
+      "Giappone",
+      "Grecia"
+    ]
+  },
+  {
+    "id": "g18",
+    "text": "Qual è la capitale dell'Egitto?",
+    "answers": [
+      "Il Cairo",
+      "Alessandria",
+      "Luxor",
+      "Giza"
+    ]
+  },
+  {
+    "id": "g19",
+    "text": "Quali montagne separano l'Europa dall'Asia in Russia?",
+    "answers": [
+      "Urali",
+      "Alpi",
+      "Carpazi",
+      "Ande"
+    ]
+  },
+  {
+    "id": "g20",
+    "text": "Qual è il paese più grande del mondo per superficie?",
+    "answers": [
+      "Russia",
+      "Canada",
+      "Cina",
+      "Brasile"
+    ]
+  },
+  {
+    "id": "s01",
+    "text": "Qual è il simbolo chimico dell'oro?",
+    "answers": [
+      "Au",
+      "Ag",
+      "Go",
+      "Gd"
+    ]
+  },
+  {
+    "id": "s02",
+    "text": "Qual è il pianeta più vicino al Sole?",
+    "answers": [
+      "Mercurio",
+      "Venere",
+      "Marte",
+      "Terra"
+    ]
+  },
+  {
+    "id": "s03",
+    "text": "Quante ossa ha il corpo di un adulto?",
+    "answers": [
+      "206",
+      "180",
+      "250",
+      "312"
+    ]
+  },
+  {
+    "id": "s04",
+    "text": "Quale gas prendono le piante dall'aria per nutrirsi?",
+    "answers": [
+      "Anidride carbonica",
+      "Ossigeno",
+      "Azoto",
+      "Elio"
+    ]
+  },
+  {
+    "id": "s05",
+    "text": "A che temperatura bolle l'acqua al livello del mare?",
+    "answers": [
+      "100 °C",
+      "90 °C",
+      "120 °C",
+      "80 °C"
+    ]
+  },
+  {
+    "id": "s06",
+    "text": "Qual è il pianeta più grande del sistema solare?",
+    "answers": [
+      "Giove",
+      "Saturno",
+      "Nettuno",
+      "Terra"
+    ]
+  },
+  {
+    "id": "s07",
+    "text": "Chi formulò la teoria della relatività?",
+    "answers": [
+      "Albert Einstein",
+      "Isaac Newton",
+      "Niels Bohr",
+      "Marie Curie"
+    ]
+  },
+  {
+    "id": "s08",
+    "text": "Che cos'è H2O?",
+    "answers": [
+      "Acqua",
+      "Sale",
+      "Acqua ossigenata",
+      "Ammoniaca"
+    ]
+  },
+  {
+    "id": "s09",
+    "text": "Quale organo pompa il sangue nel corpo?",
+    "answers": [
+      "Il cuore",
+      "Il fegato",
+      "I polmoni",
+      "I reni"
+    ]
+  },
+  {
+    "id": "s10",
+    "text": "Quanti pianeti ci sono nel sistema solare?",
+    "answers": [
+      "8",
+      "9",
+      "7",
+      "10"
+    ]
+  },
+  {
+    "id": "s11",
+    "text": "Qual è il materiale naturale più duro?",
+    "answers": [
+      "Diamante",
+      "Granito",
+      "Ferro",
+      "Quarzo"
+    ]
+  },
+  {
+    "id": "s12",
+    "text": "Quale scienziato è famoso per una mela e la legge di gravità?",
+    "answers": [
+      "Isaac Newton",
+      "Galileo Galilei",
+      "Charles Darwin",
+      "Nikola Tesla"
+    ]
+  },
+  {
+    "id": "s13",
+    "text": "Qual è, più o meno, la velocità della luce?",
+    "answers": [
+      "300.000 km/s",
+      "30.000 km/s",
+      "3.000 km/s",
+      "3 milioni di km/s"
+    ]
+  },
+  {
+    "id": "s14",
+    "text": "Quale pianeta è chiamato il pianeta rosso?",
+    "answers": [
+      "Marte",
+      "Venere",
+      "Giove",
+      "Mercurio"
+    ]
+  },
+  {
+    "id": "s15",
+    "text": "Quale parte della cellula contiene il DNA?",
+    "answers": [
+      "Il nucleo",
+      "La membrana",
+      "Il citoplasma",
+      "Il ribosoma"
+    ]
+  },
+  {
+    "id": "s16",
+    "text": "Chi inventò la pila nel 1800?",
+    "answers": [
+      "Alessandro Volta",
+      "Thomas Edison",
+      "Michael Faraday",
+      "Benjamin Franklin"
+    ]
+  },
+  {
+    "id": "s17",
+    "text": "Come si chiama un animale che mangia solo piante?",
+    "answers": [
+      "Erbivoro",
+      "Carnivoro",
+      "Onnivoro",
+      "Insettivoro"
+    ]
+  },
+  {
+    "id": "s18",
+    "text": "Quale metallo è liquido a temperatura ambiente?",
+    "answers": [
+      "Mercurio",
+      "Piombo",
+      "Stagno",
+      "Alluminio"
+    ]
+  },
+  {
+    "id": "s19",
+    "text": "Qual è il gas più abbondante nell'aria che respiriamo?",
+    "answers": [
+      "Azoto",
+      "Ossigeno",
+      "Anidride carbonica",
+      "Argon"
+    ]
+  },
+  {
+    "id": "s20",
+    "text": "Quanto impiega la Terra a fare un giro intorno al Sole?",
+    "answers": [
+      "Circa 365 giorni",
+      "Circa 30 giorni",
+      "Circa 24 ore",
+      "Circa 100 giorni"
+    ]
+  },
+  {
+    "id": "n01",
+    "text": "Qual è l'animale più grande mai esistito?",
+    "answers": [
+      "Balenottera azzurra",
+      "Elefante africano",
+      "Tirannosauro",
+      "Calamaro gigante"
+    ]
+  },
+  {
+    "id": "n02",
+    "text": "Quante zampe ha un ragno?",
+    "answers": [
+      "8",
+      "6",
+      "10",
+      "12"
+    ]
+  },
+  {
+    "id": "n03",
+    "text": "Quale uccello è il simbolo della pace?",
+    "answers": [
+      "Colomba",
+      "Aquila",
+      "Cigno",
+      "Gufo"
+    ]
+  },
+  {
+    "id": "n04",
+    "text": "In che cosa si trasformano i bruchi?",
+    "answers": [
+      "Farfalle",
+      "Coleotteri",
+      "Api",
+      "Libellule"
+    ]
+  },
+  {
+    "id": "n05",
+    "text": "Qual è l'animale di terra più veloce?",
+    "answers": [
+      "Ghepardo",
+      "Leone",
+      "Cavallo",
+      "Gazzella"
+    ]
+  },
+  {
+    "id": "n06",
+    "text": "Che cosa produce un'ape?",
+    "answers": [
+      "Miele",
+      "Seta",
+      "Solo cera",
+      "Latte"
+    ]
+  },
+  {
+    "id": "n07",
+    "text": "Quale albero produce le ghiande?",
+    "answers": [
+      "Quercia",
+      "Pino",
+      "Betulla",
+      "Olivo"
+    ]
+  },
+  {
+    "id": "n08",
+    "text": "Quale animale è famoso perché cambia colore?",
+    "answers": [
+      "Camaleonte",
+      "Rana",
+      "Tartaruga",
+      "Lucertola"
+    ]
+  },
+  {
+    "id": "n09",
+    "text": "Come si chiama il piccolo della rana?",
+    "answers": [
+      "Girino",
+      "Cucciolo",
+      "Pulcino",
+      "Larva"
+    ]
+  },
+  {
+    "id": "n10",
+    "text": "Quale animale costruisce dighe sui fiumi?",
+    "answers": [
+      "Castoro",
+      "Lontra",
+      "Tasso",
+      "Airone"
+    ]
+  },
+  {
+    "id": "n11",
+    "text": "Quale mammifero sa volare davvero?",
+    "answers": [
+      "Pipistrello",
+      "Scoiattolo volante",
+      "Petauro",
+      "Pesce volante"
+    ]
+  },
+  {
+    "id": "n12",
+    "text": "Che cosa mangia soprattutto un panda?",
+    "answers": [
+      "Bambù",
+      "Pesce",
+      "Frutta",
+      "Insetti"
+    ]
+  },
+  {
+    "id": "n13",
+    "text": "Quanti cuori ha un polpo?",
+    "answers": [
+      "3",
+      "1",
+      "2",
+      "8"
+    ]
+  },
+  {
+    "id": "n14",
+    "text": "Quale fiore giallo, da giovane, si gira a seguire il Sole?",
+    "answers": [
+      "Girasole",
+      "Tulipano",
+      "Rosa",
+      "Margherita"
+    ]
+  },
+  {
+    "id": "n15",
+    "text": "Qual è l'uccello vivente più grande?",
+    "answers": [
+      "Struzzo",
+      "Albatro",
+      "Condor",
+      "Emù"
+    ]
+  },
+  {
+    "id": "n16",
+    "text": "Come si dice degli animali che dormono tutto l'inverno?",
+    "answers": [
+      "Vanno in letargo",
+      "Migrano",
+      "Sono notturni",
+      "Pascolano"
+    ]
+  },
+  {
+    "id": "n17",
+    "text": "Quale animale marino ha cinque braccia e nessun cervello?",
+    "answers": [
+      "Stella marina",
+      "Medusa",
+      "Granchio",
+      "Cavalluccio marino"
+    ]
+  },
+  {
+    "id": "n18",
+    "text": "Qual è l'unico continente senza formiche native?",
+    "answers": [
+      "Antartide",
+      "Australia",
+      "Europa",
+      "America del Sud"
+    ]
+  },
+  {
+    "id": "n19",
+    "text": "Come si chiama il piccolo della mucca?",
+    "answers": [
+      "Vitello",
+      "Puledro",
+      "Capretto",
+      "Agnello"
+    ]
+  },
+  {
+    "id": "n20",
+    "text": "Quale grande felino ha le strisce?",
+    "answers": [
+      "Tigre",
+      "Leopardo",
+      "Giaguaro",
+      "Leone"
+    ]
+  },
+  {
+    "id": "f01",
+    "text": "Da quale paese viene il sushi?",
+    "answers": [
+      "Giappone",
+      "Cina",
+      "Corea",
+      "Thailandia"
+    ]
+  },
+  {
+    "id": "f02",
+    "text": "Qual è l'ingrediente principale del guacamole?",
+    "answers": [
+      "Avocado",
+      "Pomodoro",
+      "Pisello",
+      "Cetriolo"
+    ]
+  },
+  {
+    "id": "f03",
+    "text": "A quale città è legata la pizza Margherita?",
+    "answers": [
+      "Napoli",
+      "Roma",
+      "Milano",
+      "Firenze"
+    ]
+  },
+  {
+    "id": "f04",
+    "text": "Con che cosa si fa il tofu?",
+    "answers": [
+      "Soia",
+      "Riso",
+      "Grano",
+      "Latte"
+    ]
+  },
+  {
+    "id": "f05",
+    "text": "Qual è la spezia più cara a parità di peso?",
+    "answers": [
+      "Zafferano",
+      "Pepe",
+      "Cannella",
+      "Vaniglia"
+    ]
+  },
+  {
+    "id": "f06",
+    "text": "Quale formaggio si usa nel tiramisù classico?",
+    "answers": [
+      "Mascarpone",
+      "Ricotta",
+      "Mozzarella",
+      "Parmigiano"
+    ]
+  },
+  {
+    "id": "f07",
+    "text": "Quale frutto ha i semi all'esterno?",
+    "answers": [
+      "Fragola",
+      "Lampone",
+      "Ciliegia",
+      "Prugna"
+    ]
+  },
+  {
+    "id": "f08",
+    "text": "Qual è l'ingrediente principale dell'hummus?",
+    "answers": [
+      "Ceci",
+      "Lenticchie",
+      "Fagioli",
+      "Piselli"
+    ]
+  },
+  {
+    "id": "f09",
+    "text": "Quale bevanda si fa con l'uva fermentata?",
+    "answers": [
+      "Vino",
+      "Birra",
+      "Sidro",
+      "Sakè"
+    ]
+  },
+  {
+    "id": "f10",
+    "text": "Qual è l'ingrediente principale della paella?",
+    "answers": [
+      "Riso",
+      "Pasta",
+      "Patate",
+      "Pane"
+    ]
+  },
+  {
+    "id": "f11",
+    "text": "Con quale frutto secco si fa il marzapane?",
+    "answers": [
+      "Mandorla",
+      "Nocciola",
+      "Noce",
+      "Arachide"
+    ]
+  },
+  {
+    "id": "f12",
+    "text": "Quale ortaggio fa piangere quando lo tagli?",
+    "answers": [
+      "Cipolla",
+      "Carota",
+      "Patata",
+      "Sedano"
+    ]
+  },
+  {
+    "id": "f13",
+    "text": "Quale paese è famoso per croissant e baguette?",
+    "answers": [
+      "Francia",
+      "Austria",
+      "Belgio",
+      "Svizzera"
+    ]
+  },
+  {
+    "id": "f14",
+    "text": "Che cosa fa lievitare il pane e gli dà i buchi?",
+    "answers": [
+      "Il lievito",
+      "Il sale",
+      "Lo zucchero",
+      "L'olio"
+    ]
+  },
+  {
+    "id": "f15",
+    "text": "Quale frutto si secca per fare l'uvetta?",
+    "answers": [
+      "Uva",
+      "Prugne",
+      "Albicocche",
+      "Fichi"
+    ]
+  },
+  {
+    "id": "f16",
+    "text": "Il pesto alla genovese si fa soprattutto con quale erba?",
+    "answers": [
+      "Basilico",
+      "Prezzemolo",
+      "Menta",
+      "Rosmarino"
+    ]
+  },
+  {
+    "id": "f17",
+    "text": "Da quale pianta vengono i chicchi di caffè?",
+    "answers": [
+      "La pianta del caffè",
+      "L'albero del cacao",
+      "La pianta del tè",
+      "La palma"
+    ]
+  },
+  {
+    "id": "f18",
+    "text": "Con che cosa si fa il cioccolato?",
+    "answers": [
+      "Semi di cacao",
+      "Chicchi di caffè",
+      "Solo carruba",
+      "Castagne"
+    ]
+  },
+  {
+    "id": "f19",
+    "text": "Da quale regione viene il Parmigiano Reggiano?",
+    "answers": [
+      "Emilia-Romagna",
+      "Lombardia",
+      "Piemonte",
+      "Toscana"
+    ]
+  },
+  {
+    "id": "f20",
+    "text": "Quale di questi è un formato di pasta?",
+    "answers": [
+      "Orecchiette",
+      "Gnocco fritto",
+      "Arancino",
+      "Grissino"
+    ]
+  },
+  {
+    "id": "p01",
+    "text": "Quanti giocatori ha in campo una squadra di calcio?",
+    "answers": [
+      "11",
+      "10",
+      "9",
+      "12"
+    ]
+  },
+  {
+    "id": "p02",
+    "text": "Negli scacchi, quale pezzo si muove solo in diagonale?",
+    "answers": [
+      "Alfiere",
+      "Torre",
+      "Cavallo",
+      "Re"
+    ]
+  },
+  {
+    "id": "p03",
+    "text": "Quante facce ha un dado normale?",
+    "answers": [
+      "6",
+      "8",
+      "4",
+      "12"
+    ]
+  },
+  {
+    "id": "p04",
+    "text": "In quale sport si segna una meta?",
+    "answers": [
+      "Rugby",
+      "Tennis",
+      "Golf",
+      "Pallavolo"
+    ]
+  },
+  {
+    "id": "p05",
+    "text": "Quanti cerchi ci sono sulla bandiera olimpica?",
+    "answers": [
+      "5",
+      "4",
+      "6",
+      "7"
+    ]
+  },
+  {
+    "id": "p06",
+    "text": "Quante caselle ha una scacchiera?",
+    "answers": [
+      "64",
+      "81",
+      "100",
+      "48"
+    ]
+  },
+  {
+    "id": "p07",
+    "text": "Quale sport si gioca a Wimbledon?",
+    "answers": [
+      "Tennis",
+      "Cricket",
+      "Golf",
+      "Polo"
+    ]
+  },
+  {
+    "id": "p08",
+    "text": "Quanto è lunga, più o meno, una maratona?",
+    "answers": [
+      "42 km",
+      "21 km",
+      "50 km",
+      "30 km"
+    ]
+  },
+  {
+    "id": "p09",
+    "text": "Quante caselle ha il gioco dell'oca classico?",
+    "answers": [
+      "63",
+      "50",
+      "90",
+      "100"
+    ]
+  },
+  {
+    "id": "p10",
+    "text": "In quale gioco si dice 'scacco matto'?",
+    "answers": [
+      "Scacchi",
+      "Dama",
+      "Poker",
+      "Backgammon"
+    ]
+  },
+  {
+    "id": "p11",
+    "text": "Quale paese ospitò le prime Olimpiadi moderne, nel 1896?",
+    "answers": [
+      "Grecia",
+      "Francia",
+      "Regno Unito",
+      "Stati Uniti"
+    ]
+  },
+  {
+    "id": "p12",
+    "text": "Quante carte ha un mazzo francese, senza jolly?",
+    "answers": [
+      "52",
+      "40",
+      "54",
+      "48"
+    ]
+  },
+  {
+    "id": "p13",
+    "text": "Nel basket, quanti punti vale un tiro da fuori dall'arco?",
+    "answers": [
+      "3",
+      "2",
+      "4",
+      "1"
+    ]
+  },
+  {
+    "id": "p14",
+    "text": "Qual è la famosa corsa ciclistica intorno alla Francia?",
+    "answers": [
+      "Tour de France",
+      "Giro d'Italia",
+      "Vuelta",
+      "Parigi-Roubaix"
+    ]
+  },
+  {
+    "id": "p15",
+    "text": "In quale sport si usa il volano?",
+    "answers": [
+      "Badminton",
+      "Squash",
+      "Ping pong",
+      "Hockey"
+    ]
+  },
+  {
+    "id": "p16",
+    "text": "Di che colore è la maglia del primo in classifica al Giro d'Italia?",
+    "answers": [
+      "Rosa",
+      "Gialla",
+      "Verde",
+      "Bianca"
+    ]
+  },
+  {
+    "id": "p17",
+    "text": "Quanti pezzi ha ogni giocatore all'inizio di una partita a scacchi?",
+    "answers": [
+      "16",
+      "12",
+      "20",
+      "8"
+    ]
+  },
+  {
+    "id": "p18",
+    "text": "In quale sport si gioca la Ryder Cup?",
+    "answers": [
+      "Golf",
+      "Vela",
+      "Tennis",
+      "Canottaggio"
+    ]
+  },
+  {
+    "id": "p19",
+    "text": "In quale gioco di carte italiano c'è il 'settebello'?",
+    "answers": [
+      "Scopa",
+      "Briscola",
+      "Tressette",
+      "Burraco"
+    ]
+  },
+  {
+    "id": "p20",
+    "text": "Quanti minuti dura una partita di calcio, senza recupero?",
+    "answers": [
+      "90",
+      "80",
+      "100",
+      "60"
+    ]
+  }
+]

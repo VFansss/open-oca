@@ -298,10 +298,12 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   const sources = library ? readModes(docs, readable, themes, problems, lang) : [implicitMode(manifest, themes)];
   if (library) for (const f of ROOT_FILES) if (root.has(f)) problems.warn(f, '', 'root_file_unused', { file: f });
   const modes = new Map<string, PackMode>();
+  const ledger = new UnknownLedger();
   for (const src of sources) {
-    const m = checkMode(src, docs, readable, themes, lang, problems);
+    const m = checkMode(src, docs, readable, themes, lang, problems, ledger);
     if (m) modes.set(src.id, m);
   }
+  ledger.report(problems);
   const allGroups = modes.size === sources.length && sources.length > 0
     ? new Set([...modes.values()].flatMap(m => [...m.events.keys(), ...[...m.themeEvents.values()].flatMap(e => [...e.keys()])]))
     : null;
@@ -508,8 +510,29 @@ function themeRefs(ref: Ref, themes: ReadonlyMap<string, Theme>, problems: Probl
   return ok ? out : null;
 }
 
+/**
+ * The theme texts that name what a Mode does not have, counted over the Modes that play the
+ * theme: one named by none of them is the error `theme_text_unknown` (GDD 32 rule 12, GDD 34).
+ */
+class UnknownLedger {
+  private readonly checks = new Map<string, number>();
+  private readonly misses = new Map<string, { file: string; path: string; params: Record<string, string>; n: number }>();
+  /** A Mode checks the texts of a theme file. */
+  checked(file: string): void { this.checks.set(file, (this.checks.get(file) ?? 0) + 1); }
+  /** That Mode does not have what `path` names. */
+  miss(file: string, path: string, params: Record<string, string>): void {
+    const k = `${file}|${path}`;
+    const m = this.misses.get(k);
+    if (m) m.n++; else this.misses.set(k, { file, path, params, n: 1 });
+  }
+  /** Reports what every Mode missed. */
+  report(problems: ProblemList): void {
+    for (const m of this.misses.values()) if (m.n >= (this.checks.get(m.file) ?? 0)) problems.error(m.file, m.path, 'theme_text_unknown', m.params);
+  }
+}
+
 /** Checks one Mode's resources together (GDD 2 Stage 5, over the Mode's files) and resolves its themes' events. */
-function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, themes: ReadonlyMap<string, Theme>, lang: string, problems: ProblemList): PackMode | null {
+function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, themes: ReadonlyMap<string, Theme>, lang: string, problems: ProblemList, ledger: UnknownLedger): PackMode | null {
   const L = src.layout;
   const rules = parse(Rules, L.rules, docs, problems);
 
@@ -567,11 +590,11 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     for (const [g, list] of Object.entries(e.entries)) events[g] = [...(events[g] ?? []), ...list];
   }
 
-  // GDD 14 rule 19 (2026-12-19): a theme's events for this Mode, under the Mode; the theme's own folder before that.
-  const eventsFile = (t: string): string => {
-    const own = `modes/${src.id}/${t}/events.json`;
-    return readable.has(own) ? own : `themes/${t}/events.json`;
-  };
+  // GDD 14 rules 19–22 (2026-12-19): a Mode's content is under its folder, `modes/<mode>/`; a Mode
+  // that extends another finds there what its own folder lacks, then the theme's folder (older packs).
+  const chainIds = src.own.length > 0 ? src.own.map(f => MODE_FILE.exec(f)![1]) : [src.id];
+  const contentFile = (rel: string): string | null => chainIds.map(id => `modes/${id}/${rel}`).find(f => readable.has(f)) ?? null;
+  const eventsFile = (t: string): string => contentFile(`${t}/events.json`) ?? `themes/${t}/events.json`;
   // Groups a theme brings of its own count as known (GDD 14 rule 25).
   const themeGroups = L.themes.flatMap(t => {
     const doc = docs.get(eventsFile(t));
@@ -605,6 +628,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
   categories.forEach((c, i) => playerAttr(c.attribute, L.categories!, joinPath(joinPath('', i), 'attribute')));
   for (const t of L.themes) {
     const theme = themes.get(t);
+    if (theme?.texts) ledger.checked(`themes/${t}/theme.json`);
     if (theme?.texts) checkThemeTexts(problems, `themes/${t}/theme.json`, theme.texts, lang, {
       events: eventsOk ? events : null,
       tileTypes: tilesOk ? tileTypes : null,
@@ -612,7 +636,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
       attributes: attrsOk ? attributes : null,
       board: boardId(L.board),
       boards: new Set([boardId(L.board), ...[...readable].flatMap(f => /^boards\/([a-z0-9_-]+)\.json$/.exec(f)?.[1] ?? [])]),
-    });
+    }, ledger);
   }
   const themeEvents = new Map<string, ReadonlyMap<string, readonly EventDef[]>>();
   for (const t of L.themes) {
@@ -620,12 +644,12 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     if (resolved) themeEvents.set(t, resolved);
   }
   // GDD 34 rules 9–10: the Mode's common questions, then each theme's; every category needs one in every theme.
-  const commonQuestions = `modes/${src.id}/questions.json`;
+  const commonQuestions = contentFile('questions.json') ?? `modes/${src.id}/questions.json`;
   const common = readable.has(commonQuestions) ? checkQuestions(ctx, commonQuestions, docs, new Set()) : [];
   let questionsOk = common !== null;
   const themeQuestions = new Map<string, ReadonlyMap<string, readonly Question[]>>();
   for (const t of L.themes) {
-    const file = `modes/${src.id}/${t}/questions.json`;
+    const file = contentFile(`${t}/questions.json`) ?? `modes/${src.id}/${t}/questions.json`;
     const seen = new Set((common ?? []).map(q => q.id));
     const own = readable.has(file) ? checkQuestions(ctx, file, docs, seen) : [];
     if (own === null || common === null) { questionsOk = false; continue; }
@@ -637,7 +661,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     }
     themeQuestions.set(t, byCat);
   }
-  if (categories.length === 0 && (readable.has(commonQuestions) || L.themes.some(t => readable.has(`modes/${src.id}/${t}/questions.json`)))) {
+  if (categories.length === 0 && (readable.has(commonQuestions) || L.themes.some(t => contentFile(`${t}/questions.json`) !== null))) {
     problems.error(readable.has(commonQuestions) ? commonQuestions : `modes/${src.id}`, '', 'questions_without_categories', { mode: src.id });
     questionsOk = false;
   }
@@ -648,7 +672,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
 
   const themeFiles = new Map<string, readonly string[]>();
   for (const t of L.themes) {
-    const own = [`themes/${t}/theme.json`, eventsFile(t), `modes/${src.id}/${t}/questions.json`].filter(f => readable.has(f));
+    const own = [`themes/${t}/theme.json`, eventsFile(t), contentFile(`${t}/questions.json`) ?? ''].filter(f => readable.has(f));
     themeFiles.set(t, [...own, ...(themes.get(t)?.music?.tracks ?? []).map(tr => musicPath(t, tr.file))]);
   }
   return {
@@ -1376,8 +1400,9 @@ function boardId(path: string): string {
 }
 
 /** GDD 32 rule 12: a theme renames only what the pack has, and an event's options one for one. */
-function checkThemeTexts(problems: ProblemList, file: string, texts: ThemeTexts, lang: string, to: TextTargets): void {
-  const unknown = (path: string, what: string, key: string): void => problems.error(file, path, 'theme_text_unknown', { what, id: key });
+function checkThemeTexts(problems: ProblemList, file: string, texts: ThemeTexts, lang: string, to: TextTargets, ledger: UnknownLedger): void {
+  // A key one Mode lacks may be another Mode's (GDD 34: the quiz has no goose): only a key no Mode has is wrong.
+  const unknown = (path: string, what: string, key: string): void => ledger.miss(file, path, { what, id: key });
   const words = (path: string, w: { name?: Text; text?: Text; title?: Text; label?: Text }): void => {
     for (const k of ['name', 'text', 'title', 'label'] as const) if (w[k] !== undefined) checkText(problems, file, `${path}.${k}`, w[k]!, lang, true);
   };

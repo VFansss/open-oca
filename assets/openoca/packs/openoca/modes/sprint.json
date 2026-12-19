@@ -1,11 +1,8 @@
 {
   "id": "sprint",
+  "extends": "classic",
   "name": "Sprint",
   "description": "A short run of 40 tiles: no exact finish, the first past the end wins. At night the director wakes up.",
   "board": "boards/sprint-40.json",
-  "tiles": "tiles/",
-  "attributes": "attributes/",
-  "rules": "rules/sprint.json",
-  "events": "events/",
-  "themes": "themes/"
+  "rules": "rules/sprint.json"
 }

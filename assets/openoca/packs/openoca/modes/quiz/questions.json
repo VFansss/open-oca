@@ -1,0 +1,1322 @@
+[
+  {
+    "id": "h01",
+    "category": "history",
+    "text": "In which year did the Berlin Wall fall?",
+    "answers": [
+      "1989",
+      "1991",
+      "1985",
+      "1979"
+    ]
+  },
+  {
+    "id": "h02",
+    "category": "history",
+    "text": "Who was the first person to walk on the Moon?",
+    "answers": [
+      "Neil Armstrong",
+      "Yuri Gagarin",
+      "Buzz Aldrin",
+      "John Glenn"
+    ]
+  },
+  {
+    "id": "h03",
+    "category": "history",
+    "text": "Which ancient city was buried by Mount Vesuvius in 79 AD?",
+    "answers": [
+      "Pompeii",
+      "Carthage",
+      "Troy",
+      "Sparta"
+    ]
+  },
+  {
+    "id": "h04",
+    "category": "history",
+    "text": "Who painted the ceiling of the Sistine Chapel?",
+    "answers": [
+      "Michelangelo",
+      "Raphael",
+      "Leonardo da Vinci",
+      "Caravaggio"
+    ]
+  },
+  {
+    "id": "h05",
+    "category": "history",
+    "text": "In which year did Christopher Columbus first reach the Americas?",
+    "answers": [
+      "1492",
+      "1512",
+      "1453",
+      "1498"
+    ]
+  },
+  {
+    "id": "h06",
+    "category": "history",
+    "text": "Which empire built Machu Picchu?",
+    "answers": [
+      "The Inca",
+      "The Aztecs",
+      "The Maya",
+      "The Olmecs"
+    ]
+  },
+  {
+    "id": "h07",
+    "category": "history",
+    "text": "Who was the first emperor of Rome?",
+    "answers": [
+      "Augustus",
+      "Julius Caesar",
+      "Nero",
+      "Trajan"
+    ]
+  },
+  {
+    "id": "h08",
+    "category": "history",
+    "text": "In which year did the First World War begin?",
+    "answers": [
+      "1914",
+      "1918",
+      "1905",
+      "1939"
+    ]
+  },
+  {
+    "id": "h09",
+    "category": "history",
+    "text": "Which country gave the Statue of Liberty to the United States?",
+    "answers": [
+      "France",
+      "United Kingdom",
+      "Spain",
+      "Italy"
+    ]
+  },
+  {
+    "id": "h10",
+    "category": "history",
+    "text": "What was the name of the ship that sank on its first voyage in 1912?",
+    "answers": [
+      "Titanic",
+      "Lusitania",
+      "Britannic",
+      "Olympic"
+    ]
+  },
+  {
+    "id": "h11",
+    "category": "history",
+    "text": "Who invented the movable-type printing press in Europe?",
+    "answers": [
+      "Johannes Gutenberg",
+      "Galileo Galilei",
+      "Isaac Newton",
+      "Martin Luther"
+    ]
+  },
+  {
+    "id": "h12",
+    "category": "history",
+    "text": "Which pharaoh's tomb was found almost intact in 1922?",
+    "answers": [
+      "Tutankhamun",
+      "Ramesses II",
+      "Cheops",
+      "Akhenaten"
+    ]
+  },
+  {
+    "id": "h13",
+    "category": "history",
+    "text": "In which year was Italy unified as a kingdom?",
+    "answers": [
+      "1861",
+      "1848",
+      "1870",
+      "1915"
+    ]
+  },
+  {
+    "id": "h14",
+    "category": "history",
+    "text": "Which wall was built across northern Britain by the Romans?",
+    "answers": [
+      "Hadrian's Wall",
+      "The Great Wall",
+      "Antonine's Gate",
+      "Offa's Wall"
+    ]
+  },
+  {
+    "id": "h15",
+    "category": "history",
+    "text": "Who was known as the Maid of Orléans?",
+    "answers": [
+      "Joan of Arc",
+      "Marie Antoinette",
+      "Catherine de' Medici",
+      "Eleanor of Aquitaine"
+    ]
+  },
+  {
+    "id": "h16",
+    "category": "history",
+    "text": "In which year did William the Conqueror win the Battle of Hastings?",
+    "answers": [
+      "1066",
+      "1215",
+      "1100",
+      "966"
+    ]
+  },
+  {
+    "id": "h17",
+    "category": "history",
+    "text": "Which civilisation invented cuneiform writing?",
+    "answers": [
+      "The Sumerians",
+      "The Egyptians",
+      "The Greeks",
+      "The Phoenicians"
+    ]
+  },
+  {
+    "id": "h18",
+    "category": "history",
+    "text": "Who sailed around the world in the first expedition to do it, which started in 1519?",
+    "answers": [
+      "Ferdinand Magellan",
+      "Vasco da Gama",
+      "James Cook",
+      "Amerigo Vespucci"
+    ]
+  },
+  {
+    "id": "h19",
+    "category": "history",
+    "text": "Which city was divided into East and West between 1949 and 1990?",
+    "answers": [
+      "Berlin",
+      "Vienna",
+      "Prague",
+      "Warsaw"
+    ]
+  },
+  {
+    "id": "h20",
+    "category": "history",
+    "text": "Who was the leader of the Red Shirts in the Expedition of the Thousand?",
+    "answers": [
+      "Giuseppe Garibaldi",
+      "Camillo Cavour",
+      "Giuseppe Mazzini",
+      "Vittorio Emanuele II"
+    ]
+  },
+  {
+    "id": "g01",
+    "category": "geography",
+    "text": "What is the capital of Australia?",
+    "answers": [
+      "Canberra",
+      "Sydney",
+      "Melbourne",
+      "Perth"
+    ]
+  },
+  {
+    "id": "g02",
+    "category": "geography",
+    "text": "Which is the longest river in Italy?",
+    "answers": [
+      "Po",
+      "Tiber",
+      "Adige",
+      "Arno"
+    ]
+  },
+  {
+    "id": "g03",
+    "category": "geography",
+    "text": "Which is the largest ocean on Earth?",
+    "answers": [
+      "Pacific",
+      "Atlantic",
+      "Indian",
+      "Arctic"
+    ]
+  },
+  {
+    "id": "g04",
+    "category": "geography",
+    "text": "Which is the highest mountain in the world?",
+    "answers": [
+      "Everest",
+      "K2",
+      "Kilimanjaro",
+      "Mont Blanc"
+    ]
+  },
+  {
+    "id": "g05",
+    "category": "geography",
+    "text": "In which country is the city of Marrakesh?",
+    "answers": [
+      "Morocco",
+      "Egypt",
+      "Tunisia",
+      "Algeria"
+    ]
+  },
+  {
+    "id": "g06",
+    "category": "geography",
+    "text": "Which is the largest hot desert in the world?",
+    "answers": [
+      "Sahara",
+      "Gobi",
+      "Kalahari",
+      "Atacama"
+    ]
+  },
+  {
+    "id": "g07",
+    "category": "geography",
+    "text": "What is the capital of Canada?",
+    "answers": [
+      "Ottawa",
+      "Toronto",
+      "Montreal",
+      "Vancouver"
+    ]
+  },
+  {
+    "id": "g08",
+    "category": "geography",
+    "text": "Which country has the most people living in it?",
+    "answers": [
+      "India",
+      "China",
+      "United States",
+      "Indonesia"
+    ]
+  },
+  {
+    "id": "g09",
+    "category": "geography",
+    "text": "Which strait separates Sicily from mainland Italy?",
+    "answers": [
+      "Strait of Messina",
+      "Strait of Otranto",
+      "Strait of Bonifacio",
+      "Strait of Gibraltar"
+    ]
+  },
+  {
+    "id": "g10",
+    "category": "geography",
+    "text": "In which continent is the Amazon rainforest?",
+    "answers": [
+      "South America",
+      "Africa",
+      "Asia",
+      "Oceania"
+    ]
+  },
+  {
+    "id": "g11",
+    "category": "geography",
+    "text": "What is the capital of Japan?",
+    "answers": [
+      "Tokyo",
+      "Kyoto",
+      "Osaka",
+      "Hiroshima"
+    ]
+  },
+  {
+    "id": "g12",
+    "category": "geography",
+    "text": "Which country is shaped like a boot?",
+    "answers": [
+      "Italy",
+      "Greece",
+      "Portugal",
+      "Croatia"
+    ]
+  },
+  {
+    "id": "g13",
+    "category": "geography",
+    "text": "Which is the smallest country in the world?",
+    "answers": [
+      "Vatican City",
+      "Monaco",
+      "San Marino",
+      "Liechtenstein"
+    ]
+  },
+  {
+    "id": "g14",
+    "category": "geography",
+    "text": "Which river flows through Paris?",
+    "answers": [
+      "Seine",
+      "Loire",
+      "Rhône",
+      "Thames"
+    ]
+  },
+  {
+    "id": "g15",
+    "category": "geography",
+    "text": "What is the capital of Spain?",
+    "answers": [
+      "Madrid",
+      "Barcelona",
+      "Seville",
+      "Valencia"
+    ]
+  },
+  {
+    "id": "g16",
+    "category": "geography",
+    "text": "Which is the largest island in the Mediterranean Sea?",
+    "answers": [
+      "Sicily",
+      "Sardinia",
+      "Cyprus",
+      "Crete"
+    ]
+  },
+  {
+    "id": "g17",
+    "category": "geography",
+    "text": "Which country is made of about 17,000 islands?",
+    "answers": [
+      "Indonesia",
+      "Philippines",
+      "Japan",
+      "Greece"
+    ]
+  },
+  {
+    "id": "g18",
+    "category": "geography",
+    "text": "What is the capital of Egypt?",
+    "answers": [
+      "Cairo",
+      "Alexandria",
+      "Luxor",
+      "Giza"
+    ]
+  },
+  {
+    "id": "g19",
+    "category": "geography",
+    "text": "Which mountains separate Europe from Asia in Russia?",
+    "answers": [
+      "Urals",
+      "Alps",
+      "Carpathians",
+      "Andes"
+    ]
+  },
+  {
+    "id": "g20",
+    "category": "geography",
+    "text": "Which is the largest country in the world by area?",
+    "answers": [
+      "Russia",
+      "Canada",
+      "China",
+      "Brazil"
+    ]
+  },
+  {
+    "id": "s01",
+    "category": "science",
+    "text": "What is the chemical symbol of gold?",
+    "answers": [
+      "Au",
+      "Ag",
+      "Go",
+      "Gd"
+    ]
+  },
+  {
+    "id": "s02",
+    "category": "science",
+    "text": "Which planet is closest to the Sun?",
+    "answers": [
+      "Mercury",
+      "Venus",
+      "Mars",
+      "Earth"
+    ]
+  },
+  {
+    "id": "s03",
+    "category": "science",
+    "text": "How many bones does an adult human body have?",
+    "answers": [
+      "206",
+      "180",
+      "250",
+      "312"
+    ]
+  },
+  {
+    "id": "s04",
+    "category": "science",
+    "text": "Which gas do plants take from the air to make their food?",
+    "answers": [
+      "Carbon dioxide",
+      "Oxygen",
+      "Nitrogen",
+      "Helium"
+    ]
+  },
+  {
+    "id": "s05",
+    "category": "science",
+    "text": "At what temperature does water boil at sea level?",
+    "answers": [
+      "100 °C",
+      "90 °C",
+      "120 °C",
+      "80 °C"
+    ]
+  },
+  {
+    "id": "s06",
+    "category": "science",
+    "text": "Which is the largest planet of the solar system?",
+    "answers": [
+      "Jupiter",
+      "Saturn",
+      "Neptune",
+      "Earth"
+    ]
+  },
+  {
+    "id": "s07",
+    "category": "science",
+    "text": "Who formulated the theory of relativity?",
+    "answers": [
+      "Albert Einstein",
+      "Isaac Newton",
+      "Niels Bohr",
+      "Marie Curie"
+    ]
+  },
+  {
+    "id": "s08",
+    "category": "science",
+    "text": "What is H2O?",
+    "answers": [
+      "Water",
+      "Salt",
+      "Hydrogen peroxide",
+      "Ammonia"
+    ]
+  },
+  {
+    "id": "s09",
+    "category": "science",
+    "text": "Which organ pumps blood around the body?",
+    "answers": [
+      "The heart",
+      "The liver",
+      "The lungs",
+      "The kidneys"
+    ]
+  },
+  {
+    "id": "s10",
+    "category": "science",
+    "text": "How many planets are there in the solar system?",
+    "answers": [
+      "8",
+      "9",
+      "7",
+      "10"
+    ]
+  },
+  {
+    "id": "s11",
+    "category": "science",
+    "text": "What is the hardest natural material?",
+    "answers": [
+      "Diamond",
+      "Granite",
+      "Iron",
+      "Quartz"
+    ]
+  },
+  {
+    "id": "s12",
+    "category": "science",
+    "text": "Which scientist is famous for an apple and the law of gravity?",
+    "answers": [
+      "Isaac Newton",
+      "Galileo Galilei",
+      "Charles Darwin",
+      "Nikola Tesla"
+    ]
+  },
+  {
+    "id": "s13",
+    "category": "science",
+    "text": "What is the speed of light, more or less?",
+    "answers": [
+      "300,000 km/s",
+      "30,000 km/s",
+      "3,000 km/s",
+      "3 million km/s"
+    ]
+  },
+  {
+    "id": "s14",
+    "category": "science",
+    "text": "Which planet is known as the red planet?",
+    "answers": [
+      "Mars",
+      "Venus",
+      "Jupiter",
+      "Mercury"
+    ]
+  },
+  {
+    "id": "s15",
+    "category": "science",
+    "text": "Which part of the cell holds its DNA?",
+    "answers": [
+      "The nucleus",
+      "The membrane",
+      "The cytoplasm",
+      "The ribosome"
+    ]
+  },
+  {
+    "id": "s16",
+    "category": "science",
+    "text": "Who invented the battery, called the voltaic pile, in 1800?",
+    "answers": [
+      "Alessandro Volta",
+      "Thomas Edison",
+      "Michael Faraday",
+      "Benjamin Franklin"
+    ]
+  },
+  {
+    "id": "s17",
+    "category": "science",
+    "text": "What do we call an animal that eats only plants?",
+    "answers": [
+      "Herbivore",
+      "Carnivore",
+      "Omnivore",
+      "Insectivore"
+    ]
+  },
+  {
+    "id": "s18",
+    "category": "science",
+    "text": "Which metal is liquid at room temperature?",
+    "answers": [
+      "Mercury",
+      "Lead",
+      "Tin",
+      "Aluminium"
+    ]
+  },
+  {
+    "id": "s19",
+    "category": "science",
+    "text": "Which is the most common gas in the air we breathe?",
+    "answers": [
+      "Nitrogen",
+      "Oxygen",
+      "Carbon dioxide",
+      "Argon"
+    ]
+  },
+  {
+    "id": "s20",
+    "category": "science",
+    "text": "How long does the Earth take to go once around the Sun?",
+    "answers": [
+      "About 365 days",
+      "About 30 days",
+      "About 24 hours",
+      "About 100 days"
+    ]
+  },
+  {
+    "id": "n01",
+    "category": "nature",
+    "text": "Which is the largest animal that ever lived?",
+    "answers": [
+      "Blue whale",
+      "African elephant",
+      "Tyrannosaurus",
+      "Giant squid"
+    ]
+  },
+  {
+    "id": "n02",
+    "category": "nature",
+    "text": "How many legs does a spider have?",
+    "answers": [
+      "8",
+      "6",
+      "10",
+      "12"
+    ]
+  },
+  {
+    "id": "n03",
+    "category": "nature",
+    "text": "Which bird is the symbol of peace?",
+    "answers": [
+      "Dove",
+      "Eagle",
+      "Swan",
+      "Owl"
+    ]
+  },
+  {
+    "id": "n04",
+    "category": "nature",
+    "text": "What do caterpillars turn into?",
+    "answers": [
+      "Butterflies",
+      "Beetles",
+      "Bees",
+      "Dragonflies"
+    ]
+  },
+  {
+    "id": "n05",
+    "category": "nature",
+    "text": "Which is the fastest land animal?",
+    "answers": [
+      "Cheetah",
+      "Lion",
+      "Horse",
+      "Gazelle"
+    ]
+  },
+  {
+    "id": "n06",
+    "category": "nature",
+    "text": "What does a bee make?",
+    "answers": [
+      "Honey",
+      "Silk",
+      "Wax only",
+      "Milk"
+    ]
+  },
+  {
+    "id": "n07",
+    "category": "nature",
+    "text": "Which tree gives us acorns?",
+    "answers": [
+      "Oak",
+      "Pine",
+      "Birch",
+      "Olive"
+    ]
+  },
+  {
+    "id": "n08",
+    "category": "nature",
+    "text": "Which animal is famous for changing its colour?",
+    "answers": [
+      "Chameleon",
+      "Frog",
+      "Turtle",
+      "Lizard"
+    ]
+  },
+  {
+    "id": "n09",
+    "category": "nature",
+    "text": "What is a baby frog called?",
+    "answers": [
+      "Tadpole",
+      "Cub",
+      "Chick",
+      "Larva"
+    ]
+  },
+  {
+    "id": "n10",
+    "category": "nature",
+    "text": "Which animal builds dams on rivers?",
+    "answers": [
+      "Beaver",
+      "Otter",
+      "Badger",
+      "Heron"
+    ]
+  },
+  {
+    "id": "n11",
+    "category": "nature",
+    "text": "Which mammal can really fly?",
+    "answers": [
+      "Bat",
+      "Flying squirrel",
+      "Sugar glider",
+      "Flying fish"
+    ]
+  },
+  {
+    "id": "n12",
+    "category": "nature",
+    "text": "What does a panda mostly eat?",
+    "answers": [
+      "Bamboo",
+      "Fish",
+      "Fruit",
+      "Insects"
+    ]
+  },
+  {
+    "id": "n13",
+    "category": "nature",
+    "text": "How many hearts does an octopus have?",
+    "answers": [
+      "3",
+      "1",
+      "2",
+      "8"
+    ]
+  },
+  {
+    "id": "n14",
+    "category": "nature",
+    "text": "Which flower is yellow and turns to follow the Sun when young?",
+    "answers": [
+      "Sunflower",
+      "Tulip",
+      "Rose",
+      "Daisy"
+    ]
+  },
+  {
+    "id": "n15",
+    "category": "nature",
+    "text": "Which is the largest living bird?",
+    "answers": [
+      "Ostrich",
+      "Albatross",
+      "Condor",
+      "Emu"
+    ]
+  },
+  {
+    "id": "n16",
+    "category": "nature",
+    "text": "What do we call animals that sleep through the winter?",
+    "answers": [
+      "Hibernating animals",
+      "Migrating animals",
+      "Nocturnal animals",
+      "Grazing animals"
+    ]
+  },
+  {
+    "id": "n17",
+    "category": "nature",
+    "text": "Which sea creature has five arms and no brain?",
+    "answers": [
+      "Starfish",
+      "Jellyfish",
+      "Crab",
+      "Seahorse"
+    ]
+  },
+  {
+    "id": "n18",
+    "category": "nature",
+    "text": "Which is the only continent with no native ants?",
+    "answers": [
+      "Antarctica",
+      "Australia",
+      "Europe",
+      "South America"
+    ]
+  },
+  {
+    "id": "n19",
+    "category": "nature",
+    "text": "What is the young of a cow called?",
+    "answers": [
+      "Calf",
+      "Foal",
+      "Kid",
+      "Lamb"
+    ]
+  },
+  {
+    "id": "n20",
+    "category": "nature",
+    "text": "Which big cat has stripes?",
+    "answers": [
+      "Tiger",
+      "Leopard",
+      "Jaguar",
+      "Lion"
+    ]
+  },
+  {
+    "id": "f01",
+    "category": "food",
+    "text": "Which country does sushi come from?",
+    "answers": [
+      "Japan",
+      "China",
+      "Korea",
+      "Thailand"
+    ]
+  },
+  {
+    "id": "f02",
+    "category": "food",
+    "text": "What is the main ingredient of guacamole?",
+    "answers": [
+      "Avocado",
+      "Tomato",
+      "Pea",
+      "Cucumber"
+    ]
+  },
+  {
+    "id": "f03",
+    "category": "food",
+    "text": "Which Italian city is pizza Margherita linked to?",
+    "answers": [
+      "Naples",
+      "Rome",
+      "Milan",
+      "Florence"
+    ]
+  },
+  {
+    "id": "f04",
+    "category": "food",
+    "text": "What is tofu made from?",
+    "answers": [
+      "Soy beans",
+      "Rice",
+      "Wheat",
+      "Milk"
+    ]
+  },
+  {
+    "id": "f05",
+    "category": "food",
+    "text": "Which spice is the most expensive by weight?",
+    "answers": [
+      "Saffron",
+      "Pepper",
+      "Cinnamon",
+      "Vanilla"
+    ]
+  },
+  {
+    "id": "f06",
+    "category": "food",
+    "text": "Which cheese is used in a classic tiramisù?",
+    "answers": [
+      "Mascarpone",
+      "Ricotta",
+      "Mozzarella",
+      "Parmesan"
+    ]
+  },
+  {
+    "id": "f07",
+    "category": "food",
+    "text": "Which fruit has its seeds on the outside?",
+    "answers": [
+      "Strawberry",
+      "Raspberry",
+      "Cherry",
+      "Plum"
+    ]
+  },
+  {
+    "id": "f08",
+    "category": "food",
+    "text": "What is the main ingredient of hummus?",
+    "answers": [
+      "Chickpeas",
+      "Lentils",
+      "Beans",
+      "Peas"
+    ]
+  },
+  {
+    "id": "f09",
+    "category": "food",
+    "text": "Which drink is made from fermented grapes?",
+    "answers": [
+      "Wine",
+      "Beer",
+      "Cider",
+      "Sake"
+    ]
+  },
+  {
+    "id": "f10",
+    "category": "food",
+    "text": "What is paella's main ingredient?",
+    "answers": [
+      "Rice",
+      "Pasta",
+      "Potatoes",
+      "Bread"
+    ]
+  },
+  {
+    "id": "f11",
+    "category": "food",
+    "text": "Which nut is used to make marzipan?",
+    "answers": [
+      "Almond",
+      "Hazelnut",
+      "Walnut",
+      "Peanut"
+    ]
+  },
+  {
+    "id": "f12",
+    "category": "food",
+    "text": "Which vegetable makes people cry when they cut it?",
+    "answers": [
+      "Onion",
+      "Carrot",
+      "Potato",
+      "Celery"
+    ]
+  },
+  {
+    "id": "f13",
+    "category": "food",
+    "text": "Which country is famous for croissants and baguettes?",
+    "answers": [
+      "France",
+      "Austria",
+      "Belgium",
+      "Switzerland"
+    ]
+  },
+  {
+    "id": "f14",
+    "category": "food",
+    "text": "What gives bread its holes as it rises?",
+    "answers": [
+      "Yeast",
+      "Salt",
+      "Sugar",
+      "Oil"
+    ]
+  },
+  {
+    "id": "f15",
+    "category": "food",
+    "text": "Which fruit is dried to make raisins?",
+    "answers": [
+      "Grapes",
+      "Plums",
+      "Apricots",
+      "Figs"
+    ]
+  },
+  {
+    "id": "f16",
+    "category": "food",
+    "text": "Pesto alla genovese is made mainly with which herb?",
+    "answers": [
+      "Basil",
+      "Parsley",
+      "Mint",
+      "Rosemary"
+    ]
+  },
+  {
+    "id": "f17",
+    "category": "food",
+    "text": "Which plant do coffee beans come from?",
+    "answers": [
+      "The coffee plant",
+      "The cocoa tree",
+      "The tea bush",
+      "The palm tree"
+    ]
+  },
+  {
+    "id": "f18",
+    "category": "food",
+    "text": "What is chocolate made from?",
+    "answers": [
+      "Cocoa beans",
+      "Coffee beans",
+      "Carob only",
+      "Chestnuts"
+    ]
+  },
+  {
+    "id": "f19",
+    "category": "food",
+    "text": "Which Italian region does Parmigiano Reggiano come from?",
+    "answers": [
+      "Emilia-Romagna",
+      "Lombardy",
+      "Piedmont",
+      "Tuscany"
+    ]
+  },
+  {
+    "id": "f20",
+    "category": "food",
+    "text": "Which of these is a type of pasta?",
+    "answers": [
+      "Orecchiette",
+      "Gnocco fritto",
+      "Arancino",
+      "Grissino"
+    ]
+  },
+  {
+    "id": "p01",
+    "category": "games",
+    "text": "How many players does a football team have on the pitch?",
+    "answers": [
+      "11",
+      "10",
+      "9",
+      "12"
+    ]
+  },
+  {
+    "id": "p02",
+    "category": "games",
+    "text": "In chess, which piece can only move diagonally?",
+    "answers": [
+      "Bishop",
+      "Rook",
+      "Knight",
+      "King"
+    ]
+  },
+  {
+    "id": "p03",
+    "category": "games",
+    "text": "How many faces does a standard die have?",
+    "answers": [
+      "6",
+      "8",
+      "4",
+      "12"
+    ]
+  },
+  {
+    "id": "p04",
+    "category": "games",
+    "text": "In which sport do you score a try?",
+    "answers": [
+      "Rugby",
+      "Tennis",
+      "Golf",
+      "Volleyball"
+    ]
+  },
+  {
+    "id": "p05",
+    "category": "games",
+    "text": "How many rings are on the Olympic flag?",
+    "answers": [
+      "5",
+      "4",
+      "6",
+      "7"
+    ]
+  },
+  {
+    "id": "p06",
+    "category": "games",
+    "text": "How many squares does a chessboard have?",
+    "answers": [
+      "64",
+      "81",
+      "100",
+      "48"
+    ]
+  },
+  {
+    "id": "p07",
+    "category": "games",
+    "text": "Which sport is played at Wimbledon?",
+    "answers": [
+      "Tennis",
+      "Cricket",
+      "Golf",
+      "Polo"
+    ]
+  },
+  {
+    "id": "p08",
+    "category": "games",
+    "text": "How long is a marathon, more or less?",
+    "answers": [
+      "42 km",
+      "21 km",
+      "50 km",
+      "30 km"
+    ]
+  },
+  {
+    "id": "p09",
+    "category": "games",
+    "text": "How many tiles does the classic game of the goose have?",
+    "answers": [
+      "63",
+      "50",
+      "90",
+      "100"
+    ]
+  },
+  {
+    "id": "p10",
+    "category": "games",
+    "text": "In which game do you shout 'checkmate'?",
+    "answers": [
+      "Chess",
+      "Draughts",
+      "Poker",
+      "Backgammon"
+    ]
+  },
+  {
+    "id": "p11",
+    "category": "games",
+    "text": "Which country first hosted the modern Olympic Games, in 1896?",
+    "answers": [
+      "Greece",
+      "France",
+      "United Kingdom",
+      "United States"
+    ]
+  },
+  {
+    "id": "p12",
+    "category": "games",
+    "text": "How many cards are in a standard French deck, without jokers?",
+    "answers": [
+      "52",
+      "40",
+      "54",
+      "48"
+    ]
+  },
+  {
+    "id": "p13",
+    "category": "games",
+    "text": "In basketball, how many points is a shot from far outside the arc worth?",
+    "answers": [
+      "3",
+      "2",
+      "4",
+      "1"
+    ]
+  },
+  {
+    "id": "p14",
+    "category": "games",
+    "text": "Which is the famous bicycle race around France?",
+    "answers": [
+      "Tour de France",
+      "Giro d'Italia",
+      "Vuelta",
+      "Paris-Roubaix"
+    ]
+  },
+  {
+    "id": "p15",
+    "category": "games",
+    "text": "In which sport would you use a shuttlecock?",
+    "answers": [
+      "Badminton",
+      "Squash",
+      "Table tennis",
+      "Hockey"
+    ]
+  },
+  {
+    "id": "p16",
+    "category": "games",
+    "text": "What colour is the leader's jersey at the Giro d'Italia?",
+    "answers": [
+      "Pink",
+      "Yellow",
+      "Green",
+      "White"
+    ]
+  },
+  {
+    "id": "p17",
+    "category": "games",
+    "text": "How many pieces does each player have at the start of a game of chess?",
+    "answers": [
+      "16",
+      "12",
+      "20",
+      "8"
+    ]
+  },
+  {
+    "id": "p18",
+    "category": "games",
+    "text": "In which sport is the Ryder Cup played?",
+    "answers": [
+      "Golf",
+      "Sailing",
+      "Tennis",
+      "Rowing"
+    ]
+  },
+  {
+    "id": "p19",
+    "category": "games",
+    "text": "Which Italian card game uses the word 'settebello'?",
+    "answers": [
+      "Scopa",
+      "Briscola",
+      "Tressette",
+      "Burraco"
+    ]
+  },
+  {
+    "id": "p20",
+    "category": "games",
+    "text": "How many minutes does a normal football match last, without extra time?",
+    "answers": [
+      "90",
+      "80",
+      "100",
+      "60"
+    ]
+  }
+]

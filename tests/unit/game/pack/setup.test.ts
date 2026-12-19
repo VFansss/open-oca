@@ -35,11 +35,11 @@ function play(pack: Pack, ruleset: string, theme: string, seed: number): Directo
 }
 
 describe('openoca in the library format (GDD 14 rule 29)', () => {
-  it('has the Modes classic and sprint (the second map, 2026-12-13) and their Rulesets, director the default', () => {
+  it('has the Modes classic, quiz (GDD 34, 2026-12-19) and sprint (the second map, 2026-12-13) and their Rulesets, director the default', () => {
     const pack = openoca();
-    expect([...pack.modes.keys()]).toEqual(['classic', 'sprint']);
+    expect([...pack.modes.keys()]).toEqual(['classic', 'quiz', 'sprint']);
     expect(pack.defaultRuleset).toBe('director');
-    expect([...pack.rulesets.keys()].sort()).toEqual(['director', 'night-run', 'original', 'sprint']);
+    expect([...pack.rulesets.keys()].sort()).toEqual(['director', 'night-run', 'original', 'quiz', 'sprint']);
     expect([...pack.playlists.keys()]).toEqual(['grand-tour', 'quick-mix']);
     expect(pack.rulesets.get('original')!.rules.director).toBeUndefined();
   });
@@ -86,7 +86,7 @@ describe('the setup code (GDD 14 rule 27)', () => {
       expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: rs.mode, fingerprint: s.fingerprint });
       n++;
     }
-    expect(n).toBe(4 * 6 * 5);
+    expect(n).toBe(5 * 6 * 5);
   });
 
   it('anything else is not a setup code', () => {

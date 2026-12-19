@@ -1,0 +1,98 @@
+{
+  "q_history": {
+    "name": "History",
+    "text": "A question of history.",
+    "effects": [
+      {
+        "type": "question",
+        "category": "history"
+      }
+    ],
+    "look": "q_history",
+    "relief": "neutral"
+  },
+  "q_geography": {
+    "name": "Geography",
+    "text": "A question of geography.",
+    "effects": [
+      {
+        "type": "question",
+        "category": "geography"
+      }
+    ],
+    "look": "q_geography",
+    "relief": "neutral"
+  },
+  "q_science": {
+    "name": "Science",
+    "text": "A question of science.",
+    "effects": [
+      {
+        "type": "question",
+        "category": "science"
+      }
+    ],
+    "look": "q_science",
+    "relief": "neutral"
+  },
+  "q_nature": {
+    "name": "Nature",
+    "text": "A question of nature.",
+    "effects": [
+      {
+        "type": "question",
+        "category": "nature"
+      }
+    ],
+    "look": "q_nature",
+    "relief": "neutral"
+  },
+  "q_food": {
+    "name": "Food and drink",
+    "text": "A question of food and drink.",
+    "effects": [
+      {
+        "type": "question",
+        "category": "food"
+      }
+    ],
+    "look": "q_food",
+    "relief": "neutral"
+  },
+  "q_games": {
+    "name": "Sports and games",
+    "text": "A question of sports and games.",
+    "effects": [
+      {
+        "type": "question",
+        "category": "games"
+      }
+    ],
+    "look": "q_games",
+    "relief": "neutral"
+  },
+  "well": {
+    "name": "Well",
+    "text": "You fall into the well: roll an even number to climb out.",
+    "effects": [
+      {
+        "type": "trap",
+        "escape": "even"
+      }
+    ],
+    "look": "well",
+    "relief": "blocking"
+  },
+  "chance": {
+    "name": "Surprise",
+    "text": "Something happens on the way.",
+    "effects": [
+      {
+        "type": "event",
+        "group": "quiz_chance"
+      }
+    ],
+    "look": "chance",
+    "relief": "neutral"
+  }
+}

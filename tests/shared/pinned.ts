@@ -20,7 +20,9 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * its Italian in .it.json files (GDD 2 rule 3b; theme, Mode and Ruleset ids in English): the log entries without
  * their hashes are again identical for seeds 1–20, plain and on all six themes; re-pinned 2026-12-13 for the second
  * map (Mode sprint, Rulesets sprint and night-run, the playlists; GDD 14 rule 30) and the themes' `texts.boards` (pack
- * content only: the log entries without their hashes are identical for seeds 1–20). A change of the engine's rules changes it: update it
+ * content only: the log entries without their hashes are identical for seeds 1–20); re-pinned 2026-12-19 for the quiz Mode (GDD 34)
+ * and each Mode's content under modes/<mode>/ (pack content only: the log entries without their hashes are identical
+ * for seeds 1–20 on every Ruleset and theme of the classic and sprint Modes). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '875b1df1c433c7b3';
+export const PINNED_SEED7_HASH = '451e7ad3987af929';
