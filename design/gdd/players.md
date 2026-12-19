@@ -11,7 +11,7 @@
 
 Chi gioca e come lo si riconosce: i **posti** della partita, ciascuno occupato
 da un umano, da un'IA o vuoto; l'id, il nome e l'ordine di gioco di ogni
-giocatore; l'**identità** (colore e simbolo, unica nella partita) distinta dal
+giocatore; l'**identità** (il colore, unico nella partita) distinta dal
 **personaggio** (l'archetipo della pedina); e che cosa succede quando un
 giocatore lascia. Più umani possono giocare sullo stesso dispositivo, a turno.
 
@@ -20,12 +20,12 @@ giocatore lascia. Più umani possono giocare sullo stesso dispositivo, a turno.
 ## Overview
 
 Una partita di open-oca ha da 2 a 6 giocatori, tra persone e IA. Ognuno occupa un
-**posto**: il posto decide l'ordine dei turni, il colore e il simbolo (dal tema)
+**posto**: il posto decide l'ordine dei turni, il colore (dal tema)
 e, finché la lobby non permette di sceglierlo, l'archetipo della pedina. Il
-regista conosce solo `id`, nome e chi controlla il posto (umano o IA); colori,
-simboli e modelli appartengono alla presentazione. L'art bible (§5) separa
+regista conosce solo `id`, nome e chi controlla il posto (umano o IA); colori
+e modelli appartengono alla presentazione. L'art bible (§5) separa
 **identità** e **personaggio**: due giocatori possono avere lo stesso archetipo,
-mai lo stesso colore e simbolo.
+mai lo stesso colore.
 
 ## Detailed Design
 
@@ -45,7 +45,7 @@ seguono l'ordine dei posti occupati (GDD 1, regola 4). Il regista riceve i
 giocatori già in quest'ordine (`playersOf` in `src/play/match-setup.ts`).
 
 **4. Nome.** 1–16 caratteri dopo il trim; un nome vuoto torna al nome di default
-del posto. I nomi non devono essere unici: l'identità è colore + simbolo. Il nome
+del posto. I nomi non devono essere unici: l'identità è il colore. Il nome
 si mostra sempre come testo semplice (GDD 5, regola 7).
 
 **5. Controllo.** `human` o `ai`. Un'IA ha un livello (`easy`, `normal`, `hard`,
@@ -54,10 +54,10 @@ l'umano di turno: il gioco firma l'azione con l'id di chi deve agire (GDD 1,
 regola 10). L'etichetta "(tu)" accanto a un nome compare solo quando nella
 partita c'è **un solo** umano.
 
-**6. Identità: colore e simbolo.** Il giocatore del posto `i` prende il colore
-`i` della lista dei 12 colori del tema (GDD 32, art bible §4c) e il simbolo `i`
-dei 12 simboli (`PLAYER_SYMBOLS`: cuore, rombo, stella…). Con al massimo 6 posti
-e 12 colori, due giocatori non hanno mai lo stesso colore né lo stesso simbolo.
+**6. Identità: il colore** (decisione dell'utente del 2026-12-19: "solo colore"). Il giocatore del posto `i` prende il colore
+`i` della lista dei 12 colori del tema (GDD 32, art bible §4c). Con al massimo 6
+posti e 12 colori, due giocatori non hanno mai lo stesso colore. I simboli dei
+giocatori, che prima affiancavano il colore, non esistono più.
 Il colore scuro (`dark`) di ogni colore si calcola con la formula del GDD 2 (D4).
 
 **7. Personaggio: pedana e figura** *(decisione dell'utente del 2026-12-19)*.
@@ -106,7 +106,7 @@ Gli stati del tabellone (libero, in sosta, in trappola) sono del GDD 7.
 | 4 Attributi | — | attributi iniziali per `player` |
 | 12 IA | i posti `ai` e il loro livello | le azioni |
 | 31 Lobby | le regole 1–5 | i posti scelti |
-| 32 Temi | indice del posto | colore, simbolo, archetipo |
+| 32 Temi | indice del posto | colore, archetipo |
 | 2 Formato dei pack | indice del posto | la figura del posto, se il pack ne ha (regola 7) |
 | 17 Rendering | indice, colore, figura o archetipo | pedine: pedana e figura (regola 7) |
 | 21 HUD | nome, colore, "(tu)", stato | — |
@@ -116,9 +116,9 @@ Gli stati del tabellone (libero, in sosta, in trappola) sono del GDD 7.
 
 **Id di un giocatore:** `id(i) = "p" + i`, con `i` indice del posto (0…N−1).
 
-**Colore, simbolo e archetipo** del posto `i`:
+**Colore e archetipo** del posto `i`:
 
-`colore(i) = colori_tema[i]`, `simbolo(i) = PLAYER_SYMBOLS[i]`,
+`colore(i) = colori_tema[i]`,
 `archetipo(i) = archetipi_tema[i mod A]`
 
 | Variabile | Significato | Valori |
@@ -157,8 +157,8 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
 
 - **Se tutti i posti tranne il primo sono vuoti**: la lobby non avvia ("Servono
   almeno 2 giocatori, di cui almeno un umano").
-- **Se due giocatori si chiamano "Bruna"**: si gioca; colore e simbolo li
-  distinguono. I messaggi dicono il nome con il pallino del colore (GDD 21).
+- **Se due giocatori si chiamano "Bruna"**: si gioca; il colore li
+  distingue. I messaggi dicono il nome con il pallino del colore (GDD 21).
 - **Se ci sono solo IA tranne un umano che poi viene cacciato**: la partita
   continua tra le IA fino alla fine (in rete l'oca master decide; nell'MVP il
   `kick` non è esposto all'umano locale).
@@ -168,7 +168,7 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
 - **Se il tema ha meno di 12 colori**: impossibile, il validatore lo rifiuta (GDD
   2, regola dei 12).
 - **Se `config.json` ha più di 12 posti**: il test della configurazione fallisce
-  (i colori e i simboli sono 12).
+  (i colori sono 12).
 - **Se il pack ha meno figure dei posti occupati**: i posti oltre l'ultima
   figura prendono il loro archetipo (Formulas).
 - **Se il `.glb` di una figura non si apre nel browser**, anche se il validatore
@@ -182,7 +182,7 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
 
 ## Dependencies
 
-**A monte:** 2 Formato dei pack (temi, simboli e figure), 4 Attributi (valori iniziali),
+**A monte:** 2 Formato dei pack (temi e figure), 4 Attributi (valori iniziali),
 32 Temi (colori, archetipi).
 
 **A valle:** 1 Regista, 6 Rete, 12 IA, 17 Rendering, 21 HUD, 28 Ruoli, 31 Lobby.
@@ -197,7 +197,7 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
   partita sul telefono; si riconosce il giocatore dalla pedana prima che dalla
   figura. Cambia
   l'art bible §5, che voleva il basamento scuro (decisione dell'utente del
-  2026-12-19). Il simbolo sulla pedana arriverà più avanti (Open Questions).
+  2026-12-19).
 - La pedina di chi ha il turno oscilla lentamente; le altre restano ferme.
 - Chi ha lasciato: pedina tolta dal tabellone con una dissolvenza breve.
 
@@ -217,7 +217,7 @@ stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
 |---|---|---|
 | Regola 3 | [director.md](director.md), regola 4 | ordine dei turni |
 | Regola 5 | [director.md](director.md), regola 10; systems-index richiesta 7 | azioni firmate, hot seat |
-| Regole 6–7 | art bible §4c, §5; [pack-format.md](pack-format.md), regola 13 | 12 colori e simboli, archetipi, figure |
+| Regole 6–7 | art bible §4c, §5; [pack-format.md](pack-format.md), regola 13 | 12 colori, archetipi, figure |
 | Regola 8 | [attributes.md](attributes.md) | `entities`, `initial` |
 | Regola 9 | [director.md](director.md), `kick` | turni che cadono |
 
@@ -227,7 +227,7 @@ stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
   **WHEN** si avvia, **THEN** il regista riceve `p0`, `p1`, `p3` in quest'ordine e
   i turni seguono quell'ordine.
 - **AC-02** — **GIVEN** la stessa partita, **WHEN** si guardano le pedine, **THEN**
-  `p3` ha il colore e il simbolo di indice 3, diversi da quelli di `p0` e `p1`.
+  `p3` ha il colore di indice 3, diverso da quelli di `p0` e `p1`.
 - **AC-03** — **GIVEN** due umani e due IA sullo stesso dispositivo, **WHEN** tocca
   al secondo umano e si preme Spazio, **THEN** il log ha l'azione firmata con il
   suo id; nessun nome ha "(tu)".
@@ -258,6 +258,5 @@ stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
 | Domanda | Chi | Entro |
 |---|---|---|
 | ~~Scelta dell'archetipo in lobby (e del colore?)~~ Da ripensare da capo: figure del pack, archetipi, colore e, online, chi sceglie (utente, 2026-12-19: "lo facciamo in un taskino separato") | utente + ux-designer | lavoro a parte, dopo le figure nei pack |
-| Il simbolo del giocatore sulla pedana: oggi i 12 simboli (`PLAYER_SYMBOLS`) non si disegnano da nessuna parte | utente + art-director | con la nuova scelta dei personaggi |
 | Pedane proprie dei pack (con una parte che il gioco colora) e animazioni delle figure (gli scheletri sono ammessi e oggi ignorati) | utente | più avanti |
 | Oltre 6 giocatori (fino a 12, quanti i colori del tema)? Serve una lista giocatori più compatta | utente | dopo l'MVP |

@@ -59,7 +59,7 @@ texture-palette) per poter essere unito.
 
 | Categoria | Vicino | Lontano |
 |---|---|---|
-| Pedina | 3.000 | 600 (corpo semplice + simbolo piatto) |
+| Pedina | 3.000 | 600 (corpo semplice sulla pedana colorata) |
 | Segnaposto di casella | 1.500 | icona stampata sulla casella |
 | Oggetto di scenario | 2.000 | — (un solo livello) |
 | Dado | 1.000 | — |

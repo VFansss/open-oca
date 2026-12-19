@@ -137,11 +137,15 @@ partenza e non scrive niente nel repository: solo il file di `--out`, dove lo
 chiede chi lo usa. La libreria che ridimensiona le immagini si sceglie quando
 si costruisce il comando, con l'approvazione dell'utente.
 
-**12. Test e prove di QA usano solo contenuti del repository** (2026-12-19). La
-figura dei test è un modellino di prova fatto apposta, con licenza CC0, che sta
-in `tests/` e non entra nelle build. Un pack caricato da file o costruito fuori
-dal repository non compare mai nei test né negli screenshot di
-`production/qa/evidence/`.
+**12. Test e prove di QA usano solo la figura di prova** (2026-12-19). La
+figura dei test è un **omino stilizzato nero** (stick figure: testa, busto,
+braccia e gambe da forme semplici), sotto i 3.000 triangoli. Nel repository c'è
+solo lo **script che lo genera** (in `tests/`): il `.glb` e gli zip dei pack di
+prova si creano quando servono, in una cartella temporanea, e non si salvano mai
+nel repository (richiesta dell'utente). Per provare i controlli sulle immagini
+lo script sa aggiungere una texture generata. Nessun altro modello, e nessun
+pack caricato da file o costruito fuori dal repository, compare nei test o
+negli screenshot di `production/qa/evidence/`.
 
 ### States and Transitions
 

@@ -9,7 +9,7 @@
 
 ## Summary
 
-Un tema è l'aspetto di un pack: colori dei giocatori e dei loro simboli, colori
+Un tema è l'aspetto di un pack: colori dei giocatori, colori
 del tavolo, del tabellone, dell'interfaccia e del regista, e più avanti modelli,
 materiali e luci. Sta in `themes/<id>/theme.json` dentro il pack; un pack ne ha
 almeno uno, la lobby sceglie quale. Le regole non cambiano mai con il tema. Il
@@ -43,7 +43,7 @@ non cambia il default).
 
 | Chiave | Che cosa colora | openoca |
 |---|---|---|
-| `players` | 12 `{ color, symbol }`, uno per posto (GDD 13) | art bible §4c |
+| `players` | 12 `{ color }`, uno per posto (GDD 13) | art bible §4c |
 | `variant_ink` | l'inchiostro della variante scura di ogni colore | `#2b2433` |
 | `table_frame` | il tavolo-cornice del diorama | `#2d1c12` |
 | `tile_plain` | tabellone e casella semplice | `#f3e7cf` |
@@ -84,11 +84,11 @@ contrasto del tavolo con tabellone e sfondo, il grigio del regista, la
 luminosità delle caselle (chiare ≥ 75 o scure ≤ 30), il tetto del cielo. Un
 tema che non passa è un errore del pack.
 
-**4. Simboli.** `symbol` è uno dei simboli di `PLAYER_SYMBOLS` (cuore, rombo,
-stella, …). La pedina e la sua icona 2D hanno la stessa sagoma (art bible §5).
+**4. Simboli.** Tolti (decisione dell'utente del 2026-12-19: "solo colore"): un giocatore si riconosce solo dal colore. Una
+chiave `symbol` in `players` è un errore di chiave sconosciuta (GDD 2, regola 3).
 
 **4b. Le pedine di openoca sono sempre le stesse** (decisione dell'utente
-2026-12-07). Nel pack `openoca` ogni tema ha i 12 colori, i 12 simboli e
+2026-12-07). Nel pack `openoca` ogni tema ha i 12 colori e
 `variant_ink` del Diorama pastello, nello stesso ordine: Tu è sempre rossa
 col cuore, Bruna blu, Ottavio oliva, Gemma verde, e così via. Un personaggio
 si riconosce da una partita all'altra qualunque sia il tema. Il formato lo
@@ -191,7 +191,7 @@ Nessuno: il tema è dati, scelto in lobby e fisso per la partita.
 |---|---|---|
 | 2 Formato | — | schema e controlli dei colori |
 | 3 Caricamento | — | i temi del pack e dei pack derivati |
-| 13 Giocatori | — | colore e simbolo per posto |
+| 13 Giocatori | — | colore per posto |
 | 17 Rendering | — | colori, più avanti modelli e luci |
 | 20, 21 Timeline e HUD | — | colori dei giocatori e del regista |
 | 25 Impostazioni | — | `ui_theme` |
@@ -220,7 +220,7 @@ I controlli numerici sono del GDD 2 (D2–D6) con le soglie di `COLOR_RULES` in
 
 - **Se un pack non ha temi**: errore del pack (un tema è obbligatorio).
 - **Se un tema ha 11 colori di giocatori**: errore (servono esattamente 12).
-- **Se due colori sono troppo vicini** (ΔE < 20): errore con i due simboli
+- **Se due colori sono troppo vicini** (ΔE < 20): errore con i due colori
   nominati.
 - **Se un pack derivato aggiunge un tema**: compare in lobby accanto a quelli
   del pack base (GDD 3, unione).
@@ -263,7 +263,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 |---|---|---|
 | Regola 2 | [pack-format.md](pack-format.md), regola 9 | chiavi colore |
 | Regola 3, Formulas | [pack-format.md](pack-format.md), D2–D6 | controlli |
-| Regole 4, 5 | art bible §4c, §5 | simboli, variante scura |
+| Regola 5 | art bible §4c, §5 | variante scura |
 | Regola 8 | [settings.md](settings.md), `ui_theme`; art bible §2 | chiaro e scuro |
 | Regola 9 | art bible §1 "Cosa può cambiare un tema" | limiti |
 
@@ -272,7 +272,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 - **AC-01** — **GIVEN** il pack openoca, **WHEN** si valida, **THEN** il tema
   `openoca` passa tutti i controlli D2–D6.
 - **AC-02** — **GIVEN** un tema con due colori a ΔE 10, **WHEN** si valida,
-  **THEN** c'è un errore che nomina i due simboli.
+  **THEN** c'è un errore che nomina i due colori.
 - **AC-03** — **GIVEN** un pack con due temi, **WHEN** si sceglie il secondo in
   lobby, **THEN** i colori dei posti sono quelli del secondo tema.
 - **AC-04** — **GIVEN** il tema scelto, **WHEN** parte la partita, **THEN** le
@@ -303,7 +303,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   `theme_text_options`. Screenshot di giorno e di notte:
   `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`christmas`, `japan`, `space`: 2026-12-12, after the ids moved to English).
 - **AC-12** — **GIVEN** il pack `openoca`, **WHEN** si confrontano i suoi temi,
-  **THEN** ognuno ha i colori, i simboli e `variant_ink` del Diorama pastello
+  **THEN** ognuno ha i colori e `variant_ink` del Diorama pastello
   nello stesso ordine; **GIVEN** un tema scuro con caselle `#3a3446`, **WHEN** si
   valida, **THEN** errore `color_contrast` di ogni pedina troppo scura contro
   `tile_plain` (`tests/unit/game/pack/theme-rich.test.ts`).

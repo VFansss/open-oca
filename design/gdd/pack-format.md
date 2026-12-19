@@ -243,7 +243,7 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 
   | Chiave | Valore | Usata da | openoca (art bible, Sezione 4) |
   |---|---|---|---|
-  | `players` | lista di esattamente 12 `{ color, symbol }` | D2, D3, D4, D5, regola dei 12 | Sezione 4, tabella dei 12 |
+  | `players` | lista di esattamente 12 `{ color }` (senza `symbol` dal 2026-12-19) | D2, D3, D4, D5, regola dei 12 | Sezione 4, tabella dei 12 |
   | `variant_ink` | colore | D4 (inchiostro della variante scura) | `#2b2433` |
   | `table_frame` | colore | D2 (cornice-tavolo contro tabellone, sfondo e colori dei giocatori) | `#2d1c12` |
   | `tile_plain` | colore | D2 (superficie del tabellone e casella semplice); D3 (casella) | `#f3e7cf` |
@@ -443,8 +443,9 @@ dei 12 colori; ogni coppia deve avere `ΔE ≥ ΔE_min`
 **Example:** nella palette openoca la coppia più vicina ha ΔE 20,9: passa.
 
 *Perché 20:* due colori devono distinguersi a colpo d'occhio anche piccoli su
-un telefono; la palette openoca passa, e i simboli fissi restano il segnale di
-supporto per i daltonici.
+un telefono; la palette openoca passa. Dal 2026-12-19 il colore è l'unico segno del
+giocatore (i simboli sono stati tolti): l'aiuto per i daltonici è la tavolozza
+dell'accessibilità.
 
 ### D6. Cielo nello scuro forzato
 
@@ -539,9 +540,7 @@ The forced_dark_sky formula is defined as:
 
 **Temi**
 
-- **Se un tema non ha esattamente 12 colori di giocatori, o due colori hanno lo
-  stesso simbolo**: errore. I simboli sono i 12 dell'art bible; un tema ne
-  cambia lo stile, non la forma.
+- **Se un tema non ha esattamente 12 colori di giocatori**: errore.
 - **Se un tema non supera una soglia della Sezione Formulas**: errore, con la
   coppia di colori, il valore misurato e la soglia ("giallo contro tavolo:
   2,4:1, serve 3:1").
@@ -592,7 +591,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 9 Imprevisti | forte | `events.json`, effetto `event` |
 | 10 Regole di innesco | forte | `rules.triggers`, `rules.min_lead_loops` |
 | 11 Vittoria | forte | `rules.win`, `rules.max_rounds` |
-| 13 Giocatori | forte | i 12 colori del tema con il loro simbolo; le figure (regola 13) |
+| 13 Giocatori | forte | i 12 colori del tema; le figure (regola 13) |
 | 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
 | 14 Mode e Ruleset | forte | la libreria (`boards/`, `events/`, `modes/`, `rulesets/`, `themes/<id>/events.json`) e le sue regole di validazione: [modes-rulesets.md](modes-rulesets.md), ADR-0004 |
 | 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
@@ -659,7 +658,7 @@ La schermata la disegna il GDD 22; qui sta cosa deve contenere.
 | `design/gdd/game-concept.md` | Pilastri 3 e 5, anti-pilastro "niente script nei pack", Pilastro 1 (AC-28, ripiego su openoca) |
 | `design/gdd/systems-index.md` | definizione del sistema 2, rischio "pack da URL" |
 | `design/art/art-bible.md` Sezione 2 | mood della schermata d'errore |
-| `design/art/art-bible.md` Sezione 3 | rilievo delle caselle, `by_destination`, 12 simboli |
+| `design/art/art-bible.md` Sezione 3 | rilievo delle caselle, `by_destination` |
 | `design/art/art-bible.md` Sezione 4 | soglie di colore e contrasto (Formulas D1–D6), variante scura |
 | `design/art/art-bible.md` Sezioni 7–8 | 16 px, formati e nomi degli asset, cartelle dei temi |
 | `design/gdd/director.md`, `attributes.md`, `event-triggers.md` | GDD 1, 4, 10: vedi Interactions e Dependencies |
@@ -766,8 +765,7 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   e il cielo scuro forzato a Y 0,40, **WHEN** si valida, **THEN** ci sono tre
   errori, ognuno con valore misurato e soglia; **GIVEN** un tema senza
   `colors.table_frame`, **THEN** c'è un errore che nomina la chiave.
-- **AC-26** — **GIVEN** un tema con 11 colori, o due colori con lo stesso
-  simbolo, o un colore `#abc`, **WHEN** si valida, **THEN** c'è un errore per
+- **AC-26** — **GIVEN** un tema con 11 colori, o un colore `#abc`, **WHEN** si valida, **THEN** c'è un errore per
   ognuno.
 
 **Tra sistemi e prestazioni**
