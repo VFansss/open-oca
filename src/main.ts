@@ -37,6 +37,7 @@ import type { HookSeat, HostSession, RoomHooks } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
+import { fetchLocalPacks } from './play/local-packs';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -677,24 +678,54 @@ function watchFigures(p: Pack): void {
 /** A pack the player chose from disk: opened within the limits, merged with its base, validated (GDD 3, rules 2–4, 12). */
 async function loadPackFile(file: File): Promise<void> {
   // GDD 22 rule 5b: from "Carica un pack" back to the main menu, with the new pack or its problems.
-  const opened = openZip(new Uint8Array(await file.arrayBuffer()), config.packLimits);
+  const r = addPackZip(new Uint8Array(await file.arrayBuffer()));
   if (scene === 'loadpack') scene = 'menu';
-  if (!opened.ok) {
-    packProblems = [problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : '')];
-    hud.showMainMenu(menuView());
-    return;
-  }
-  const r = loadPack(opened.files, loadOptions);
-  if (!r.ok) {
-    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
-    packProblems = r.problems.filter(p => p.severity === 'error').map(p => `${p.message}${where(p) ? `  (${where(p)})` : ''}`);
+  if (Array.isArray(r)) {
+    packProblems = r;
     hud.showMainMenu(menuView());
     return;
   }
   packProblems = [];
+  usePack(r);
+}
+
+/**
+ * Opens a pack zip within the limits, merges it with its base and validates it (GDD 3, rules
+ * 2–4, 12); a valid one joins the packs the menu offers. The pack, or its problems as lines,
+ * each after `label` when there is one.
+ */
+function addPackZip(bytes: Uint8Array, label = ''): Pack | string[] {
+  const at = (line: string): string => (label ? `${label}: ${line}` : line);
+  const opened = openZip(bytes, config.packLimits);
+  if (!opened.ok) return [at(problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : ''))];
+  const r = loadPack(opened.files, loadOptions);
+  if (!r.ok) {
+    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
+    return r.problems.filter(p => p.severity === 'error').map(p => at(`${p.message}${where(p) ? `  (${where(p)})` : ''}`));
+  }
   loadedFiles.set(r.pack.manifest.id, opened.files);
   packs.set(r.pack.manifest.id, r.pack);
-  usePack(r.pack);
+  return r.pack;
+}
+
+/**
+ * `py build.py dev|serve` with a local-packs.txt: this machine's packs, loaded at start as if
+ * chosen from a file, the last valid one in play (request of 2026-12-20). The others stay in
+ * the menu's pack chooser; the problems of one that does not load show in the menu.
+ */
+async function loadLocalPacks(): Promise<void> {
+  const { packs: found, missing } = await fetchLocalPacks(url => fetch(url));
+  const problems: string[] = missing.map(name => `${name}: not served`);
+  let last: Pack | null = null;
+  for (const { name, bytes } of found) {
+    const r = addPackZip(bytes, name);
+    if (Array.isArray(r)) problems.push(...r);
+    else last = r;
+  }
+  console.info(`[local packs] ${found.length} found, ${last ? `playing ${last.manifest.id}` : 'none valid'}`);
+  packProblems = problems;
+  if (last) usePack(last);
+  else if (scene === 'menu') hud.showMainMenu(menuView());
 }
 
 /**
@@ -1829,3 +1860,4 @@ if (!checked.ok) {
 }
 if (manual) draw();
 else loop.start();
+if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();
