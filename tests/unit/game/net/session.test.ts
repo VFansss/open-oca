@@ -9,7 +9,7 @@ import { makeRng } from '../../../../src/game/rng';
 import { classicPack } from '../fixtures';
 
 const GAME = '0.1.0';
-const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 const pack = classicPack();
 
 /** A seat of the fake lobby the room reads (the page keeps the real one, GDD 31). */

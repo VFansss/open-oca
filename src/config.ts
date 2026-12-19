@@ -184,6 +184,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     ai: {
       tileWorth: r.ai.tile_worth.value, skipCost: r.ai.skip_cost.value,
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,
+      quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
+      quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,

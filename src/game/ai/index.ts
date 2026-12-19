@@ -16,6 +16,9 @@ export interface AiTuning {
   rerollWorth: number;
   /** Chance that a "normal" AI picks at random instead of the best option. */
   normalMistake: number;
+  /** GDD 34, Q3: the precision window, in percent, of a normal and a hard AI on a question. */
+  quizNormal: readonly [number, number];
+  quizHard: readonly [number, number];
 }
 
 /**
@@ -52,6 +55,8 @@ export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
   const ev = d.pendingEvent!;
   const options = ev.options!;
   const level: AiLevel = p.aiLevel;
+  const q = d.pendingQuestion;
+  if (q) return { type: 'choose', by, option: answerQuestion(level, q.answers, q.right, rng, t) };
   if (level === 'easy') return { type: 'choose', by, option: Math.floor(rng() * options.length) };
   // Normal and hard see the threshold rules an option sets off (bankruptcy) and add what that
   // group's events are worth to them; a mistake never picks an option that sets off a loss
@@ -67,6 +72,20 @@ export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
 }
 
 /**
+ * GDD 34 rule 25 and Q3: an AI's answer. Easy answers at random; normal and hard draw a
+ * precision p (a whole percent) in their window and answer right with probability p, else
+ * a wrong answer at random.
+ */
+export function answerQuestion(level: AiLevel, answers: number, right: number, rng: Rng, t: AiTuning): number {
+  if (level === 'easy') return Math.floor(rng() * answers);
+  const [min, max] = level === 'hard' ? t.quizHard : t.quizNormal;
+  const p = min + Math.floor(rng() * (max - min + 1));
+  if (rng() * 100 < p) return right;
+  const wrong = Array.from({ length: answers }, (_, i) => i).filter(i => i !== right);
+  return wrong[Math.floor(rng() * wrong.length)];
+}
+
+/**
  * What the host does for a seat that keeps the match waiting online (GDD 6 rule 8c): the
  * action that seat must take, as that seat; a choice takes the best option, as a hard AI would,
  * never a mistake. Null when no seat waits. No randomness: the same on every replay.
@@ -78,6 +97,8 @@ export function standInAction(d: Director, t: AiTuning): Action | null {
   if (d.phase === 'await_roll') return { type: 'roll', by };
   if (d.phase === 'await_ack') return { type: 'ack', by };
   if (d.phase !== 'await_choice') return null;
+  // GDD 34: nobody answers a question for a player; the time runs out, and that is a wrong answer.
+  if (d.pendingQuestion) return { type: 'timeout' };
   const ev = d.pendingEvent!;
   const ahead = d.optionThresholds(ev, by).map(groups => groups.reduce((sum, g) => sum + groupWorth(d.groupEvents(g), p.pos, d.boardLength, t), 0));
   return { type: 'choose', by, option: bestOption(ev.options!.map((o, k) => scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k])) };

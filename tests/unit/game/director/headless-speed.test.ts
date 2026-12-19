@@ -12,7 +12,7 @@ const RUNS = 5;
 
 function wholeMatch(): Director {
   const d = new Director({ pack: classicPack(), players: seats(4).map(p => ({ ...p, controller: 'ai' as const })), seed: 7, matchId: 'speed' });
-  const ai = makeRng(99), tuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+  const ai = makeRng(99), tuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
   d.start();
   for (let i = 0; i < 5000 && d.phase !== 'over'; i++) d.act(aiAction(d, ai, tuning)!);
   return d;

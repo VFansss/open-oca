@@ -53,7 +53,11 @@
     "tile_worth": { "value": 10, "min": 0, "max": 50, "step": 1 },
     "skip_cost": { "value": 30, "min": 0, "max": 100, "step": 5 },
     "reroll_worth": { "value": 25, "min": 0, "max": 100, "step": 5 },
-    "normal_mistake": { "value": 0.2, "min": 0, "max": 1, "step": 0.05 }
+    "normal_mistake": { "value": 0.2, "min": 0, "max": 1, "step": 0.05 },
+    "quiz_normal_min": { "value": 40, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: lowest precision (percent) of a normal AI on a question." },
+    "quiz_normal_max": { "value": 75, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: highest precision of a normal AI." },
+    "quiz_hard_min": { "value": 70, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: lowest precision of a hard AI." },
+    "quiz_hard_max": { "value": 95, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: highest precision of a hard AI." }
   },
   "layout": {
     "spacing": { "value": 1.25, "min": 0.8, "max": 2, "step": 0.05 },

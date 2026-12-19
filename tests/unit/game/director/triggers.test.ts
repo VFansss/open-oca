@@ -171,7 +171,7 @@ describe('trigger rules, GDD 10 criteria', () => {
 });
 
 describe('T6: how often the director steps in (GDD 10 AC-19)', () => {
-  const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+  const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
   /** Player loops and director interventions over `games` AI matches of `n` players. */
   function rate(n: number, games: number): number {
     let loops = 0, director = 0;

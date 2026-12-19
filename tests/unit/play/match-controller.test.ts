@@ -12,7 +12,7 @@ const TIMING: Timing = {
   readingWordsPerSecond: 3, readingExtraSeconds: 1.5, turboSpeed: 4, aiChoiceSeconds: 2,
   tileWordsPerSecond: 2, tileMaxSeconds: 4,
 };
-const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 const DT = 1 / 60;
 const read = (t: Text): string => textIn(t, 'it', 'it');
 
