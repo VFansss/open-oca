@@ -33,3 +33,19 @@ describe('tileColor', () => {
     expect(l.night.sun_intensity).toBeLessThan(l.day.sun_intensity);
   });
 });
+
+describe('a question tile (GDD 34 rule 7, playtest of 2026-12-20)', () => {
+  const q = { index: 3, type: 'q_history', name: 'Storia', text: undefined, look: 'q_history', effects: [{ type: 'question', category: 'history' }], relief: 'neutral' } as const;
+  const cats = new Map([['history', '#c8553d']]);
+
+  it('wears its category colour, also in a theme that colours its relief', () => {
+    const plain = tileColor(q as never, 3, 42, '#f3e7cf', undefined, cats);
+    expect(plain).toBe('#d58169');
+    const themed = tileColor(q as never, 3, 42, '#f3e7cf', { neutral: '#393256' }, cats);
+    expect(themed).toBe(plain);
+  });
+
+  it('a theme may still give the look its own colour', () => {
+    expect(tileColor(q as never, 3, 42, '#f3e7cf', { q_history: '#ff0000', neutral: '#393256' }, cats)).toBe('#ff0000');
+  });
+});

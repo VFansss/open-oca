@@ -98,14 +98,16 @@ const RELIEF_COLOR: Readonly<Record<PackTile['relief'], string>> = {
 
 /** The tile's top colour: by its look (the openoca placeholders), else by its relief. */
 export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf', theme?: Readonly<Record<string, string>>, categories?: ReadonlyMap<string, string>): string {
-  if (theme) { // GDD 32 rule 10: the theme's tile colours by start/finish, look, then relief
-    const key = index === 0 ? 'start' : index === length ? 'finish' : null;
-    const own = key ? theme[key] : tile ? theme[`${tile.look}_${tile.relief}`] ?? theme[tile.look] ?? theme[tile.relief] : undefined;
-    if (own) return own;
-  }
-  // A question tile wears its category's colour, a little softened to sit with the others (GDD 34 rule 7).
+  // A question tile wears its category's colour, a little softened to sit with the others (GDD 34 rule 7):
+  // over the theme's colour for its relief, so every theme shows where each feather is (playtest of
+  // 2026-12-20). Only a theme's colour for the tile's own look (`q_history`) comes first.
   const question = tile?.effects.find(e => e.type === 'question');
   const cat = question?.type === 'question' ? categories?.get(question.category) : undefined;
+  if (theme) { // GDD 32 rule 10: the theme's tile colours by start/finish, look, then relief
+    const key = index === 0 ? 'start' : index === length ? 'finish' : null;
+    const own = key ? theme[key] : tile ? theme[`${tile.look}_${tile.relief}`] ?? theme[tile.look] ?? (cat ? undefined : theme[tile.relief]) : undefined;
+    if (own) return own;
+  }
   if (cat) return mixHex(cat, plain, QUESTION_TINT);
   if (index === 0) return '#e9d9b5';
   if (index === length) return '#f1cf6b';

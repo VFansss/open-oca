@@ -18,11 +18,12 @@ async function open(page: Page, query: string): Promise<string[]> {
   return errors;
 }
 
-/** From the main menu to a quiz match: Local match, the Mode, Next, then Start in the lobby. */
-async function startQuiz(page: Page): Promise<void> {
+/** From the main menu to a quiz match: Local match, the Mode, Next, the theme, then Start in the lobby. */
+async function startQuiz(page: Page, theme?: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
   await page.locator('.picker .next').click();
+  if (theme) await page.locator('.lobby select.theme').selectOption(theme);
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
   await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
 }
@@ -157,5 +158,14 @@ test('the board wraps: question tiles in their category colours, the arrow after
   });
   expect(lapped).toBe(true);
   await shot(page, 'wrap-arrow');
+  expect(errors).toEqual([]);
+});
+
+test('in a dark theme the question tiles keep their category colours (GDD 34 rule 7, playtest of 2026-12-20)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page, 'cyberpunk');
+  expect(await page.evaluate(() => (window.game!.state as { theme: string }).theme)).toBe('cyberpunk');
+  await page.evaluate(() => window.game!.step(30));
+  await shot(page, 'board-cyberpunk');
   expect(errors).toEqual([]);
 });
