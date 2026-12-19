@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-12-13, dall'utente; scritta da Claude su "Decidi tu, rivedo io")
 > **Author**: Claude (stesura), utente (decisioni: P2P via link, segnalazione senza server)
-> **Last Updated**: 2026-12-13
+> **Last Updated**: 2026-12-15
 > **Last Verified**: 2026-12-13 (POC costruita e verificata sul branch `feature/vertical-slice`)
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-13 — Lean mode
@@ -89,10 +89,29 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    - Chi ospita manda il riepilogo alla sua stanza solo quando cambia; la stanza
      lo passa all'hub al più ogni `list_min_seconds` (2, `server/config.json`).
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
-   con in alto la **barra della stanza**: gli ospiti presenti che non hanno ancora
-   preso posto (ciascuno con le sue vittorie, GDD 31 regola 13), una riga "Fai partecipare i tuoi amici usando il codice o un link invito" e
-   sotto due colonne, il **codice stanza** con "Copia codice" e il **link invito**
-   con "Copia link". Il nome di un ospite è quello che ha scritto; chi non ne ha
+   con in alto la card **"Fai partecipare i tuoi amici con…"** (playtest del
+   2026-12-15): tre riquadri affiancati. Sul telefono diventano **tre pill su
+   una riga sola**, ciascuna col contenuto in linea e senza le frasi di
+   spiegazione: "☐ Pubblica", il codice col suo pulsante copia, l'icona del
+   link con copia e condividi (su un telefono molto stretto la riga scorre di
+   lato):
+   - **Pubblica**: la spunta, solo per chi ospita (regola 3c);
+   - **Codice della stanza**: il codice con un pulsante a icona (copia);
+   - **Link diretto**: il pulsante a icona per copiarlo e, dove il browser ha
+     il menu di condivisione del telefono (`navigator.share`), quello a icona
+     per condividerlo ("Vieni a giocare a Open Oca con me! Stanza K7Q-2MF" più
+     il link).
+
+   Il link **non si vede**, si copia o si condivide soltanto. Dopo una copia
+   il pulsante mostra per un attimo una spunta e in alto compare per qualche
+   secondo che cosa si è copiato. **"Nella stanza"**, cioè gli ospiti presenti
+   che non hanno ancora preso posto (ciascuno con le sue vittorie, GDD 31
+   regola 13), sta **sopra la lista dei giocatori**. La stanza dell'ospite ha la
+   stessa card, senza "Pubblica". La stanza online, di chi ospita e dell'ospite,
+   ha in alto a destra lo **stesso angolo del menu principale**: musica,
+   sole/luna e schermo intero (richiesta dell'utente del 2026-12-15); la sala
+   d'attesa di una partita in locale resta senza (GDD 32 AC-08). Sul telefono
+   il titolo scende sotto i tre pulsanti. Il nome di un ospite è quello che ha scritto; chi non ne ha
    scritto uno è "Ospite N" (l'N-esimo entrato). Il posto di chi ospita, se
    resta col nome predefinito "Tu" (una stanza aperta senza passare da "Gioca
    online"), diventa "Padrone di casa" online, perché "Tu" sullo
@@ -107,12 +126,34 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    del posto per chi ospita resta Umano → IA → Vuoto: *Online* non è una scelta,
    è un ospite seduto. **Chi ospita può sempre avviare**, anche da solo o con
    ospiti ancora senza posto: valgono solo i limiti di giocatori del Ruleset.
+4c. **La scelta di chi ospita, dal vivo** *(playtest del 2026-12-14, BUG-010)*.
+   Ogni messaggio `room` porta la scelta della lobby (pack, Ruleset, tema,
+   playlist): sulla schermata della stanza l'ospite vede subito, e a ogni
+   cambio, la **Modalità** e il **Ruleset** con le loro descrizioni (e la
+   playlist, se c'è), non solo quando la partita parte.
+4d. **Chi torna prima di chi ospita** *(playtest del 2026-12-14, BUG-009)*. Un
+   ospite che dai risultati torna alla stanza mentre chi ospita è ancora sui
+   risultati (la partita per lui non è finita: `inMatch`) vede "Chi ospita è
+   ancora sui risultati della partita: aspetta che torni nella lobby." e nessun
+   "Siediti qui" o "Alzati": prima non servivano a niente. Quando chi ospita
+   torna nella lobby i pulsanti tornano.
 5. **Avvio.** Chi ospita crea il regista con seme, posti e Setup (GDD 14) e manda
    a ogni ospite il **benvenuto**: il suo posto (nessuno per chi è nella stanza
    senza posto: **guarda** la partita), il record di partita (ADR-0001,
    formato 2) e l'hash a cui deve arrivare. L'ospite rigioca il record con il pack
    che ha (lo stesso pack, stesso hash: `replay` lo controlla) e mette la partita
    sul tavolo.
+5b. **Il conto alla rovescia** *(playtest del 2026-12-14: "tutto troppo
+   veloce")*. Online "Gioca" (o "Nuova partita" dai risultati) non avvia subito:
+   su **tutti** gli schermi compare per `start_countdown_seconds` (7) un
+   riquadro con, a sinistra, i secondi che mancano e una barra che si riempie e,
+   a destra, la Modalità e il Ruleset spiegati; sotto, "Durante la partita premi
+   il tasto I, o tocca la ⓘ in alto, per rivedere queste informazioni." Sotto
+   il riquadro non si può fare niente. Chi ospita lo annuncia con `room`
+   (`starting`: i secondi); a 0 avvia la partita e i benvenuti chiudono il
+   riquadro degli ospiti. Se nel frattempo un posto si è vuotato e la partita
+   non può partire, `starting` torna a nessuno e il riquadro sparisce. Solo
+   online: in locale la partita parte subito. 0 lo spegne.
 6. **Lockstep.** Dopo ogni passo della partita (e subito dopo ogni messaggio di un
    ospite) chi ospita manda agli ospiti collegati le azioni accettate dall'ultimo
    invio, ciascuna con il seq a cui è stata registrata, e l'hash di catena dopo
@@ -176,6 +217,18 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      gioco si risiede lì subito, senza "Siediti qui", e l'IA smette di giocarlo;
      se il vecchio collegamento sembra ancora aperto, lo sostituisce. Nessun altro
      vede mai il gettone.
+8e. **La carta da confermare** *(playtest del 2026-12-14, da riprovare: se non va
+   si torna indietro con `card_seconds_online` = 0)*. Online una carta senza
+   opzioni che un giocatore umano deve confermare (OK) resta su **tutti** gli
+   schermi `card_seconds_online` (7) secondi, con la barra che si riempie e
+   **senza pulsanti**, nemmeno per chi la riceve; poi il dispositivo di chi la
+   riceve manda l'OK da solo, una volta, e la partita va avanti per tutti insieme.
+   Il turbo online non c'è (regola 3b), quindi il tempo è uguale ovunque. Una
+   carta **con opzioni** aspetta ancora la scelta; la scelta fatta su un altro
+   dispositivo tiene la carta e la scelta sugli altri schermi per il loro tempo
+   di lettura, come quella di un'IA, così una risposta veloce non nasconde mai
+   la carta (BUG-008). Con `card_seconds_online` a 0 anche l'OK dato su un altro
+   dispositivo tiene la carta per il suo tempo di lettura.
 9. **Pausa.** Online il menu di pausa non ferma la partita (gli altri continuano);
    ferma solo l'input di chi l'ha aperto. Ha "Stanza online" per chi ospita
    (regola 8b) e, dal 2026-12-13, anche per gli ospiti: codice e link da
@@ -206,11 +259,13 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     segnala inizio e fine delle partite e il percorso di ogni ospite (relay o
     diretto), solo per il monitoraggio.
 
-### Messaggi (protocollo 3)
+### Messaggi (protocollo 4)
 
 Il protocollo 2 (2026-12-13) sostituisce l'1: gli ospiti entrano nella stanza,
 non in un posto. Il 3 (stesso giorno) aggiunge il gettone di rientro all'hello e
-`standIn` ai posti (regola 8d). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
+`standIn` ai posti (regola 8d). Il 4 (2026-12-14) aggiunge a `room` la scelta
+della lobby (regola 4c) e il conto alla rovescia (regola 5b): un ospite con il 3
+è rifiutato (`version`). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
 un posto con l'id del giocatore che diventa (`p<indice>`).
 
 | Da → a | Messaggio | Contenuto |
@@ -220,7 +275,7 @@ un posto con l'id del giocatore che diventa (`p<indice>`).
 | ospite → host | `stand` | lascia il posto (solo fuori dalla partita) |
 | ospite → host | `act` | un'azione `roll`, `choose` o `ack` firmata col proprio posto |
 | ospite → host | `bye` | esce |
-| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora), gli ospiti senza posto, se c'è una partita |
+| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora), gli ospiti senza posto, se c'è una partita, la scelta della lobby (`setup`: pack, Ruleset, tema, playlist, o nessuna), i secondi del conto alla rovescia (`starting`, 0–60, o nessuno) |
 | host → ospite | `welcome` | posto (o nessuno: guarda), record di partita, hash da raggiungere |
 | host → ospite | `actions` | azioni `{atSeq, action}` dall'ultimo invio e hash dopo di esse |
 | host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn` |
@@ -332,6 +387,8 @@ In `data/config.json`, blocco `network`:
 | `lobby.max_rooms` (server) | 50 | 10–200 | quante stanze pubbliche dà al massimo `GET /lobbies`, le più recenti |
 | `lobby.list_min_seconds` (server) | 2 | 1–30 | ogni quanto al massimo una stanza passa il suo riepilogo all'hub |
 | `stall_seconds` | 10 | 5–60 | quanto un posto di un altro dispositivo può tenere ferma la partita prima che chi ospita possa andare avanti al posto suo (regola 8c) |
+| `start_countdown_seconds` | 7 | 0–30 | il conto alla rovescia online prima di una partita (regola 5b); 0 = parte subito |
+| `card_seconds_online` | 7 | 0–30 | quanto una carta da confermare resta su tutti gli schermi prima di chiudersi da sola (regola 8e); 0 = spento, la carta aspetta l'OK; deve restare sotto `stall_seconds` |
 
 Per i test, `?ice=none` usa una lista vuota.
 
@@ -380,6 +437,10 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-26 | Un ospite esce: chi ospita fa giocare l'IA e la partita supera i suoi turni senza nessuno; lo stesso browser riapre il link e si risiede subito; chi ospita lo espelle (due pressioni), lui guarda e la partita finisce su un solo hash | `session.test.ts`, `match-controller.test.ts`, `comeback.test.ts` ✅; e2e `online.spec.ts` ✅; `online-host-standin-2026-12-13.png` |
 | AC-27 | Una stanza è privata finché chi ospita non spunta "Pubblica"; allora "Gioca online" di un altro dice che i servizi sono attivi e quante stanze pubbliche ci sono, "Stanze pubbliche" la mostra senza un'altra lettura, "Aggiorna" rilegge, "Entra" porta nella stanza; tolta la spunta, dopo un aggiornamento non c'è più | `lobby.test.ts`, `room.test.ts`, `hub.test.ts` (server), `lobbies.test.ts` ✅; e2e `online.spec.ts`, server Bun e Cloudflare ✅; `online-entry-status-2026-12-13.png`, `online-public-rooms-2026-12-13.png`, `online-host-public-2026-12-13.png` |
 | AC-28 | Senza server "Gioca online" dice "I servizi online non rispondono, per ora." e "Stanze pubbliche" dice perché, con "Aggiorna" | e2e `online.spec.ts`, `lobby-flow.spec.ts` ✅; `online-entry-down-2026-12-13.png` |
+| AC-29 | Online una carta da confermare resta `card_seconds_online` secondi su tutti gli schermi con la barra e senza pulsanti, poi si chiude da sola; il dispositivo di chi la riceve manda un solo OK; a mano non si conferma. Una scelta fatta su un altro dispositivo tiene la carta e la scelta per il loro tempo di lettura (BUG-008) | `match-controller.test.ts` ("a card a human answers, online") ✅; e2e `online.spec.ts` ✅ (le partite finiscono sullo stesso hash) |
+| AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 7 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
+| AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e come tre pill su una riga, tutte in vista e alte una riga, su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
+| AC-32 | Nella stanza online, di chi ospita e dell'ospite, ci sono musica, sole/luna e schermo intero come nel menu principale; sole/luna cambia l'aspetto e lo rimette, la musica apre il suo riquadro; sul telefono il titolo sta sotto i tre pulsanti | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

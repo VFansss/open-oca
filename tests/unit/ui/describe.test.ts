@@ -4,6 +4,8 @@ import { describe as describeEvent, signed } from '../../../src/ui/describe';
 import { i18n } from '../../../src/game/i18n';
 import { textIn, type Text } from '../../../src/game/pack';
 import { makePack } from '../game/fixtures';
+import en from '../../../data/ui_strings_en.json';
+import it_ from '../../../data/ui_strings_it.json';
 
 const pack = makePack();
 const read = (t: Text): string => textIn(t, 'it', 'it');
@@ -71,6 +73,47 @@ suite('describe: why a pawn moves', () => {
 
   it('a plain roll move says nothing more', () => {
     expect(at({ type: 'moved', playerId: 'a', from: 0, to: 3, path: [1, 2, 3], bounced: false, cause: 'roll' })).toBeNull();
+  });
+});
+
+// Playtest of 2026-12-15: the short lines, made by the game for every pack. Each line has
+// its short form; nothing is merged, the pack's prose is left out.
+suite('describe: short lines', () => {
+  const goose = makePack({
+    tileTypes: { goose: { name: 'Oca', text: 'Avanzi di nuovo dello stesso numero.', effects: [{ type: 'move_again' }], look: 'goose', relief: 'bonus' } },
+    tiles: { 5: 'goose', 7: [{ type: 'move', by: -3 }] },
+    events: { q: [{ id: 'storm', title: 'Tempesta', text: 't', target: 'all', effects: [{ type: 'move', by: -2 }] }] },
+  });
+  const short = (e: object): string | null => describeEvent(ev(e), name, goose, i18n, read, true);
+
+  it('a tile with text names the player and the tile only, without its text', () => {
+    expect(short({ type: 'landed', playerId: 'a', index: 5, tileType: 'goose' })).toBe('Anna · Oca');
+    expect(short({ type: 'landed', playerId: 'b', index: 7, tileType: 'fx' })).toBe('Bruno · Effetto · 7');
+  });
+
+  it('a move gives the player, its cause, where to and how far', () => {
+    expect(short({ type: 'moved', playerId: 'a', from: 5, to: 10, path: [6, 7, 8, 9, 10], bounced: false, cause: 'tile:5' })).toBe('Anna · Oca · → 10 (+5)');
+    expect(short({ type: 'moved', playerId: 'b', from: 7, to: 5, path: [6, 5], bounced: false, cause: 'event:storm' })).toBe('Bruno · Tempesta · → 5 (-2)');
+  });
+
+  it('a roll, a change and the end read in a few signs', () => {
+    expect(short({ type: 'rolled', playerId: 'a', dice: [4], total: 4 })).toBe('Anna · 🎲 4');
+    expect(short({ type: 'attribute', entity: 'b', attribute: 'money', requested: -30, applied: -30, value: 70, cause: 'tile' })).toBe('Bruno · -30 soldi');
+    expect(short({ type: 'finished', playerId: 'a', rank: 1 })).toBe('Anna · 🏁 #1');
+    expect(short({ type: 'matchOver', reason: 'win', ranking: ['b', 'a'], dropped: [] })).toBe('🏆 Bruno');
+  });
+
+  it('a line with no short form keeps its full one', () => {
+    expect(short({ type: 'roundStarted', round: 3 })).toBe('Round 3');
+    expect(short({ type: 'moved', playerId: 'a', from: 0, to: 3, path: [1, 2, 3], bounced: false, cause: 'roll' })).toBeNull();
+  });
+
+  it('every event line in the strings has a short form in English and Italian', () => {
+    for (const lang of ['en', 'it'] as const) {
+      const table = lang === 'en' ? en : it_;
+      const keys = Object.keys(table).filter(k => k.startsWith('event_') && !k.endsWith('_short') && !['event_round', 'event_director_plans', 'event_chose'].includes(k));
+      for (const k of keys) expect(table, `${lang}: ${k}_short`).toHaveProperty(`${k}_short`);
+    }
   });
 });
 

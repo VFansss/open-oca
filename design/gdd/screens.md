@@ -101,12 +101,14 @@ opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
 sua in fondo con "Indietro". Tasti: Invio = Gioca (se avviabile), `Esc` =
 menu principale.
 
-**5c. Crediti & Readme.** Che cos'è open-oca in tre righe, il link al codice
-sorgente (`config.json` `source_url`, oggi https://github.com/VFansss/open-oca,
-aperto in una nuova scheda), "Fatto con three.js e Vite", il pack in uso, la
-versione del gioco, "Colonna sonora" (ogni traccia del pack con artista,
-licenza e link, GDD 23 regola 8), "Indietro". Tasti: `Esc` o Invio = menu
-principale.
+**5c. Crediti & Readme.** Due colonne (playtest del 2026-12-14; una sotto
+l'altra sul telefono). A sinistra **il gioco**: che cos'è open-oca in tre righe,
+il link al codice sorgente (`config.json` `source_url`, oggi
+https://github.com/VFansss/open-oca, aperto in una nuova scheda), "Fatto con
+three.js e Vite", la versione del gioco. A destra **il pack in uso**: nome e
+versione, autori, descrizione, licenza e "Colonna sonora" (ogni traccia del
+pack con artista, licenza e link, GDD 23 regola 8). Sotto, "Indietro". Tasti:
+`Esc` o Invio = menu principale.
 
 **5d. Opzioni** (2026-12-07). Pannello "Opzioni" con la sezione "Audio": tre
 cursori (Volume generale, Musica, Effetti sonori, 0–100 % con il valore

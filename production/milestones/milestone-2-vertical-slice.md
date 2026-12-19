@@ -32,18 +32,38 @@ Legenda: `[x]` fatto · `[ ]` da fare · `[-]` tagliato o spostato, con la decis
 ### Criteri di accettazione dei GDD nuovi
 Gli AC automatici sono verdi. Restano le prove a mano del
 [QA plan](../qa/qa-plan-vertical-slice-2026-12-13.md):
-- [~] **(tu)** Rete AC-10: entrare da reti diverse (M-01). *Dalla rete mobile entra (2026-12-14); resta un amico che entra dalla sua rete.*
-- [ ] **(tu)** Rete AC-11: 5 partite online su dispositivi veri senza desincronizzazione (M-02). *Erano 10: abbassate dall'utente il 2026-12-14.*
+- [x] Rete AC-10: entrare da reti diverse (M-01, 2026-12-14). *Rete mobile, e tre amici ognuno da casa sua.*
+- [x] Rete AC-11: partite online su dispositivi veri senza desincronizzazione (M-02, 2026-12-14). *Ne chiedevamo 5: fatte molte di più, tutto ok.*
 - [-] Rete AC-21: il passaggio al collegamento diretto. *Rinviato dopo il Vertical Slice: il diretto è un di più (decisione dell'utente 2026-12-13).*
 - [x] Rete AC-22: i limiti del server (test del server, 2026-12-13).
 - [x] Rete AC-23: il monitor sul server pubblicato, confrontato con la dashboard di Cloudflare (M-05, 2026-12-14). *I numeri differiscono, ma in modo sano.*
 - [x] Luci AC-12: il ciclo giorno/notte sul Nord 2 (M-06, 2026-12-14). *Chrome, ciclo di 3 minuti: 65–90 fps, un calo a 57–58 per un istante solo al caricamento della mappa.*
-- [ ] **(tu)** Luci AC-13: l'orologio dell'ospite entro un minuto da quello di chi ospita (M-07).
-- [ ] **(tu)** Accessibilità: un gamepad vero e un lettore di schermo (M-08, M-09). *Il gamepad prima va sistemato: BUG-005.*
+- [x] Luci AC-13: l'orologio dell'ospite entro un minuto da quello di chi ospita (M-07, 2026-12-14).
+- [-] Accessibilità: un gamepad vero e un lettore di schermo (M-08, M-09). *M-08 rinviata a dopo la revisione dei comandi fisici (BUG-005, BUG-006); M-09 non pianificata (utente, 2026-12-14).*
+- [ ] **(tu)** M-10 testo grande e contrasto sul telefono, M-13 schermi bassi e larghi sul Retroid. *Non ancora provate.*
 
 ### Playtest
-- [ ] **(tu)** Tre playtest online con persone vere, 3–6 giocatori, scritti in `production/qa/playtests/` (P-01…P-03).
-- [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2).
+- [x] Tre playtest online con persone vere (P-01…P-03, 2026-12-14): [playtest-2026-12-14-online.md](../qa/playtests/playtest-2026-12-14-online.md).
+- [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2). *Le due domande non sono state fatte per iscritto: da confermare.*
+
+### Dal playtest del 2026-12-14
+- [x] **(Claude)** Diario degli eventi a destra, con quattro livelli (spento, forte, leggero, quasi trasparente) e ridimensionabile (2026-12-14). *Tasto `L`; sul telefono restano i messaggi in alto.*
+- [x] **(Claude)** "TU" e il gettone "ORA" accanto alle righe dei giocatori; più contrasto sul giocatore di turno col tema chiaro.
+- [x] **(Claude)** Online: una carta sparisce da sola dopo 7 secondi, uguale per tutti (2026-12-14). *(tu) da riprovare: se non va, `card_seconds_online` a 0 la toglie.*
+- [x] **(Claude)** Conto alla rovescia prima di una partita online, con Modalità e Ruleset spiegati (2026-12-14). *`start_countdown_seconds` a 0 lo toglie.*
+- [x] **(Claude)** La "i" spiega Modalità e Ruleset e dice da quanto dura la partita.
+- [x] **(Claude)** La lobby di chi ospita su due colonne (Pubblica e Nella stanza; codice, oppure copia link).
+- [x] **(Claude)** "Torna al focus" sul desktop in alto a sinistra della timeline; "Turbo ⚡⚡" leggibile; Crediti su due colonne.
+- [x] **(Claude)** BUG-008…011: la carta di un altro che risponde in fretta, la lobby di un ospite, i pulsanti della carta sul desktop.
+- [ ] **(tu)** Riprovare su Edge la musica (BUG-007).
+
+### Dal playtest del 2026-12-15
+- [x] **(Claude)** Il registro: la riga di ogni carta pescata (bancarotta compresa), "X tira Y" solo a dado fermo, la maniglia per spostarlo in verticale, l'angolo squadrato; il bordo del dado nel colore di chi tira.
+- [x] **(Claude)** Il registro della partita nel riepilogo, con Copia: solo in debug, dietro il pulsante "Log eventi" (2026-12-15).
+- [x] **(Claude)** Righe corte fatte dal gioco: sempre sul telefono, su desktop con il pulsantino accanto a quello del registro (2026-12-15).
+- [x] **(Claude)** "Fai partecipare i tuoi amici con…": Pubblica, codice e link diretto affiancati (tre pill in riga sul telefono), copia a icona e condividi; "Nella stanza" sopra i giocatori.
+- [x] **(Claude)** Nella stanza online l'angolo del menu: musica, sole/luna, schermo intero.
+- [ ] **(tu)** Provare sul telefono vero "Condividi" (il menu di condivisione).
 
 ### Qualità
 - [x] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`, 2026-12-13).
@@ -79,8 +99,8 @@ menu sugli schermi bassi e larghi, versione 1.1.0 pubblicata.
 
 | Gate | Soglia | Come si misura | Stato |
 |---|---|---|---|
-| Connessione | entra da reti diverse (mobile ✅, un amico da casa sua) | M-01 | [~] |
-| Desincronizzazione | 0 in 5 partite | M-02, hash finale | [ ] |
+| Connessione | entra da reti diverse | M-01 | [x] |
+| Desincronizzazione | 0 in 5 partite | M-02, hash finale | [x] |
 | Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [x] Nord 2 (2026-12-14) |
 | Peso della build | ≤ 15 MB gzip | `performance.spec.ts` AC-01 | [x] |
 | Bug | 0 S1, 0 S2 | `production/qa/bugs.md` | [x] |

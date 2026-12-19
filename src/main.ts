@@ -24,7 +24,10 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
 import { describe } from './ui/describe';
-import { compactScreen, Hud, type AccessPatch, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
+import { logFits } from './ui/event-log-view';
+import type { SetupInfo } from './ui/setup-explain';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
@@ -109,6 +112,9 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('pointerup', () => startAudio());
+// Some browsers count only a click or a touch's end as a gesture for sound (BUG-007).
+addEventListener('click', () => startAudio());
+addEventListener('touchend', () => startAudio());
 
 
 // ---- Sound: short tones and the soundtrack, started on the first gesture (GDD 23) ----------
@@ -136,6 +142,8 @@ function startAudio(): void {
     if (musicOn) music.connect(ac, out);
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
+  // A play refused on an earlier gesture is tried again on this one (BUG-007, Edge).
+  if (musicOn) music.resume();
 }
 /** Puts the saved volumes on the gains (GDD 23 rule 6): general (or mute), effects, music. */
 function applyVolumes(): void {
@@ -211,6 +219,12 @@ let controller: MatchController | null = null;
 let board: BoardScene | null = null;
 let seats: SeatInfo[] = [];
 let dieTimer = 0, dieFace = 1;
+/** The roller's colour on the die's border (GDD 21 rule 4). */
+let dieEdge: string | null = null;
+/** A log line in its two forms, full and short. */
+interface HeldLine { readonly segs: Segment[]; readonly short: Segment[] }
+/** A roll's log line, held until the die stops tumbling (GDD 21 rule 7b). */
+let pendingRoll: HeldLine | null = null;
 const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: looks only
 
 const hud = new Hud(document.body, config, pack, i18n, read, {
@@ -218,7 +232,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onChoose: option => { if (humanAct('choose', option)) hud.hideCard(); },
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
-  onStart: () => startMatch(),
+  onStart: () => requestStart(),
   onSeatKind: i => changeSetup(cycleSeat(setup, i)),
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
@@ -243,7 +257,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     roomInMatch = true;
     showRoom();
   },
-  onMatchInfo: () => hud.showMatchInfo(matchInfo()),
+  onMatchInfo: () => openMatchInfo(),
   onQuit: () => { setPaused(false); toMenu(); },
   onPerformance: () => performanceOn(),
   onNewLocal: () => toPicker(false),
@@ -270,6 +284,13 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicDefault(config.musicVolume);
 hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
+// The event log on a wide screen (GDD 21 rule 7b): its look and size are the player's.
+hud.initLog(settings.value.event_log, settings.value.event_log_size, settings.value.event_log_top, {
+  onLook: look => settings.set({ event_log: look }),
+  onResize: size => settings.set({ event_log_size: size }),
+  onMove: top => settings.set({ event_log_top: top }),
+  onShort: short => settings.set({ event_log_short: short }),
+}, settings.value.event_log_short);
 
 /** "Opzioni" (GDD 23 rule 6): over the paused match from the pause menu, else from the main menu. */
 function openOptions(): void {
@@ -303,6 +324,16 @@ function rulesetIds(p: Pack, mode: string): string[] {
   const ids = [...p.rulesets.values()].filter(r => r.mode === mode).map(r => r.id).sort();
   const first = ids.includes(p.defaultRuleset) ? p.defaultRuleset : ids.includes(mode) ? mode : null;
   return first ? [first, ...ids.filter(id => id !== first)] : ids;
+}
+/** A Ruleset of pack `p`, its Mode and the playlist (if any) explained, in the player's language. */
+function setupInfo(p: Pack, ruleset: string, playlist: string | null): SetupInfo {
+  const r = rulesetOf(p, ruleset), m = p.modes.get(r.mode)!;
+  const list = playlist ? p.playlists.get(playlist) : undefined;
+  return {
+    playlist: list ? read(list.name) : null,
+    mode: { name: read(m.name), text: m.description ? read(m.description) : '' },
+    ruleset: { name: read(r.name), text: r.description ? read(r.description) : '' },
+  };
 }
 /** The themes a Ruleset can be played with, in lobby order: its default first, else the pack's own (GDD 32 rule 1). */
 function themesOf(p: Pack, ruleset: string): string[] {
@@ -390,11 +421,6 @@ function menuView(): MenuView {
   };
 }
 
-/** The match's Mode · Ruleset, as the room shows it (a guest plays the host's: no playlist). */
-function rulesetView(): { title: string; detail: string } {
-  const r = rulesetOf(pack, setup.ruleset);
-  return { title: read(pack.modes.get(r.mode)!.name), detail: `· ${read(r.name)}` };
-}
 
 /** The first step's choice as the lobby and the room show it: the playlist, or Mode · Ruleset (GDD 31 rule 1b). */
 function chosenView(): { title: string; detail: string } {
@@ -469,7 +495,72 @@ function playlistResults(): { n: number; total: number; name: string; next: stri
 function restart(): void {
   if (onlineGuest) { toLobby(); return; }
   if (playlistRun && playlistNext) { playlistRun = playlistNext; playlistNext = null; usePlaylistMatch(); }
-  startMatch();
+  requestStart();
+}
+
+// ---- The online start countdown (GDD 6 rule 5b) -----------------------------------------------
+/** Online, the countdown before a match: the seconds left and its length; null when none runs. */
+let countdown: { left: number; total: number } | null = null;
+
+/**
+ * "Play" in the lobby, or a new match from the results: online the host counts down first, on
+ * every screen, with the match explained (GDD 6 rule 5b); offline the match starts at once.
+ */
+function requestStart(): void {
+  const total = config.network.startCountdownSeconds;
+  if (!onlineHost || total <= 0 || !canStart(setup, limits)) { startMatch(); return; }
+  if (countdown) return;
+  countdown = { left: total, total };
+  onlineHost.session.countdown(total);
+  hud.showCountdown(setupInfo(pack, setup.ruleset, setup.playlist));
+  hud.setCountdown(total, 0);
+}
+
+/** The host's choice as a guest knows it from the room (GDD 6 rule 4c), or null. */
+function guestSetupInfo(): SetupInfo | null {
+  const s = onlineGuest?.session.setup;
+  const p = s ? packs.get(s.pack) : undefined;
+  if (!s || !p || !p.rulesets.has(s.ruleset)) return null;
+  return setupInfo(p, s.ruleset, s.playlist && p.playlists.has(s.playlist) ? s.playlist : null);
+}
+
+/**
+ * One step of the countdown, on the host or on a guest. True while it holds the screen: nothing
+ * under it can be pressed. The host starts the match at 0; a guest waits there for its welcome.
+ */
+function tickCountdown(): boolean {
+  const g = onlineGuest?.session;
+  if (g) {
+    const told = (g.state === 'room' || g.state === 'playing') && g.starting !== null && scene !== 'play';
+    if (!countdown && told) {
+      countdown = { left: g.starting!, total: Math.max(g.starting!, config.network.startCountdownSeconds) };
+      hud.showCountdown(guestSetupInfo());
+    } else if (countdown && !told) {
+      // The host stopped it (a seat emptied), or the link is gone: back to the room.
+      countdown = null;
+      hud.hideCountdown();
+    }
+  }
+  if (!countdown) return false;
+  countdown.left = Math.max(0, countdown.left - STEP);
+  hud.setCountdown(countdown.left, 1 - countdown.left / countdown.total);
+  if (onlineHost && countdown.left === 0) {
+    countdown = null;
+    hud.hideCountdown();
+    startMatch();
+    // A seat emptied meanwhile and the match cannot start: the guests stop counting too.
+    if (!onlineHost?.session.match || onlineHost.session.match.phase === 'over') onlineHost?.session.countdown(null);
+  }
+  return countdown !== null || hud.countdownShown;
+}
+
+/** The "i": the match explained, its settings and how long it has lasted (GDD 22 rule 8c). */
+function openMatchInfo(): void {
+  // The host's playlist has its own row (match n of total); a guest knows it from the room only.
+  const info = onlineGuest
+    ? guestSetupInfo() ?? setupInfo(pack, setup.ruleset, null)
+    : setupInfo(pack, setup.ruleset, null);
+  hud.showMatchInfo(matchInfo(), info, matchSeconds());
 }
 
 /** The gamepads' buttons in the last step: a press counts on the step it goes down (GDD 24 rule 7). */
@@ -717,11 +808,14 @@ function startMatch(): void {
   const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
   const online = onlineIds(setup);
   localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
-  beginMatch(d, chosen.pack, localSeats ? { localSeats, standIn: hostStandIns } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
+  beginMatch(d, chosen.pack, localSeats ? { localSeats, standIn: hostStandIns, cardSeconds: config.network.cardSecondsOnline } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
 }
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. */
 function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}): void {
+  // A guest's countdown ends with the match it announced.
+  countdown = null;
+  hud.hideCountdown();
   played = pk;
   hud.setPack(played);
   director = d;
@@ -735,6 +829,9 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setTurbo(speed(), !playingOnline());
   hud.setSeats(seats);
   hud.hideScreen();
+  hud.clearLog();
+  pendingRoll = null;
+  dieEdge = null;
   hud.showTable(true);
   // A guest's replica comes started, with the match so far: the screen catches up from its log.
   if (d.log.length === 0) d.start();
@@ -817,6 +914,8 @@ const roomHooks: RoomHooks = {
   },
   wins: guest => wins.get(`g:${guest}`) ?? 0,
   defaultName: n => i18n.t('online_guest_name', { n }),
+  // The lobby's choice, live on every guest's screen (GDD 6 rule 4c).
+  setup: () => ({ pack: pack.manifest.id, ruleset: setup.ruleset, theme: setup.theme, playlist: setup.playlist }),
 };
 
 /** "You" means someone else on a guest's screen: a seat with that default name is "Host" online. */
@@ -891,7 +990,6 @@ function matchInfo(): { label: string; value: string }[] {
   const rows = [
     { label: t('lobby_pack'), value: read(pack.manifest.name) },
     ...(list && playlistRun ? [{ label: t('pick_playlist'), value: t('results_playlist', { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(list.name) }) }] : []),
-    { label: t('lobby_chosen'), value: `${read(pack.modes.get(ruleset.mode)!.name)} · ${read(ruleset.name)}` },
     { label: t('lobby_theme'), value: read(currentTheme().name) },
     { label: t('lobby_clock'), value: describeClock(matchClockSetting, t) },
   ];
@@ -1016,7 +1114,7 @@ let joinCode = '';
 function toOldInvite(): void {
   scene = 'join';
   offTable();
-  hud.showJoin({ state: 'error', code: '', link: '', chosen: null, name: '', error: 'join_old_invite', you: null, present: [], inMatch: false, log: null, seats: [] }, {
+  hud.showJoin({ state: 'error', code: '', link: '', info: null, waitHost: false, name: '', error: 'join_old_invite', you: null, present: [], inMatch: false, log: null, seats: [] }, {
     onName: () => {}, onGo: () => {}, onSit: () => {}, onStand: () => {},
     onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
   });
@@ -1058,7 +1156,7 @@ function guestMatch(d: Director): void {
     const i = Number(x.id.slice(1)) || 0;
     return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
   });
-  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
+  beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), cardSeconds: config.network.cardSecondsOnline, standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
   // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
   controller?.catchUp();
 }
@@ -1079,7 +1177,9 @@ function showJoinScreen(): void {
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
   hud.showJoin({
-    state, code: formatRoomCode(joinCode), link: roomLink(location.href, joinCode), chosen: g.started && guestRecord ? { ...rulesetView(), playlist: false } : null,
+    state, code: formatRoomCode(joinCode), link: roomLink(location.href, joinCode), info: guestSetupInfo(),
+    // Back in the room while the host is still on the last match's results: wait for it (BUG-009).
+    waitHost: scene === 'join' && st === 'playing' && g.session.hostInMatch,
     name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
     seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
   }, {
@@ -1293,7 +1393,8 @@ function toLobby(): void {
 function toCredits(): void {
   scene = 'credits';
   offTable();
-  hud.showCredits(read(pack.manifest.name), musicCredits());
+  const mf = pack.manifest;
+  hud.showCredits({ name: read(mf.name), version: mf.version, authors: mf.authors ?? [], license: mf.license, description: mf.description ? read(mf.description) : '' }, musicCredits());
 }
 
 /**
@@ -1336,7 +1437,9 @@ function show(e: GameEvent): void {
   const d = director!, b = board!;
   // A guest coming in mid-match: the match so far is drawn as it stands, not shown (GDD 6 rule 8).
   if (controller?.catching) { catchUpShow(e); return; }
-  const line = describe(e, nameOf, played ?? pack, i18n, read);
+  // The toasts read short on a phone, where there is no room to enjoy the pack's prose, or
+  // when the player chose the short lines (playtest of 2026-12-15).
+  const line = describe(e, nameOf, played ?? pack, i18n, read, hud.logShort || !logFits());
   // Hyperturbo (GDD 30 rule 5b): the turns no human here plays show their moves and tags only.
   const quiet = controller?.quiet(e) ?? false;
   // A card stays up for its countdown only: when anything else comes on screen (its
@@ -1351,7 +1454,8 @@ function show(e: GameEvent): void {
     case 'rolled':
       dieTimer = config.timing.rollSeconds;
       dieFace = e.dice[0];
-      hud.showDie(dieFace, true);
+      dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
+      hud.showDie(dieFace, true, dieEdge);
       tone(220, 0.08, 'square', 0.15);
       break;
     case 'moved':
@@ -1372,7 +1476,10 @@ function show(e: GameEvent): void {
       const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
       // Online, a card another device's player must answer waits for them: nothing to press here (GDD 6 rule 8c).
       const waiting = !forHuman && playingOnline() && subject !== null && controller?.humanAnswer(e) === true;
-      hud.showCard(ev, forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who }, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
+      // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
+      const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
+        : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
+      hud.showCard(ev, mode, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
       tone(392, 0.15);
       break;
     }
@@ -1407,15 +1514,53 @@ function show(e: GameEvent): void {
     case 'timeOfDay':
       // A guest's clock goes on from the host's hour (GDD 19 rule 8); the new period is told (rule 9).
       if (onlineGuest) dayClock?.sync(e.minute);
-      if (e.period !== shownPeriod && !quiet) hud.toast(i18n.t(`time_${e.period}`));
+      if (e.period !== shownPeriod && !quiet) {
+        const said = i18n.t(`time_${e.period}`);
+        logLine([{ kind: 'text', text: said }]);
+        if (!hud.logActive) hud.toast(said);
+      }
       shownPeriod = e.period;
       break;
   }
   shownRows.show(e);
-  if (line && !quiet && e.type !== 'rolled') hud.toast(line);
-  if (e.type === 'rolled' && line && !quiet) hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+  say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   updateTimeline();
+}
+
+/**
+ * An event's line: into the log on a wide screen with the log on, the players' names apart
+ * and an attribute's change under its cause (GDD 21 rule 7b); otherwise a toast (rule 7).
+ */
+function say(e: GameEvent, line: string | null, quiet: boolean): void {
+  // The log keeps every line, also while it is off or on a phone: the results show it (rule 7c).
+  const p = played ?? pack;
+  const group = (g: string): string => hud.groupLabel(g);
+  const marked = describe(e, markedName, p, i18n, read) ?? cardLine(e, markedName, p, i18n, read, group);
+  if (marked) {
+    // Each line in both forms, full and short: the log's button switches between them.
+    const short = describe(e, markedName, p, i18n, read, true) ?? cardLine(e, markedName, p, i18n, read, group, true) ?? marked;
+    const line: HeldLine = { segs: logSegments(e, marked, nameOf), short: logSegments(e, short, nameOf) };
+    // "X rolls Y" once the die has stopped on Y, not while it tumbles.
+    if (e.type === 'rolled' && !still()) { flushRoll(); pendingRoll = line; } else logLine(line.segs, e.type === 'attribute', line.short);
+  }
+  if (!line || quiet || hud.logActive) return;
+  if (e.type === 'rolled') hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+  else hud.toast(line);
+}
+
+/** A line into the log, after a roll still held: the log keeps the order things happened in. */
+function logLine(segs: readonly Segment[], sub = false, short: readonly Segment[] = segs): void {
+  flushRoll();
+  hud.logLine(segs, sub, short);
+}
+
+/** The held roll's line, into the log now. */
+function flushRoll(): void {
+  if (!pendingRoll) return;
+  const held = pendingRoll;
+  pendingRoll = null;
+  hud.logLine(held.segs, false, held.short);
 }
 
 /** `show` for an event of the match before this guest came in: its result only, no card, toast or sound. */
@@ -1458,7 +1603,7 @@ function readingHold(hold: Hold | null): boolean {
 /** The keys of a match: turbo, skip a card, roll, OK and the answers. */
 function playInput(c: MatchController, d: Director): void {
   if (pressed('KeyT')) toggleTurbo();
-  if ((pressed('Space') || pressed('Enter')) && hud.readingCard && readingHold(c.hold)) c.skip();
+  if ((pressed('Space') || pressed('Enter')) && hud.skippableCard && readingHold(c.hold)) c.skip();
   if (pressed('Space') || pressed('Enter')) {
     if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
@@ -1475,7 +1620,9 @@ function step(): void {
     muted = !muted; settings.set({ muted }); applyVolumes();
     if (hud.optionsFrom) openOptions();
   }
-  if (scene === 'menu') {
+  if (tickCountdown()) {
+    // The online start countdown holds every screen: nothing under it moves (GDD 6 rule 5b).
+  } else if (scene === 'menu') {
     if (pressed('Enter') && !buttonFocused()) toPicker(false);
   } else if (scene === 'pick') {
     if (pressed('Escape')) { if (onlineHost) backToLobby(); else if (lobbyOnline) toOnline(); else toMenu(); }
@@ -1490,7 +1637,7 @@ function step(): void {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
     if (pressed('Escape')) lobbyBack();
-    else if (pressed('Enter') && !buttonFocused()) startMatch();
+    else if (pressed('Enter') && !buttonFocused()) requestStart();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'results') {
@@ -1502,6 +1649,11 @@ function step(): void {
     // Esc over the match's settings closes them (the "i" beside the clock).
     else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
+    // I opens the match explained and closes it (GDD 22 rule 8c).
+    else if (pressed('KeyI') && !paused) { if (hud.matchInfoShown) hud.closeMatchInfo(); else openMatchInfo(); }
+    // L cycles the event log's look, as its switch does (GDD 21 rule 7b).
+    else if (pressed('KeyL') && !paused) hud.setLogLook(nextLogLook(hud.logLook), true);
+    if (hud.matchInfoShown) hud.setMatchInfoTime(matchSeconds());
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused && !roomInMatch) playInput(c, d);
     matchSteps++;
@@ -1520,8 +1672,9 @@ function step(): void {
       dieTimer -= STEP;
       // With reduced motion the die shows its face at once, without tumbling (GDD 24 rule 3).
       const tumbling = dieTimer > 0 && !still();
-      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling);
+      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling, dieEdge);
     }
+    if (dieTimer <= 0) flushRoll();
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : []);
@@ -1533,7 +1686,8 @@ function step(): void {
       hud.showTable(false);
       hud.hideCard();
       if (!onlineGuest) countWin(d);
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById());
+      flushRoll();
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug);
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }

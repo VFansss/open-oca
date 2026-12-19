@@ -75,6 +75,13 @@ export interface NetworkTuning {
   lobbyCacheSeconds: number;
   /** The longest the browser gathers addresses before the invite or reply code is written. */
   gatherSeconds: number;
+  /**
+   * Online, the seconds a card to OK holds every screen before it closes by itself (playtest of
+   * 2026-12-14); 0 turns it off: the card waits for the OK as offline.
+   */
+  cardSecondsOnline: number;
+  /** Online, the countdown between the host's "Start" and the match, on every screen (0: none). */
+  startCountdownSeconds: number;
 }
 
 /** The time of day (GDD 19): the periods, the night curve, and the lobby's starting values. */
@@ -124,7 +131,7 @@ export interface GameConfig {
   camera: CameraTuning;
   feedback: FeedbackTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
-  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number };
+  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number };
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
   packLimits: PackLimits;
@@ -154,7 +161,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     gameVersion: r.game_version,
     sourceUrl: r.source_url,
     pack: r.pack,
-    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value, lobbyCacheSeconds: r.network.lobby_cache_seconds.value },
+    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value, lobbyCacheSeconds: r.network.lobby_cache_seconds.value,
+      cardSecondsOnline: r.network.card_seconds_online.value, startCountdownSeconds: r.network.start_countdown_seconds.value },
     debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),
@@ -200,6 +208,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     hud: {
       attributesShown: r.hud.attributes_shown.value,
       playersVisiblePhone: r.hud.players_visible_phone.value, playersVisibleDesktop: r.hud.players_visible_desktop.value,
+      logMaxLines: r.hud.log_max_lines.value, logKeptLines: r.hud.log_kept_lines.value,
     },
     feedback: {
       pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,

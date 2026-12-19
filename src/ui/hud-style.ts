@@ -76,12 +76,21 @@ export const HUD_CSS = `
 .turbo .bolts { display: inline-flex; gap: 1px; color: var(--strong); }
 .turbo .bolt { width: 11px; height: 15px; }
 .side .turbo.on, .lobby .turbo.on { border-color: var(--strong); }
-.side .turbo.hyper, .lobby .turbo.hyper { background: var(--strong); color: #fff; }
-.turbo.hyper .bolts { color: #fff; }
+/* Hyperturbo reads like turbo, a second bolt more (playtest 2026-12-14: the white one did not read). */
 .side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 12px; padding: 5px 10px 5px 6px;
   border-left: 5px solid var(--c); box-shadow: 0 2px 6px rgba(70,55,60,.15); min-width: 190px; transition: transform .2s; }
-.player.turn { transform: translateX(6px); box-shadow: 0 0 0 2px var(--c), 0 3px 10px rgba(70,55,60,.25); }
+.player.turn { transform: translateX(6px); box-shadow: 0 0 0 3px var(--d), 0 3px 10px rgba(70,55,60,.3); }
+/* "YOU" and "NOW" beside the rows (playtest of 2026-12-14): strong contrast in every theme. NOW
+   slides from row to row; on your row it sits over YOU. */
+.mark { position: absolute; top: 0; left: 0; z-index: 1; padding: 2px 8px; border-radius: 999px; font: 800 12px/18px var(--font); letter-spacing: 1px;
+  text-transform: uppercase; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(40,35,50,.3); }
+.mark.hidden { display: none; }
+.mark.you { background: var(--panel); color: var(--ink); border: 2px solid var(--ink); }
+.mark.now { background: var(--ink); color: var(--panel); border: 2px solid var(--panel); transition: transform .35s ease; z-index: 2; }
+.mark.now.onyou { margin: -15px 0 0 30px; }
+/* On a phone the marks are left of the rows: NOW goes up and to the left, off the row. */
+@media (max-width: 700px) { .mark.now.onyou { margin: -15px 0 0 -30px; } }
 .player .who { display: flex; flex-direction: column; flex: 1; }
 /* Players the panel has no room for (GDD 21, rule 2b): a quiet marker between the leader and the next in turn. */
 .playersgap { align-self: center; padding: 0 10px; border-radius: 999px; background: var(--glass); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 18px; }
@@ -149,7 +158,14 @@ export const HUD_CSS = `
   background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
-.card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
+.card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.card .opts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
+.card .opt { text-align: left; border: 2px solid var(--c); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
+.card .opt:hover { background: var(--hover); }
+/* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
+@media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
+.card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--muted); }
 .card .choices li.picked { border: 3px solid var(--c); color: var(--ink); font-weight: 700; background: var(--surface); }
@@ -165,7 +181,8 @@ export const HUD_CSS = `
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
 .perfhint .on { min-height: 40px; border: 0; border-radius: 10px; background: var(--ink2); color: var(--panel); font-weight: 700; padding: 0 14px; }
 .perfhint .no { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
-.focus { position: absolute; right: 18px; top: 14px; border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
+/* Above the timeline, at its left end (playtest of 2026-12-14: top right was out of the way). */
+.focus { position: absolute; left: max(12px, calc(50% - 490px)); bottom: calc(12px + var(--tlh, 98px) + 10px); border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil); pointer-events: auto; }
@@ -203,6 +220,8 @@ export const HUD_CSS = `
 .panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
 .panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
 @media (max-width: 480px) { .mainmenu:has(> .fsbtn.corner) .logo { margin-top: 46px; } }
+/* The online room's title clears the corner's buttons on a narrow screen (playtest of 2026-12-15). */
+@media (max-width: 640px) { .panel.lobby:has(> .uitoggle) > h1 { margin-top: 46px; } }
 /* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
 @media (max-width: 520px) { .panel { box-sizing: border-box; } }
 .fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
@@ -215,7 +234,18 @@ export const HUD_CSS = `
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.creditspanel { text-align: left; width: min(520px, calc(100vw - 32px)); }
+.creditspanel { text-align: left; width: min(820px, calc(100vw - 32px)); }
+.creditspanel .creditcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: start; }
+.creditspanel section { min-width: 0; }
+.creditspanel section h3 { margin: 4px 0 6px; font-size: 18px; color: var(--ink); }
+.creditspanel section.pack { border-left: 1px dashed var(--line2); padding-left: 24px; }
+.creditspanel .packname small, .creditspanel .license, .creditspanel .authors { color: var(--ink2); font-size: 14px; }
+.creditspanel .about { line-height: 1.5; color: var(--ink); }
+.creditspanel h4 { margin: 12px 0 4px; font-size: 15px; }
+@media (max-width: 700px) {
+  .creditspanel .creditcols { grid-template-columns: 1fr; }
+  .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line2); padding-top: 10px; }
+}
 .creditspanel h2 { text-align: center; }
 .creditspanel .readme { line-height: 1.5; color: var(--ink); }
 .creditspanel a.source { font-weight: 700; color: #7a55c8; font-size: 17px; }
@@ -283,7 +313,7 @@ export const HUD_CSS = `
   .actions { right: 10px; bottom: 14px; }
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
-  .focus { top: auto; bottom: 14px; right: auto; left: 56px; }
+  .focus { bottom: 14px; left: 56px; }
   /* Two answers or more fill the bottom right, often the whole width: the message and
      "Back to focus" go above them (GDD 22 rule 5, request of 2026-12-14). */
   .hud:has(.actions .act + .act) .focus { bottom: calc(14px + var(--zone, 108px) + 10px); }
@@ -364,7 +394,6 @@ export const HUD_CSS = `
    under the pause button on a phone; small, never in the way of a tap. */
 .fps { position: absolute; right: 10px; top: 10px; z-index: 7; pointer-events: none; padding: 3px 8px; border-radius: 8px;
   background: rgba(20,16,26,.72); color: #f4f0fa; font: 600 12px/1.3 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.creditspanel h3 { margin: 12px 0 4px; font-size: 15px; }
 .creditspanel ul.music { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .creditspanel ul.music a { color: inherit; }
 

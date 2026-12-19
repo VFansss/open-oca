@@ -18,7 +18,7 @@ import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
-import { ONLINE_CSS, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
+import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
@@ -27,6 +27,11 @@ import { groupLook } from './group-look';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
+import { SETUP_CSS, setupExplain, type SetupInfo } from './setup-explain';
+import { EventLogView, LOG_CSS, type LogViewHandlers } from './event-log-view';
+import { copyText, pageCopyWays } from './clipboard';
+import type { Segment } from './event-log';
+import type { EventLogLook, EventLogSize } from '../play/settings';
 
 /** A seat as the HUD shows it. */
 export interface SeatInfo {
@@ -153,6 +158,16 @@ export interface OptionsView {
   readonly choices: AccessChoices;
 }
 
+/** The pack in use as the credits show it, in the player's language. */
+export interface PackCredit {
+  readonly name: string;
+  readonly version: string;
+  readonly authors: readonly string[];
+  readonly license: string;
+  /** The pack's description, or empty. */
+  readonly description: string;
+}
+
 /** A track as the credits screen lists it (GDD 23 rule 8). */
 export interface TrackCredit extends TrackInfo {
   readonly license: string;
@@ -223,7 +238,11 @@ export interface MenuView {
  * How a card is shown: to answer (this device's turn), to read (it advances on its own, "Skip"),
  * or to wait (online, another device's player must answer: nothing to press here, GDD 6 rule 8c).
  */
-export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string } | { kind: 'wait'; who: string };
+/**
+ * How a card is shown: to answer (buttons), to read (a bar fills, "Next" skips; `timed`, online,
+ * a card to OK that closes by itself for everyone at once: no button) or waiting for another device.
+ */
+export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string; timed?: boolean } | { kind: 'wait'; who: string };
 
 /** True on a phone-sized screen, where attributes take the short form (GDD 4, UI rule 2; hud-style.ts's breakpoint). */
 export function compactScreen(): boolean {
@@ -253,6 +272,10 @@ export class Hud {
   private readonly infoBtn: HTMLElement;
   /** The match's settings, to read (the "i" beside the clock). */
   private readonly info: HTMLElement;
+  private readonly youMark: HTMLElement;
+  private readonly nowMark: HTMLElement;
+  /** The online start countdown, over everything (GDD 6 rule 5b); made when first shown. */
+  private countdownEl: HTMLElement | null = null;
   /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
   private readonly nudge: HTMLElement;
   private clockShown = false;
@@ -266,6 +289,8 @@ export class Hud {
   private readonly actions: HTMLElement;
   private readonly card: HTMLElement;
   private readonly toastEl: HTMLElement;
+  /** The event log at the top right of a wide screen (GDD 21 rule 7b); made by `initLog`. */
+  private log: EventLogView | null = null;
   /** Read aloud by a screen reader only: whose turn it is (GDD 24 rule 9). */
   private readonly live: HTMLElement;
   private readonly perfHint: HTMLElement;
@@ -309,12 +334,19 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
     this.side = el('div', 'side', this.root);
     this.players = el('div', 'players', this.side);
+    // "YOU" beside this device's player and "NOW" sliding to the player whose turn it is (playtest
+    // of 2026-12-14: whose turn it is was not clear). Outside the rows, which are drawn again.
+    this.youMark = el('span', 'mark you hidden', this.side);
+    this.nowMark = el('span', 'mark now hidden', this.side);
+    this.youMark.setAttribute('aria-hidden', 'true');
+    this.nowMark.setAttribute('aria-hidden', 'true');
+    new ResizeObserver(() => this.placeMarks()).observe(this.players);
     this.watchers = el('div', 'watchers hidden', this.side);
     this.turbo = el('button', 'turbo', this.side);
     this.turbo.addEventListener('click', () => this.cb.onTurbo());
@@ -323,7 +355,11 @@ export class Hud {
     this.track = el('div', 'track', this.timeline);
     this.track.style.setProperty('--slide', `${cfg.screenTiming.timelineSlideSeconds}s`);
     // Shown again, resized or turned (phone): centre without sliding.
-    new ResizeObserver(() => this.centre(false)).observe(this.timeline);
+    new ResizeObserver(() => {
+      this.centre(false);
+      // "Back to focus" sits just above the timeline on a wide screen (playtest of 2026-12-14).
+      this.root.style.setProperty('--tlh', `${this.timeline.offsetHeight}px`);
+    }).observe(this.timeline);
     this.detail = el('div', 'detail hidden', this.root);
     this.die = el('div', 'die hidden', this.root);
     this.actions = el('div', 'actions', this.root);
@@ -600,9 +636,10 @@ export class Hud {
     if (!this.seats.some(s => s.id === seat.id)) this.seats = [...this.seats, seat];
   }
 
-  /** Shows or hides the in-match parts (players, timeline). */
+  /** Shows or hides the in-match parts (players, timeline, the event log). */
   showTable(on: boolean): void {
     for (const e of [this.side, this.timeline, this.pauseBtn, this.topInfo]) e.classList.toggle('hidden', !on);
+    this.log?.show(on);
     if (!on) this.closeMatchInfo();
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     if (!on) this.showPauseMenu(false);
@@ -684,7 +721,7 @@ export class Hud {
   }
 
   /** "Crediti & Readme": what the game is, where its code lives, what it is made with. */
-  showCredits(packName: string, music: readonly TrackCredit[] = []): void {
+  showCredits(pack: PackCredit, music: readonly TrackCredit[] = []): void {
     const t = this.tr.t.bind(this.tr);
     const url = this.cfg.sourceUrl;
     // The soundtrack's authors, with the licence and the page each track comes from (GDD 23 rule 8).
@@ -693,14 +730,26 @@ export class Hud {
       const link = m.source ? html` <a href="${m.source}" target="_blank" rel="noopener noreferrer">${m.source.replace(/^https:\/\//, '')}</a>` : '';
       return html`<li>${line}${link}</li>`;
     });
+    // Two columns (playtest of 2026-12-14): the game on the left, the pack on the right; one
+    // under the other on a phone.
     setHtml(this.screen, html`
       <div class="panel creditspanel">
         <h2>${t('credits_title')}</h2>
-        <p class="readme">${t('credits_readme')}</p>
-        <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-        <p class="sub">${t('credits_made')}<br>${t('credits_pack', { name: packName })}</p>
-        ${tracks.length ? html`<h3>${t('credits_music')}</h3><ul class="music">${tracks}</ul>` : ''}
-        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+        <div class="creditcols">
+          <section class="game"><h3>Open Oca</h3>
+            <p class="readme">${t('credits_readme')}</p>
+            <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
+            <p class="sub">${t('credits_made')}</p>
+            <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
+          </section>
+          <section class="pack"><h3>${t('credits_pack_title')}</h3>
+            <p class="packname"><b>${pack.name}</b> <small>${t('credits_pack_version', { version: pack.version })}</small></p>
+            ${pack.authors.length ? html`<p class="authors">${t('credits_authors', { names: pack.authors.join(', ') })}</p>` : ''}
+            ${pack.description ? html`<p class="about">${pack.description}</p>` : ''}
+            <p class="license">${t('credits_license', { license: pack.license })}</p>
+            ${tracks.length ? html`<h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul>` : ''}
+          </section>
+        </div>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
       </div>`);
@@ -757,6 +806,7 @@ export class Hud {
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
+            ${view.room ? presentRow(view.room.bar.present, t) : ''}
             <ul class="seats">${rows}</ul>
             ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>
@@ -775,6 +825,8 @@ export class Hud {
         <p class="help">${view.canStart ? t(view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
     if (wasLobby) keepPlace(this.screen, draw); else draw();
+    // The online room has the menu's corner: music, sun/moon, full screen (playtest of 2026-12-15).
+    if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.lobby')!);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
     each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
@@ -826,6 +878,18 @@ export class Hud {
   /** The guest's join screen (GDD 6). */
   showJoin(view: JoinView, on: JoinHandlers): void {
     showJoin(this.screen, this.tr, view, on);
+    // The room before the match has the menu's corner too; over the match the pause menu has it.
+    if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.join')!);
+  }
+
+  /** The corner of the main menu (music, sun/moon, full screen), added to `panel` and wired. */
+  private addCorner(panel: HTMLElement): void {
+    const box = document.createElement('div');
+    setHtml(box, html`${this.uiToggle()}${this.musicQuick()}`);
+    panel.append(...box.childNodes);
+    this.bindUiToggle(panel);
+    this.bindMusicQuick(panel);
+    this.setMusicQuick(this.musicLevel);
   }
 
   /** True while the guest's screen is on show. */
@@ -885,8 +949,8 @@ export class Hud {
     b.setAttribute('aria-pressed', String(this.dark));
   }
 
-  /** The final ranking. */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map()): void {
+  /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
@@ -894,13 +958,31 @@ export class Hud {
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
-    setHtml(this.screen, html`<div class="panel results"><h2>${t('results_title')}</h2>
+    // In debug mode only, the match's log opens on the right of the ranking, to read again and
+    // copy (GDD 21 rule 7c, playtest of 2026-12-15): closed until "Event log" is pressed.
+    const log = debug && this.log?.plainText() ? this.log : null;
+    const standings = html`<ol>${list}</ol>`;
+    setHtml(this.screen, html`<div class="panel results${log ? ' haslog' : ''}"><h2>${t('results_title')}</h2>
       ${playlist ? html`<p class="playlistpos">${t('results_playlist', { n: playlist.n, total: playlist.total, name: playlist.name })}</p>` : ''}
-      <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p><ol>${list}</ol>
-      <div class="startrow"><button class="entry tolobby">${t('results_lobby')}</button>
+      <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p>
+      ${log ? html`<div class="resultcols"><div>${standings}</div><section class="matchlog" hidden><header><small>${t('log_title')}</small>
+        <button class="copylog" data-toast="${t('log_copied')}">${t('log_copy')}</button></header>
+        <ol class="loglines">${log.listMarkup()}</ol></section></div>` : standings}
+      <div class="startrow">${log ? html`<button class="entry showlog" aria-expanded="false">${t('results_show_log')}</button>` : ''}<button class="entry tolobby">${t('results_lobby')}</button>
       <button class="primary restart">${playlist ? t('results_next', { name: playlist.next }) : t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
     this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
+    const showBtn = this.screen.querySelector<HTMLElement>('.showlog');
+    showBtn?.addEventListener('click', () => {
+      const open = showBtn.getAttribute('aria-expanded') !== 'true';
+      showBtn.setAttribute('aria-expanded', String(open));
+      this.screen.querySelector('.results')!.classList.toggle('withlog', open);
+      this.screen.querySelector<HTMLElement>('.matchlog')!.hidden = !open;
+    });
+    const copyBtn = this.screen.querySelector<HTMLElement>('.copylog');
+    if (copyBtn && log) copyBtn.addEventListener('click', () => {
+      void copyText(log.plainText(), pageCopyWays()).then(ok => { if (ok) copiedNote(copyBtn.dataset.toast!); });
+    });
     this.screen.classList.remove('hidden');
   }
 
@@ -924,16 +1006,63 @@ export class Hud {
     this.nudge.classList.remove('hidden');
   }
 
-  /** Shows what this match is, to read: a label and a value per row; "Close" or Esc closes it. */
-  showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[]): void {
+  /**
+   * Shows what this match is, to read: its playlist, Mode and Ruleset explained, a label and a
+   * value per row, and how long the match has lasted (`setMatchInfoTime` keeps it running);
+   * "Close" or Esc closes it (GDD 22 rule 8c).
+   */
+  showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[], info: SetupInfo, seconds: number): void {
     const t = this.tr.t.bind(this.tr);
     setHtml(this.info, html`<div class="panel"><h2>${t('info_title')}</h2>
-      <dl>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
+      ${setupExplain(info, t)}
+      <dl><dt>${t('info_elapsed')}</dt><dd class="elapsed">${formatDuration(seconds)}</dd>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
       <button class="primary close">${t('info_close')}</button></div>`);
     this.info.querySelector('.close')!.addEventListener('click', () => this.closeMatchInfo());
     this.info.classList.remove('hidden');
     this.info.querySelector<HTMLElement>('.close')!.focus({ preventScroll: true });
   }
+
+  /** Updates how long the match has lasted, on the "i" when it is open. */
+  setMatchInfoTime(seconds: number): void {
+    const cell = this.info.querySelector('.elapsed');
+    const text = formatDuration(seconds);
+    if (cell && cell.textContent !== text) cell.textContent = text;
+  }
+
+  /**
+   * The online start countdown (GDD 6 rule 5b), over every screen: the seconds left with a bar on
+   * the left, the match explained on the right, and how to see it again during the match. Nothing
+   * under it can be pressed. Call `setCountdown` on every step; `hideCountdown` ends it.
+   */
+  showCountdown(info: SetupInfo | null): void {
+    const t = this.tr.t.bind(this.tr);
+    if (!this.countdownEl) {
+      this.countdownEl = el('div', 'screen countdown', this.root);
+      this.countdownEl.setAttribute('role', 'dialog');
+      this.countdownEl.setAttribute('aria-modal', 'true');
+      this.countdownEl.style.zIndex = '50';
+    }
+    setHtml(this.countdownEl, html`<div class="panel"><h2>${t('countdown_title')}</h2>
+      <div class="cols"><div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
+      ${info ? setupExplain(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
+      <p class="hint">${t('countdown_hint')}</p></div>`);
+    this.countdownEl.classList.remove('hidden');
+  }
+
+  /** The countdown's seconds left (shown rounded up) and how much of it has passed, 0 to 1. */
+  setCountdown(seconds: number, fraction: number): void {
+    const box = this.countdownEl;
+    if (!box) return;
+    const num = box.querySelector<HTMLElement>('.num')!, text = String(Math.ceil(Math.max(0, seconds) - 1e-6)); // 4.0000001 left after 3 s of 1/60 steps is 4
+    if (num.textContent !== text) num.textContent = text;
+    box.querySelector<HTMLElement>('.bar span')!.style.width = `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%`;
+  }
+
+  /** Ends the countdown. */
+  hideCountdown(): void { this.countdownEl?.classList.add('hidden'); }
+
+  /** True while the countdown is on screen. */
+  get countdownShown(): boolean { return !!this.countdownEl && !this.countdownEl.classList.contains('hidden'); }
 
   /** Closes the match's settings. */
   closeMatchInfo(): void { this.info.classList.add('hidden'); }
@@ -967,7 +1096,7 @@ export class Hud {
       const attrs = html`${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
-      return html`<div class="player${r.id === turnId ? ' turn' : ''}" style="--c:${s.color};--d:${s.dark}">
+      return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
         ${pawnSvg(s.styleIndex, s.color, s.dark)}
         <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
@@ -979,6 +1108,31 @@ export class Hud {
         this.updatePlayers(this.rows, this.turnId);
       });
     }
+    this.youMark.textContent = t('mark_you');
+    this.nowMark.textContent = t('mark_now');
+    this.placeMarks();
+  }
+
+  /**
+   * Puts "YOU" beside the row of the one human on this device and "NOW" beside the row whose turn
+   * it is, right of the rows on a wide screen and left of them on a phone (the rows are on the
+   * right there). On the same row "NOW" sits on "YOU": it is your turn.
+   */
+  private placeMarks(): void {
+    const humans = this.seats.filter(x => x.human);
+    const you = humans.length === 1 ? humans[0].id : null;
+    const left = window.matchMedia('(max-width: 700px)').matches;
+    const place = (mark: HTMLElement, id: string | null): void => {
+      const row = id === null ? null : this.players.querySelector<HTMLElement>(`.player[data-id="${CSS.escape(id)}"]`);
+      mark.classList.toggle('hidden', !row);
+      if (!row) return;
+      const y = row.offsetTop + row.offsetHeight / 2 - mark.offsetHeight / 2;
+      const x = left ? row.offsetLeft - mark.offsetWidth - 6 : row.offsetLeft + row.offsetWidth + 12;
+      mark.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    };
+    place(this.youMark, you);
+    place(this.nowMark, this.turnId);
+    this.nowMark.classList.toggle('onyou', you !== null && you === this.turnId);
   }
 
   /**
@@ -1056,10 +1210,10 @@ export class Hud {
     this.roll.classList.toggle('hidden', !on);
   }
 
-  /** Shows a die face; `rolling` shakes it. Null hides it. */
-  showDie(face: number | null, rolling = false): void {
+  /** Shows a die face; `rolling` shakes it; `edge` is the roller's colour on its border. Null hides it. */
+  showDie(face: number | null, rolling = false, edge: string | null = null): void {
     if (face === null) { this.die.classList.add('hidden'); return; }
-    setHtml(this.die, dieSvg(face, '#4a3f52'));
+    setHtml(this.die, dieSvg(face, '#4a3f52', edge));
     this.die.classList.remove('hidden');
     this.die.classList.toggle('rolling', rolling);
   }
@@ -1084,6 +1238,8 @@ export class Hud {
         : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
       // Another device's player answers it: nothing to press here.
       : mode.kind === 'wait' ? []
+      // Online, a card to OK closes by itself for everyone at once: nothing to press (2026-12-14).
+      : mode.timed ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
@@ -1092,15 +1248,18 @@ export class Hud {
     const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
       : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
     const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
-    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}${bar}`);
+    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
     this.clearAnswers();
-    // The answers sit only in the action zone, bottom right: twice took too much of a phone's screen
-    // (GDD 22 rule 5, request of 2026-12-14).
+    // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or
+    // short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).
+    const inCard = this.card.querySelector<HTMLElement>('.opts')!;
     actions.forEach((a, k) => {
-      const b = el('button', `act ${a.cls}${k === 0 ? ' main' : ''}`, this.actions);
-      b.style.setProperty('--c', color);
-      setHtml(b, a.html);
-      b.addEventListener('click', a.act);
+      for (const host of [inCard, this.actions]) {
+        const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
+        b.style.setProperty('--c', color);
+        setHtml(b, a.html);
+        b.addEventListener('click', a.act);
+      }
     });
     this.card.classList.remove('hidden');
   }
@@ -1135,8 +1294,11 @@ export class Hud {
     this.turbo.replaceChildren(...fresh.childNodes);
   }
 
-  /** True when the card on screen is one to read, which advances on its own. */
-  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
+  /** True when the card on screen is one to read, which advances on its own: its bar fills. */
+  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.bar') !== null; }
+
+  /** True when the card on screen has "Next": a card to read that the player may skip. */
+  get skippableCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
   /** Hides the card and its answers. */
   hideCard(): void { this.card.classList.add('hidden'); this.clearAnswers(); }
@@ -1162,6 +1324,37 @@ export class Hud {
     this.clockChip.setAttribute('aria-label', this.tr.t('clock_chip', { time }));
     setHtml(this.clockChip, html`${night ? moonSvg() : sunSvg()}<span>${time}</span>`);
   }
+
+  /**
+   * Makes the event log (GDD 21 rule 7b) with the saved look and size; the handlers save
+   * the switch's look and a dragged size. Called once, after the settings are read.
+   */
+  initLog(look: EventLogLook, size: EventLogSize | null, top: number | null, handlers: LogViewHandlers, short = false): void {
+    const colors = (id: string): { light: string; dark: string } | null => {
+      const s = this.seats.find(x => x.id === id);
+      return s ? { light: s.color, dark: s.dark } : null;
+    };
+    this.log = new EventLogView(this.root, this.tr, colors, handlers, this.cfg.hud.logMaxLines, this.cfg.hud.logKeptLines, look, size, top, short);
+    this.log.show(!this.pauseBtn.classList.contains('hidden'));
+  }
+
+  /** True when the match's lines go to the log, not to the toasts: it is on and the screen is wide. */
+  get logActive(): boolean { return this.log?.active ?? false; }
+
+  /** The log's look. */
+  get logLook(): EventLogLook { return this.log?.current ?? 'off'; }
+
+  /** Sets the log's look; `save` passes it to the handler, as the switch does. */
+  setLogLook(look: EventLogLook, save = false): void { this.log?.setLook(look, save); }
+
+  /** True when the log's lines are in their short form (its button, playtest of 2026-12-15). */
+  get logShort(): boolean { return this.log?.isShort ?? false; }
+
+  /** A line on top of the log, with its short form; `sub` for an attribute's change under its cause. */
+  logLine(segments: readonly Segment[], sub = false, short: readonly Segment[] = segments): void { this.log?.add(segments, sub, short); }
+
+  /** Empties the log, at a new match. */
+  clearLog(): void { this.log?.clear(); }
 
   toast(text: string, seconds = this.cfg.screenTiming.toastSeconds): void {
     this.toastEl.textContent = text;
@@ -1253,6 +1446,9 @@ export class Hud {
     const s = this.seat(it.subject!);
     return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
   }
+
+  /** An event group's name as the player reads it ("Bankruptcy", or the theme's own). */
+  groupLabel(group: string): string { return this.groupInfo(group).label; }
 
   /** How an event group looks: core defaults, then the theme's own (GDD 32, rule 2b). The label is plain text. */
   private groupInfo(group: string): { icon: string; color: string; label: string } {

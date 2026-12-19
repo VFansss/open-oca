@@ -12,8 +12,10 @@ z.config({ jitless: true });
  * The protocol's version: a peer speaking another one is refused (GDD 6, rule 9). Version 2
  * (2026-12-13): guests join the room, not a seat, and take a seat themselves (rule 4b).
  * Version 3 (2026-12-13): the hello's comeback token, the seat's `standIn` (rule 8d).
+ * Version 4 (2026-12-14): the room's `setup` (the lobby's choice, rule 4c) and `starting` (the
+ * start countdown, rule 5b).
  */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** Why the host turned a guest away, or closed the room. */
 export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed';
@@ -39,8 +41,11 @@ export type HostMessage =
    * (ADR-0001), and the hash it must reach.
    */
   | { readonly t: 'welcome'; readonly v: number; readonly seat: string | null; readonly record: MatchRecord; readonly hash: string }
-  /** The room: who this guest is, the seats, the guests without a seat, and whether a match is on. */
-  | { readonly t: 'room'; readonly you: string; readonly seats: readonly RoomSeat[]; readonly present: readonly RoomGuest[]; readonly inMatch: boolean }
+  /**
+   * The room: who this guest is, the seats, the guests without a seat, whether a match is on, the
+   * lobby's choice (rule 4c) and the seconds left before the match starts, while it counts down (rule 5b).
+   */
+  | { readonly t: 'room'; readonly you: string; readonly seats: readonly RoomSeat[]; readonly present: readonly RoomGuest[]; readonly inMatch: boolean; readonly setup: RoomSetup | null; readonly starting: number | null }
   /** The actions accepted since the last batch, and the chain hash after them. */
   | { readonly t: 'actions'; readonly actions: readonly RecordedAction[]; readonly hash: string }
   | { readonly t: 'refused'; readonly reason: RefuseReason }
@@ -68,6 +73,18 @@ export interface RoomSeat {
    */
   readonly open: boolean;
 }
+
+/** The lobby's choice as the guests see it (rule 4c): ids in the pack both sides play. */
+export interface RoomSetup {
+  readonly pack: string;
+  readonly ruleset: string;
+  readonly theme: string;
+  /** The playlist the host plays, or null for one match. */
+  readonly playlist: string | null;
+}
+
+/** The longest start countdown a room may announce, in seconds. */
+export const STARTING_MAX = 60;
 
 /** A guest in the room without a seat (GDD 6 rule 4b): in the bar at the top. */
 export interface RoomGuest {
@@ -109,7 +126,11 @@ const Seat = z.strictObject({
 // here, the content by replay() and the chain hash.
 const Host = z.discriminatedUnion('t', [
   z.looseObject({ t: z.literal('welcome'), v: nat, seat: z.nullable(id), hash: z.string(), record: z.looseObject({ format: z.literal(2), actions: z.array(Recorded) }) }),
-  z.looseObject({ t: z.literal('room'), you: id, seats: z.array(Seat), present: z.array(z.strictObject({ id, name: z.string(), wins: nat })), inMatch: z.boolean() }),
+  z.looseObject({
+    t: z.literal('room'), you: id, seats: z.array(Seat), present: z.array(z.strictObject({ id, name: z.string(), wins: nat })), inMatch: z.boolean(),
+    setup: z.nullable(z.strictObject({ pack: id, ruleset: id, theme: id, playlist: z.nullable(id) })),
+    starting: z.nullable(z.number().check(z.minimum(0), z.maximum(STARTING_MAX))),
+  }),
   z.looseObject({ t: z.literal('actions'), actions: z.array(Recorded), hash: z.string() }),
   z.looseObject({ t: z.literal('refused'), reason: Reason }),
   z.looseObject({ t: z.literal('bye'), reason: Reason }),

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-15
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita", 4 (60 fps su telefono, tramite la modalità performance)
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -56,6 +56,10 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `reading_scale` | 1 · 1,5 · 2 (passo 0,25, limitato a 1–2) | 1 | 24 Accessibilità, regola 5; 30 Ritmo |
 | `high_contrast` | sì/no | no | 24 Accessibilità, regola 6 |
 | `debug` | sì/no | no | 22 Schermate, regola 5d (modalità debug nascosta) |
+| `event_log` | `off`, `strong`, `light`, `faint` | `strong` | 21 HUD, regola 7b (registro eventi) |
+| `event_log_size` | `{w, h}` in px (160–1600) o niente | niente (misura di default) | 21 HUD, regola 7b |
+| `event_log_top` | px dall'alto (0–3000) o niente | niente (in cima) | 21 HUD, regola 7b |
+| `event_log_short` | sì / no | no (righe intere) | 21 HUD, regola 7b (righe corte) |
 | `lobby` | l'ultima configurazione della lobby (posti, nomi, livelli IA, tema) o `null` | `null` | 31 Lobby |
 
 **3. Lettura all'avvio.** Si legge la chiave una volta, prima di creare la lobby:
@@ -109,6 +113,7 @@ del suo posto.
 | 31 Lobby | `name`, `turbo`, `lobby` | la lobby a ogni modifica |
 | 32 Temi, 19 Illuminazione | `ui_theme` | — |
 | 17 Rendering, 27 Prestazioni | `performance`, `show_fps` | — |
+| 21 HUD di partita | `event_log`, `event_log_size`, `event_log_top`, `event_log_short` | il pulsantino, il tasto `L`, l'angolo e la maniglia trascinati, il pulsantino delle righe corte |
 | 24 Accessibilità | `text_scale`, `reduce_motion`, `colorblind`, `reading_scale`, `high_contrast` | — |
 | 22 Schermate e menu | tutti i campi, per mostrarli | i cambiamenti del giocatore |
 

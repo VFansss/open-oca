@@ -73,6 +73,12 @@ export interface NetHooks {
    * shown as an AI's. On the host they act here; on a guest they arrive with the batches.
    */
   readonly standIn?: () => ReadonlySet<string>;
+  /**
+   * Online, the seconds a card to OK holds every screen alike (config `network.card_seconds_online`);
+   * then the device of the one who answers it says OK by itself, so everyone moves on together
+   * (playtest of 2026-12-14). Left out or 0, the card waits for the OK as offline.
+   */
+  readonly cardSeconds?: number;
 }
 
 /** Paces a match for the screen. */
@@ -86,6 +92,8 @@ export class MatchController {
   private holding: GameEvent | null = null;
   private holdTotal = 0;
   private viewSubject: string | null = null;
+  /** The number of events shown when the timed OK was sent: a guest sends it once, not on every step until the host answers. */
+  private ackedAt = -1;
   /**
    * The screen's speed (presentation-pacing rule 5): in 'turbo' and 'hyper' the screen and the
    * AI run `turboSpeed` times faster; 'hyper' also keeps quiet the turns no human here plays.
@@ -175,6 +183,11 @@ export class MatchController {
       this.holding = e;
       this.holdTotal = this.busy;
     }
+    // Online, a card to OK closes by itself once its time is over, on every screen alike.
+    if (this.net.cardSeconds && this.humanTurn && this.director.phase === 'await_ack' && this.ackedAt !== this.cursor) {
+      this.ackedAt = this.cursor;
+      this.send({ type: 'ack', by: this.director.actor!.id });
+    }
     if (this.state !== 'caughtUp' || this.net.ai === false) return;
     const actor = this.director.actor;
     const action = actor && this.standsIn(actor.id) ? standInAction(this.director, this.ai) : aiAction(this.director, this.aiRng, this.ai);
@@ -194,6 +207,13 @@ export class MatchController {
    */
   humanAct(action: Action): boolean {
     if (!this.humanTurn || action.type === 'timeout' || action.type === 'command') return false;
+    // Online a card to OK closes by itself, for everyone at once: no OK by hand.
+    if (action.type === 'ack' && this.net.cardSeconds) return false;
+    return this.send(action);
+  }
+
+  /** Sends a local human's input: to the host on a guest, to the director here otherwise. */
+  private send(action: Action): boolean {
     return this.net.act ? this.net.act(action) : this.director.act(action);
   }
 
@@ -212,6 +232,16 @@ export class MatchController {
   /** True when an AI plays `id`: an AI seat, or a human one the stand-in plays. */
   private playsAi(id: string): boolean {
     return this.director.player(id).controller === 'ai' || this.standsIn(id);
+  }
+
+  /** True when `e` shows a card to OK that closes by itself after `cardSeconds` (online). */
+  timedCard(e: GameEvent): boolean {
+    return !!this.net.cardSeconds && this.humanAnswer(e) && !this.director.eventOf(e.loopId)?.options;
+  }
+
+  /** True when a human plays `id` on another device. */
+  private remoteHuman(id: string): boolean {
+    return !!this.net.localSeats && !this.net.localSeats.has(id) && !this.playsAi(id);
   }
 
   /** True when `e` shows a card its human subject must answer (a choice or an OK). */
@@ -247,6 +277,8 @@ export class MatchController {
         if (!ev) return t.cardSeconds;
         // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
         if (this.aiChoice(e)) return t.aiChoiceSeconds;
+        // Online, a card to OK holds every screen alike, then closes by itself.
+        if (this.timedCard(e)) return this.net.cardSeconds!;
         // A card a human must answer waits for the answer, not for a countdown: the buttons work at once.
         if (this.humanAnswer(e)) return 0;
         // An `all` event waits for nobody: it holds the screen like the prototype's director card.
@@ -254,9 +286,16 @@ export class MatchController {
         return Math.max(base, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'chose': {
-        // After an AI's pick, the card and the pick stay for their reading time, with the bar.
+        // After an AI's pick, or a pick made on another device, the card and the pick stay for
+        // their reading time, with the bar: a quick answer there never hides the card here (BUG-008).
         const ev = this.director.eventOf(e.loopId);
-        if (!ev || !this.playsAi(e.playerId)) return t.eventSeconds;
+        if (!ev || !(this.playsAi(e.playerId) || this.remoteHuman(e.playerId))) return t.eventSeconds;
+        return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
+      }
+      case 'action': {
+        // An OK given on another device to a card that waited for it: the card stays for its reading time (BUG-008).
+        const ev = this.director.eventOf(e.loopId);
+        if (e.action.type !== 'ack' || !ev || this.net.cardSeconds || !this.remoteHuman(e.action.by)) return 0;
         return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'loopStarted': return t.loopSeconds;

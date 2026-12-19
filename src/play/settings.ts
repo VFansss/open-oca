@@ -13,6 +13,10 @@ const VERSION = 1;
 export type UiTheme = 'auto' | 'light' | 'dark';
 /** Reduced motion (GDD 24 rule 3): follow the device's setting, or always on or off. */
 export type ReduceMotion = 'auto' | 'on' | 'off';
+/** The event log's look (GDD 21 rule 7b): off brings the toasts back. */
+export type EventLogLook = 'off' | 'strong' | 'light' | 'faint';
+/** The event log's size in CSS pixels, as the player left it; null is the default size. */
+export interface EventLogSize { readonly w: number; readonly h: number }
 
 /** The saved settings, version 1 (rule 2). */
 export interface Settings {
@@ -43,6 +47,14 @@ export interface Settings {
   readonly reading_scale: number;
   /** Stronger text and borders on the panels (GDD 24 rule 6). */
   readonly high_contrast: boolean;
+  /** The event log on a wide screen, and how it looks (GDD 21 rule 7b). */
+  readonly event_log: EventLogLook;
+  /** The event log's size, dragged by its corner; null until the player resizes it. */
+  readonly event_log_size: EventLogSize | null;
+  /** The event log's distance from the top in pixels, moved by its handle; null is the top. */
+  readonly event_log_top: number | null;
+  /** The log's lines in their short form, without the pack's prose (playtest of 2026-12-15). */
+  readonly event_log_short: boolean;
   /** The hidden debug mode: network diagnostics on the online screens (GDD 22 rule 5d). */
   readonly debug: boolean;
   /** The last lobby, checked by `restoreSetup` when it is used. */
@@ -65,6 +77,11 @@ export interface KeyValueStore {
 
 const UI_THEMES: readonly UiTheme[] = ['auto', 'light', 'dark'];
 const REDUCE_MOTION: readonly ReduceMotion[] = ['auto', 'on', 'off'];
+const LOG_LOOKS: readonly EventLogLook[] = ['off', 'strong', 'light', 'faint'];
+/** A saved log size is kept within these bounds; the screen clamps it again to what fits. */
+const LOG_W = [160, 1600] as const;
+const LOG_H = [80, 1600] as const;
+const LOG_TOP = [0, 3000] as const;
 /** The scales' step: the options offer 1, 1.25, 1.5 for the text, 1, 1.5, 2 for reading. */
 const SCALE_STEP = 0.25;
 const VOLUME_STEP = 0.05;
@@ -89,6 +106,19 @@ function level(v: unknown, fallback: number): number {
 function scale(v: unknown, max: number): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return 1;
   return Math.round(Math.min(max, Math.max(1, v)) / SCALE_STEP) * SCALE_STEP;
+}
+
+/** A saved log size: two finite numbers, rounded and kept within bounds; anything else is null. */
+function logSize(v: unknown): EventLogSize | null {
+  if (!isObject(v) || typeof v.w !== 'number' || typeof v.h !== 'number' || !Number.isFinite(v.w) || !Number.isFinite(v.h)) return null;
+  const clamp = (x: number, [lo, hi]: readonly [number, number]): number => Math.round(Math.min(hi, Math.max(lo, x)));
+  return { w: clamp(v.w, LOG_W), h: clamp(v.h, LOG_H) };
+}
+
+/** A saved log position: a finite number, rounded and kept within bounds; anything else is null. */
+function logTop(v: unknown): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  return Math.round(Math.min(LOG_TOP[1], Math.max(LOG_TOP[0], v)));
 }
 
 /** Every field from its default. */
@@ -117,6 +147,10 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     colorblind: bool(raw.colorblind),
     reading_scale: scale(raw.reading_scale, 2),
     high_contrast: bool(raw.high_contrast),
+    event_log: LOG_LOOKS.includes(raw.event_log as EventLogLook) ? raw.event_log as EventLogLook : 'strong',
+    event_log_size: logSize(raw.event_log_size),
+    event_log_top: logTop(raw.event_log_top),
+    event_log_short: bool(raw.event_log_short),
     debug: bool(raw.debug),
     lobby: isObject(raw.lobby) ? raw.lobby : null,
   };

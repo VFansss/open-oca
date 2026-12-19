@@ -147,8 +147,12 @@ for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone'
     await page.locator('.topinfo .infobtn').click();
     const info = page.locator('.matchinfo');
     await expect(info).toBeVisible();
-    await expect(info.locator('dt')).toContainText(['Pack', 'Mode', 'Theme', 'Time of day', 'Players']);
-    await expect(info).toContainText('Classic');
+    // The Mode and the Ruleset explained (playtest of 2026-12-14), then how long it has lasted and the rest.
+    await expect(info.locator('.explain .mode b')).toHaveText('Classic');
+    await expect(info.locator('.explain .mode p')).toContainText('63 tiles');
+    await expect(info.locator('.explain .ruleset b')).not.toBeEmpty();
+    await expect(info.locator('dt')).toContainText(['Played for', 'Pack', 'Theme', 'Time of day', 'Players']);
+    await expect(info.locator('.elapsed')).toHaveText(/^0:0\d$/);
     await expect(info).not.toContainText('Room');
     // Nothing to change here: no field, no select.
     await expect(info.locator('input, select')).toHaveCount(0);

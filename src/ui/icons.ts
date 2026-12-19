@@ -70,6 +70,24 @@ export function infoSvg(): SafeHtml {
     <circle cx="12" cy="7.6" r="1.4" fill="currentColor"/><rect x="10.8" y="10.4" width="2.4" height="7" rx="1.1" fill="currentColor"/></svg>`;
 }
 
+/** Lines of text with a dot each: the event log's switch (GDD 21 rule 7b). */
+export function logSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="17" r="1.6"/>
+    <rect x="9" y="6" width="11" height="2" rx="1"/><rect x="9" y="11" width="11" height="2" rx="1"/><rect x="9" y="16" width="8" height="2" rx="1"/></g></svg>`;
+}
+
+/** Three short lines and a dot each: the event log's switch to its short lines (playtest of 2026-12-15). */
+export function shortLinesSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="4" y="6" width="7" height="2.4" rx="1.2"/><rect x="4" y="11" width="7" height="2.4" rx="1.2"/><rect x="4" y="16" width="7" height="2.4" rx="1.2"/>
+    <path d="M14.5 9.5 19 12l-4.5 2.5z"/></g></svg>`;
+}
+
+/** Two arrows, up and down, with a grip between: the event log's handle to move it (GDD 21 rule 7b). */
+export function moveVerticalSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M12 2.5 7.5 7.5h9z"/><path d="M12 21.5 7.5 16.5h9z"/>
+    <rect x="6" y="10" width="12" height="1.6" rx=".8"/><rect x="6" y="12.6" width="12" height="1.6" rx=".8"/></g></svg>`;
+}
+
 /** Four corners: pointing out to fill the screen, pointing in to leave it. */
 export function fullscreenSvg(on: boolean): SafeHtml {
   const d = on
@@ -94,15 +112,15 @@ export function attributeSvg(name: string): SafeHtml {
     <circle cx="16" cy="16" r="7.5" fill="none" stroke="#d9ad3c" stroke-width="2"/></svg>`;
 }
 
-/** A die face with `face` pips (1-6). */
-export function dieSvg(face: number, pip: string): SafeHtml {
+/** A die face with `face` pips (1-6); `edge` colours its border (the roller's colour, GDD 21 rule 4). */
+export function dieSvg(face: number, pip: string, edge: string | null = null): SafeHtml {
   const spots: Record<number, [number, number][]> = {
     1: [[16, 16]], 2: [[10, 10], [22, 22]], 3: [[10, 10], [16, 16], [22, 22]],
     4: [[10, 10], [22, 10], [10, 22], [22, 22]], 5: [[10, 10], [22, 10], [16, 16], [10, 22], [22, 22]],
     6: [[10, 9], [22, 9], [10, 16], [22, 16], [10, 23], [22, 23]],
   };
   const dots = (spots[face] ?? spots[1]).map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="2.6" fill="${pip}"/>`);
-  return html`<svg viewBox="0 0 32 32" class="dice" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fffaf0" stroke="#d7c9ad" stroke-width="1.5"/>${dots}</svg>`;
+  return html`<svg viewBox="0 0 32 32" class="dice" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fffaf0" stroke="${edge ?? '#d7c9ad'}" stroke-width="${edge ? 2.6 : 1.5}"/>${dots}</svg>`;
 }
 
 /** A sun: the light interface (the sun/moon switch, GDD 32 rule 8). */
