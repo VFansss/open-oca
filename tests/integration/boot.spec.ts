@@ -1191,6 +1191,44 @@ test('by night every pawn has a light of its colour on the ground around its bas
   expect(errors).toEqual([]);
 });
 
+test('AC-27: the look panel greys out what another seat holds; seat 1 takes colour 6 and the King, and plays with them (GDD 31 rule 6b)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'stick-figures.zip', stickPackZip(1));
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .seat .look')).toHaveCount(2); // only the occupied seats open a panel
+  await page.locator('.lobby .seat .look[data-i="1"]').click();
+  const panel = page.locator('.lookpanel');
+  await expect(panel.locator('h3')).toContainText('Bruna');
+  await expect(panel.locator('.swatch')).toHaveCount(12);
+  await expect(panel.locator('.swatch[data-k="0"]')).toBeDisabled();
+  await expect(panel.locator('.swatch[data-k="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('.fig[data-ref="pack:stick-1"]')).toBeDisabled();
+  await expect(panel.locator('.fig[data-ref="arch:1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('.fig')).toHaveText([/Stick 1/, /Knight/, /Mage/, /Farmer/, /King/, /Explorer/, /Monk/]);
+  await panel.locator('.swatch[data-k="5"]').click();
+  await panel.locator('.fig[data-ref="arch:3"]').click();
+  await expect(page.locator('.lookpanel .swatch[data-k="5"]')).toHaveAttribute('aria-pressed', 'true'); // still open after the redraw
+  await expect(page.locator('.lookpanel .fig[data-ref="arch:3"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(300); // the preview turns a little
+  await page.screenshot({ path: 'production/qa/evidence/lobby-look-panel-2026-12-20.png' });
+  await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, false); });
+  await expect(page.locator('.lookpanel')).toHaveCount(0);
+  await expect(page.locator('.lobby')).toBeVisible(); // Esc closed the panel, not the lobby
+  // Seat 0 cannot take what seat 1 now holds.
+  await page.locator('.lobby .seat .look[data-i="0"]').click();
+  await expect(page.locator('.lookpanel .swatch[data-k="5"]')).toBeDisabled();
+  await expect(page.locator('.lookpanel .fig[data-ref="arch:3"]')).toBeDisabled();
+  await page.locator('.lookpanel .lookdone').click();
+  const palette = await page.evaluate(() => (window.game!.state as { access: { palette: string[] } }).access.palette);
+  await page.locator('.lobby .start').click(); // the focus is back on the seat's pawn: Enter would press it
+  expect(await page.evaluate(() => (window.game!.state as { scene: string }).scene)).toBe('play');
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as { figurePawns: string[] | null }).figurePawns?.length ?? 0; })).toBe(1);
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await expect(page.locator('.player[data-id="p1"]')).toHaveAttribute('style', new RegExp(`--c:${palette[5]}`));
+  expect(errors).toEqual([]);
+});
+
 test('a player named <b>Ugo</b> reads as text in the event log, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');

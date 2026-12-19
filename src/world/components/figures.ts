@@ -57,14 +57,15 @@ export function makeBase(index: number, color: string, dark: string): THREE.Grou
 }
 
 /**
- * A pawn for seat `index`, about 0.9 units tall: the base in the seat's colours and on it
- * `figure` (a pack's, GDD 13 rule 7) or else the seat's archetype.
+ * A pawn about 0.9 units tall: the base in the player's colours and on it `figure` (a pack's,
+ * GDD 13 rule 7) or else the archetype `archetype`. `lift` (the colour's index, unique on a
+ * table) raises it a hair, so two bases that overlap on a tile never flicker.
  */
-export function makePawn(index: number, color: string, dark: string, figure?: THREE.Object3D | null): THREE.Group {
-  const fig = figure ?? makeArchetype(index, color, dark);
+export function makePawn(archetype: number, color: string, dark: string, figure?: THREE.Object3D | null, lift = archetype): THREE.Group {
+  const fig = figure ?? makeArchetype(archetype, color, dark);
   fig.name = 'figure';
-  const body = group(makeBase(index, color, dark), fig);
-  body.position.y = (index % 12) * 0.002;
+  const body = group(makeBase(archetype, color, dark), fig);
+  body.position.y = (lift % 12) * 0.002;
   body.name = 'body';
   return group(body);
 }

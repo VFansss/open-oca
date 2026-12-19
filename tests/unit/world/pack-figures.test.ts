@@ -3,20 +3,13 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makePawn } from '../../../src/world/components/figures';
-import { BASE_TOP, buildFigure, figureIndexForSeat, fitFigure, FIGURE_HEIGHT, isPackFigure } from '../../../src/world/components/pack-figures';
+import { BASE_TOP, buildFigure, fitFigure, FIGURE_HEIGHT, isPackFigure } from '../../../src/world/components/pack-figures';
 import { stickFigureGlb } from '../../shared/stick-figure';
 
 const boxOf = (o: THREE.Object3D): THREE.Box3 => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
 
-describe('which figure a seat takes (GDD 13 rule 7)', () => {
-  it('AC-08: with 2 figures and 4 seats, seats 0 and 1 take the figures and 2 and 3 their archetype', () => {
-    expect([0, 1, 2, 3].map(seat => figureIndexForSeat(seat, 2))).toEqual([0, 1, null, null]);
-  });
-
-  it('a pack with no figures leaves every seat its archetype', () => {
-    expect([0, 1, 5].map(seat => figureIndexForSeat(seat, 0))).toEqual([null, null, null]);
-  });
-
+// Which seat takes which figure is tests/unit/play/seat-look.test.ts (GDD 13 AC-08).
+describe('a pawn on its base (GDD 13 rule 7)', () => {
   it('AC-08: every pawn stands on a base of its seat colour, with a figure or an archetype on it', () => {
     const figure = new THREE.Group();
     const withFigure = makePawn(0, '#d94f4f', '#6c2727', figure);

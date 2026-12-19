@@ -1,7 +1,7 @@
 // The figures of a pack on the table (design/gdd/players.md, rule 7 and the scale formula):
 // each `.glb` of `pack.figures` is decoded once, brought to the pawn's height, centred on
-// the base and stood on its top face. Seat i takes figure i while there are some; the
-// other seats keep their archetype.
+// the base and stood on its top face. Which seat wears which figure is the lobby's
+// (src/play/seat-look.ts).
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,11 +12,6 @@ export const FIGURE_HEIGHT = 0.82;
 
 /** The height of the base's top face, where a figure stands (GDD 13 rule 7). */
 export const BASE_TOP = 0.08;
-
-/** The pack figure seat `seat` takes, or null when it keeps its archetype (GDD 13 rule 7, AC-08). */
-export function figureIndexForSeat(seat: number, figures: number): number | null {
-  return seat >= 0 && seat < figures ? seat : null;
-}
 
 /**
  * How to place a model whose bounding box is `box` (GDD 13, scale formula, AC-09): scale

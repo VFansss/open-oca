@@ -260,6 +260,27 @@ export const HUD_CSS = `
 .loadpackpanel p { line-height: 1.45; color: var(--ink2); margin: 0 0 8px; }
 .loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
 .loadpackpanel .back { display: block; margin: 4px auto 0; }
+/* GDD 31 rule 6b: the seat's pawn opens the look panel; colours and figures another seat holds are greyed out. */
+.lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
+.lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
+.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
+.lookcard h3 { margin: 0 0 8px; }
+.lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
+.lookbody { display: flex; gap: 14px; align-items: flex-start; }
+.lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }
+.lookgrids { flex: 1; min-width: 0; }
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.swatch { aspect-ratio: 1; min-width: 28px; border-radius: 50%; border: 3px solid var(--d); background: var(--c); cursor: pointer; padding: 0; }
+.swatch.on { box-shadow: 0 0 0 3px var(--panel, #fff), 0 0 0 6px var(--ink); }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+.fig { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); cursor: pointer; font-size: 12px; }
+.fig svg { width: 30px; height: 30px; }
+.fig .packfig { font-size: 22px; line-height: 30px; color: var(--ink); }
+.fig.on { border-color: var(--ink); font-weight: 700; }
+.swatch[disabled], .fig[disabled] { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
+.lookdone { margin-top: 12px; }
+@media (max-width: 600px) { .lookbody { flex-direction: column; align-items: center; } .lookpreview { width: 140px; height: 140px; } }
 .loadpackpanel .fromdisk.over { outline: 3px dashed var(--accent, #c9806a); outline-offset: 2px; }
 .loadpackpanel .fromdisk input[type=file] { display: none; }
 .loadpackpanel .opening { font-weight: 600; color: var(--ink); }

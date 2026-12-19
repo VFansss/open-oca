@@ -36,6 +36,10 @@ import type { EventLogLook, EventLogSize } from '../play/settings';
 /** A seat as the HUD shows it. */
 export interface SeatInfo {
   id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean;
+  /** The pack figure on its base, by id (GDD 31 rule 6b); absent, the archetype `styleIndex`. */
+  figure?: string;
+  /** Its colour's index, unique on a table: a hair of height for its base. */
+  lift?: number;
   /** Came in mid-match (GDD 1 rule 18): the panel and the ranking say "Late join"; the next match has no label. */
   late?: boolean;
 }
@@ -57,6 +61,10 @@ export interface HudCallbacks {
   onSeatName(seat: number, name: string): void;
   /** Lobby: an AI seat's level. */
   onSeatLevel(seat: number, level: AiLevel): void;
+  /** A seat chose a colour (its index) or a figure (its reference) in the look panel (GDD 31 rule 6b). */
+  onSeatLook(seat: number, change: { color?: number; figure?: string }): void;
+  /** Draws seat `seat`'s pawn turning on `canvas`; the function returned stops and frees it. */
+  onLookPreview(canvas: HTMLCanvasElement, seat: number): () => void;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
   /** Lobby: "Change", back to the first step, Mode and Ruleset (GDD 31 rule 1b). */
@@ -184,7 +192,10 @@ export interface LobbyView {
   readonly online: boolean;
   /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
   readonly themes: readonly { readonly id: string; readonly name: string; readonly events: number }[];
-  readonly colors: readonly { readonly color: string; readonly dark: string }[];
+  /** Each seat's pawn in its row: colours and the archetype its icon draws (GDD 31 rule 6b). */
+  readonly looks: readonly { readonly color: string; readonly dark: string; readonly styleIndex: number }[];
+  /** What the look panel offers; null where looks are not chosen here (an online room, for now). */
+  readonly lookPicker: LookPickerView | null;
   readonly canStart: boolean;
   readonly minPlayers: number;
   /** The pack in play: chosen in the main menu, only shown here. */
@@ -197,6 +208,16 @@ export interface LobbyView {
   readonly wins: readonly number[];
   /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
   readonly room: LobbyRoom | null;
+}
+
+/** The look panel of the lobby (GDD 31 rule 6b): the grids, and per seat what it has and what is taken. */
+export interface LookPickerView {
+  /** The theme's colours, in grid order (their index is the look's colour). */
+  readonly colors: readonly { readonly color: string; readonly dark: string }[];
+  /** The figures, pack ones first: their reference, name, and the archetype that draws their icon (null: a pack figure). */
+  readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null }[];
+  /** Per seat: its colour index and figure, and those another occupied seat holds (greyed out). */
+  readonly seats: readonly { readonly color: number; readonly figure: string; readonly takenColors: readonly number[]; readonly takenFigures: readonly string[] }[];
 }
 
 /** What an online room's lobby adds: the bar at the top, and what the host does with a guest. */
@@ -321,6 +342,10 @@ export class Hud {
   private musicRestore = 0;
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
+  /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
+  private lookSeat: number | null = null;
+  private stopPreview: (() => void) | null = null;
+  private lookState: { setup: MatchSetup; view: LobbyView } | null = null;
 
   constructor(
     host: HTMLElement,
@@ -789,7 +814,7 @@ export class Hud {
     const t = this.tr.t.bind(this.tr);
     const levels: AiLevel[] = ['easy', 'normal', 'hard'];
     const rows = setup.seats.map((x, i) => {
-      const c = view.colors[i % view.colors.length];
+      const c = view.looks[i];
       const level = x.kind === 'ai'
         ? html`<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => html`<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`)}</select>`
         : '';
@@ -801,8 +826,12 @@ export class Hud {
       const kind = x.kind === 'online'
         ? html`<button class="kind free" data-i="${i}" aria-label="${t('room_free_seat')}">${t('seat_online')} ✕</button>`
         : html`<button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>`;
+      // GDD 31 rule 6b: the pawn opens the look panel of an occupied seat.
+      const pawn = view.lookPicker && x.kind !== 'empty'
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnSvg(c.styleIndex, c.color, c.dark)}</button>`
+        : pawnSvg(c.styleIndex, c.color, c.dark);
       return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
-        ${pawnSvg(i, c.color, c.dark)}
+        ${pawn}
         <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' || x.kind === 'online' ? ' disabled' : ''}>
         ${winsBadge(view.wins[i] ?? 0, t)}${kind}${level}${assign}</li>`;
     });
@@ -861,6 +890,14 @@ export class Hud {
     }
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
+    each<HTMLButtonElement>('.seat .look', 'click', (_, i) => this.openLook(i));
+    // The panel stays open across the redraws a choice makes, while its seat is occupied;
+    // coming to the lobby from another screen it is closed.
+    const open = wasLobby ? this.lookSeat : null;
+    this.closeLook(false);
+    this.lookSeat = null;
+    if (open !== null && view.lookPicker && setup.seats[open]?.kind !== 'empty') this.openLook(open, setup, view);
+    this.lookState = { setup, view };
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
@@ -868,6 +905,68 @@ export class Hud {
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onLobbyBack());
     this.screen.classList.remove('hidden');
+  }
+
+  /** True while the lobby's look panel is open: Esc closes it, not the lobby. */
+  get lookOpen(): boolean { return this.lookSeat !== null; }
+
+  /**
+   * The look panel of seat `i` (GDD 31 rule 6b): the pawn turning, the grid of colours and the
+   * grid of figures. What another occupied seat holds is greyed out and cannot be chosen; a
+   * choice redraws the lobby, which opens the panel again on the same seat.
+   */
+  openLook(i: number, setup = this.lookState?.setup, view = this.lookState?.view): void {
+    const picker = view?.lookPicker, seat = picker?.seats[i], lobby = this.screen.querySelector<HTMLElement>('.panel.lobby');
+    if (!setup || !view || !picker || !seat || !lobby) return;
+    this.closeLook(false);
+    const t = this.tr.t.bind(this.tr);
+    const name = setup.seats[i].name;
+    const colors = picker.colors.map((c, k) => {
+      const taken = seat.takenColors.includes(k), on = k === seat.color;
+      return html`<button class="swatch${on ? ' on' : ''}" data-k="${k}" style="--c:${c.color};--d:${c.dark}" aria-pressed="${String(on)}" aria-label="${t('look_color', { n: k + 1 })}"${taken ? ` disabled title="${t('look_taken')}"` : ''}></button>`;
+    });
+    const figures = picker.figures.map(f => {
+      const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
+      const c = picker.colors[seat.color];
+      const icon = f.styleIndex === null ? html`<span class="packfig" aria-hidden="true">★</span>` : pawnSvg(f.styleIndex, c.color, c.dark);
+      return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
+    });
+    const box = document.createElement('div');
+    box.className = 'lookpanel';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', t('look_title', { name }));
+    setHtml(box, html`
+      <div class="lookcard">
+        <h3>${t('look_title', { name })}</h3>
+        <div class="lookbody">
+          <canvas class="lookpreview" width="180" height="180"></canvas>
+          <div class="lookgrids">
+            <h4>${t('look_colors')}</h4><div class="swatches">${colors}</div>
+            <h4>${t('look_figures')}</h4><div class="figs">${figures}</div>
+          </div>
+        </div>
+        <button class="primary lookdone">${t('look_done')}</button>
+      </div>`);
+    lobby.append(box);
+    this.lookSeat = i;
+    this.stopPreview = this.cb.onLookPreview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i);
+    box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => this.cb.onSeatLook(i, { color: Number(b.dataset.k) })));
+    box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => this.cb.onSeatLook(i, { figure: b.dataset.ref! })));
+    box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
+    box.addEventListener('click', e => { if (e.target === box) this.closeLook(); }); // a click outside the card
+    box.querySelector<HTMLButtonElement>('.swatch.on, .lookdone')?.focus({ preventScroll: true });
+  }
+
+  /** Closes the look panel; `forget` false keeps which seat it was on, for the redraw that reopens it. */
+  closeLook(forget = true): void {
+    this.stopPreview?.();
+    this.stopPreview = null;
+    this.screen.querySelector('.lookpanel')?.remove();
+    if (forget) {
+      const seat = this.lookSeat;
+      this.lookSeat = null;
+      if (seat !== null) this.screen.querySelector<HTMLButtonElement>(`.seat .look[data-i="${seat}"]`)?.focus({ preventScroll: true });
+    }
   }
 
   /** The first step of a new match: Mode and Ruleset, or a playlist (GDD 31 rule 1b). */

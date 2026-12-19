@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -22,12 +22,12 @@ import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './pla
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
-import { BoardScene, Loop, Resizer } from './world/world';
+import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { describe } from './ui/describe';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { SetupInfo } from './ui/setup-explain';
-import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
@@ -38,6 +38,8 @@ import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './p
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
+import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, setLook, settleLooks, takenFor, type FigureRef, type LookChoices } from './play/seat-look';
+import { PawnPreview } from './world/components/pawn-preview';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -74,7 +76,7 @@ let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
 /** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
-let figureModels: Awaited<ReturnType<typeof packFigures>> = [];
+let figureModels: ReadonlyMap<string, Awaited<ReturnType<typeof packFigures>>[number]> = new Map();
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language);
 /** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
@@ -240,6 +242,13 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatKind: i => changeSetup(cycleSeat(setup, i)),
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
+  onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
+  onLookPreview: (canvas, i) => {
+    const preview = new PawnPreview(canvas, still());
+    const v = seatLook(i, true);
+    preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null);
+    return () => preview.dispose();
+  },
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onChangeMode: () => toPicker(lobbyOnline),
   onLobbyBack: () => lobbyBack(),
@@ -376,6 +385,7 @@ let setup: MatchSetup = (() => {
  * allow becomes its first), a new theme its colours; then the lobby again.
  */
 function changeSetup(next: MatchSetup): void {
+  next = settleLooks(next, lookChoicesNow()); // GDD 31 rule 6b: never two seats with one colour or figure
   if (next.ruleset !== setup.ruleset || next.playlist !== setup.playlist) {
     limits = limitsOf(pack, next.ruleset, next.playlist);
     themeIds = themesOf(pack, next.ruleset);
@@ -433,7 +443,47 @@ function chosenView(): { title: string; detail: string } {
     : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
 }
 
+/** What each seat can choose from with the pack in play (GDD 31 rule 6b): its figures, then the archetypes. */
+function lookChoicesNow(): LookChoices {
+  return lookChoices(pack.figures.map(f => f.id), PLAYER_COLOR_COUNT, ARCHETYPE_COUNT);
+}
+
+/**
+ * The colours, archetype and pack figure seat `i` shows (GDD 31 rule 6b): its own look, or with
+ * `own` false its default; online the room does not carry looks yet, so every screen shows the
+ * defaults. `lift` is the colour's index, unique on a table.
+ */
+function seatLook(i: number, own: boolean): { color: string; dark: string; styleIndex: number; figure?: string; lift: number } {
+  const c = lookChoicesNow();
+  const look = own ? lookOf(setup, i, c) : defaultLook(i, c);
+  const figure = packFigureOf(look.figure);
+  return { ...palette[look.color % palette.length], styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), lift: look.color };
+}
+
+/** True when this screen's match uses the lobby's looks: a local one (online, the defaults for now). */
+function ownLooks(): boolean {
+  return !playingOnline() && onlineGuest === null;
+}
+
+/** The look panel's grids and, per seat, its look and what others hold (GDD 31 rule 6b). */
+function lookPickerView(): LookPickerView {
+  const c = lookChoicesNow();
+  return {
+    colors: palette.slice(0, c.colors),
+    figures: c.figures.map(ref => {
+      const id = packFigureOf(ref), arch = archetypeOf(ref);
+      const f = id ? pack.figures.find(x => x.id === id) : undefined;
+      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch };
+    }),
+    seats: setup.seats.map((_, i) => {
+      const look = lookOf(setup, i, c), taken = takenFor(setup, i, c);
+      return { color: look.color, figure: look.figure, takenColors: [...taken.colors], takenFigures: [...taken.figures] };
+    }),
+  };
+}
+
 function showLobby(): void {
+  setup = settleLooks(setup, lookChoicesNow()); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
   hud.showLobby(setup, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
     chosen: chosenView(),
@@ -441,7 +491,8 @@ function showLobby(): void {
     online: lobbyOnline,
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
-    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
+    looks: setup.seats.map((_, i) => seatLook(i, !lobbyOnline)), lookPicker: lobbyOnline ? null : lookPickerView(),
+    canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
     clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
     playlist: lobbyPlaylist(),
     wins: setup.seats.map((_, i) => wins.get(seatKey(i)) ?? 0),
@@ -666,12 +717,13 @@ function usePack(p: Pack): void {
 
 /** Decodes the figures of `p` (GDD 13 rule 7); the table on screen puts them on when they are ready. */
 function watchFigures(p: Pack): void {
-  figureModels = [];
+  figureModels = new Map();
   if (p.figures.length === 0) return;
   void packFigures(p).then(list => {
     if (pack !== p) return;
-    figureModels = list;
-    board?.setFigures(list);
+    figureModels = new Map(p.figures.map((f, i) => [f.id, list[i] ?? null]));
+    board?.setFigures(figureModels);
+    if (scene === 'lobby') showLobby(); // the open look panel's preview gets the figure too
   });
 }
 
@@ -778,7 +830,7 @@ function lateSeats(d: Director): void {
   for (const p of d.players) {
     if (seats.some(s => s.id === p.id)) continue;
     const i = Number(p.id.slice(1)) || 0;
-    const s: SeatInfo = { id: p.id, name: p.name, ...palette[i % palette.length], styleIndex: i, human: localHuman(p.id), late: true };
+    const s: SeatInfo = { id: p.id, name: p.name, ...seatLook(i, ownLooks()), human: localHuman(p.id), late: true };
     seats.push(s);
     hud.addSeat(s);
   }
@@ -807,8 +859,8 @@ function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
 function makeSeats(): SeatInfo[] {
   const online = onlineIds(setup);
   return playersOf(setup).map(p => ({
-    id: p.id, name: onlineHost ? hostNamed(p.name) : p.name, ...palette[p.seat % palette.length],
-    styleIndex: p.seat, human: p.controller === 'human' && !online.includes(p.id),
+    id: p.id, name: onlineHost ? hostNamed(p.name) : p.name, ...seatLook(p.seat, ownLooks()),
+    human: p.controller === 'human' && !online.includes(p.id),
   }));
 }
 
@@ -1067,7 +1119,7 @@ function showRoom(): void {
   if (scene === 'play' && !roomInMatch && all.some(s => s.playing && s.away)) roomInMatch = true;
   if (!(scene === 'play' && roomInMatch)) return;
   const standIns = h.session.standingIn;
-  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), styleIndex: i, ...palette[i % palette.length] }] : []);
+  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), ...seatLook(i, false) }] : []);
   hud.showRoom(view, roomBarView(), chosenView(), setup.playlist !== null, {
     ...barHandlers(h),
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
@@ -1202,7 +1254,7 @@ function guestMatch(d: Director): void {
   watchRoom = true;
   seats = d.players.map(x => {
     const i = Number(x.id.slice(1)) || 0;
-    return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
+    return { id: x.id, name: x.name, ...seatLook(i, false), human: x.id === mine, late: lateIds(d).has(x.id) };
   });
   beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), cardSeconds: config.network.cardSecondsOnline, standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
   // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
@@ -1229,7 +1281,7 @@ function showJoinScreen(): void {
     // Back in the room while the host is still on the last match's results: wait for it (BUG-009).
     waitHost: scene === 'join' && st === 'playing' && g.session.hostInMatch,
     name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
-    seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
+    seats: g.session.seats.map((s, i) => ({ ...s, ...seatLook(i, false) })),
   }, {
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
     onGo: () => g.join(joinCode, relay),
@@ -1269,10 +1321,15 @@ function showFatal(title: string, lines: string[]): void {
   document.body.append(box);
 }
 
+/** A seat as the table draws it: colours, archetype, pack figure and lift (GDD 31 rule 6b). */
+function seatView(s: SeatInfo): SeatView {
+  return { id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark, ...(s.figure ? { figure: s.figure } : {}), ...(s.lift !== undefined ? { lift: s.lift } : {}) };
+}
+
 /** Builds the 3D table; on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(): BoardScene | null {
   try {
-    const b = new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
+    const b = new BoardScene(canvas, config, pack, seats.map(seatView), {
       cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels,
     });
     b.setNight(uiDark(), true);
@@ -1535,7 +1592,7 @@ function show(e: GameEvent): void {
       // GDD 1 rule 18: a late player's pawn on the start tile, its row with the "Late join" label.
       lateSeats(d);
       const s = seats.find(x => x.id === e.playerId)!;
-      b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
+      b.joinPawn(seatView(s));
       tone(587, 0.15);
       break;
     }
@@ -1619,7 +1676,7 @@ function catchUpShow(e: GameEvent): void {
   if (e.type === 'joined') {
     lateSeats(d);
     const s = seats.find(x => x.id === e.playerId)!;
-    b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
+    b.joinPawn(seatView(s));
   }
   if (e.type === 'timeOfDay') { if (onlineGuest) dayClock?.sync(e.minute); shownPeriod = e.period; }
   if (e.type === 'kicked') b.removePawn(e.playerId);
@@ -1684,7 +1741,8 @@ function step(): void {
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
-    if (pressed('Escape')) lobbyBack();
+    if (pressed('Escape') && hud.lookOpen) hud.closeLook(); // GDD 31 rule 6b: Esc closes the look panel first
+    else if (pressed('Escape')) lobbyBack();
     else if (pressed('Enter') && !buttonFocused()) requestStart();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();

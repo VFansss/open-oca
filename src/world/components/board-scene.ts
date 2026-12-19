@@ -11,14 +11,23 @@ import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
 import { makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
-import { figureIndexForSeat, isPackFigure } from './pack-figures';
+import { isPackFigure } from './pack-figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
-/** A seat on the table: its pawn's shape and colours (the pack theme's, GDD 2 rule 9). */
-export interface SeatView { id: string; styleIndex: number; color: string; dark: string }
+/**
+ * A seat on the table: its colours (the pack theme's, GDD 2 rule 9), its archetype, and the
+ * pack figure it wears instead when it has one (GDD 31 rule 6b).
+ */
+export interface SeatView {
+  id: string; styleIndex: number; color: string; dark: string;
+  /** The id of the pack figure on its base; absent, the archetype `styleIndex`. */
+  figure?: string;
+  /** Its colour's index: a hair of height that keeps overlapping bases from flickering. */
+  lift?: number;
+}
 
 interface Hop { from: THREE.Vector3; to: THREE.Vector3; t: number; seconds: number; height: number }
 
@@ -41,8 +50,8 @@ export interface SceneOptions {
   theme?: Theme;
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
-  /** The pack's figures, fitted to a base (pack-figures.ts), in pack order; null for one that did not load. */
-  figures?: readonly (THREE.Object3D | null)[];
+  /** The pack's figures by id, fitted to a base (pack-figures.ts); null for one that did not load. */
+  figures?: ReadonlyMap<string, THREE.Object3D | null>;
 }
 
 /** The 3D view of a match. */
@@ -81,8 +90,8 @@ export class BoardScene {
   private sun!: THREE.DirectionalLight;
   /** A check's cheap table: its pixel ratio is the check's, not the performance mode's. */
   private readonly cheap: boolean;
-  /** The pack's figures: seat i stands figure i on its base while there are some (GDD 13 rule 7). */
-  private figures: readonly (THREE.Object3D | null)[];
+  /** The pack's figures by id: a seat that chose one wears it on its base (GDD 31 rule 6b). */
+  private figures: ReadonlyMap<string, THREE.Object3D | null>;
   /** The soft round light under the pawns at night, shared by them all. */
   private glowMap: THREE.Texture | null = null;
 
@@ -96,7 +105,7 @@ export class BoardScene {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.cheap = opts.cheap;
-    this.figures = opts.figures ?? [];
+    this.figures = opts.figures ?? new Map();
     const theme = opts.theme;
     this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
     this.look = theme?.scene ?? {};
@@ -516,7 +525,7 @@ export class BoardScene {
   }
 
   private addPawn(seat: SeatView): void {
-    const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat));
+    const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat), seat.lift);
     // By night a light of the pawn's colour on the ground around its base, so it is found at a
     // glance on the board (request of 2026-12-20). It travels with the pawn.
     this.glowMap ??= haloTexture();
@@ -532,10 +541,9 @@ export class BoardScene {
     this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [] });
   }
 
-  /** A copy of the pack figure this seat takes, or null when it keeps its archetype (GDD 13 rule 7). */
+  /** A copy of the pack figure this seat wears, or null for its archetype (also when the figure did not load). */
   private figureFor(seat: SeatView): THREE.Object3D | null {
-    const i = figureIndexForSeat(seat.styleIndex, this.figures.length);
-    const f = i === null ? null : this.figures[i];
+    const f = seat.figure ? this.figures.get(seat.figure) : null;
     return f ? f.clone() : null;
   }
 
@@ -543,7 +551,7 @@ export class BoardScene {
    * The pack's figures arrived (they decode after the table is built): each pawn puts on its
    * figure, or its archetype again for a seat with none.
    */
-  setFigures(figures: readonly (THREE.Object3D | null)[]): void {
+  setFigures(figures: ReadonlyMap<string, THREE.Object3D | null>): void {
     this.figures = figures;
     for (const p of this.pawns.values()) {
       const body = p.group.getObjectByName('body');
