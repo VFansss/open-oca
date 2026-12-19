@@ -95,8 +95,9 @@ del pack, per id, oppure uno dei 6 archetipi, GDD 13 regola 7).
   e torna con "Torna alla lobby". Cambiando pack, una figura che il pack nuovo
   non ha torna al default del posto.
 - **In rete** ognuno sceglie il proprio: chi ospita per sé e per le IA, ogni ospite
-  per il suo posto (GDD 6; fino alla parte online del pack, gli ospiti vedono i
-  default). Il `look` non entra nel regista né nel record della partita: è solo
+  per il suo posto (GDD 6). Fino a quando la stanza non porta i `look` (la
+  parte online del pack), in una stanza il pannello non c'è e tutti gli schermi
+  mostrano i default. Il `look` non entra nel regista né nel record della partita: è solo
   presentazione.
 
 **7. Tema.** Se il pack ha più temi, un menu; se ne ha uno, il suo nome. Cambiare
