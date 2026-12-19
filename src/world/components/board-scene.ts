@@ -25,6 +25,8 @@ interface Hop { from: THREE.Vector3; to: THREE.Vector3; t: number; seconds: numb
 interface Pawn {
   readonly group: THREE.Group;
   readonly seat: SeatView;
+  /** The light of its colour on the ground around the base, by night (request of 2026-12-20). */
+  readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   tile: number;
   hops: Hop[];
 }
@@ -81,6 +83,8 @@ export class BoardScene {
   private readonly cheap: boolean;
   /** The pack's figures: seat i stands figure i on its base while there are some (GDD 13 rule 7). */
   private figures: readonly (THREE.Object3D | null)[];
+  /** The soft round light under the pawns at night, shared by them all. */
+  private glowMap: THREE.Texture | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -461,6 +465,7 @@ export class BoardScene {
   /** Sets sky, fog, lights and neon between day and night (`nightNow`). */
   private applyNight(): void {
     this.lightChanged = true;
+    this.applyPawnGlow();
     const k = this.nightNow, d = this.lights.day, n = this.lights.night;
     const mix = (a: string, b: string): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), k);
     (this.scene.background as THREE.Color).copy(mix(d.sky, n.sky));
@@ -475,6 +480,11 @@ export class BoardScene {
     const pulse = 0.85 + 0.15 * Math.sin(this.neonClock * 2.2);
     (this.halos.material as THREE.PointsMaterial).opacity = (neon.day + (neon.night - neon.day) * k) * pulse;
     this.neonLights.forEach((l, i) => { l.intensity = (0.6 + 5.4 * k) * (0.85 + 0.15 * Math.sin(this.neonClock * 1.7 + i)); });
+  }
+
+  /** The pawns' glow follows the night: none by day, so it costs no draw call then. */
+  private applyPawnGlow(): void {
+    for (const p of this.pawns.values()) setGlow(p.glow, this.nightNow);
   }
 
   /** A pawn for a player who came in mid-match (GDD 1 rule 18), on the start tile; nothing if it has one. */
@@ -507,8 +517,19 @@ export class BoardScene {
 
   private addPawn(seat: SeatView): void {
     const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat));
+    // By night a light of the pawn's colour on the ground around its base, so it is found at a
+    // glance on the board (request of 2026-12-20). It travels with the pawn.
+    this.glowMap ??= haloTexture();
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(PAWN_GLOW_SIZE, PAWN_GLOW_SIZE), new THREE.MeshBasicMaterial({
+      map: this.glowMap, color: seat.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.01;
+    glow.renderOrder = 1;
+    g.add(glow);
+    setGlow(glow, this.nightNow);
     this.scene.add(g);
-    this.pawns.set(seat.id, { group: g, seat, tile: 0, hops: [] });
+    this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [] });
   }
 
   /** A copy of the pack figure this seat takes, or null when it keeps its archetype (GDD 13 rule 7). */
@@ -634,4 +655,15 @@ export function sceneLights(theme: Theme | undefined): { day: SceneLight; night:
     sky: theme?.colors.forced_dark_sky ?? '#90a0a9', hemi_sky: '#9aa6c8', hemi_ground: '#3a4050', hemi: 0.7, sun: '#b8c4e8', sun_intensity: 0.7,
   };
   return { day, night };
+}
+
+/** The side of the square that carries a pawn's night glow: a little more than a tile. */
+const PAWN_GLOW_SIZE = 1.5;
+/** How bright the glow is at full night (0–1). */
+const PAWN_GLOW_NIGHT = 0.75;
+
+/** Sets a pawn's glow for `night` (0 day, 1 night); hidden by day. */
+function setGlow(glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>, night: number): void {
+  glow.material.opacity = PAWN_GLOW_NIGHT * night;
+  glow.visible = night > 0.02;
 }

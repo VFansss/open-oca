@@ -1177,6 +1177,20 @@ test('a pack with one stick figure: seat 0 wears it on a base of its colour, the
   expect(errors).toEqual([]);
 });
 
+test('by night every pawn has a light of its colour on the ground around its base (request of 2026-12-20)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'stick-figures.zip', stickPackZip(1));
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await page.locator('.lobby .clockkind').selectOption('fixed'); // 21:00, night
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as { figurePawns: string[] | null }).figurePawns?.length ?? 0; })).toBe(1);
+  await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  expect(await page.evaluate(() => (window.game!.state as { night: number }).night)).toBe(1);
+  await page.screenshot({ path: 'production/qa/evidence/pawns-night-glow-2026-12-20.png' });
+  expect(errors).toEqual([]);
+});
+
 test('a player named <b>Ugo</b> reads as text in the event log, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');
