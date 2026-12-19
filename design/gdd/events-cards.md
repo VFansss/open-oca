@@ -82,6 +82,17 @@ lingua (GDD 5), sempre mostrati come testo semplice, senza segnaposto. Una
 regole di innesco, GDD 10) e il loro aspetto in timeline, che il core dà per
 ogni gruppo e il tema può cambiare (GDD 20 regola 5, GDD 32 regola 2b).
 
+**11. Da 2 a 4 opzioni (GDD 34, 2026-12-19).** La regola 6 si allarga: un
+evento con `options` ne ha **da 2 a 4**; i tasti sono `1`–`4`. La probabilità
+dell'IA `normal` di scegliere la migliore diventa `(1 − m) + m / k` con `k`
+opzioni (GDD 12).
+
+**12. Domande (GDD 34).** La modalità quiz aggiunge l'effetto `question`: un
+loop domanda con 2–4 risposte, una giusta (la prima nel pack, mescolata alla
+pesca), da un mazzo per categoria **senza reimmissione** che si rimescola
+quando finisce. Gli eventi restano con la pesca della regola 3 (con
+reimmissione).
+
 ### States and Transitions
 
 Un loop evento passa per: **in timeline (gruppo) → iniziato (pesca) → aspetta

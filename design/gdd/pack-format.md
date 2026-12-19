@@ -277,6 +277,16 @@ stesso pack.
 **12. Il formato del prototipo non è supportato:** `pack_classic.json` va
 riscritto nel formato nuovo con `game_version: "0.1.0"`.
 
+**Aggiunte della modalità quiz (GDD 34, 2026-12-19).** Board: `wrap`
+(booleano). Effetto: `{ "type": "question", "category" }`. Risorse:
+`categories/<file>.json` (`{ id, name, color, attribute }`, 2–12),
+`modes/<mode>/questions.json` e `modes/<mode>/<theme>/questions.json`
+(`{ id, category, text, answers }`, 2–4 risposte, la prima giusta). Mode:
+`categories`, `laps_attribute`. Regole: `win: { "type": "collect" }`,
+`final_question`, `correct_answer_rolls_again`, `answer_think_seconds`. Errori
+nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
+`wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
+
 ### States and Transitions
 
 | Stato | Passa a | Quando |
