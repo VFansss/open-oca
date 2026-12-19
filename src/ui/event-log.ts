@@ -7,7 +7,7 @@ import type { GameEvent } from '../game/director';
 import type { Translator } from '../game/i18n';
 import type { Pack } from '../game/pack';
 import type { NameOf, ReadText } from './describe';
-import { signed } from './describe';
+import { categoryName, questionOf, signed } from './describe';
 
 /** How the log looks: off (the toasts come back), a strong panel, a light one, a faint one. */
 export type LogLook = 'off' | 'strong' | 'light' | 'faint';
@@ -91,7 +91,8 @@ export function logSegments(e: GameEvent, marked: string, name: NameOf): Segment
  * The line of a card drawn, for the log only (the card itself is on screen; the toasts say
  * nothing): "Bruna — Bankruptcy: Coal", with the group's label, so a bankruptcy or a
  * director's event reads in the log; "Santa Claus: Sleigh ride" for a card for everyone.
- * Null for any other event, or a card the pack does not have.
+ * A question reads "Gemma — History: <question>" (GDD 34). Null for any other event, or a card
+ * the pack does not have.
  */
 export function cardLine(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, groupLabel: (group: string) => string, short = false): string | null {
   if (e.type !== 'eventShown') return null;
@@ -103,6 +104,11 @@ export function cardLine(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
     return e.targets.length === 1
       ? tr.t(k('log_card'), { name: name(e.targets[0]), group: groupLabel(group), title })
       : tr.t(k('log_card_all'), { group: groupLabel(group), title });
+  }
+  // A question (GDD 34): "Gemma — History: In which year…", the question asked, in the log.
+  const q = questionOf(pack, e.eventId);
+  if (q && e.targets.length === 1) {
+    return tr.t(k('log_question'), { name: name(e.targets[0]), category: categoryName(pack, q.category, read), text: read(q.text) });
   }
   return null;
 }

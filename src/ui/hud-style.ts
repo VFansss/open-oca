@@ -101,6 +101,12 @@ export const HUD_CSS = `
 .player .attrs .attr { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .player .attrs b { font-size: 16px; color: var(--ink); }
 .player .attrs .aicon { width: 18px; height: 18px; }
+/* The quiz's tokens (GDD 34 rule 7): one feather per category, coloured when held. */
+.tokens { display: inline-flex; gap: 1px; align-items: center; }
+.tokens .aicon { width: 16px; height: 16px; }
+.tokens .feather:not(.held) { opacity: .35; }
+.results em .tokens { vertical-align: middle; }
+.results em .tokens .aicon { width: 20px; height: 20px; }
 .player .attrs .more { pointer-events: auto; border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 14px system-ui, sans-serif;
   min-width: 32px; min-height: 28px; padding: 0 8px; cursor: pointer; }
 
@@ -173,6 +179,20 @@ export const HUD_CSS = `
 .card .who { font-style: italic; color: var(--muted); margin: 0; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
+/* The quiz's question (GDD 34 rules 13–16): the answers in the card, one under the other, full width, also on a
+   phone; the countdown drains; the right answer green, a wrong pick red. */
+.card.question { max-height: calc(100vh - 32px); overflow-y: auto; }
+.card.question h3 { display: flex; align-items: center; gap: 10px; color: var(--c); }
+.card.question .secs { margin-left: auto; min-width: 2ch; text-align: right; font: 700 18px system-ui, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card.question.hurry .secs { color: #c0392b; }
+.card.question p { font-size: 18px; font-weight: 600; }
+.card.question .opts { display: flex; align-items: stretch; }
+.card.question .opts button { width: 100%; }
+.card.question .bar.timer { position: sticky; bottom: -18px; }
+.card .opt.right, .card .choices li.right { border: 3px solid #2e8b57; background: #e3f4ea; color: #1d5e3a; font-weight: 700; }
+.card .opt.wrong, .card .choices li.wrong { border: 3px solid #c0392b; background: #fbe4e1; color: #8e2a1f; font-weight: 700; }
+.card .opt:disabled { cursor: default; }
+.card .opt:disabled:not(.right):not(.wrong) { opacity: .6; }
 
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
   border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(100vw - 260px)); text-align: center; }

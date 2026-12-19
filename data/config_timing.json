@@ -14,6 +14,9 @@
     "reading_words_per_second": { "value": 1.5, "min": 0.5, "max": 8, "step": 0.25, "note": "Reading speed of the popups: title, text and options." },
     "reading_extra_seconds": { "value": 3, "min": 0, "max": 10, "step": 0.25, "note": "Seconds added to a popup's reading time." },
     "ai_choice_seconds": { "value": 2, "min": 0.5, "max": 5, "step": 0.25, "note": "The popup of an AI choice stays this long before the AI chooses; then the reading countdown starts." },
+    "question_words_per_second": { "value": 3, "min": 1, "max": 8, "step": 0.25, "note": "Quiz (GDD 34 Q2): reading speed of a question and its answers. The time to answer is words / this value plus the Ruleset's answer_think_seconds. Turbo does not shorten it." },
+    "answer_reveal_seconds": { "value": 1.5, "min": 0.5, "max": 5, "step": 0.25, "note": "Quiz (GDD 34 rule 16): how long the right answer stays green, and a wrong pick red, after the answer." },
+    "ai_answer_seconds": { "value": 3, "min": 1, "max": 8, "step": 0.25, "note": "Quiz (GDD 34 rule 26): an AI answers a question this long after it appears, so the others read it." },
     "end_seconds": { "value": 1.5, "min": 0, "max": 5, "step": 0.1, "note": "Pause on the end of the match before the ranking." },
     "turbo_speed": { "value": 3, "min": 1.5, "max": 8, "step": 0.5, "note": "In turbo the times above run this many times faster (except roll_seconds). It applies to your own screen only." }
   },

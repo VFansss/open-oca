@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type TriggerRule } from '../pack';
+import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -478,6 +478,12 @@ export class Director {
     const run = [...this.stack, ...this.history].find(r => r.id === loopId);
     return run?.question ? { category: run.category!, right: run.question.order.indexOf(0) } : undefined;
   }
+
+  /** GDD 34 Q2: the seconds to think added to a question's reading time (Ruleset `answer_think_seconds`, 4 when not set). */
+  get answerThinkSeconds(): number { return this.pack.rules.answer_think_seconds ?? 4; }
+
+  /** GDD 34: the categories of the Mode played, in their order (empty outside the quiz). */
+  get categories(): readonly Category[] { return this.pack.categories; }
 
   /** GDD 34 rule 21: how many category tokens a player holds. */
   tokens(playerId: string): number {

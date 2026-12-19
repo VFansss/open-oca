@@ -13,13 +13,13 @@ import type { MatchSetup, Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
 import { keepPlace } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
-import { attributeChips } from './attribute-chips';
+import { attributeChips, tokenSlots } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -949,14 +949,29 @@ export class Hud {
     b.setAttribute('aria-pressed', String(this.dark));
   }
 
+  /**
+   * A quiz's tokens in a row or the results (GDD 34 rules 7 and 24): a feather per category,
+   * coloured when held; nothing outside the quiz.
+   */
+  private tokensStrip(values: Readonly<Record<string, number>>): SafeHtml | '' {
+    const slots = tokenSlots(this.pack.categories, values, this.read);
+    if (slots.length === 0) return '';
+    const held = slots.filter(x => x.held).length;
+    const label = this.tr.t('tokens_count', { n: held, total: slots.length });
+    return html`<span class="tokens" role="img" aria-label="${label}" title="${label}">${slots.map(x => html`<span title="${x.name}">${featherSvg(x.color, x.held)}</span>`)}</span>`;
+  }
+
   /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
   showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
+    // In the quiz the tokens take the first attribute's place (GDD 34 rule 24).
+    const quiz = this.pack.categories.length > 0;
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
+      const score = quiz ? this.tokensStrip(r.attrs) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
-        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
+        <em>${score} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     // In debug mode only, the match's log opens on the right of the ranking, to read again and
     // copy (GDD 21 rule 7c, playtest of 2026-12-15): closed until "Event log" is pressed.
@@ -1092,8 +1107,8 @@ export class Hud {
     setHtml(this.players, html`${shown.map((r, k) => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
-      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read);
-      const attrs = html`${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
+      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
+      const attrs = html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
@@ -1223,7 +1238,7 @@ export class Hud {
    * also in the action zone, bottom right, with the same key: one place to look,
    * either place to press (consistency request, 2026-12-06).
    */
-  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = []): void {
+  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], question = false): void {
     const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
@@ -1239,7 +1254,7 @@ export class Hud {
       // Another device's player answers it: nothing to press here.
       : mode.kind === 'wait' ? []
       // Online, a card to OK closes by itself for everyone at once: nothing to press (2026-12-14).
-      : mode.timed ? []
+      : mode.timed || question ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
@@ -1247,14 +1262,19 @@ export class Hud {
       ? html`<ol class="choices">${card.options.map((o, k) => html`<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`)}</ol>` : '';
     const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
       : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
-    const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
-    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    // A question has its countdown, whoever answers it (GDD 34 rule 14); another card to read, its reading bar.
+    const bar = question ? html`<div class="bar timer"><span></span></div>`
+      : mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
+    const secs = question ? html`<span class="secs" aria-hidden="true"></span>` : '';
+    setHtml(this.card, html`<h3>${read(card.title)}${secs}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    this.card.classList.toggle('question', question);
     this.clearAnswers();
     // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or
     // short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).
     const inCard = this.card.querySelector<HTMLElement>('.opts')!;
     actions.forEach((a, k) => {
-      for (const host of [inCard, this.actions]) {
+      // A question's answers stay in the card only, one under the other, also on a phone (GDD 34 Edge Cases).
+      for (const host of question ? [inCard] : [inCard, this.actions]) {
         const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
         b.style.setProperty('--c', color);
         setHtml(b, a.html);
@@ -1269,6 +1289,44 @@ export class Hud {
     const who = this.card.querySelector('.who');
     if (who) who.textContent = label;
     this.card.querySelectorAll<HTMLElement>('.choices li').forEach(li => li.classList.toggle('picked', Number(li.dataset.k) === option));
+  }
+
+  /**
+   * The question's countdown (GDD 34 rule 14): the bar empties as `left` of `total` seconds
+   * run out, and the seconds show beside the title. Nothing without a question on screen.
+   */
+  setAnswerTimer(left: number, total: number): void {
+    const fill = this.card.querySelector<HTMLElement>('.bar.timer span');
+    if (!fill) return;
+    fill.style.width = `${Math.round(Math.min(1, Math.max(0, total > 0 ? left / total : 0)) * 100)}%`;
+    const secs = this.card.querySelector<HTMLElement>('.secs');
+    const text = String(Math.ceil(left));
+    if (secs && secs.textContent !== text) secs.textContent = text;
+    this.card.classList.toggle('hurry', left <= 3);
+  }
+
+  /** A question answered on this device: its buttons stop working, until the reveal comes. */
+  lockAnswers(): void {
+    this.card.querySelectorAll<HTMLButtonElement>('.opts button').forEach(b => { b.disabled = true; });
+  }
+
+  /**
+   * The answer revealed (GDD 34 rule 16): the right one green, a wrong pick red, the timer gone;
+   * `label` says who answered what.
+   */
+  revealAnswer(right: number, chosen: number | null, label: string): void {
+    this.card.classList.add('revealed');
+    this.card.classList.remove('hurry');
+    const mark = (node: HTMLElement, k: number): void => {
+      node.classList.toggle('right', k === right);
+      node.classList.toggle('wrong', k === chosen && k !== right);
+    };
+    this.card.querySelectorAll<HTMLButtonElement>('.opts button').forEach((b, k) => { b.disabled = true; mark(b, k); });
+    this.card.querySelectorAll<HTMLElement>('.choices li').forEach(li => mark(li, Number(li.dataset.k)));
+    const who = this.card.querySelector('.who') ?? el('p', 'who', this.card.querySelector('.opts')!.parentElement!);
+    who.textContent = label;
+    this.card.querySelector('.bar.timer')?.remove();
+    this.card.querySelector('.secs')?.remove();
   }
 
   /** Fills the card's progress bar to `fraction` (0–1); null leaves it empty. */
@@ -1295,13 +1353,13 @@ export class Hud {
   }
 
   /** True when the card on screen is one to read, which advances on its own: its bar fills. */
-  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.bar') !== null; }
+  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.bar:not(.timer)') !== null; }
 
   /** True when the card on screen has "Next": a card to read that the player may skip. */
   get skippableCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
   /** Hides the card and its answers. */
-  hideCard(): void { this.card.classList.add('hidden'); this.clearAnswers(); }
+  hideCard(): void { this.card.classList.add('hidden'); this.card.classList.remove('question', 'revealed', 'hurry'); this.clearAnswers(); }
 
   private clearAnswers(): void {
     this.actions.querySelectorAll('.act').forEach(b => b.remove());
@@ -1441,6 +1499,9 @@ export class Hud {
         const g = this.groupInfo(it.group);
         return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: the html tag escapes it
       }
+      // A question shows its category: its colour, a feather, its name (GDD 34 rule 7).
+      const cat = it.category !== undefined ? this.pack.categories.find(c => c.id === it.category) : undefined;
+      if (cat) return { color: cat.color, icon: featherSvg(cat.color, true), label: this.read(cat.name) };
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);

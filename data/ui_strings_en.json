@@ -373,5 +373,20 @@
   "room_direct_link": "Direct link",
   "room_link_hint": "Whoever opens it comes straight into the room.",
   "room_share_link": "Share the link",
-  "room_share_text": "Come and play Open Oca with me! Room {code}"
+  "room_share_text": "Come and play Open Oca with me! Room {code}",
+  "event_answered_right": "{name}: {category}, right answer!",
+  "event_answered_wrong": "{name}: {category}, wrong answer",
+  "event_answered_timeout": "{name}: {category}, time is up",
+  "event_answered_right_short": "{name} · {category} · ✓",
+  "event_answered_wrong_short": "{name} · {category} · ✗",
+  "event_answered_timeout_short": "{name} · {category} · ⏱",
+  "event_lapped": "{name} passes the start: lap {laps}",
+  "event_lapped_short": "{name} · lap {laps}",
+  "event_deck_reshuffled": "The {category} questions are all out: shuffled again",
+  "event_deck_reshuffled_short": "{category} · shuffled",
+  "event_finished_collect": "{name} has collected them all!",
+  "event_finished_collect_short": "{name} · 🏆 all",
+  "log_question": "{name} — {category}: {text}",
+  "log_question_short": "{name} · {category}",
+  "tokens_count": "{n} of {total} tokens"
 }

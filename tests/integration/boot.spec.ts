@@ -1447,7 +1447,7 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'Sprint']);
+  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
   await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
   await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
@@ -1457,7 +1457,7 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await page.locator('.lobby .change').click();
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');

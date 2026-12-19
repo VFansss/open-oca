@@ -229,7 +229,7 @@ const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: l
 
 const hud = new Hud(document.body, config, pack, i18n, read, {
   onRoll: () => humanAct('roll'),
-  onChoose: option => { if (humanAct('choose', option)) hud.hideCard(); },
+  onChoose: option => chooseOption(option),
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
   onStart: () => requestStart(),
@@ -755,6 +755,22 @@ function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
   return controller.humanAct(type === 'choose' ? { type, by, option } : { type, by });
 }
 
+/**
+ * A human's pick on the card. A question's card stays, its buttons locked, until its answer is
+ * revealed (GDD 34 rule 16); any other card closes.
+ */
+function chooseOption(option: number): void {
+  const question = director?.pendingQuestion != null;
+  if (!humanAct('choose', option)) return;
+  if (question) hud.lockAnswers(); else hud.hideCard();
+}
+
+/** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
+function questionColor(d: Director, loopId: number | null): string | null {
+  const q = d.questionOf(loopId);
+  return q ? d.categories.find(c => c.id === q.category)?.color ?? null : null;
+}
+
 /** The seats of the lobby's players: each keeps its seat's pawn and theme colour. */
 function makeSeats(): SeatInfo[] {
   const online = onlineIds(setup);
@@ -820,7 +836,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setPack(played);
   director = d;
   board?.dispose();
-  board = makeBoard();
+  board = makeBoard(played);
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show }, net);
@@ -1221,10 +1237,10 @@ function showFatal(title: string, lines: string[]): void {
   document.body.append(box);
 }
 
-/** Builds the 3D table; on a browser that cannot create a WebGL context, shows the error screen and returns null. */
-function makeBoard(): BoardScene | null {
+/** Builds the 3D table of `table`, the pack played (its Mode's board: the quiz's wraps, GDD 34); on a browser that cannot create a WebGL context, shows the error screen and returns null. */
+function makeBoard(table: Pack = pack): BoardScene | null {
   try {
-    const b = new BoardScene(canvas, config, pack, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
+    const b = new BoardScene(canvas, config, table, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
       cheap, performance: settings.value.performance, theme: currentTheme(),
     });
     b.setNight(uiDark(), true);
@@ -1408,7 +1424,7 @@ const buttonFocused = (): boolean => {
 };
 
 /** Log entries that belong to a card on screen; any other one closes it. */
-const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'triggerFired', 'launched', 'launchDemoted']);
+const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'answered', 'triggerFired', 'launched', 'launchDemoted']);
 
 // ---- The time of day (GDD 19) ---------------------------------------------------------------
 // dayClock and shownPeriod are declared with the match state above: applyUiTheme() reads them at boot.
@@ -1472,15 +1488,25 @@ function show(e: GameEvent): void {
       const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && localHuman(d.actor?.id);
       const all = ev.target === 'all';
       const subject = all ? null : e.targets[0] ?? null;
-      const color = subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor;
+      // A question wears its category's colour (GDD 34 rule 7).
+      const qColor = questionColor(d, e.loopId);
+      const color = qColor ?? (subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor);
       const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
       // Online, a card another device's player must answer waits for them: nothing to press here (GDD 6 rule 8c).
       const waiting = !forHuman && playingOnline() && subject !== null && controller?.humanAnswer(e) === true;
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
       const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
         : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
-      hud.showCard(ev, mode, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
+      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], qColor !== null);
       tone(392, 0.15);
+      break;
+    }
+    case 'answered': {
+      // GDD 34 rule 16: the right answer green, a wrong pick red, for answer_reveal_seconds.
+      const q = d.questionOf(e.loopId);
+      if (!q || quiet) break;
+      hud.revealAnswer(q.right, e.index, line ?? '');
+      tone(e.correct ? 784 : 196, e.correct ? 0.25 : 0.3, e.correct ? 'sine' : 'square', e.correct ? 0.3 : 0.12);
       break;
     }
     case 'joined': {
@@ -1608,8 +1634,9 @@ function playInput(c: MatchController, d: Director): void {
     if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
   }
-  for (const [k, code] of ['Digit1', 'Digit2'].entries()) {
-    if ((pressed(code) || pressed(`Numpad${k + 1}`)) && humanAct('choose', k)) hud.hideCard();
+  // Up to four answers to a question (GDD 34 rule 13); an event has two to four options (GDD 9 rule 11).
+  for (const [k, code] of ['Digit1', 'Digit2', 'Digit3', 'Digit4'].entries()) {
+    if (pressed(code) || pressed(`Numpad${k + 1}`)) chooseOption(k);
   }
 }
 
@@ -1666,6 +1693,9 @@ function step(): void {
     // A row shows the tile of arrival once the pawn is there (GDD 21 AC-05).
     if (shownRows.settle(hold?.event ?? null)) hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null);
     // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
+    // A question's countdown, the same on every screen (GDD 34 rule 14).
+    const clock = c.answerClock;
+    if (clock) hud.setAnswerTimer(clock.left, clock.total);
     if (hud.readingCard) hud.setProgress(!readingHold(hold) ? 1 : c.aiChoice(hold!.event) ? 0 : hold!.elapsed / hold!.total);
     board!.update(STEP);
     if (dieTimer > 0) {
@@ -1677,7 +1707,8 @@ function step(): void {
     if (dieTimer <= 0) flushRoll();
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
-      hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : []);
+      const qColor = questionColor(d, d.current?.id ?? null);
+      hud.showCard(d.pendingEvent, { kind: 'answer' }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], qColor !== null);
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {

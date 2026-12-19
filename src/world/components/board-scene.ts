@@ -10,7 +10,7 @@ import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
-import { makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
+import { makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
@@ -93,7 +93,8 @@ export class BoardScene {
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
 
-    this.spots = spiralLayout(pack.board.length + 1, cfg.layout);
+    // A board that wraps has one more spot after the last tile: the arrow back to the start (GDD 34 rule 5).
+    this.spots = spiralLayout(pack.board.length + 1 + (pack.board.wrap ? 1 : 0), cfg.layout);
     const radius = layoutRadius(this.spots);
     this.radius = radius;
     this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
@@ -141,7 +142,16 @@ export class BoardScene {
   movePawn(id: string, path: number[], hopSeconds: number, cause: string): void {
     const p = this.pawns.get(id)!;
     let from = p.group.position.clone();
+    const len = this.pack.board.length;
+    let prev = p.tile;
     for (const tile of path) {
+      // Past the last tile of a board that wraps: over the arrow, then an arc to tile 1 (GDD 34 rule 5).
+      if (this.pack.board.wrap && prev === len && tile === 1) {
+        const over = this.tileCenter(len + 1);
+        p.hops.push({ from, to: over, t: 0, seconds: hopSeconds, height: 0.35 });
+        from = over;
+      }
+      prev = tile;
       const to = this.tileCenter(tile);
       const far = from.distanceTo(to) > this.cfg.layout.spacing * 1.6; // a jump: one tall, slow arc
       const hop = { from, to, t: 0, seconds: hopSeconds * (far ? Math.max(1, path.length === 1 ? 3 : 1) : 1), height: far ? 1.6 : 0.35 };
@@ -176,9 +186,11 @@ export class BoardScene {
 
   /** The pill for a move, over the tile it arrives on: "−3 [tile]" (design/gdd/attributes.md, rule 7). */
   movePill(from: number, to: number): void {
+    // On a board that wraps, from 40 to 3 is +5, not −37 (GDD 34 rule 2).
     const len = this.pack.board.length;
-    const tile = this.pack.board.tiles.get(to);
-    this.pill(this.tileCenter(to), pillLook(to - from), { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain, this.look.tiles), label: String(to) });
+    let delta = to - from;
+    if (this.pack.board.wrap && Math.abs(delta) > len / 2) delta -= Math.sign(delta) * len;
+    this.pill(this.tileCenter(to), pillLook(delta), { kind: 'tile', color: this.tint(to), label: String(to) });
   }
 
   private pill(at: THREE.Vector3, look: PillLook | null, icon: PillIcon): void {
@@ -337,6 +349,15 @@ export class BoardScene {
     still.add(table);
   }
 
+  /** The finish's index: the last tile, or none (−1) on a board that wraps (GDD 34 rule 2). */
+  private get finish(): number { return this.pack.board.wrap ? -1 : this.pack.board.length; }
+
+  /** A tile's colour: the theme's, its category's on a question tile (GDD 34 rule 7), its look's. */
+  private tint(i: number): string {
+    const cats = new Map(this.pack.categories.map(c => [c.id, c.color]));
+    return tileColor(this.pack.board.tiles.get(i), i, this.finish, this.tilePlain, this.look.tiles, cats);
+  }
+
   /** The tiles and their markers into `still`; returns where each tile's number lies. */
   private addTiles(still: THREE.Group): LabelSpot[] {
     const len = this.pack.board.length;
@@ -344,7 +365,8 @@ export class BoardScene {
     const labels: LabelSpot[] = [];
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);
-      const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len, this.tilePlain, this.look.tiles)));
+      const arrow = this.pack.board.wrap && i === len + 1;
+      const tile = new THREE.Mesh(geo, mat(arrow ? this.tilePlain : this.tint(i)));
       tile.position.set(s.x, 0, s.z);
       tile.userData.tileId = i;
       still.add(tile);
@@ -353,13 +375,21 @@ export class BoardScene {
       const label = new THREE.Object3D();
       label.rotation.set(-Math.PI / 2, outward, 0, 'YXZ');
       label.position.set(s.x, 0.065, s.z);
-      if (def || i === len) {
+      if (def || i === this.finish) {
         label.scale.setScalar(0.55);
         label.position.set(s.x + Math.sin(outward) * 0.3, 0.065, s.z + Math.cos(outward) * 0.3); // the outer edge, nearest the camera
       }
       label.updateMatrix();
+      if (arrow) {
+        // No number, nobody stops here: an arrow turned towards tile 1 (GDD 34 rule 5).
+        const a = wrapArrowMarker();
+        const one = this.spots[1];
+        a.rotation.y = Math.atan2(one.x - s.x, one.z - s.z);
+        tile.add(a);
+        return;
+      }
       labels.push({ matrix: label.matrix.clone(), tile: i });
-      const marker = makeMarker(def, i, len);
+      const marker = makeMarker(def, i, this.finish);
       if (marker) {
         marker.position.set(-Math.sin(outward) * 0.08, 0.06, -Math.cos(outward) * 0.08);
         marker.rotation.y = s.heading + (marker.userData.alongPath === -1 ? Math.PI : 0);
@@ -378,7 +408,7 @@ export class BoardScene {
     const perRow = Math.ceil(Math.sqrt(this.spots.length));
     const numbers = new THREE.Mesh(
       bakeLabels(labels, 0.62, perRow),
-      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(tileColor(this.pack.board.tiles.get(n), n, this.pack.board.length, this.tilePlain, this.look.tiles))), transparent: true }), this.lift),
+      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(this.tint(n))), transparent: true }), this.lift),
     );
     this.scene.add(numbers);
     still.traverse(o => { if (o instanceof THREE.Mesh && o.geometry !== body.geometry) o.geometry.dispose(); });

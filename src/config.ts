@@ -195,6 +195,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
       turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
       tileWordsPerSecond: t.tile_words_per_second.value, tileMaxSeconds: t.tile_max_seconds.value,
+      questionWordsPerSecond: t.question_words_per_second.value, answerRevealSeconds: t.answer_reveal_seconds.value,
+      aiAnswerSeconds: t.ai_answer_seconds.value,
     },
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
