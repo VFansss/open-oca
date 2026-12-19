@@ -190,7 +190,12 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
 ## Visual/Audio Requirements
 
 - Pedine (regola 7): la **pedana** nel colore del giocatore con il bordo scuro,
-  e sopra la **figura**, un archetipo del tema o una figura del pack. Cambia
+  e sopra la **figura**, un archetipo del tema o una figura del pack. La pedana
+  deve essere **ben visibile** *(richiesta dell'utente del 2026-12-19)*: colore
+  pieno e saturo, più larga dei piedi della figura così che se ne veda un anello
+  tutto intorno, abbastanza alta da leggersi anche dalla telecamera della
+  partita sul telefono; si riconosce il giocatore dalla pedana prima che dalla
+  figura. Cambia
   l'art bible §5, che voleva il basamento scuro (decisione dell'utente del
   2026-12-19). Il simbolo sulla pedana arriverà più avanti (Open Questions).
 - La pedina di chi ha il turno oscilla lentamente; le altre restano ferme.

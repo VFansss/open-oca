@@ -88,8 +88,13 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      legge sempre di nuovo. Ogni lettura costa due richieste al server.
    - Chi ospita manda il riepilogo alla sua stanza solo quando cambia; la stanza
      lo passa all'hub al più ogni `list_min_seconds` (2, `server/config.json`).
-   - Per un pack che non è incluso nel gioco l'elenco mostra anche il nome e la
-     versione del pack (regola 3d).
+   - **Filtro "Solo il mio pack"** *(richiesta dell'utente del 2026-12-19)*:
+     una spunta sopra l'elenco, accesa di default, mostra solo le stanze che
+     giocano lo stesso pack di chi guarda (stesso hash, regola 3d). Spenta,
+     l'elenco mostra tutte le stanze, e ogni riga dice anche il nome e la
+     versione del suo pack: chi non lo ha può cercarlo e caricarlo. Il
+     contatore "Vedi le stanze pubbliche (N)" conta le stanze del filtro
+     acceso.
 3d. **Il pack della stanza** *(2026-12-19, con le figure nei pack; chiude la
    domanda 6)*. Una stanza gioca il pack scelto da chi ospita nel menu
    principale, e non lo cambia finché resta aperta (la lobby non cambia pack:
@@ -109,8 +114,10 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      rientra da solo nella stessa stanza. Se ha un pack con lo stesso id e la
      stessa versione ma un altro hash, la frase è "Il tuo «Nome» 1.0.0 è
      diverso da quello di questa stanza: chiedi a chi ospita il suo file."
-   - Una stanza con un pack caricato da file può essere pubblica: chi non ha
-     quel pack non entra e riceve il messaggio qui sopra.
+   - Una stanza con un pack caricato da file può essere pubblica. Con il filtro
+     della regola 3c acceso la vede solo chi ha quel pack; con il filtro spento
+     la vedono tutti, e chi non ha il pack, con "Entra", riceve il messaggio
+     qui sopra.
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
    con in alto la card **"Fai partecipare i tuoi amici con…"** (playtest del
    2026-12-15): tre riquadri affiancati. Sul telefono diventano **tre pill su
@@ -467,7 +474,7 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 7 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
 | AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e come tre pill su una riga, tutte in vista e alte una riga, su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-32 | Nella stanza online, di chi ospita e dell'ospite, ci sono musica, sole/luna e schermo intero come nel menu principale; sole/luna cambia l'aspetto e lo rimette, la musica apre il suo riquadro; sul telefono il titolo sta sotto i tre pulsanti | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
-| AC-33 | Chi ospita gioca un pack caricato da file; un ospite che non ce l'ha vede "Questa stanza gioca con «Nome» 1.0.0…" e non entra; carica lo zip da "Carica un pack" e rientra da solo; la partita finisce sullo stesso hash, con le stesse figure sui due schermi. Un ospite con lo stesso id e la stessa versione ma un altro contenuto vede la frase "è diverso" (regola 3d, 2026-12-19) | `session.test.ts` (protocollo 5); e2e `online.spec.ts` con la figura di prova del repo (GDD 26, regola 12) |
+| AC-33 | Chi ospita gioca un pack caricato da file; un ospite che non ce l'ha vede "Questa stanza gioca con «Nome» 1.0.0…" e non entra; carica lo zip da "Carica un pack" e rientra da solo; la partita finisce sullo stesso hash, con le stesse figure sui due schermi. Un ospite con lo stesso id e la stessa versione ma un altro contenuto vede la frase "è diverso". In "Stanze pubbliche" il filtro "Solo il mio pack", acceso di default, nasconde la stanza a chi non ha il pack; spento la mostra con nome e versione del pack (regole 3c e 3d, 2026-12-19) | `session.test.ts` (protocollo 5); e2e `online.spec.ts` con la figura di prova del repo (GDD 26, regola 12) |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions
