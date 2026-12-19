@@ -497,6 +497,14 @@ export class BoardScene {
   /** The players with a pawn on the table, for the checks. */
   get pawnIds(): string[] { return [...this.pawns.keys()]; }
 
+  /** The players whose pawn wears a pack figure (GDD 13 rule 7), for the checks. */
+  get figurePawnIds(): string[] {
+    return [...this.pawns].filter(([, p]) => {
+      const f = p.group.getObjectByName('body')?.getObjectByName('figure');
+      return f !== undefined && isPackFigure(f);
+    }).map(([id]) => id);
+  }
+
   private addPawn(seat: SeatView): void {
     const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat));
     this.scene.add(g);

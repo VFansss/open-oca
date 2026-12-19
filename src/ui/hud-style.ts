@@ -260,6 +260,9 @@ export const HUD_CSS = `
 .loadpackpanel p { line-height: 1.45; color: var(--ink2); margin: 0 0 8px; }
 .loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
 .loadpackpanel .back { display: block; margin: 4px auto 0; }
+.loadpackpanel .fromdisk.over { outline: 3px dashed var(--accent, #c9806a); outline-offset: 2px; }
+.loadpackpanel .fromdisk input[type=file] { display: none; }
+.loadpackpanel .opening { font-weight: 600; color: var(--ink); }
 @media (max-width: 600px) { .loadpackpanel .ways { grid-template-columns: 1fr; } }
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }

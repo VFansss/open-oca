@@ -694,28 +694,51 @@ export class Hud {
   }
 
   /**
-   * "Carica un pack" (GDD 3, rule 1): the two ways a pack will come in, side by side, a file
-   * from disk and a link in the page's address. Both wait for the pack format to be settled
-   * (decision 2026-12-12), so each column says what it will do and that it is coming.
+   * "Carica un pack" (GDD 22 rule 5b): two ways a pack comes in, side by side. "Da un file"
+   * works: the "Choose a zip" button or a zip dropped on the screen goes to `onLoadPack`,
+   * and the column says "Opening…" meanwhile. "Da un link" is still coming.
    */
   showLoadPack(): void {
     const t = this.tr.t.bind(this.tr);
-    const column = (cls: string, title: string, body: string, example = '') => html`
-      <section class="${cls}">
-        <h3>${title} <span class="soon">${t('loadpack_soon')}</span></h3>
-        <p>${body}</p>${example ? html`<code>${example}</code>` : ''}
-      </section>`;
     setHtml(this.screen, html`
       <div class="panel loadpackpanel">
         <h2>${t('loadpack_title')}</h2>
         <p class="sub">${t('loadpack_intro')}</p>
         <div class="ways">
-          ${column('fromdisk', t('loadpack_disk_title'), t('loadpack_disk_body'))}
-          ${column('fromurl', t('loadpack_url_title'), t('loadpack_url_body'), t('loadpack_url_example'))}
+          <section class="fromdisk">
+            <h3>${t('loadpack_disk_title')}</h3>
+            <p>${t('loadpack_disk_body')}</p>
+            <button class="primary pickzip">${t('loadpack_disk_pick')}</button>
+            <input type="file" accept=".zip,application/zip" aria-label="${t('loadpack_disk_pick')}">
+          </section>
+          <section class="fromurl">
+            <h3>${t('loadpack_url_title')} <span class="soon">${t('loadpack_soon')}</span></h3>
+            <p>${t('loadpack_url_body')}</p><code>${t('loadpack_url_example')}</code>
+          </section>
         </div>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
       </div>`);
+    const column = this.screen.querySelector<HTMLElement>('.fromdisk')!;
+    const input = column.querySelector<HTMLInputElement>('input[type=file]')!;
+    const take = (file: File | undefined): void => {
+      if (!file) return;
+      const busy = document.createElement('p');
+      busy.className = 'opening';
+      busy.setAttribute('role', 'status');
+      busy.textContent = t('loadpack_disk_opening');
+      column.querySelector('.pickzip')!.replaceWith(busy);
+      this.cb.onLoadPack(file);
+    };
+    column.querySelector('.pickzip')!.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => take(input.files?.[0]));
+    // Dropping a zip anywhere on the screen does the same; the column lights up while it is over
+    // it. Set as properties, so showing this screen again replaces them; once the column is gone
+    // they only keep the browser from opening a dropped file in place of the game.
+    const scr = this.screen;
+    scr.ondragover = e => { e.preventDefault(); if (column.isConnected) column.classList.add('over'); };
+    scr.ondragleave = e => { if (!scr.contains(e.relatedTarget as Node | null)) column.classList.remove('over'); };
+    scr.ondrop = e => { e.preventDefault(); column.classList.remove('over'); if (column.isConnected && column.querySelector('.pickzip')) take(e.dataTransfer?.files[0]); };
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
   }

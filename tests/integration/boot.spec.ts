@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { stickPackZip } from '../shared/stick-figure';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
@@ -1081,21 +1082,23 @@ test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD
   expect(render.triangles).toBeLessThanOrEqual(150_000);
 });
 
-test('the main menu opens "Load a pack": two columns, file and link, both coming, and Back or Esc back to the menu (GDD 3 rule 1, decision 2026-12-12)', async ({ page }) => {
+test('the main menu opens "Load a pack": a file column with "Choose a zip", a link column coming, and Back or Esc back to the menu (GDD 22 rule 5b, AC-12)', async ({ page }) => {
   for (const [w, h, cols, shot] of [[1280, 800, 2, 'desktop'], [390, 844, 1, 'phone']] as const) {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
-    await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // loading from disk waits for the pack format
+    await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // the menu has no file input of its own
     await page.locator('.mainmenu .toloadpack').click();
     const panel = page.locator('.loadpackpanel');
     await expect(panel.locator('h2')).toHaveText('Load a pack');
-    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file (coming soon)');
+    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file');
+    await expect(panel.locator('.fromdisk .pickzip')).toHaveText('Choose a zip');
+    await expect(panel.locator('.fromdisk input[type=file]')).toHaveCount(1);
     await expect(panel.locator('.fromurl h3')).toHaveText('From a link (coming soon)');
     await expect(panel.locator('.fromurl code')).toContainText('?pack=https://');
-    await expect(panel.locator('input, a')).toHaveCount(0); // nothing to use yet
+    await expect(panel.locator('.fromurl input, .fromurl button, a')).toHaveCount(0); // the link way has nothing to use yet
     const tops = await panel.locator('.ways section').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(cols === 2 ? 1 : 2); // side by side on a wide screen, stacked on a phone
-    await page.screenshot({ path: `production/qa/evidence/load-pack-screen-${shot}-2026-12-12.png` });
+    await page.screenshot({ path: `production/qa/evidence/load-pack-screen-${shot}-2026-12-19.png` });
     await panel.locator('.back').click();
     await expect(page.locator('.mainmenu')).toBeVisible();
     await page.locator('.mainmenu .toloadpack').click();
@@ -1104,24 +1107,27 @@ test('the main menu opens "Load a pack": two columns, file and link, both coming
   }
 });
 
-// Loading a pack from disk left the menu on 2026-12-12 until the pack format is settled (GDD 3
-// rule 1, milestone backlog "Schermata Carica un pack"). The loader itself is still covered by
-// the unit tests of tests/unit/game/pack; this check of its wiring comes back with the file input.
-test.skip('a pack zip loaded in the main menu: an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5)', async ({ page }) => {
+/** Loads zip bytes from "Load a pack" with its file input, as "Choose a zip" does. */
+async function loadZip(page: Page, name: string, bytes: Uint8Array): Promise<void> {
+  await page.locator('.mainmenu .toloadpack').click();
+  await page.locator('.loadpackpanel .fromdisk input[type=file]').setInputFiles({ name, mimeType: 'application/zip', buffer: Buffer.from(bytes) });
+  await expect(page.locator('.mainmenu')).toBeVisible();
+}
+
+test('a pack zip loaded from "Load a pack": an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5b, AC-10)', async ({ page }) => {
   const { zipSync, strToU8 } = await import('fflate');
   const json = (v: unknown) => strToU8(JSON.stringify(v));
   await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
-  const input = page.locator('.mainmenu .loadpack input');
 
   const broken = zipSync({ 'rotto/pack.json': strToU8('{ non json') });
-  await input.setInputFiles({ name: 'rotto.zip', mimeType: 'application/zip', buffer: Buffer.from(broken) });
+  await loadZip(page, 'rotto.zip', broken);
   await expect(page.locator('.mainmenu .packproblems')).toBeVisible();
-  await page.screenshot({ path: 'production/qa/evidence/menu-pack-problems-2026-12-07.png' });
+  await page.screenshot({ path: 'production/qa/evidence/menu-pack-problems-2026-12-19.png' });
   await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await expect(page.locator('.mainmenu .presents')).toHaveCount(0);
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
-  await expect(page.locator('.lobby .packrow b')).toHaveText("Il gioco dell'oca classico");
+  await expect(page.locator('.lobby .packrow b')).toHaveText('The classic game of the goose');
   await expect(page.locator('.lobby .loadpack')).toHaveCount(0); // the pack is chosen before the lobby
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
   expect(await page.evaluate(() => (window.game!.state as { scene: string }).scene)).toBe('play');
@@ -1129,15 +1135,15 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   const derived = zipSync({
-    'corto/pack.json': json({ game_version: '0.1.0', id: 'corto', version: '1.0.0', name: 'Oca corta', license: 'CC-BY-4.0', default_language: 'it', base: { id: 'openoca', min_version: '1.0.0' } }),
+    'corto/pack.json': json({ game_version: '0.1.0', id: 'corto', version: '1.0.0', name: 'Oca corta', license: 'CC-BY-4.0', default_language: 'en', base: { id: 'openoca', min_version: '1.0.0' } }),
     'corto/rules.json': json({ max_chain: 5 }),
   });
-  await page.locator('.mainmenu .loadpack input').setInputFiles({ name: 'corto.zip', mimeType: 'application/zip', buffer: Buffer.from(derived) });
+  await loadZip(page, 'corto.zip', derived);
   await expect(page.locator('.mainmenu .pack')).toHaveValue('corto');
   await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
   await expect(page.locator('.mainmenu .presents')).toHaveText('Open Oca presents');
   await expect(page.locator('.mainmenu h1')).toHaveText('Oca corta');
-  await page.screenshot({ path: 'production/qa/evidence/menu-presents-2026-12-07.png' });
+  await page.screenshot({ path: 'production/qa/evidence/menu-presents-2026-12-19.png' });
   await page.locator('.mainmenu .pack').selectOption('openoca');
   await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await page.locator('.mainmenu .pack').selectOption('corto');
@@ -1150,6 +1156,25 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
     return (g.state as { scene: string }).scene;
   });
   expect(scene).toBe('play');
+});
+
+test('a pack with one stick figure: seat 0 wears it on a base of its colour, the other seat keeps its archetype (GDD 13, AC-08; GDD 3, AC-12)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'stick-figures.zip', stickPackZip(1));
+  await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
+  await expect(page.locator('.mainmenu h1')).toHaveText('Stick figures');
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  type Seen = { scene: string; pawns: string[] | null; figurePawns: string[] | null };
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as Seen).figurePawns?.length ?? 0; })).toBe(1);
+  const seen = await page.evaluate(() => window.game!.state as Seen);
+  expect(seen.scene).toBe('play');
+  expect(seen.pawns!.length).toBe(2);
+  expect(seen.figurePawns).toEqual(seen.pawns!.slice(0, 1));
+  await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await page.screenshot({ path: 'production/qa/evidence/pawns-stick-figures-2026-12-19.png' });
+  expect(errors).toEqual([]);
 });
 
 test('a player named <b>Ugo</b> reads as text in the event log, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {

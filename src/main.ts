@@ -676,7 +676,9 @@ function watchFigures(p: Pack): void {
 
 /** A pack the player chose from disk: opened within the limits, merged with its base, validated (GDD 3, rules 2–4, 12). */
 async function loadPackFile(file: File): Promise<void> {
+  // GDD 22 rule 5b: from "Carica un pack" back to the main menu, with the new pack or its problems.
   const opened = openZip(new Uint8Array(await file.arrayBuffer()), config.packLimits);
+  if (scene === 'loadpack') scene = 'menu';
   if (!opened.ok) {
     packProblems = [problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : '')];
     hud.showMainMenu(menuView());
@@ -1783,7 +1785,7 @@ install({
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,
-      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null,
+      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null, figurePawns: board?.figurePawnIds ?? null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
       music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
