@@ -354,12 +354,13 @@ del collezionista di figurine:
 
 `turni ≈ C · H(C) / (q · a)`, con `H(C) = 1 + 1/2 + … + 1/C`
 
-Openoca (`C = 6`, `H = 2,45`, `q = 36/42 ≈ 0,86`, `a ≈ 0,6`):
-`6 · 2,45 / 0,51 ≈ 29` turni per giocatore. Il vincitore, il più fortunato di
-4, ci mette meno: circa 18–22 turni suoi, quindi 70–90 turni in tutto. Un
-turno con domanda dura circa `0,3 + 0,7 + 0,7 + 5 + 1,5 ≈ 8 s` (loop, dado,
-cammino, risposta, rivelazione): **10–12 minuti** a 4 giocatori, contro i 5–10
-della classica. Con `C = 4` (`H = 2,08`): `≈ 16` turni per giocatore, circa
+Openoca (`C = 6`, `H = 2,45`, `q = 24/42 ≈ 0,57`, `a ≈ 0,6`):
+`6 · 2,45 / 0,34 ≈ 43` turni per giocatore. Il vincitore, il più fortunato di
+4, ci mette meno: circa 24 turni suoi, quindi circa 95 turni in tutto
+(misurati, 80 partite), di cui circa 56 con una domanda. Un turno con domanda
+dura circa `0,3 + 0,7 + 0,7 + 5 + 1,5 ≈ 8 s` (loop, dado, cammino, risposta,
+rivelazione), uno senza circa 2 s: **11–13 minuti** a 4 giocatori, contro i
+5–10 della classica. Con `C = 4` (`H = 2,08`): `≈ 16` turni per giocatore, circa
 6–7 minuti. Con `correct_answer_rolls_again: true` i turni scendono di circa
 un terzo.
 
@@ -429,7 +430,8 @@ Ognuno di questi GDD rimanda a questo (aggiornamenti del 2026-12-19).
 |---|---|---|---|---|
 | numero di categorie | `categories/` | 6 | 2–12 | durata (Q4) e varietà |
 | `length` del tabellone | board | 42 | 12–100 | quanto spesso si gira; con più caselle speciali, meno domande |
-| caselle di categoria | board | 36 (6 per categoria, a rotazione) | ≥ 60% delle caselle | `q` in Q4: meno caselle di categoria, partita più lunga |
+| caselle di categoria | board | 24 (4 per categoria, a rotazione) | ≥ 60% delle caselle | `q` in Q4: meno caselle di categoria, partita più lunga |
+| caselle vuote | board | 12 | 0–12 | durata ed entropia: un tiro a vuoto ogni tanto (playtest del 2026-12-20); oltre 12 si tira più che rispondere |
 | pozzi | board | 2 | 0–4 | dramma; più di 4 blocca troppo |
 | imprevisti | board | 4 | 0–8 | varietà; ogni imprevisto toglie una domanda |
 | `answer_think_seconds` | Ruleset | 4 | 1–15 | pressione: sotto 3 si sbaglia per fretta |
@@ -443,8 +445,15 @@ Ognuno di questi GDD rimanda a questo (aggiornamenti del 2026-12-19).
 | domande per categoria | pack | ≥ 30 per tema | ≥ 10 | sotto 10 si ripetono entro una partita (Q4: ~5 domande per categoria a testa) |
 
 La disposizione di `quiz-42`: le 6 categorie a rotazione (1, 2, 3, 4, 5, 6, 1,
-…), con i 2 pozzi e i 4 imprevisti al posto di alcune caselle, distanti tra
-loro; nessuna categoria ha due caselle di fila.
+…), con i 2 pozzi (10, 31), i 4 imprevisti (4, 15, 26, 37) e 12 caselle vuote
+(3, 7, 11, 14, 18, 21, 24, 28, 32, 35, 39, 42) al posto di alcune caselle, distanti tra loro; nessuna
+categoria ha due caselle di fila. Le caselle vuote vengono dal playtest del
+2026-12-20: la piuma resta su ogni casella di categoria (niente "quartier
+generale": partita più viva, e un pack non deve scrivere centinaia di
+domande), ma qualche tiro a vuoto allunga un poco la partita. Simulazione,
+4 IA medie: 36 caselle di categoria → 72 turni in media e 54 domande; 30 → 72;
+24 (questa) → 95 turni e 56 domande, cioè un minuto circa in più senza più
+domande ripetute; 18 → 117.
 
 ## Acceptance Criteria
 

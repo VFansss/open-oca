@@ -14,13 +14,15 @@ describe('openoca: the wise goose (GDD 34 rule 27)', () => {
   const pack = classicPack();
   const mode = pack.modes.get('quiz')!;
 
-  it('has a board of 42 tiles that wraps, 36 of them questions, 6 per category, never two alike in a row', () => {
+  it('has a board of 42 tiles that wraps, 24 of them questions, 4 per category, 12 empty, never two alike in a row', () => {
     expect(mode.board.wrap).toBe(true);
     expect(mode.board.length).toBe(42);
-    const cats = [...Array(42).keys()].map(i => mode.board.tiles.get(i + 1)!.effects.find(e => e.type === 'question'));
+    const cats = [...Array(42).keys()].map(i => mode.board.tiles.get(i + 1)?.effects.find(e => e.type === 'question'));
     const ids = cats.map(e => (e && e.type === 'question' ? e.category : null));
-    expect(ids.filter(Boolean)).toHaveLength(36);
-    for (const c of mode.categories) expect(ids.filter(x => x === c.id), c.id).toHaveLength(6);
+    expect(ids.filter(Boolean)).toHaveLength(24);
+    for (const c of mode.categories) expect(ids.filter(x => x === c.id), c.id).toHaveLength(4);
+    // A few empty tiles make the match a little longer and less even (playtest of 2026-12-20).
+    expect([...Array(42).keys()].filter(i => !mode.board.tiles.has(i + 1))).toHaveLength(12);
     ids.forEach((c, i) => { if (c) expect(ids[(i + 1) % 42], `tile ${i + 1}`).not.toBe(c); });
     expect([...mode.board.tiles.values()].filter(t => t.type === 'well')).toHaveLength(2);
     expect([...mode.board.tiles.values()].filter(t => t.type === 'chance')).toHaveLength(4);
