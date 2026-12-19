@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -119,6 +119,30 @@ tempo di build (`src/play/bundled-pack.ts`, `import.meta.glob`): oggi `.json` e
 build in un solo file (`npm run build:single`) diventano dati incorporati, quindi
 il loro peso pesa sulla pagina: il budget è del GDD 27.
 
+**11. Costruire un pack da distribuire** (`npm run pack`, 2026-12-19). Un pack
+che non è incluso nel gioco, per esempio uno con figure proprie, si costruisce
+con `npm run pack -- <cartella> --out <file.zip>`:
+1. legge la cartella del pack, ovunque sia sul disco;
+2. prepara le figure (GDD 2, regola 13): di ogni `.glb` tiene solo la texture
+   del colore, ridotta a 1024 px per lato se è più grande, e toglie le altre
+   (normali, metallo, rugosità). Non semplifica la mesh: una figura oltre i
+   3.000 triangoli è un errore, da ridurre alla fonte;
+3. valida il risultato con il validatore del gioco (GDD 2), fuso con il suo base
+   tra i pack inclusi (GDD 3);
+4. scrive lo zip, entro i limiti del GDD 3 (regola 3), e stampa id, versione e
+   hash del pack (GDD 6, regola 3d: lo stesso hash vuol dire lo stesso pack).
+
+Con un errore lo zip non si scrive. Il comando non modifica la cartella di
+partenza e non scrive niente nel repository: solo il file di `--out`, dove lo
+chiede chi lo usa. La libreria che ridimensiona le immagini si sceglie quando
+si costruisce il comando, con l'approvazione dell'utente.
+
+**12. Test e prove di QA usano solo contenuti del repository** (2026-12-19). La
+figura dei test è un modellino di prova fatto apposta, con licenza CC0, che sta
+in `tests/` e non entra nelle build. Un pack caricato da file o costruito fuori
+dal repository non compare mai nei test né negli screenshot di
+`production/qa/evidence/`.
+
 ### States and Transitions
 
 Un asset passa per questi stati; solo l'ultimo può finire in una build pubblica.
@@ -205,11 +229,20 @@ formato di `assets/provenance.yaml`.
 - **AC-07** — **GIVEN** `git status` dopo aver copiato un file in
   `assets/meshy/prova.glb`, **WHEN** si guarda l'elenco dei file nuovi, **THEN**
   il file non compare (ignorato).
+- **AC-08** *(2026-12-19)* — **GIVEN** una cartella fuori dal repository con un
+  derivato di `openoca` e una figura con tre texture da 2048 px, **WHEN** si
+  esegue `npm run pack`, **THEN** lo zip ha la figura con una sola texture da
+  1024 px, il gioco lo carica come valido con lo stesso hash stampato dal
+  comando, la cartella di partenza non cambia e `git status` non mostra file
+  nuovi.
+- **AC-09** *(2026-12-19)* — **GIVEN** la stessa cartella con una figura da
+  3.001 triangoli, **WHEN** si esegue `npm run pack`, **THEN** il comando dice
+  l'errore con il percorso del `.glb` e lo zip non c'è.
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
 | La licenza di Meshy Pro permette di pubblicare i modelli come CC-BY-4.0? (game concept, Rischi) | utente | prima del primo modello in `openoca/` |
-| Serve uno script di import (pulizia automatica: scala, origine, materiale unico) o basta la checklist della regola 7? | technical-artist | al primo lotto di modelli |
-| Quale loader glTF (non coperto da `docs/engine-reference/web/`): va verificato prima dell'uso | engine-programmer | prima dei modelli Meshy |
+| Serve uno script di import (pulizia automatica: scala, origine, materiale unico) o basta la checklist della regola 7? Per le figure dei pack fa il lavoro `npm run pack` (regola 11) | technical-artist | al primo lotto di modelli |
+| Quale loader glTF (non coperto da `docs/engine-reference/web/`): va verificato prima dell'uso | engine-programmer | prima delle figure nei pack |

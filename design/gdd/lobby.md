@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-13 (regola 1b: il primo passo, Modalità e Regolamento, richiesta dell'utente del 2026-12-13)
+> **Last Updated**: 2026-12-19 (Open Questions: la scelta dei personaggi, lavoro a parte)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -281,3 +281,4 @@ scorre dentro il pannello (GDD 22).
 |---|---|---|
 | Regole della partita modificabili in lobby (`max_rounds`, `win`) | utente, game-designer | Vertical Slice (oca master, GDD 14) |
 | Mostrare il seed a schermo per rigiocare una partita | utente | dopo l'MVP |
+| Scegliere il personaggio di ogni posto (figure del pack, archetipi, colore; online chi sceglie). Per ora la figura di un posto è fissa (GDD 13, regola 7) | utente + ux-designer | lavoro a parte, dopo le figure nei pack (utente, 2026-12-19) |

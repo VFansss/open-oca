@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -92,9 +92,10 @@ stella, …). La pedina e la sua icona 2D hanno la stessa sagoma (art bible §5)
 `variant_ink` del Diorama pastello, nello stesso ordine: Tu è sempre rossa
 col cuore, Bruna blu, Ottavio oliva, Gemma verde, e così via. Un personaggio
 si riconosce da una partita all'altra qualunque sia il tema. Il formato lo
-permette ancora a un pack custom (un tema può dare altri colori); quando i pack
-porteranno personaggi propri, il giocatore potrà scegliere il proprio colore
-(Open Questions). In un tema scuro (`dark: true`) il colore di ogni pedina si
+permette ancora a un pack custom (un tema può dare altri colori). Dal
+2026-12-19 un pack può portare figure proprie (GDD 2, regola 13; GDD 13,
+regola 7); la scelta del proprio colore arriverà con la nuova scelta dei
+personaggi (Open Questions). In un tema scuro (`dark: true`) il colore di ogni pedina si
 misura contro le caselle scure (`tile_plain`, ≥ 3:1), su cui la pedina sta; la
 cornice chiara e la variante scura contro le caselle si misurano solo nei temi
 chiari (GDD 2, D2).
@@ -107,7 +108,7 @@ chiari (GDD 2, D2).
 tavolo e le caselle, le luci di giorno e di notte, i bagliori (regola 10),
 l'interfaccia (regola 11) e le parole del gioco: eventi, caselle, valuta, nomi
 dei gruppi di eventi (regola 12, regola 2b). Non cambia le sagome delle pedine
-(GDD 13) né le regole. Senza `scene`, `ui` e `texts` un tema è il diorama
+né le figure di un pack (GDD 13, regola 7), né le regole. Senza `scene`, `ui` e `texts` un tema è il diorama
 pastello dell'art bible con i suoi colori dei giocatori.
 
 **7. Cambio di tema.** In lobby cambia subito il tavolo e l'interfaccia; i
@@ -311,7 +312,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Scelta del proprio colore quando un pack porta personaggi propri (regola 4b) | utente | con i personaggi custom nei pack |
+| Scelta del proprio colore quando un pack porta personaggi propri (regola 4b) | utente | con la nuova scelta dei personaggi (lavoro a parte, 2026-12-19; GDD 13) |
 | Portare tavolo, caselle, sfondo e interfaccia sui colori del tema (oggi sono nel codice di `board-scene.ts`) | technical-artist | prima storia di questo sistema |
 | Chiavi per modelli (tabellone, dado), materiali, luci e ambiente | technical-artist, art-director | con il GDD 17 e il GDD 19 |
 | Interfaccia scura (`ui_theme`) non ancora fatta | ui-programmer | MVP, con il GDD 25 |

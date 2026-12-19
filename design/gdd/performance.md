@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 4 "Leggero e bello ovunque", 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -68,6 +68,10 @@ texture-palette) per poter essere unito.
 Totale della scena visibile: al massimo **150.000** triangoli (oggi circa 12.800,
 passaggio delle ombre compreso).
 
+Una **figura di un pack** (GDD 2, regola 13) conta come una pedina: al massimo
+3.000 triangoli, controllati dal validatore, e nessun livello lontano. Sei figure
+fanno al massimo 18.000 triangoli, 36.000 con il passaggio delle ombre.
+
 **5. Luci e ombre.**
 - Di default: il sole con ombra (mappa `graphics.shadow_map_size`, oggi 1024) e
   al massimo **2** luci locali con ombra; al massimo **8** luci locali in tutto.
@@ -95,6 +99,9 @@ passaggio delle ombre compreso).
 **7. Memoria.** Heap JavaScript sotto i **150 MB** e texture sotto i **64 MB** dopo
 una partita intera; nessuna crescita tra una partita e la successiva (la scena
 vecchia si libera: `renderer.dispose()` e geometrie e materiali della scena).
+Ogni figura di un pack ha al massimo un'immagine da 1024×1024 (GDD 2, regola
+13): circa 5,6 MB di texture con le mipmap, circa 34 MB con sei figure, dentro i
+64 MB.
 
 **8. Riposo.** Quando non si muove niente (il gioco aspetta un giocatore umano e
 nessuna animazione è in corso) la scena si ridisegna al massimo **30** volte al

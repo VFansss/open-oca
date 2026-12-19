@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -60,10 +60,16 @@ dei 12 simboli (`PLAYER_SYMBOLS`: cuore, rombo, stella…). Con al massimo 6 pos
 e 12 colori, due giocatori non hanno mai lo stesso colore né lo stesso simbolo.
 Il colore scuro (`dark`) di ogni colore si calcola con la formula del GDD 2 (D4).
 
-**7. Personaggio.** L'archetipo della pedina (cavaliere, maga, contadina,
-mercante, esploratrice, monaco nel tema openoca: art bible §5). Nell'MVP è quello
-di indice `i mod numero_archetipi` per il posto `i`; la scelta in lobby arriva
-con la Vertical Slice. Il personaggio non ha effetti sulle regole.
+**7. Personaggio: pedana e figura** *(decisione dell'utente del 2026-12-19)*.
+La pedina è una **pedana** disegnata dal gioco nel colore del giocatore, con il
+bordo nel colore scuro, e sopra una **figura**. Se il pack ha delle figure
+(GDD 2, regola 13), il posto `i` prende la figura `i` finché ce ne sono; gli
+altri posti prendono l'archetipo `i mod numero_archetipi` del tema (art bible
+§5). Il gioco porta ogni figura del pack all'altezza della pedina, la centra
+sulla pedana e ve la appoggia; la figura guarda verso +Z, come le pedine della
+pipeline (GDD 26, regola 7). La scelta del personaggio va ripensata da capo con
+un lavoro a parte (Open Questions): fino ad allora la figura di un posto è
+fissa. Il personaggio non ha effetti sulle regole.
 
 **8. Attributi.** Ogni giocatore parte con gli attributi del pack che hanno
 `player` tra le entità (GDD 4), con il loro `initial`, e con posizione 0.
@@ -101,7 +107,8 @@ Gli stati del tabellone (libero, in sosta, in trappola) sono del GDD 7.
 | 12 IA | i posti `ai` e il loro livello | le azioni |
 | 31 Lobby | le regole 1–5 | i posti scelti |
 | 32 Temi | indice del posto | colore, simbolo, archetipo |
-| 17 Rendering | indice, colore, archetipo | pedine |
+| 2 Formato dei pack | indice del posto | la figura del posto, se il pack ne ha (regola 7) |
+| 17 Rendering | indice, colore, figura o archetipo | pedine: pedana e figura (regola 7) |
 | 21 HUD | nome, colore, "(tu)", stato | — |
 | 6 Rete (VS) | id e nome | chi è connesso, "Espelli" di chi ospita (regola 8d) |
 
@@ -123,6 +130,27 @@ Gli stati del tabellone (libero, in sosta, in trappola) sono del GDD 7.
 Esempio: posti 0, 1, 3 occupati → `p0` colore 0, `p1` colore 1, `p3` colore 3 (il
 colore 2 non compare in partita).
 
+**Figura del posto** `i`, con `F` figure nel pack (GDD 2, regola 13):
+
+`figura(i) = figure_pack[i]` se `i < F`, altrimenti `archetipi_tema[i mod A]`
+
+Esempio: 2 figure e i posti 0, 1, 3 occupati → `p0` e `p1` hanno le figure 0 e 1,
+`p3` l'archetipo 3.
+
+**Scala di una figura del pack:** `s = H / h`, dove `h` è l'altezza del riquadro
+che contiene il modello e `H` = 0,82 unità: sopra la pedana alta 0,08, la pedina
+arriva a circa 0,9 come le sagome di oggi. Il modello, scalato, si sposta perché
+il centro del riquadro, in pianta, cada sul centro della pedana e il suo punto più
+basso sulla faccia di sopra della pedana.
+
+| Variabile | Significato | Valori |
+|---|---|---|
+| `F` | figure del pack | 0 o più (0: solo archetipi) |
+| `h` | altezza del modello nel suo `.glb` | > 0, in qualunque unità |
+| `H` | altezza della figura sopra la pedana | 0,82 unità (1 unità = una casella) |
+
+Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
+
 **Può iniziare:** `occupati ≥ min_players` e `umani ≥ 1`.
 
 ## Edge Cases
@@ -141,25 +169,37 @@ colore 2 non compare in partita).
   2, regola dei 12).
 - **Se `config.json` ha più di 12 posti**: il test della configurazione fallisce
   (i colori e i simboli sono 12).
+- **Se il pack ha meno figure dei posti occupati**: i posti oltre l'ultima
+  figura prendono il loro archetipo (Formulas).
+- **Se il `.glb` di una figura non si apre nel browser**, anche se il validatore
+  l'ha accettato: quel posto prende il suo archetipo, il diario di debug lo dice e
+  la partita parte lo stesso.
+- **Nella lobby, nella lista giocatori e nella timeline** resta l'icona 2D
+  dell'archetipo del posto: la figura del pack si vede sul tabellone, finché la
+  nuova scelta dei personaggi non decide altrimenti.
+- **In rete** tutti giocano lo stesso pack (GDD 6, regola 3d), quindi ogni
+  schermo dà a ogni posto la stessa figura.
 
 ## Dependencies
 
-**A monte:** 2 Formato dei pack (temi e simboli), 4 Attributi (valori iniziali),
+**A monte:** 2 Formato dei pack (temi, simboli e figure), 4 Attributi (valori iniziali),
 32 Temi (colori, archetipi).
 
 **A valle:** 1 Regista, 6 Rete, 12 IA, 17 Rendering, 21 HUD, 28 Ruoli, 31 Lobby.
 
 ## Visual/Audio Requirements
 
-- Pedine come da art bible §5: basamento scuro, corpo dell'archetipo, cimiero
-  con il simbolo nel colore del giocatore.
+- Pedine (regola 7): la **pedana** nel colore del giocatore con il bordo scuro,
+  e sopra la **figura**, un archetipo del tema o una figura del pack. Cambia
+  l'art bible §5, che voleva il basamento scuro (decisione dell'utente del
+  2026-12-19). Il simbolo sulla pedana arriverà più avanti (Open Questions).
 - La pedina di chi ha il turno oscilla lentamente; le altre restano ferme.
 - Chi ha lasciato: pedina tolta dal tabellone con una dissolvenza breve.
 
 ## Game Feel
 
 Riconoscere la propria pedina deve essere immediato (Pilastro 1): il colore del
-proprio posto è lo stesso nella lista giocatori, nella timeline e sul cimiero.
+proprio posto è lo stesso nella lista giocatori, nella timeline e sulla pedana.
 
 ## UI Requirements
 
@@ -172,7 +212,7 @@ stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
 |---|---|---|
 | Regola 3 | [director.md](director.md), regola 4 | ordine dei turni |
 | Regola 5 | [director.md](director.md), regola 10; systems-index richiesta 7 | azioni firmate, hot seat |
-| Regole 6–7 | art bible §4c, §5; [pack-format.md](pack-format.md) | 12 colori e simboli, archetipi |
+| Regole 6–7 | art bible §4c, §5; [pack-format.md](pack-format.md), regola 13 | 12 colori e simboli, archetipi, figure |
 | Regola 8 | [attributes.md](attributes.md) | `entities`, `initial` |
 | Regola 9 | [director.md](director.md), `kick` | turni che cadono |
 
@@ -198,10 +238,21 @@ stato; la lobby (GDD 31) mostra i posti con tipo, nome e livello IA.
   guarda (`tests/unit/ui/shown-rows.test.ts`, e2e online della regola 8d).
 - **AC-07** — **GIVEN** un pack con `money` iniziale 100, **WHEN** la partita
   inizia, **THEN** ogni giocatore ha 100 soldi e posizione 0.
+- **AC-08** *(2026-12-19)* — **GIVEN** un pack con 2 figure e 4 posti occupati,
+  **WHEN** la partita inizia, **THEN** `p0` e `p1` hanno le figure 0 e 1 del
+  pack, `p2` e `p3` gli archetipi 2 e 3, e ogni pedina sta su una pedana del
+  colore del suo posto (test unitario della scelta; screenshot con la figura di
+  prova del repo, GDD 26 regola 12).
+- **AC-09** *(2026-12-19)* — **GIVEN** due modelli alti 1,8 e 0,05, spostati
+  dall'origine, **WHEN** il gioco li mette sulla pedana, **THEN** tutti e due
+  sono alti 0,82 sopra la pedana, centrati in pianta e appoggiati sulla sua faccia
+  di sopra (test unitario della scala).
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Scelta dell'archetipo in lobby (e del colore?) | utente + ux-designer | Vertical Slice |
+| ~~Scelta dell'archetipo in lobby (e del colore?)~~ Da ripensare da capo: figure del pack, archetipi, colore e, online, chi sceglie (utente, 2026-12-19: "lo facciamo in un taskino separato") | utente + ux-designer | lavoro a parte, dopo le figure nei pack |
+| Il simbolo del giocatore sulla pedana: oggi i 12 simboli (`PLAYER_SYMBOLS`) non si disegnano da nessuna parte | utente + art-director | con la nuova scelta dei personaggi |
+| Pedane proprie dei pack (con una parte che il gioco colora) e animazioni delle figure (gli scheletri sono ammessi e oggi ignorati) | utente | più avanti |
 | Oltre 6 giocatori (fino a 12, quanti i colori del tema)? Serve una lista giocatori più compatta | utente | dopo l'MVP |

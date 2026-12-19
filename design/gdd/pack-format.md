@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-05 — Lean mode
@@ -64,6 +64,8 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
    events.json                gruppi di eventi (events, director, …)
    themes/<tema>/theme.json   un tema, con i suoi asset nelle sottocartelle
                               (`models/`, `textures/`, `music/`: GDD 32 regola 1, GDD 23)
+   figures.json               figure delle pedine, facoltativo (regola 13)
+   figures/<id>.glb           i modelli delle figure
    ```
 
 3. **Percorsi ammessi:** solo minuscole, cifre, `_`, `-`, `.` e `/`. Vietati
@@ -276,6 +278,31 @@ stesso pack.
 
 **12. Il formato del prototipo non è supportato:** `pack_classic.json` va
 riscritto nel formato nuovo con `game_version: "0.1.0"`.
+
+**13. Figure (`figures.json`)** *(decisione dell'utente del 2026-12-19)*. Un
+pack può portare le **figure** delle pedine: modelli 3D che il gioco appoggia
+sulla pedana di ogni giocatore (GDD 13, regola 7). Il file è facoltativo, e un
+pack derivato può contenere soltanto `pack.json`, `figures.json` e i modelli.
+
+- `figures.json` è una lista di `{ id, name, model }`. `id` segue le regole degli
+  id (`[a-z0-9_-]`, unico nella lista). `name` è un Testo, traducibile con
+  `figures.<lingua>.json` (regola 3b). `model` è il percorso di un `.glb` sotto
+  `figures/`. L'ordine della lista è quello in cui le figure vanno ai posti.
+- **Controlli su ogni `.glb` di una figura** (chiudono la domanda 5):
+
+  | Controllo | Limite | Errore |
+  |---|---|---|
+  | Il file si legge | glTF 2.0 binario: intestazione, versione 2, blocco JSON | `figure_unreadable` |
+  | Triangoli, sommati su tutte le primitive | ≤ 3.000 (GDD 27, regola 4) | `figure_too_many_triangles` |
+  | Immagini incorporate | al massimo 1, PNG o JPEG | `figure_too_many_images` |
+  | Lato dell'immagine | ≤ 1024 px | `figure_image_too_big` |
+  | Estensioni richieste (`extensionsRequired`) | nessuna: niente Draco, meshopt o KTX2, che chiedono un decodificatore | `figure_extension` |
+  | Risorse esterne (`uri` di buffer o immagini) | nessuna: tutto sta nel `.glb` (GDD 3, regola 10) | `figure_external` |
+
+  Scheletri e animazioni sono ammessi; per ora il gioco li ignora. Un `.glb` in
+  `figures/` che nessuna figura usa è un file inutilizzato (avviso).
+- Le figure non dipendono dal tema: un tema cambia tutto tranne i personaggi
+  (GDD 32, regola 6).
 
 ### States and Transitions
 
@@ -565,7 +592,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 9 Imprevisti | forte | `events.json`, effetto `event` |
 | 10 Regole di innesco | forte | `rules.triggers`, `rules.min_lead_loops` |
 | 11 Vittoria | forte | `rules.win`, `rules.max_rounds` |
-| 13 Giocatori | forte | i 12 colori del tema con il loro simbolo |
+| 13 Giocatori | forte | i 12 colori del tema con il loro simbolo; le figure (regola 13) |
 | 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
 | 14 Mode e Ruleset | forte | la libreria (`boards/`, `events/`, `modes/`, `rulesets/`, `themes/<id>/events.json`) e le sue regole di validazione: [modes-rulesets.md](modes-rulesets.md), ADR-0004 |
 | 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
@@ -763,6 +790,14 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   attributo senza `min`, **WHEN** si valida, **THEN** ci sono quattro errori e
   nessun avviso sulla soglia; con `cooldown_rounds: 1` su `round_start` c'è un
   avviso, su `tile_landed` nessuno.
+- **AC-31** (figure, regola 13) — **GIVEN** un derivato di `openoca` con solo
+  `pack.json`, `figures.json` e due `.glb` validi, **WHEN** si valida, **THEN**
+  è valido e ha due figure nell'ordine della lista.
+- **AC-32** (figure, regola 13) — **GIVEN** una figura da 3.001 triangoli, una
+  con due immagini, una con un'immagine da 2048 px, una che richiede
+  `KHR_draco_mesh_compression` e una con un `uri` esterno, **WHEN** si valida,
+  **THEN** ci sono i cinque errori della tabella, ciascuno con il percorso del
+  suo `.glb`; un `.glb` in `figures/` che nessuna figura usa dà un avviso.
 
 **Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
 (regola 9) li coprono i GDD proprietari (1, 8, 10, 11, 32), tranne i range di
@@ -777,7 +812,7 @@ dimensione si testano quando il GDD 3 li fissa.
 | 2 | Eventi con più di 2 scelte? | GDD 9 | GDD 9 |
 | 3 | ~~Quale libreria apre gli zip nel browser; limiti contro le zip bomb~~ Limiti decisi in [pack-loading.md](pack-loading.md), regola 3; libreria nell'ADR-0005 | GDD 3 + ADR | GDD 3 |
 | 4 | ~~Un pack derivato può **togliere** qualcosa?~~ Sì, con `"remove": true` ([pack-loading.md](pack-loading.md), regola 8) | GDD 3 | GDD 3 |
-| 5 | Controlli sui `.glb` oltre la firma (triangoli, materiali)? | GDD 26 / 27 | GDD 27 |
+| 5 | ~~Controlli sui `.glb` oltre la firma (triangoli, materiali)?~~ Per le figure decisi nella regola 13 (2026-12-19); i modelli dei temi restano al test dei triangoli del GDD 27 | GDD 26 / 27 | GDD 27 |
 | 6 | Formati audio ammessi | GDD 23 | GDD 23 |
 | 7 | Dove vivono e come si testano le migrazioni tra versioni del gioco | ADR | prima della 0.2.0 |
 | 8 | ~~I pack dentro `assets/openoca/` devono avere una licenza libera: controllo del validatore o della pipeline?~~ Risolta: un test della pipeline ([asset-pipeline.md](asset-pipeline.md), regola 8) | GDD 26 | GDD 26 |

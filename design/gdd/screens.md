@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-13
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -73,15 +73,19 @@ al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il
 - **Carica un pack** → la schermata dei modi di caricare un pack (regola 5b);
 - **Crediti & Readme** → crediti.
 
-**5b. Carica un pack** (decisione dell'utente 2026-12-12, opzione A). Un
-pannello con titolo, una riga che spiega che cos'è un pack e **due colonne**
-(una sotto l'altra sul telefono): **Da un file** (lo zip scelto dal disco) e
-**Da un link** (`?pack=https://…` nell'indirizzo della pagina, con un esempio).
-Tutte e due dicono "(in arrivo)" e non hanno né pulsanti né campi: **il
-caricamento aspetta che il formato del pack sia definito sul serio** (GDD 3).
-Sotto, "Indietro"; Esc e Invio tornano al menu, come nei crediti. Il codice
-che apre e valida uno zip resta (GDD 3, regole 2–4 e 12) e torna sullo
-schermo con la colonna "Da un file".
+**5b. Carica un pack** (decisione dell'utente 2026-12-12, opzione A; "Da un
+file" attivo dal 2026-12-19, con le figure nei pack). Un pannello con titolo,
+una riga che spiega che cos'è un pack e **due colonne** (una sotto l'altra sul
+telefono):
+- **Da un file**: il pulsante "Scegli uno zip" apre il selettore dei file, e
+  trascinare uno zip sulla schermata fa lo stesso (mentre lo zip è sopra, la
+  colonna si evidenzia). Durante l'apertura la colonna dice "Apertura…". Poi si
+  torna al menu principale: con il pack nuovo scelto se è valido, oppure con i
+  suoi problemi e il pack di prima se non lo è (GDD 3, regola 12).
+- **Da un link** (`?pack=https://…` nell'indirizzo della pagina, con un
+  esempio): dice "(in arrivo)", senza pulsanti né campi.
+
+Sotto, "Indietro"; Esc torna al menu, come nei crediti.
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
 Partita locale, il primo passo (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
@@ -264,16 +268,17 @@ riprendere").
 - **AC-08** — **GIVEN** la classifica, **WHEN** si preme "Nuova partita",
   **THEN** parte subito una partita con gli stessi giocatori; **WHEN** si preme
   "Torna alla lobby", **THEN** compare la lobby con la stessa configurazione.
-- **AC-10** *(sospeso il 2026-12-12 con il caricamento da disco; l'e2e è in `test.skip` e torna con la colonna "Da un file")* — **GIVEN** il menu principale, **WHEN** si carica un pack derivato
+- **AC-10** *(sospeso il 2026-12-12, ripreso il 2026-12-19 con la colonna "Da un file")* — **GIVEN** il menu principale, **WHEN** si carica un pack derivato
   "Oca corta", **THEN** il titolo è "Open Oca presents" sopra "Oca corta"; la
   lobby mostra il pack senza poterlo cambiare (e2e "a pack zip loaded in the
   main menu…", `production/qa/evidence/menu-presents-2026-12-07.png`).
-- **AC-12** — **GIVEN** il menu principale, **WHEN** si sceglie "Carica un
-  pack", **THEN** compaiono le colonne "Da un file (in arrivo)" e "Da un link
-  (in arrivo)", affiancate su desktop e impilate sul telefono, senza campi né
-  link; "Indietro" ed Esc tornano al menu, che non ha più un selettore di file
-  (e2e "the main menu opens \"Carica un pack\"…",
-  `production/qa/evidence/load-pack-screen-{desktop,phone}-2026-12-12.png`).
+- **AC-12** *(aggiornato il 2026-12-19)* — **GIVEN** il menu principale,
+  **WHEN** si sceglie "Carica un pack", **THEN** compaiono la colonna "Da un
+  file", con il pulsante "Scegli uno zip", e la colonna "Da un link (in
+  arrivo)", affiancate su desktop e impilate sul telefono; "Indietro" ed Esc
+  tornano al menu, che non ha un selettore di file suo (e2e "the main menu
+  opens \"Carica un pack\"…"; nuove prove `load-pack-screen-{desktop,phone}`
+  con la colonna attiva).
 - **AC-13** — **GIVEN** il menu principale, **WHEN** si tocca la versione 6
   volte, **THEN** non succede nulla; **WHEN** la si tocca 7 volte entro 3 s,
   **THEN** la pagina si ricarica con "· Debug" nella riga della versione e

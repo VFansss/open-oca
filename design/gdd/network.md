@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-12-13, dall'utente; scritta da Claude su "Decidi tu, rivedo io")
 > **Author**: Claude (stesura), utente (decisioni: P2P via link, segnalazione senza server)
-> **Last Updated**: 2026-12-15
+> **Last Updated**: 2026-12-19 (regola 3d: il pack della stanza)
 > **Last Verified**: 2026-12-13 (POC costruita e verificata sul branch `feature/vertical-slice`)
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-13 — Lean mode
@@ -88,6 +88,29 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      legge sempre di nuovo. Ogni lettura costa due richieste al server.
    - Chi ospita manda il riepilogo alla sua stanza solo quando cambia; la stanza
      lo passa all'hub al più ogni `list_min_seconds` (2, `server/config.json`).
+   - Per un pack che non è incluso nel gioco l'elenco mostra anche il nome e la
+     versione del pack (regola 3d).
+3d. **Il pack della stanza** *(2026-12-19, con le figure nei pack; chiude la
+   domanda 6)*. Una stanza gioca il pack scelto da chi ospita nel menu
+   principale, e non lo cambia finché resta aperta (la lobby non cambia pack:
+   GDD 3, regola 12). Online si gioca **qualunque pack**, incluso o caricato da
+   file, purché **ogni giocatore abbia lo stesso**: il pack non viaggia mai in
+   rete, e con lui le sue figure.
+   - **Lo stesso pack** vuol dire lo stesso hash del contenuto (GDD 3, regola 9;
+     ADR-0001), non soltanto lo stesso `id`: due zip con lo stesso nome e la
+     stessa versione ma un file diverso sono due pack diversi.
+   - Il messaggio `room` porta id, versione, hash e nome del pack (protocollo 5),
+     e così il riepilogo per l'elenco delle stanze pubbliche. L'ospite cerca
+     quell'hash tra i suoi pack, inclusi o caricati in questa visita: se c'è, la
+     stanza usa quello, qualunque sia il pack scelto nel suo menu.
+   - **Se non c'è**, l'ospite esce dalla stanza (`bye`) e vede "Questa stanza
+     gioca con «Nome» 1.0.0: caricalo da «Carica un pack» e rientra.", con i
+     pulsanti **Carica un pack** e **Indietro**. Dopo aver caricato quel pack
+     rientra da solo nella stessa stanza. Se ha un pack con lo stesso id e la
+     stessa versione ma un altro hash, la frase è "Il tuo «Nome» 1.0.0 è
+     diverso da quello di questa stanza: chiedi a chi ospita il suo file."
+   - Una stanza con un pack caricato da file può essere pubblica: chi non ha
+     quel pack non entra e riceve il messaggio qui sopra.
 4. **La stanza è la lobby** *(2026-12-13)*. Chi ospita vede la sua lobby (GDD 31)
    con in alto la card **"Fai partecipare i tuoi amici con…"** (playtest del
    2026-12-15): tre riquadri affiancati. Sul telefono diventano **tre pill su
@@ -259,13 +282,14 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     segnala inizio e fine delle partite e il percorso di ogni ospite (relay o
     diretto), solo per il monitoraggio.
 
-### Messaggi (protocollo 4)
+### Messaggi (protocollo 5)
 
 Il protocollo 2 (2026-12-13) sostituisce l'1: gli ospiti entrano nella stanza,
 non in un posto. Il 3 (stesso giorno) aggiunge il gettone di rientro all'hello e
 `standIn` ai posti (regola 8d). Il 4 (2026-12-14) aggiunge a `room` la scelta
 della lobby (regola 4c) e il conto alla rovescia (regola 5b): un ospite con il 3
-è rifiutato (`version`). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
+è rifiutato (`version`). Il 5 (2026-12-19) aggiunge a `room` il pack della
+stanza (regola 3d); un ospite con il 4 è rifiutato (`version`). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
 un posto con l'id del giocatore che diventa (`p<indice>`).
 
 | Da → a | Messaggio | Contenuto |
@@ -275,7 +299,7 @@ un posto con l'id del giocatore che diventa (`p<indice>`).
 | ospite → host | `stand` | lascia il posto (solo fuori dalla partita) |
 | ospite → host | `act` | un'azione `roll`, `choose` o `ack` firmata col proprio posto |
 | ospite → host | `bye` | esce |
-| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora), gli ospiti senza posto, se c'è una partita, la scelta della lobby (`setup`: pack, Ruleset, tema, playlist, o nessuna), i secondi del conto alla rovescia (`starting`, 0–60, o nessuno) |
+| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora), gli ospiti senza posto, se c'è una partita, il pack della stanza (`pack`: id, versione, hash e nome; regola 3d), la scelta della lobby (`setup`: pack, Ruleset, tema, playlist, o nessuna), i secondi del conto alla rovescia (`starting`, 0–60, o nessuno) |
 | host → ospite | `welcome` | posto (o nessuno: guarda), record di partita, hash da raggiungere |
 | host → ospite | `actions` | azioni `{atSeq, action}` dall'ultimo invio e hash dopo di esse |
 | host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn` |
@@ -346,8 +370,10 @@ Nessuna formula di gioco. Le sole quantità sono di rete:
   ogni altro giocatore in partita (regola 8).
 - **Chi ospita avvia con ospiti senza posto:** guardano la partita; se un posto
   in gioco si libera (il suo ospite esce) lo vedono offerto sopra il tavolo.
-- **Ospite con un'altra versione del gioco o del pack:** rifiutato all'hello
-  (versione) o al benvenuto (`replay` fallisce: desincronizzazione).
+- **Ospite con un'altra versione del gioco:** rifiutato all'hello (versione).
+- **Ospite senza il pack della stanza:** esce al primo `room`, con il messaggio
+  della regola 3d. Se arrivasse comunque a un benvenuto, `replay` fallisce:
+  desincronizzazione.
 - **Desincronizzazione:** l'ospite vede che la partita non corrisponde più e
   chiede un nuovo invito; chi ospita non è disturbato.
 - **Chi ospita chiude la pagina:** il server chiude la stanza e la partita finisce
@@ -441,6 +467,7 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 7 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
 | AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e come tre pill su una riga, tutte in vista e alte una riga, su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-32 | Nella stanza online, di chi ospita e dell'ospite, ci sono musica, sole/luna e schermo intero come nel menu principale; sole/luna cambia l'aspetto e lo rimette, la musica apre il suo riquadro; sul telefono il titolo sta sotto i tre pulsanti | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
+| AC-33 | Chi ospita gioca un pack caricato da file; un ospite che non ce l'ha vede "Questa stanza gioca con «Nome» 1.0.0…" e non entra; carica lo zip da "Carica un pack" e rientra da solo; la partita finisce sullo stesso hash, con le stesse figure sui due schermi. Un ospite con lo stesso id e la stessa versione ma un altro contenuto vede la frase "è diverso" (regola 3d, 2026-12-19) | `session.test.ts` (protocollo 5); e2e `online.spec.ts` con la figura di prova del repo (GDD 26, regola 12) |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions
@@ -455,8 +482,10 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
    e un link per tutti. Resta l'idea di un QR code per il telefono accanto.
 5. **Desincronizzazione:** oggi chiede un nuovo invito; chi ospita potrebbe
    rimandare da solo il benvenuto.
-6. **Pack non incluso:** l'ospite deve avere lo stesso pack; finché il pack non
-   arriva dal link (pack-loading AC-11) online si giocano solo i pack inclusi.
+6. ~~**Pack non incluso.**~~ Chiusa il 2026-12-19 (regola 3d): online si gioca
+   qualunque pack, purché ogni giocatore abbia lo stesso (stesso hash); il pack
+   non viaggia in rete. Il pack che arriva dal link resta per più avanti
+   (pack-loading AC-11).
 7. ~~**Chat vocale.**~~ Chiusa il 2026-12-13: niente voce. Jitsi incorporato in
    una lobby non va più su meet.jit.si, e JaaS (8x8) dà 25 utenti attivi al mese,
    contati per dispositivo, poi 0,99 $ l'uno: troppo stretto per un gioco
