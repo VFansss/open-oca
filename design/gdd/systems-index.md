@@ -162,7 +162,7 @@ decidere 1.
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
-| 34 | Modalità quiz (nome provvisorio) | Gameplay | Da decidere (dopo il gate M2) | Designed | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
+| 34 | Modalità quiz (nome provvisorio) | Gameplay | Da decidere (dopo il gate M2) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
 
 ---
 
