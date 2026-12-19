@@ -374,7 +374,7 @@ export type ThemeMusic = z.infer<typeof ThemeMusic>;
 export const Theme = z.strictObject({
   name: Text,
   colors: z.strictObject({
-    players: z.array(z.strictObject({ color: hex, symbol: id })),
+    players: z.array(z.strictObject({ color: hex })),
     variant_ink: hex,
     table_frame: hex,
     tile_plain: hex,

@@ -140,12 +140,10 @@ export interface ValidateOptions {
   readonly migrations?: readonly Migration[];
 }
 
-/** The 12 player symbols of the art bible (Section 3); a theme restyles them, never replaces them. */
-export const PLAYER_SYMBOLS = [
-  'heart', 'diamond', 'star', 'triangle', 'moon', 'circle', 'drop', 'flower', 'mushroom', 'square', 'bell', 'cloud',
-] as const;
+/** How many player colours a theme has (GDD 13 rule 6: a player is their colour, nothing else). */
+export const PLAYER_COLOR_COUNT = 12;
 
-const PLAYER_COUNT = PLAYER_SYMBOLS.length;
+const PLAYER_COUNT = PLAYER_COLOR_COUNT;
 
 /** The icons an event group may use in the timeline (GDD 32 rule 2b): drawn by the engine, named by packs. */
 export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
@@ -1164,12 +1162,8 @@ function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: str
   const r1 = (n: number): string => n.toFixed(1);
 
   if (c.players.length !== PLAYER_COUNT) err('colors.players', 'theme_players_count', { count: c.players.length, needed: PLAYER_COUNT });
-  const symbols = new Set<string>();
   c.players.forEach((p, i) => {
     const at = `colors.players[${i}]`;
-    if (!(PLAYER_SYMBOLS as readonly string[]).includes(p.symbol)) err(`${at}.symbol`, 'theme_symbol_unknown', { symbol: p.symbol, allowed: PLAYER_SYMBOLS.join(', ') });
-    else if (symbols.has(p.symbol)) err(`${at}.symbol`, 'theme_symbol_duplicate', { symbol: p.symbol });
-    symbols.add(p.symbol);
     const m = lab(p.color);
     const { min, max } = COLOR_RULES.playerLightness;
     if (m.L < min || m.L > max) err(`${at}.color`, 'color_lightness', { color: p.color, value: r1(m.L), min, max });
@@ -1178,18 +1172,18 @@ function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: str
     if (c.dark) {
       // A dark board (GDD 32 rule 4b): the pawn stands out by its colour against the dark tiles;
       // its dark parts (hat, base) sit on that colour, and the light frame is never behind it.
-      pair(problems, file, `${at}.color`, p.color, c.tile_plain, `${p.symbol}`, 'tile_plain');
+      pair(problems, file, `${at}.color`, p.color, c.tile_plain, p.color, 'tile_plain');
     } else {
-      pair(problems, file, `${at}.color`, p.color, c.table_frame, `${p.symbol}`, 'table_frame');
-      pair(problems, file, `${at}.color`, dark, c.tile_plain, `${p.symbol} (variante scura)`, 'tile_plain');
+      pair(problems, file, `${at}.color`, p.color, c.table_frame, p.color, 'table_frame');
+      pair(problems, file, `${at}.color`, dark, c.tile_plain, `${p.color} (dark variant)`, 'tile_plain');
     }
-    pair(problems, file, `${at}.color`, dark, c.panel_light, `${p.symbol} (variante scura)`, 'panel_light');
+    pair(problems, file, `${at}.color`, dark, c.panel_light, `${p.color} (dark variant)`, 'panel_light');
   });
   for (let i = 0; i < c.players.length; i++) {
     for (let j = i + 1; j < c.players.length; j++) {
       const d = deltaE(c.players[i].color, c.players[j].color);
       if (d < COLOR_RULES.playerDeltaE) {
-        err(`colors.players[${j}].color`, 'color_too_close', { a: c.players[i].symbol, b: c.players[j].symbol, value: r1(d), min: COLOR_RULES.playerDeltaE });
+        err(`colors.players[${j}].color`, 'color_too_close', { a: c.players[i].color, b: c.players[j].color, value: r1(d), min: COLOR_RULES.playerDeltaE });
       }
     }
   }
