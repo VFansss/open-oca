@@ -57,6 +57,14 @@ Gli AC automatici sono verdi. Restano le prove a mano del
 - [x] **(Claude)** BUG-008…011: la carta di un altro che risponde in fretta, la lobby di un ospite, i pulsanti della carta sul desktop.
 - [ ] **(tu)** Riprovare su Edge la musica (BUG-007).
 
+### Dal playtest del 2026-12-15
+- [x] **(Claude)** Il registro: la riga di ogni carta pescata (bancarotta compresa), "X tira Y" solo a dado fermo, la maniglia per spostarlo in verticale, l'angolo squadrato; il bordo del dado nel colore di chi tira.
+- [x] **(Claude)** Il registro della partita nel riepilogo, con Copia: solo in debug, dietro il pulsante "Log eventi" (2026-12-15).
+- [x] **(Claude)** Righe corte fatte dal gioco: sempre sul telefono, su desktop con il pulsantino accanto a quello del registro (2026-12-15).
+- [x] **(Claude)** "Fai partecipare i tuoi amici con…": Pubblica, codice e link diretto affiancati (tre pill in riga sul telefono), copia a icona e condividi; "Nella stanza" sopra i giocatori.
+- [x] **(Claude)** Nella stanza online l'angolo del menu: musica, sole/luna, schermo intero.
+- [ ] **(tu)** Provare sul telefono vero "Condividi" (il menu di condivisione).
+
 ### Qualità
 - [x] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`, 2026-12-13).
 - [ ] **(Claude)** BUG-005, il gamepad sul Retroid Pocket 6 (S3, bassa priorità; serve per M-08). *(tu: provare sul dispositivo dopo la correzione)*
