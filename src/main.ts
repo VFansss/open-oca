@@ -1603,7 +1603,7 @@ function show(e: GameEvent): void {
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
       const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
         : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
-      hud.showCard(ev, mode, color, subject && ev.options ? d.optionThresholds(ev, subject) : []);
+      hud.showCard(ev, mode, color, subject && ev.options ? d.optionThresholds(ev, subject) : [], subject);
       tone(392, 0.15);
       break;
     }
@@ -1802,7 +1802,7 @@ function step(): void {
     if (dieTimer <= 0) flushRoll();
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
-      hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : []);
+      hud.showCard(d.pendingEvent, { kind: 'answer' }, seats[0].color, d.actor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null);
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {

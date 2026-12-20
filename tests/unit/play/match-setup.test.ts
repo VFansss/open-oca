@@ -30,15 +30,15 @@ describe('match setup', () => {
     expect(toggleSeatKind(s, 2)).toBe(s);
   });
 
-  it('✕ empties a seat, never the first; "add a player" takes the first empty seat as a human', () => {
+  it('✕ empties a seat, never the first; "add a player" takes the first empty seat as an AI', () => {
     let s = defaultSetup(LIMITS, 2, 't'); // human, ai, ai, empty
     expect(clearSeat(s, 0)).toBe(s);
     s = clearSeat(s, 1);
     expect(s.seats.map(x => x.kind)).toEqual(['human', 'empty', 'ai', 'empty']);
     s = addSeat(s, LIMITS);
-    expect(s.seats[1]).toMatchObject({ kind: 'human', name: 'Bruna' });
+    expect(s.seats[1]).toMatchObject({ kind: 'ai', name: 'Bruna' });
     s = addSeat(s, LIMITS);
-    expect(s.seats.map(x => x.kind)).toEqual(['human', 'human', 'ai', 'human']);
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'ai', 'ai', 'ai']);
     expect(canAddSeat(s, LIMITS)).toBe(false);
     expect(addSeat(s, LIMITS)).toBe(s);
   });
@@ -97,7 +97,7 @@ describe('match setup', () => {
   it('needs at least the minimum players and one human to start', () => {
     const one = defaultSetup(LIMITS, 0, 't');
     expect(canStart(one, LIMITS)).toBe(false);
-    expect(canStart(addSeat(one, LIMITS), LIMITS)).toBe(true); // two humans on one device
+    expect(canStart(toggleSeatKind(addSeat(one, LIMITS), 1), LIMITS)).toBe(true); // two humans on one device
     const aisOnly = toggleSeatKind(toggleSeatKind(defaultSetup(LIMITS, 2, 't'), 0), 0); // seat 0: human → ai → human
     expect(canStart(aisOnly, LIMITS)).toBe(true);
     const noHuman = { ...aisOnly, seats: aisOnly.seats.map(x => ({ ...x, kind: x.kind === 'human' ? 'ai' as const : x.kind })) };

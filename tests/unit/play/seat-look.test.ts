@@ -63,7 +63,7 @@ describe('choosing a look (GDD 31 rule 6b)', () => {
 describe('settling the looks after a change of seats or pack', () => {
   it('AC-28: seat 2 empty with colour 2; seat 1 takes colour 2; seat 2 back takes the first free colour', () => {
     let s = setLook(two(), 1, { color: 2 }, ONE_FIGURE);
-    s = settleLooks(addSeat(s, LIMITS), ONE_FIGURE); // seat 2: empty → human
+    s = settleLooks(addSeat(s, LIMITS), ONE_FIGURE); // seat 2: empty → AI
     expect(lookOf(s, 1, ONE_FIGURE).color).toBe(2);
     expect(lookOf(s, 2, ONE_FIGURE).color).toBe(1);
     const colors = s.seats.flatMap((x, i) => (x.kind === 'empty' ? [] : [lookOf(s, i, ONE_FIGURE).color]));

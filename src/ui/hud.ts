@@ -1381,7 +1381,12 @@ export class Hud {
    * also in the action zone, bottom right, with the same key: one place to look,
    * either place to press (consistency request, 2026-12-06).
    */
-  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = []): void {
+  /**
+   * Shows an event card in `color`; `subject`, the player it is for, has their face over the
+   * card's top edge on a screen with room (request of 2026-12-20): the pack figure's photo or
+   * the archetype's drawing. An event for everyone has none.
+   */
+  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null): void {
     const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
@@ -1406,7 +1411,10 @@ export class Hud {
     const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
       : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
     const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
-    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    const s = subject ? this.seats.find(x => x.id === subject) : undefined;
+    const face = s ? html`<div class="face">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</div>` : '';
+    this.card.classList.toggle('withface', s !== undefined);
+    setHtml(this.card, html`${face}<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
     this.clearAnswers();
     // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or
     // short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).

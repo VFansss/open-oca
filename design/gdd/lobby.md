@@ -81,8 +81,10 @@ sempre negli stessi punti:
   spazio resta vuoto, così pillole e ✕ stanno in colonna. Sul telefono lo
   spazio vuoto si chiude e il nome si allarga.
 
-Sotto la lista **"＋ Aggiungi giocatore"** occupa il primo posto vuoto come
-giocatore locale, col suo nome di default e il suo aspetto; non c'è quando i
+Sotto la lista **"＋ Aggiungi giocatore"** occupa il primo posto vuoto con
+un'**IA** (richiesta dell'utente del 2026-12-20: un secondo giocatore locale è il
+caso raro, e la pillola lo rende locale), col suo nome di default, il livello e
+l'aspetto; non c'è quando i
 posti sono tutti occupati o il Ruleset non ne vuole altri (`total`, GDD 14 regola
 28).
 
@@ -326,8 +328,8 @@ scorre dentro il pannello (GDD 22).
   prende il primo colore libero (test unitario).
 - **AC-29** *(2026-12-20)* — **GIVEN** la lobby locale con 2 posti occupati,
   **THEN** ci sono 2 righe e "Aggiungi giocatore"; **WHEN** lo si preme, **THEN**
-  c'è una terza riga *Locale* sul primo posto vuoto; **WHEN** la si passa a *IA*,
-  **THEN** il livello compare a sinistra della pillola, e pillole e ✕ di tutte le
+  c'è una terza riga *IA* sul primo posto vuoto, col livello a sinistra della
+  pillola, e pillole e ✕ di tutte le
   righe hanno la stessa x; il posto 0 non ha ✕; **WHEN** si preme la ✕ della terza
   riga, **THEN** le righe tornano 2. Con un Ruleset da al massimo 2 giocatori
   "Aggiungi giocatore" non c'è (test unitari di `MatchSetup`, e2e con screenshot

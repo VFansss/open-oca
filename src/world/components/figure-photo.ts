@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { BASE_TOP, dressFigure, FIGURE_HEIGHT, freeDressed } from './pack-figures';
 
-/** The side of a photo in pixels: the icons are drawn at most about 48 px. */
-const PHOTO_SIDE = 128;
+/** The side of a photo in pixels: the event card draws it at about 70 px, sharp at twice the density. */
+const PHOTO_SIDE = 192;
 /** The part of the figure in the photo: from this fraction of its height up to the top. */
 const BUST_FROM = 0.52;
 

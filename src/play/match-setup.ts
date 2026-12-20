@@ -112,11 +112,11 @@ export function canAddSeat(s: MatchSetup, limits: SetupLimits): boolean {
   return firstEmptySeat(s) >= 0 && s.seats.filter(x => x.kind !== 'empty').length < (limits.maxPlayers ?? Infinity);
 }
 
-/** "Add a player": the first empty seat becomes a player on this device, with its lobby name and look. */
+/** "Add a player": the first empty seat becomes an AI, with its lobby name, level and look (the pill makes it local). */
 export function addSeat(s: MatchSetup, limits: SetupLimits): MatchSetup {
   if (!canAddSeat(s, limits)) return s;
   const i = firstEmptySeat(s);
-  return withSeat(s, i, { ...s.seats[i], kind: 'human' });
+  return withSeat(s, i, { ...s.seats[i], kind: 'ai' });
 }
 
 /**

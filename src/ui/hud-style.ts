@@ -163,6 +163,11 @@ export const HUD_CSS = `
 .card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
 .card .opt { text-align: left; border: 2px solid var(--c); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
 .card .opt:hover { background: var(--hover); }
+/* The face of the player the card is for, over its top edge (request of 2026-12-20); not on a phone. */
+.card .face { position: absolute; left: 50%; top: -10px; transform: translate(-50%, -58%); width: 76px; height: 76px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: var(--panel); box-shadow: 0 4px 12px rgba(40,35,50,.3); line-height: 0; }
+.card .face svg { width: 100%; height: 100%; }
+.card.withface { padding-top: 38px; }
+@media (max-width: 700px), (max-height: 480px) { .card .face { display: none; } .card.withface { padding-top: 18px; } }
 /* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
 @media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
 .card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }

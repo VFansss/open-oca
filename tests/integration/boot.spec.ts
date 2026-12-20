@@ -1007,7 +1007,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await page.screenshot({ path: 'production/qa/evidence/lobby-speed-normal-2026-12-07.png' });
   await name0.fill('Zia Carla');
   await name0.press('Tab');
-  await page.locator('.lobby .addseat').click(); // seat 2: empty → local
+  await page.locator('.lobby .addseat').click(); // seat 2: empty → AI
   await page.locator('.lobby .turbo').click();
 
   await page.reload();
@@ -1015,7 +1015,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   await expect(page.locator('.lobby .turbo')).toHaveText('Turbo');
-  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('Local');
+  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('AI');
 });
 
 /** Every visible text on screen whose contrast with the background behind it is under 4.5:1 (WCAG AA). */
@@ -1241,7 +1241,38 @@ test('a figure with a tint wears its seat colour where the mask is white: two st
   expect(errors).toEqual([]); // a shader that does not compile is a console error
 });
 
-test('the lobby lists only the taken seats, pill and ✕ in the same places on every row; "Add a player" takes the first empty seat (GDD 31 rule 3, AC-29)', async ({ page }) => {
+test("an event card shows the face of the player it is for over its top edge, on a wide screen only (request of 2026-12-20)", async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'tinted.zip', await tintedStickZip());
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await page.locator('.lobby .start').click();
+  // Arrange: play the human's turns until a card waits for the human's answer.
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 20000; n++) {
+      const s = g.state as { humanTurn: boolean; match: { phase: string } };
+      if (s.humanTurn && s.match.phase !== 'await_roll' && document.querySelector('.actions .act')) return true;
+      if (s.humanTurn && s.match.phase === 'await_roll') g.press('Space');
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  await page.evaluate(() => window.game!.step(1, true));
+  const face = page.locator('.card .face svg.photo image');
+  await expect(face).toHaveCount(1);
+  expect(await face.getAttribute('href')).toBe(await page.locator('.player[data-id="p0"] svg.photo image').getAttribute('href'));
+  const [f, c] = [(await page.locator('.card .face').boundingBox())!, (await page.locator('.card').boundingBox())!];
+  expect(f.y).toBeLessThan(c.y); // over the top edge
+  expect(Math.abs(f.x + f.width / 2 - (c.x + c.width / 2))).toBeLessThan(2); // centred
+  await page.screenshot({ path: 'production/qa/evidence/card-face-desktop-2026-12-20.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.card .face')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the lobby lists only the taken seats, pill and ✕ in the same places on every row; "Add a player" takes the first empty seat as an AI (GDD 31 rule 4, AC-29)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
   await loadZip(page, 'tinted.zip', await tintedStickZip());
   await page.locator('.mainmenu .newlocal').click();
@@ -1250,8 +1281,7 @@ test('the lobby lists only the taken seats, pill and ✕ in the same places on e
   await expect(page.locator('.lobby .seat')).toHaveCount(2);
   await page.locator('.lobby .addseat').click();
   await expect(page.locator('.lobby .seat')).toHaveCount(3);
-  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('Local');
-  await page.locator('.lobby .seat .kind[data-i="2"]').click(); // local → AI: its level shows left of the pill
+  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('AI'); // an added player is an AI, its level left of the pill
   await expect(page.locator('.lobby .seat .level[data-i="2"]')).toBeVisible();
   const xs = (sel: string) => page.locator(sel).evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)));
   const pills = await xs('.lobby .seat .kind'), crosses = await xs('.lobby .seat .clear');
