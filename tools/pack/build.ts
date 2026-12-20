@@ -42,6 +42,14 @@ export async function prepareFigure(bytes: Uint8Array): Promise<Uint8Array> {
   const doc: Document = await io.readBinary(bytes);
   for (const ext of doc.getRoot().listExtensionsUsed()) if (!KEPT_EXTENSIONS.has(ext.extensionName)) ext.dispose();
   for (const m of doc.getRoot().listMaterials()) {
+    // The metal-roughness texture goes, but its factors multiply it: alone, a factor of 1 would
+    // make a cloth full metal. Its mean (glTF: roughness in green, metal in blue) goes into them.
+    const mr = m.getMetallicRoughnessTexture()?.getImage();
+    if (mr) {
+      const { channels } = await sharp(mr).stats();
+      const mean = (c: number) => (channels[Math.min(c, channels.length - 1)]?.mean ?? 255) / 255;
+      m.setRoughnessFactor(m.getRoughnessFactor() * mean(1)).setMetallicFactor(m.getMetallicFactor() * mean(2));
+    }
     m.setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null).setEmissiveTexture(null);
   }
   const side = FIGURE_LIMITS.imageSide;

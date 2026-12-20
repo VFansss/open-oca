@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makePawn } from '../../../src/world/components/figures';
-import { BASE_TOP, buildFigure, dressFigure, fitFigure, FIGURE_HEIGHT, freeDressed, hasTint, isPackFigure } from '../../../src/world/components/pack-figures';
+import { BASE_TOP, buildFigure, dressFigure, fitFigure, FIGURE_HEIGHT, freeDressed, hasTint, isPackFigure, TINT_LIGHT } from '../../../src/world/components/pack-figures';
 import { stickFigureGlb } from '../../shared/stick-figure';
 
 const boxOf = (o: THREE.Object3D): THREE.Box3 => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
@@ -95,6 +95,17 @@ describe("a figure in the player's colour (GDD 2 rule 13)", () => {
     expect(shader.uniforms.tintMask.value).toBe(mask);
     expect(`#${(shader.uniforms.tintTo.value as THREE.Color).getHexString()}`).toBe('#d94f4f');
     expect(shader.fragmentShader).toMatch(/uniform sampler2D tintMask;[\s\S]*#include <map_fragment>[\s\S]*mix\(diffuseColor\.rgb, tintTo \* tintLight, tintAmount\)/);
+  });
+
+  it("keeps a dark cloth's light and shade within bounds, so the player's colour neither burns nor turns black", async () => {
+    const { figure } = await tinted();
+    const dressed = materialOf(dressFigure(figure, '#d94f4f'));
+    const shader = { uniforms: {} as Record<string, THREE.IUniform>, fragmentShader: 'void main() {\n#include <map_fragment>\n}', vertexShader: '' };
+    dressed.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    expect(shader.fragmentShader).toContain(`tintLight = clamp(pow(tintRatio, ${TINT_LIGHT.power}), ${TINT_LIGHT.min}, ${TINT_LIGHT.max})`);
+    // A fold ten times brighter than a navy tint, or ten times darker, stays a shade of the colour.
+    const light = (ratio: number) => Math.min(TINT_LIGHT.max, Math.max(TINT_LIGHT.min, ratio ** TINT_LIGHT.power));
+    expect([light(10), light(0.1), light(1)]).toEqual([TINT_LIGHT.max, TINT_LIGHT.min, 1]);
   });
 
   it('two pawns get two materials, and freeing one frees only its own', async () => {

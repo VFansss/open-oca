@@ -77,10 +77,21 @@ export function hasTint(figure: THREE.Object3D): boolean {
 }
 
 /**
+ * How the texture's light and shade carry over to the player's colour (GDD 2 rule 13): the
+ * ratio of a pixel's brightness to the tint's, raised to `power` and kept in [`min`, `max`].
+ * Without it a dark cloth (navy, black) has a tint near zero brightness, so a slightly lighter
+ * fold multiplies the colour many times (burnt, flat) and a darker one turns it black.
+ */
+export const TINT_LIGHT = { power: 0.5, min: 0.55, max: 1.35 } as const;
+
+/** A number as a GLSL float literal. */
+const glsl = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+/**
  * A copy of `figure` for one pawn: with a tint, its textured materials become copies that
  * paint `color` where the mask is white, keeping the texture's light and shade (the ratio of
- * its brightness to the tint's); without one, a plain clone sharing everything. Free it with
- * `freeDressed`.
+ * its brightness to the tint's, softened: see `TINT_LIGHT`); without one, a plain clone
+ * sharing everything. Free it with `freeDressed`.
  */
 export function dressFigure(figure: THREE.Object3D, color: string): THREE.Object3D {
   const copy = figure.clone();
@@ -103,7 +114,8 @@ export function dressFigure(figure: THREE.Object3D, color: string): THREE.Object
           `#include <map_fragment>
           {
             float tintAmount = texture2D(tintMask, vMapUv).r;
-            float tintLight = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(dot(tintFrom, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+            float tintRatio = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(dot(tintFrom, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+            float tintLight = clamp(pow(tintRatio, ${glsl(TINT_LIGHT.power)}), ${glsl(TINT_LIGHT.min)}, ${glsl(TINT_LIGHT.max)});
             diffuseColor.rgb = mix(diffuseColor.rgb, tintTo * tintLight, tintAmount);
           }`,
         );

@@ -318,7 +318,9 @@ pack derivato può contenere soltanto `pack.json`, `figures.json` e i modelli.
 
   Il gioco dipinge il colore del giocatore dove la maschera è bianca e tiene
   luci e ombre della texture: la luminosità di ogni pixel rispetto a quella di
-  `tint`. Controlli: `tint` senza `tint_mask` è un avviso
+  `tint`, addolcita (radice quadrata) e tenuta tra 0,55 e 1,35, così su un
+  vestito scuro una piega più chiara non brucia il colore e una più scura non lo
+  fa nero (2026-12-20). Controlli: `tint` senza `tint_mask` è un avviso
   (`figure_tint_no_mask`) e la figura tiene i suoi colori; `tint_mask` senza
   `tint` è `figure_mask_no_tint`; una maschera fuori da `figures/`, mancante,
   non PNG o con un lato oltre 1024 px è `figure_mask_path`,

@@ -32,6 +32,18 @@ describe('npm run pack (GDD 26 rule 11)', () => {
     expect(after.images).toEqual([{ mime: 'image/png', width: 1024, height: 1024 }]);
   });
 
+  it('moves the mean of the dropped metal-roughness texture into the factors, so a cloth does not turn to metal', async () => {
+    const io = new NodeIO();
+    const doc = await io.readBinary(stickFigureGlb({ texture: 64 }));
+    // glTF: roughness in green, metal in blue. A matte cloth: rough 0.8, no metal.
+    const mr = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 0, g: 204, b: 0 } } }).png().toBuffer());
+    const material = doc.getRoot().listMaterials()[0];
+    material.setMetallicFactor(1).setRoughnessFactor(1).setMetallicRoughnessTexture(doc.createTexture('mr').setImage(mr).setMimeType('image/png'));
+    const after = (await io.readBinary(await prepareFigure(await io.writeBinary(doc)))).getRoot().listMaterials()[0];
+    expect(after.getMetallicRoughnessTexture()).toBeNull();
+    expect([after.getMetallicFactor(), after.getRoughnessFactor()]).toEqual([0, 0.8]);
+  });
+
   it('keeps a JPEG colour texture as JPEG, brought to 1024 px', async () => {
     const io = new NodeIO();
     const doc = await io.readBinary(stickFigureGlb({ texture: 2048 }));

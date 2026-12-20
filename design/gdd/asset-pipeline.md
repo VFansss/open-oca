@@ -125,7 +125,10 @@ con `npm run pack -- <cartella> --out <file.zip>`:
 1. legge la cartella del pack, ovunque sia sul disco;
 2. prepara le figure (GDD 2, regola 13): di ogni `.glb` tiene solo la texture
    del colore, ridotta a 1024 px per lato se è più grande, e toglie le altre
-   (normali, metallo, rugosità). Non semplifica la mesh: una figura oltre i
+   (normali, metallo, rugosità); la media della texture metallo-rugosità passa
+   nei fattori del materiale, che senza di lei farebbero di una stoffa un
+   metallo (2026-12-20). Una PNG o una JPEG restano nel loro formato. Non
+   semplifica la mesh: una figura oltre i
    3.000 triangoli è un errore, da ridurre alla fonte;
    - a una figura con `tint` e senza `tint_mask` fa la maschera dalla
      texture (GDD 2, regola 13): bianca dove il colore è vicino a `tint`
