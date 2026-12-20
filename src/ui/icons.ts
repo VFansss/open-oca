@@ -26,6 +26,16 @@ export function pawnSvg(index: number, color: string, dark: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" class="pawn" aria-hidden="true">${base}${body}</svg>`;
 }
 
+/**
+ * A player's icon: the drawn archetype `index`, or with `photo` (a pack figure's, GDD 13
+ * rule 7) that photo on a disc of the player's colour, ringed in the dark one. Same box and
+ * class as `pawnSvg`, so it sits wherever that does.
+ */
+export function pawnIcon(index: number, color: string, dark: string, photo?: string): SafeHtml {
+  if (!photo) return pawnSvg(index, color, dark);
+  return html`<svg viewBox="0 0 32 32" class="pawn photo" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="${color}" stroke="${dark}" stroke-width="2"/><image href="${photo}" x="2" y="1" width="28" height="28"/></svg>`;
+}
+
 /** The director's icon: a clapper-like star. */
 export function starSvg(color: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L19.5 12 L29 12.5 L21.5 18.5 L24 28 L16 22.5 L8 28 L10.5 18.5 L3 12.5 L12.5 12Z"

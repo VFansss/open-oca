@@ -1172,6 +1172,11 @@ test('a pack with one stick figure: seat 0 wears it on a base of its colour, the
   expect(seen.scene).toBe('play');
   expect(seen.pawns!.length).toBe(2);
   expect(seen.figurePawns).toEqual(seen.pawns!.slice(0, 1));
+  // GDD 13 rule 7 (decision of 2026-12-20): the figure's photo is its 2D icon; the archetype keeps its drawing.
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await expect(page.locator('.player[data-id="p0"] svg.photo image')).toHaveCount(1);
+  await expect(page.locator('.player[data-id="p1"] svg.photo')).toHaveCount(0);
+  expect(await page.locator('.player[data-id="p0"] svg.photo image').getAttribute('href')).toMatch(/^data:image\/png;base64,/);
   await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
   await page.screenshot({ path: 'production/qa/evidence/pawns-stick-figures-2026-12-19.png' });
   expect(errors).toEqual([]);
@@ -1206,6 +1211,8 @@ test('AC-27: the look panel greys out what another seat holds; seat 1 takes colo
   await expect(panel.locator('.fig[data-ref="pack:stick-1"]')).toBeDisabled();
   await expect(panel.locator('.fig[data-ref="arch:1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.locator('.fig')).toHaveText([/Stick 1/, /Knight/, /Mage/, /Farmer/, /King/, /Explorer/, /Monk/]);
+  await expect(panel.locator('.fig[data-ref="pack:stick-1"] svg.photo')).toHaveCount(1); // the figure's photo, not a star
+  await expect(page.locator('.lobby .seat .look[data-i="0"] svg.photo')).toHaveCount(1);
   // The preview turns, and a choice does not send it back to the start (playtest of 2026-12-20).
   const angle = () => page.evaluate(() => (window.game!.state as { lookAngle: number | null }).lookAngle ?? 0);
   await expect.poll(angle).toBeGreaterThan(1);

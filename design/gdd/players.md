@@ -178,9 +178,12 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
 - **Se il `.glb` di una figura non si apre nel browser**, anche se il validatore
   l'ha accettato: quel posto prende il suo archetipo, il diario di debug lo dice e
   la partita parte lo stesso.
-- **Nella lista giocatori e nella timeline** resta un'icona 2D: l'archetipo
-  scelto, oppure, per una figura del pack, l'archetipo del posto. La figura del
-  pack si vede sul tabellone e nell'anteprima della lobby.
+- **Icona 2D** (lobby, lista giocatori, timeline, stanza online): per un
+  archetipo il suo disegno; per una figura del pack una **foto** che il gioco
+  scatta da solo quando carica il pack (testa e spalle, di fronte), su un disco
+  del colore del giocatore con il bordo scuro (decisione dell'utente del
+  2026-12-20). Una figura che non si carica non ha foto: l'icona è il disegno
+  dell'archetipo del posto.
 - **In rete** tutti giocano lo stesso pack (GDD 6, regola 3d), quindi ogni
   schermo dà a ogni posto la stessa figura.
 

@@ -6,7 +6,7 @@
 import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
 import { copyText, pageCopyWays } from './clipboard';
-import { pawnSvg } from './icons';
+import { pawnIcon } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { setupExplain, type SetupInfo } from './setup-explain';
 
@@ -45,6 +45,8 @@ export interface RoomSeatView {
   readonly color: string;
   readonly dark: string;
   readonly styleIndex: number;
+  /** The photo of its pack figure, when it has one (GDD 13 rule 7). */
+  readonly photo?: string;
   /** `local`, `ai`, `guest` or `empty`, and for a guest whether it left. */
   readonly kind: RoomSeat['kind'];
   readonly away: boolean;
@@ -88,7 +90,7 @@ export interface JoinView {
   /** The name the player set, or empty: the host then gives one. */
   readonly name: string;
   /** The room: its seats (with their colours) and the guests without a seat. */
-  readonly seats: readonly (RoomSeat & { readonly color: string; readonly dark: string; readonly styleIndex: number })[];
+  readonly seats: readonly (RoomSeat & { readonly color: string; readonly dark: string; readonly styleIndex: number; readonly photo?: string })[];
   readonly present: readonly RoomGuest[];
   /** This guest's id in the room. */
   readonly you: string | null;
@@ -324,7 +326,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       ? html`<button class="entry standin" data-seat="${s.id}" data-on="${s.standIn ? '' : '1'}">${t(s.standIn ? 'room_standin_stop' : 'room_standin')}</button>` : '';
     const kick = guestInPlay ? html`<button class="entry kick" data-seat="${s.id}">${t('room_kick')}</button>` : '';
     const tools = standIn || kick ? html`<span class="seattools">${standIn}${kick}</span>` : '';
-    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
+    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
   });
   setHtml(screen, html`
     <div class="panel lobby room overmatch">
@@ -365,7 +367,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       // The host says which seats can be taken now (in the room a free one; mid-match one its guest left, or a late join).
       const action = view.waitHost ? '' : s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
-      return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
+      return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
     // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
     body = html`${roomBar({ present: [], room: { status: 'open', code: view.code, link: view.link, error: null, log: null } }, t)}

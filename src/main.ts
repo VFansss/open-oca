@@ -40,6 +40,7 @@ import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, setLook, settleLooks, takenFor, type FigureRef, type LookChoices } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
+import { photographFigures } from './world/components/figure-photo';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -76,6 +77,8 @@ let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
 /** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
+/** The photos of the current pack's figures by id: their 2D icons (GDD 13 rule 7). */
+let figurePhotos: ReadonlyMap<string, string> = new Map();
 /** The look panel's turning pawn while it is open, for the checks. */
 let lookPreview: PawnPreview | null = null;
 let figureModels: ReadonlyMap<string, Awaited<ReturnType<typeof packFigures>>[number]> = new Map();
@@ -456,11 +459,12 @@ function lookChoicesNow(): LookChoices {
  * `own` false its default; online the room does not carry looks yet, so every screen shows the
  * defaults. `lift` is the colour's index, unique on a table.
  */
-function seatLook(i: number, own: boolean): { color: string; dark: string; styleIndex: number; figure?: string; lift: number } {
+function seatLook(i: number, own: boolean): { color: string; dark: string; styleIndex: number; figure?: string; photo?: string; lift: number } {
   const c = lookChoicesNow();
   const look = own ? lookOf(setup, i, c) : defaultLook(i, c);
   const figure = packFigureOf(look.figure);
-  return { ...palette[look.color % palette.length], styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), lift: look.color };
+  const photo = figure ? figurePhotos.get(figure) : undefined;
+  return { ...palette[look.color % palette.length], styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), ...(photo ? { photo } : {}), lift: look.color };
 }
 
 /** True when this screen's match uses the lobby's looks: a local one (online, the defaults for now). */
@@ -476,7 +480,8 @@ function lookPickerView(): LookPickerView {
     figures: c.figures.map(ref => {
       const id = packFigureOf(ref), arch = archetypeOf(ref);
       const f = id ? pack.figures.find(x => x.id === id) : undefined;
-      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch };
+      const photo = id ? figurePhotos.get(id) : undefined;
+      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch, ...(photo ? { photo } : {}) };
     }),
     seats: setup.seats.map((_, i) => {
       const look = lookOf(setup, i, c), taken = takenFor(setup, i, c);
@@ -721,10 +726,12 @@ function usePack(p: Pack): void {
 /** Decodes the figures of `p` (GDD 13 rule 7); the table on screen puts them on when they are ready. */
 function watchFigures(p: Pack): void {
   figureModels = new Map();
+  figurePhotos = new Map();
   if (p.figures.length === 0) return;
   void packFigures(p).then(list => {
     if (pack !== p) return;
     figureModels = new Map(p.figures.map((f, i) => [f.id, list[i] ?? null]));
+    try { figurePhotos = photographFigures(figureModels); } catch (err) { console.warn('figure photos:', err); }
     board?.setFigures(figureModels);
     if (scene === 'lobby') showLobby(); // the open look panel's preview gets the figure too
   });

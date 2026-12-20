@@ -19,7 +19,7 @@ import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -38,6 +38,8 @@ export interface SeatInfo {
   id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean;
   /** The pack figure on its base, by id (GDD 31 rule 6b); absent, the archetype `styleIndex`. */
   figure?: string;
+  /** That figure's photo, its 2D icon (GDD 13 rule 7); absent, the drawn archetype. */
+  photo?: string;
   /** Its colour's index, unique on a table: a hair of height for its base. */
   lift?: number;
   /** Came in mid-match (GDD 1 rule 18): the panel and the ranking say "Late join"; the next match has no label. */
@@ -193,7 +195,7 @@ export interface LobbyView {
   /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
   readonly themes: readonly { readonly id: string; readonly name: string; readonly events: number }[];
   /** Each seat's pawn in its row: colours and the archetype its icon draws (GDD 31 rule 6b). */
-  readonly looks: readonly { readonly color: string; readonly dark: string; readonly styleIndex: number }[];
+  readonly looks: readonly { readonly color: string; readonly dark: string; readonly styleIndex: number; readonly photo?: string }[];
   /** What the look panel offers; null where looks are not chosen here (an online room, for now). */
   readonly lookPicker: LookPickerView | null;
   readonly canStart: boolean;
@@ -215,7 +217,7 @@ export interface LookPickerView {
   /** The theme's colours, in grid order (their index is the look's colour). */
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
   /** The figures, pack ones first: their reference, name, and the archetype that draws their icon (null: a pack figure). */
-  readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null }[];
+  readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null; readonly photo?: string }[];
   /** Per seat: its colour index and figure, and those another occupied seat holds (greyed out). */
   readonly seats: readonly { readonly color: number; readonly figure: string; readonly takenColors: readonly number[]; readonly takenFigures: readonly string[] }[];
 }
@@ -830,8 +832,8 @@ export class Hud {
         : html`<button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>`;
       // GDD 31 rule 6b: the pawn opens the look panel of an occupied seat.
       const pawn = view.lookPicker && x.kind !== 'empty'
-        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnSvg(c.styleIndex, c.color, c.dark)}</button>`
-        : pawnSvg(c.styleIndex, c.color, c.dark);
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
+        : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
       return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
         ${pawn}
         <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' || x.kind === 'online' ? ' disabled' : ''}>
@@ -930,7 +932,9 @@ export class Hud {
     const figures = picker.figures.map(f => {
       const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
       const c = picker.colors[seat.color];
-      const icon = f.styleIndex === null ? html`<span class="packfig" aria-hidden="true">★</span>` : pawnSvg(f.styleIndex, c.color, c.dark);
+      const icon = f.styleIndex === null
+        ? (f.photo ? pawnIcon(0, c.color, c.dark, f.photo) : html`<span class="packfig" aria-hidden="true">★</span>`)
+        : pawnSvg(f.styleIndex, c.color, c.dark);
       return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
     });
     const box = document.createElement('div');
@@ -1082,7 +1086,7 @@ export class Hud {
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
+      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     // In debug mode only, the match's log opens on the right of the ranking, to read again and
@@ -1224,7 +1228,7 @@ export class Hud {
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
-        ${pawnSvg(s.styleIndex, s.color, s.dark)}
+        ${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}
         <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
     })}`);
@@ -1571,7 +1575,7 @@ export class Hud {
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);
-    return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
+    return { color: s.color, icon: pawnIcon(s.styleIndex, s.color, s.dark, s.photo), label: s.name };
   }
 
   /** An event group's name as the player reads it ("Bankruptcy", or the theme's own). */
