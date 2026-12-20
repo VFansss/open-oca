@@ -24,6 +24,12 @@ export default defineConfig(({ mode }) => ({
     emptyOutDir: true,
   },
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    projects: [
+      // Every unit test, files in parallel.
+      { extends: true, test: { name: 'unit', include: ['tests/unit/**/*.test.ts'], exclude: ['tests/unit/**/*.perf.test.ts'] } },
+      // The timed tests (*.perf.test.ts): after every other test, one file at a time, so the other
+      // files' load does not count against their budgets (GDD 27, user 2026-12-20).
+      { extends: true, test: { name: 'performance', include: ['tests/unit/**/*.perf.test.ts'], fileParallelism: false, sequence: { groupOrder: 1 } } },
+    ],
   },
 }));
