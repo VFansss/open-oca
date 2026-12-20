@@ -695,3 +695,68 @@ test('an old invite link, a room that does not exist and an unreachable server e
   await expect(page.locator('.lobby .roombar .retry')).toBeVisible();
   await page.screenshot({ path: shot('online-host-unreachable') });
 });
+
+// The quiz online (design/gdd/quiz-mode.md, GDD 34 rule 14, AC-04): host and guest draw the same
+// questions with their answers in the same order; the guest sees the countdown, but only the host
+// sends the timeout of a question its guest lets run out; both end on one chain hash.
+test('the wise goose online: the same questions on both screens, the guest\'s countdown, the host\'s timeout', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=11&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .change').click();
+  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .next').click();
+  await expect(host.locator('.lobby .chosenrow')).toContainText('The wise goose');
+
+  const guest = await joinRoom(browser, link, 'Bea');
+  const guestErrors = errorsOf(guest);
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+
+  // The host answers its questions with the first answer shown; the guest never answers one.
+  const guestPlays = (p: Page): Promise<void> => p.evaluate(() => {
+    const g = window.game!;
+    if ((g.state as { scene: string }).scene === 'results') return;
+    if (!document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); g.press('Enter'); }
+    g.step(20, false);
+  });
+  let countdownSeen = false;
+  for (let i = 0; i < 12_000; i++) {
+    const [h, g] = await Promise.all([state(host), state(guest)]);
+    if (h.scene === 'results' && g.scene === 'results') break;
+    expect(g.online?.state).not.toBe('desync');
+    if (!countdownSeen && await guest.locator('.card.question:not(.hidden) .opts button:not([disabled])').count() > 0) {
+      // The guest's own question: its answers to press and its countdown running.
+      await expect(guest.locator('.card.question .bar.timer')).toBeVisible();
+      await expect(guest.locator('.card.question .secs')).toHaveText(/^\d+$/);
+      await guest.screenshot({ path: 'production/qa/evidence/quiz-online-guest-question-2026-12-20.png' });
+      countdownSeen = true;
+    }
+    await Promise.all([play(host), guestPlays(guest)]);
+  }
+  const [h, g] = await Promise.all([state(host), state(guest)]);
+  expect([h.scene, g.scene]).toEqual(['results', 'results']);
+  expect(g.hash).toBe(h.hash); // ADR-0001: one log on both peers
+  expect(countdownSeen).toBe(true);
+
+  type Ev = { type: string; playerId?: string; questionId?: string; order?: number[]; index?: number | null; action?: { type: string } };
+  const events = (p: Page): Promise<Ev[]> => p.evaluate(() => window.game!.events as Ev[]);
+  const [he, ge] = await Promise.all([events(host), events(guest)]);
+  const drawn = (list: Ev[]) => list.filter(e => e.type === 'questionDrawn').map(e => `${e.questionId}:${e.order!.join('')}`);
+  expect(drawn(ge)).toEqual(drawn(he));
+  expect(drawn(he).length).toBeGreaterThan(10);
+  // Every answer of the guest's seat is a timeout, sent by the host's clock (rule 14).
+  const guestAnswers = he.filter(e => e.type === 'answered' && e.playerId === 'p3');
+  expect(guestAnswers.length).toBeGreaterThan(0);
+  expect(guestAnswers.every(e => e.index === null)).toBe(true);
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
+});

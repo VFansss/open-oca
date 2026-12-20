@@ -169,3 +169,25 @@ test('in a dark theme the question tiles keep their category colours (GDD 34 rul
   await shot(page, 'board-cyberpunk');
   expect(errors).toEqual([]);
 });
+
+test('a right answer turns green, gives the feather and its line in the log (GDD 34 rules 15–16, AC-14, AC-15)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  expect(await untilOwnQuestion(page)).toBe(true);
+  // The right answer's place on screen, from the log: `order` says where each answer is shown.
+  const right = await page.evaluate(() => {
+    const drawn = (window.game!.events as { type: string; order?: number[] }[]).filter(e => e.type === 'questionDrawn').at(-1)!;
+    return drawn.order!.indexOf(0);
+  });
+  await page.evaluate(k => { const g = window.game!; g.press(`Digit${k + 1}`); g.step(3); }, right);
+  const card = page.locator('.card.question');
+  await expect(card).toHaveClass(/revealed/);
+  await expect(card.locator('.opts button').nth(right)).toHaveClass(/right/);
+  await expect(card.locator('.opts button.wrong')).toHaveCount(0);
+  await expect(card.locator('.who')).toContainText('right answer');
+  await shot(page, 'reveal-right');
+  // After the reveal, the feather is held in the row.
+  await page.evaluate(() => window.game!.step(180));
+  await expect(page.locator('.players .player').first().locator('.tokens .feather.held')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

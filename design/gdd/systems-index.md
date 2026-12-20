@@ -119,7 +119,7 @@ decidere 1.
     il log sigillato da un hash a catena; altri la caricano e la sfidano offline.
     Formato già garantito dall'ADR-0001; regole della sfida da progettare
     dopo la 0.1.0 (decisione 2026-12-05).
-34. **Modalità quiz** *(nome provvisorio, 2026-12-19)* — Una seconda modalità
+34. **Modalità quiz** *(in openoca "L'oca sapiente", 2026-12-20)* — Una seconda modalità
     del pack openoca: tabellone che gira, domande a 4 risposte sulle caselle di
     categoria, uno spicchio per categoria, vince chi li ha tutti.
 
@@ -162,7 +162,7 @@ decidere 1.
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
-| 34 | Modalità quiz (nome provvisorio) | Gameplay | Da decidere (dopo il gate M2) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
+| 34 | Modalità quiz (L'oca sapiente) | Gameplay | Da decidere (dopo il gate M2) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
 
 ---
 

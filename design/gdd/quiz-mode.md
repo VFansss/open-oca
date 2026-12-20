@@ -1,9 +1,9 @@
 # Modalità quiz
 
-> **Status**: Designed — 2026-12-19, da rivedere con l'utente
+> **Status**: Implemented — 2026-12-20 (abbozzo chiuso; i rimandati in fondo)
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-19
-> **Sistema**: 34 "Modalità quiz" (systems-index); nome provvisorio
+> **Last Updated**: 2026-12-20
+> **Sistema**: 34 "Modalità quiz" (systems-index); in openoca "L'oca sapiente"
 > **Priority**: da decidere (dopo il gate della milestone 2)
 
 ## Summary
@@ -20,7 +20,7 @@ risposte con una giusta, e la pesca senza reimmissione.
 
 ## Overview
 
-L'oca sapiente (nome provvisorio) è la seconda modalità del pack openoca: si
+L'oca sapiente è la seconda modalità del pack openoca: si
 sceglie dal selettore delle modalità, sotto la classica. Il tabellone non ha
 arrivo e **gira**: dopo l'ultima casella si riparte dall'1, e ogni giro sale di
 1 un attributo dei giri. Quasi tutte le caselle sono di una **categoria** (6 in
@@ -123,7 +123,7 @@ toccare il motore.
     dati dal pack (GDD 4), come i soldi: il motore non sa che aspetto hanno. In
     openoca sono **piume**, una per categoria, e vince chi completa la coda; un
     pack custom li chiama e li disegna come vuole. Anche il nome della modalità
-    è un testo del pack: in openoca, provvisorio, "L'oca sapiente" ("The Wise
+    è un testo del pack: in openoca "L'oca sapiente" (definitivo, utente 2026-12-20) ("The Wise
     Goose"). Né il nome né l'aspetto riprendono quelli di giochi esistenti.
 
 ## Player Fantasy
@@ -266,7 +266,7 @@ in difficoltà.
 
 **Il pack openoca**
 
-27. **Mode `quiz`** ("L'oca sapiente", provvisorio): tabellone `quiz-42` con
+27. **Mode `quiz`** ("L'oca sapiente"): tabellone `quiz-42` con
     `wrap: true`, 6 categorie con le piume, 2 pozzi, 4 imprevisti della
     modalità, `win: collect`, `final_question: false`,
     `correct_answer_rolls_again: false`, giri contati in `laps` (nascosto,
@@ -497,4 +497,22 @@ domande ripetute; 18 → 117.
 
 ## Open Questions
 
-- Nome definitivo della modalità in openoca ("L'oca sapiente" è provvisorio).
+- [x] Nome definitivo della modalità in openoca: **"L'oca sapiente"** ("The
+  wise goose"), deciso dall'utente il 2026-12-20.
+
+## Rimandati (da vedere più avanti, utente 2026-12-20)
+
+Fuori dall'abbozzo: l'utente li rivede più avanti; nessuno blocca la modalità.
+
+- [ ] (Claude) **Aspetto e musica per modalità o per tema**: un
+  `modes/<mode>/<theme>/theme.json` e una cartella `music/` che sovrascrivono
+  quelli di `themes/<theme>/` (regole 19–22 di modes-rulesets, decisione 14).
+  Oggi la musica si cerca solo in `themes/<t>/`.
+- [ ] (tu) **Piume sulla pedina**: si vedono solo nell'HUD e nei risultati;
+  arrivano con il nuovo sistema di pedine.
+- [ ] (tu/Claude) **Domande del tema**: il formato le accetta
+  (`modes/quiz/<theme>/questions.json`), ma openoca ha solo le 120 comuni.
+- [ ] (tu/Claude) **Imprevisti del quiz per tema**: oggi i 5 di
+  `events/quiz.json` valgono per tutti i temi, senza testi propri del tema.
+- [ ] (tu) **Prova online con amici**: il controllo automatico host + ospite
+  passa (`online.spec.ts`, "the wise goose online"), la prova vera no.

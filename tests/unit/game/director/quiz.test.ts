@@ -107,6 +107,23 @@ describe('the board that wraps (GDD 34 rules 1–4)', () => {
   });
 });
 
+describe('the well (GDD 34 rule 18, AC-12)', () => {
+  it('an odd roll keeps the pawn in; an even one lets it out, and the tile it reaches asks its question', () => {
+    // One player: rolls 5 into the well (tile 5), then 3 (odd, stays), then 4 (even: out, to 9, science).
+    const d = director(undefined, scriptedRng([...keep(2), die(5), die(3), die(4), ...keep(4)]), [P1]);
+    expect(d.player('p1').pos).toBe(5);
+    expect(d.player('p1').trapped).not.toBeNull();
+    d.act({ type: 'roll', by: 'p1' });
+    expect(of(d, 'stuck').at(-1)).toMatchObject({ playerId: 'p1', total: 3 });
+    expect(d.player('p1').pos).toBe(5);
+    expect(d.phase).toBe('await_roll');
+    d.act({ type: 'roll', by: 'p1' });
+    expect(of(d, 'trapEscaped').at(-1)).toMatchObject({ playerId: 'p1', total: 4 });
+    expect(d.player('p1').pos).toBe(9);
+    expect(d.pendingQuestion).toMatchObject({ category: 'science' });
+  });
+});
+
 describe('winning by collecting (GDD 34 rules 21–24)', () => {
   it('the last token wins the match', () => {
     const d = director(x => { x['attributes/quiz.json'][2].initial = 1; }, scriptedRng([...keep(2), die(2), ...keep(4)]));
