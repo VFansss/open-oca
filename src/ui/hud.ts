@@ -226,11 +226,12 @@ export interface LookPickerView {
   readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null }[];
   /**
    * Per seat: its colour index and figure, those another occupied seat holds (greyed out), and
-   * the photos of the pack's figures in the seat's colour, by reference (GDD 13 rule 7).
+   * the photo of a pack figure in the seat's colour, by reference (GDD 13 rule 7): taken when
+   * the panel opens, not when the lobby is drawn, since a photo is a render.
    */
   readonly seats: readonly {
     readonly color: number; readonly figure: string; readonly takenColors: readonly number[]; readonly takenFigures: readonly string[];
-    readonly photos: Readonly<Record<string, string>>;
+    photo(ref: string): string | undefined;
   }[];
 }
 
@@ -971,7 +972,7 @@ export class Hud {
       const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
       const c = picker.colors[seat.color];
       const icon = f.styleIndex === null
-        ? (seat.photos[f.ref] ? pawnIcon(0, c.color, c.dark, seat.photos[f.ref]) : html`<span class="packfig" aria-hidden="true">★</span>`)
+        ? ((photo => (photo ? pawnIcon(0, c.color, c.dark, photo) : html`<span class="packfig" aria-hidden="true">★</span>`))(seat.photo(f.ref)))
         : pawnSvg(f.styleIndex, c.color, c.dark);
       return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
     });

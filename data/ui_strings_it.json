@@ -41,6 +41,7 @@
   "pick_playlist": "Playlist",
   "pick_matches": "Partite",
   "pick_next": "Avanti",
+  "pick_loading": "Caricamento…",
   "pick_hint_mode": "Passa su una modalità per leggere cos'è.",
   "pick_hint_ruleset": "Passa su uno dei suoi regolamenti per leggerne le regole.",
   "pick_help": "Scegli una modalità, uno dei suoi regolamenti o una playlist · Invio: avanti · Esc: indietro",

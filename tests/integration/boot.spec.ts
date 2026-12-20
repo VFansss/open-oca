@@ -229,6 +229,65 @@ for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone'
   });
 }
 
+// Request of 2026-12-21: Chrome on a phone drew its bars in the page's leftover colour. They take
+// the sky's, by day and by night, and the page behind the canvas has it too.
+test('the browser bars take the colour of the sky behind the table, light by day and dark by night', async ({ browser }) => {
+  const rgb = (hex: string) => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+  const lum = (hex: string) => [1, 3, 5].reduce((a, i) => a + parseInt(hex.slice(i, i + 2), 16), 0);
+  const bar = async (ui: 'light' | 'dark'): Promise<string> => {
+    const page = await browser.newPage();
+    await page.addInitScript(v => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: v })), ui);
+    await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+    const [meta, behind] = await page.evaluate(() => [document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content, getComputedStyle(document.documentElement).backgroundColor]);
+    expect(meta).toMatch(/^#[0-9a-f]{6}$/);
+    expect(behind).toBe(rgb(meta));
+    await page.close();
+    return meta;
+  };
+  const day = await bar('light'), night = await bar('dark');
+  expect(lum(night)).toBeLessThan(lum(day) - 60);
+});
+
+// Request of 2026-12-21: with a pack of figures the lobby took seconds on a phone, after a "Next"
+// that did nothing to show it. It says "Loading…" at once, then the lobby comes.
+test('"Next" in the Mode picker says "Loading…" as soon as it is pressed, then the lobby opens', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu&lang=en');
+  await page.locator('.mainmenu .newlocal').click();
+  const said = await page.evaluate(() => {
+    const next = document.querySelector<HTMLButtonElement>('.picker .next')!;
+    next.click();
+    return [next.textContent, next.disabled, document.querySelectorAll('.lobby .seat').length];
+  });
+  expect(said).toEqual(['Loading…', true, 0]); // the lobby is drawn after the next paint
+  await expect(page.locator('.lobby .seat').first()).toBeVisible();
+});
+
+// Request of 2026-12-21, on a phone: the players' list covered the hour, info and full screen
+// at the top; "Back to focus" covered the roll button at the bottom.
+test('on a narrow phone the players clear the top buttons and "Back to focus" clears the roll button', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3&lang=it');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    let n = 0;
+    while (!(g.state as { humanTurn: boolean }).humanTurn && n++ < 600) g.step(1, false);
+    g.step(30, true);
+    document.querySelector('.hud .focus')!.classList.remove('hidden');
+  });
+  await expect(page.locator('.actions .roll')).toBeVisible();
+  const apart = (r: { x: number; y: number; width: number; height: number }, a: { x: number; y: number; width: number; height: number }): boolean =>
+    r.x + r.width <= a.x || a.x + a.width <= r.x || r.y + r.height <= a.y || a.y + a.height <= r.y;
+  const side = (await page.locator('.side').boundingBox())!;
+  const tops = (await Promise.all((await page.locator('.pausebtn, .topinfo > *').all()).map(async t => [await t.boundingBox(), await t.evaluate(e => e.className)] as const))).filter(([b]) => b !== null);
+  expect(tops.length).toBeGreaterThan(2); // pause, info, full screen
+  for (const [b, name] of tops) expect(apart(side, b!), `the players cover ${name}`).toBe(true);
+  expect(apart((await page.locator('.hud .focus').boundingBox())!, (await page.locator('.actions .roll').boundingBox())!)).toBe(true);
+  await page.screenshot({ path: 'production/qa/evidence/phone-top-and-focus-2026-12-21.png' });
+  await ctx.close();
+});
+
 // GDD 21 rule 7b (playtest of 2026-12-14): on a wide screen the messages go to a log at the top
 // right, newest first, names bold in their colour, a change in green or red under its cause.
 test('the event log replaces the top messages on a wide screen, cycles four looks and resizes', async ({ page }) => {
@@ -1064,6 +1123,16 @@ for (const ui of ['light', 'dark'] as const) {
     await expect(page.locator('.lobby')).toBeVisible();
     await expect(page.locator('.lobby .ui')).toHaveCount(0); // the light is set in the menus now (GDD 32 rule 8)
     expect(await lowContrast(page)).toEqual([]);
+    // The lobby proper (the step above is the Mode picker), then its look panel: the figures'
+    // names were the browser's black on the dark surface (2026-12-21).
+    await page.locator('.picker .next').click();
+    await expect(page.locator('.lobby .seat').first()).toBeVisible();
+    expect(await lowContrast(page)).toEqual([]);
+    await page.locator('.lobby .seat .look[data-i="0"]').click();
+    await expect(page.locator('.lookpanel .fig').first()).toBeVisible();
+    expect(await lowContrast(page)).toEqual([]);
+    await page.locator('.lookpanel .lookcard').screenshot({ path: `production/qa/evidence/look-panel-${ui}-2026-12-21.png` });
+    await page.locator('.lookpanel .lookdone').click();
     await page.evaluate(() => { const g = window.game!; g.press('Enter'); for (let i = 0; i < 400; i++) g.step(1, false); g.step(1, true); });
     expect(await lowContrast(page)).toEqual([]);
     await page.screenshot({ path: `production/qa/evidence/ui-theme-${ui}-2026-12-06.png` });
@@ -1166,6 +1235,7 @@ test('a pack with one stick figure: seat 0 wears it on a base of its colour, the
   await expect(page.locator('.mainmenu h1')).toHaveText('Stick figures');
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
   type Seen = { scene: string; pawns: string[] | null; figurePawns: string[] | null };
   await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as Seen).figurePawns?.length ?? 0; })).toBe(1);
@@ -1246,6 +1316,7 @@ test("an event card shows the face of the player it is for over its top edge, on
   await loadZip(page, 'tinted.zip', await tintedStickZip());
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
   await page.locator('.lobby .start').click();
   // Arrange: play the human's turns until a card waits for the human's answer.
   const found = await page.evaluate(() => {
@@ -1614,6 +1685,7 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(hud).toHaveAttribute('data-ui', 'dark');
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
   await expect(page.locator('.lobby .uitoggle')).toHaveCount(0);
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
   await page.locator('.pausebtn').click();

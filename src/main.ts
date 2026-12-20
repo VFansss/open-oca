@@ -505,14 +505,14 @@ function lookPickerOf(looks: readonly (SeatLook | null)[], editable: (i: number)
     seats: looks.map((own, i) => {
       const look = own ?? defaultLook(i, c);
       const others = looks.filter((l, k): l is SeatLook => l !== null && k !== i);
-      // The pack figures photographed in this seat's colour, for a seat that opens its panel here.
-      const photos: Record<string, string> = {};
-      const color = palette[look.color % palette.length].color;
-      if (own && editable(i)) for (const ref of c.figures) {
-        const id = packFigureOf(ref), photo = id ? figurePhotos?.photo(id, color) : undefined;
-        if (photo) photos[ref] = photo;
-      }
-      return { color: look.color, figure: look.figure, takenColors: others.map(l => l.color), takenFigures: others.map(l => l.figure), photos };
+      // A pack figure photographed in this seat's colour, for a seat that opens its panel here:
+      // taken when the panel asks, so drawing the lobby renders no photo it does not show.
+      const color = palette[look.color % palette.length].color, mine = own !== null && editable(i);
+      const photo = (ref: string): string | undefined => {
+        const id = mine ? packFigureOf(ref as FigureRef) : null;
+        return id ? figurePhotos?.photo(id, color) : undefined;
+      };
+      return { color: look.color, figure: look.figure, takenColors: others.map(l => l.color), takenFigures: others.map(l => l.figure), photo };
     }),
   };
 }
@@ -1464,10 +1464,25 @@ function seatView(s: SeatInfo): SeatView {
 }
 
 /** Builds the 3D table; on a browser that cannot create a WebGL context, shows the error screen and returns null. */
+/**
+ * The browser's own bars (Chrome on a phone: the address bar and the one at the bottom) take
+ * the colour of the sky behind the table, so they follow the theme and its day and night.
+ */
+let browserBar = '';
+function paintBrowserBar(hex: string): void {
+  if (hex === browserBar) return;
+  browserBar = hex;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
+  meta.content = hex;
+  document.documentElement.style.backgroundColor = hex;
+  document.body.style.backgroundColor = hex;
+}
+
 function makeBoard(): BoardScene | null {
   try {
     const b = new BoardScene(canvas, config, pack, seats.map(seatView), {
-      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels,
+      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar,
     });
     b.setNight(uiDark(), true);
     return b;
@@ -1564,7 +1579,9 @@ function pickNext(): void {
   // A local lobby has no online seats: they become empty (GDD 31 rule 1b). An online one is the room.
   if (!lobbyOnline && isOnline(setup)) changeSetup(localSeats_(setup));
   if (lobbyOnline) openRoom();
-  showLobby();
+  // "Loading…" on the picker's button gets painted before the lobby is drawn (two frames: the
+  // first runs before that paint), so a slow phone shows it at once instead of hanging.
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (scene === 'lobby') showLobby(); }));
 }
 
 /** "Play online": create a room and be its director, or join one with its code (GDD 6 rule 3b). */

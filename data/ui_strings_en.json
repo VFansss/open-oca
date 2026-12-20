@@ -41,6 +41,7 @@
   "pick_playlist": "Playlist",
   "pick_matches": "Matches",
   "pick_next": "Next",
+  "pick_loading": "Loading…",
   "pick_hint_mode": "Point at a mode to read what it is.",
   "pick_hint_ruleset": "Point at one of its rulesets to read its rules.",
   "pick_help": "Choose a mode, or one of its rulesets, or a playlist · Enter: next · Esc: back",

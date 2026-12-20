@@ -21,6 +21,9 @@ export const HUD_CSS = `
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
+/* A button's text is the interface's ink, light or dark, not the browser's black: any rule that
+   gives a button its own colour still wins (:where adds no weight). */
+.hud :where(button) { color: var(--ink); }
 .hud kbd { font: 11px/1 var(--font); background: var(--kbd); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: var(--kbd-ink); }
 .hud svg.pawn, .hud .ic svg { width: 28px; height: 28px; flex: none; }
 
@@ -340,7 +343,9 @@ export const HUD_CSS = `
   .pausebtn { top: 6px; left: 6px; }
   .topinfo { top: 14px; left: 58px; }
   .pausebtn kbd, .menu .help { display: none; }
-  .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
+  /* Under the pause button's row: at the top the players' "NOW" and "YOU" covered the hour, info
+     and full screen on a narrow phone (request of 2026-12-21). */
+  .side { top: 56px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }
   .side .turbo kbd { display: none; }
   .player { min-width: 0; padding: 3px 8px 3px 4px; }
@@ -360,7 +365,8 @@ export const HUD_CSS = `
   .actions { right: 10px; bottom: 14px; }
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
-  .focus { bottom: 14px; left: 56px; }
+  /* At the left edge, under the timeline: further right it met the roll button (request of 2026-12-21). */
+  .focus { bottom: 14px; left: 6px; }
   /* Two answers or more fill the bottom right, often the whole width: the message and
      "Back to focus" go above them (GDD 22 rule 5, request of 2026-12-14). */
   .hud:has(.actions .act + .act) .focus { bottom: calc(14px + var(--zone, 108px) + 10px); }
@@ -445,7 +451,7 @@ export const HUD_CSS = `
 .creditspanel ul.music a { color: inherit; }
 
 @media (max-width: 700px) {
-  .trackbanner { left: auto; right: 0; bottom: auto; top: 160px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
+  .trackbanner { left: auto; right: 0; bottom: auto; top: 210px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
     max-width: calc(100vw - 72px); transform: translateX(calc(100% + 24px)); }
   .trackbanner .tb-badge { width: 36px; height: 36px; border-width: 3px; }
   .trackbanner .tb-badge svg { width: 18px; height: 18px; }

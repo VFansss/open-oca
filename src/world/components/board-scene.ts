@@ -52,12 +52,15 @@ export interface SceneOptions {
   performance?: boolean;
   /** The pack's figures by id, fitted to a base (pack-figures.ts); null for one that did not load. */
   figures?: ReadonlyMap<string, THREE.Object3D | null>;
+  /** Told the sky's colour (`#rrggbb`) when it is set and each time day and night move it. */
+  onSky?: (hex: string) => void;
 }
 
 /** The 3D view of a match. */
 export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
+  private readonly onSky?: (hex: string) => void;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly spots: TileSpot[];
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
@@ -112,6 +115,8 @@ export class BoardScene {
     this.lights = sceneLights(theme);
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
+    this.onSky = opts.onSky;
+    this.onSky?.(`#${this.scene.background.getHexString()}`);
 
     this.spots = spiralLayout(pack.board.length + 1, cfg.layout);
     const radius = layoutRadius(this.spots);
@@ -478,6 +483,7 @@ export class BoardScene {
     const k = this.nightNow, d = this.lights.day, n = this.lights.night;
     const mix = (a: string, b: string): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), k);
     (this.scene.background as THREE.Color).copy(mix(d.sky, n.sky));
+    this.onSky?.(`#${(this.scene.background as THREE.Color).getHexString()}`);
     (this.scene.fog as THREE.Fog).color.copy(mix(d.sky, n.sky));
     this.hemi.color.copy(mix(d.hemi_sky, n.hemi_sky));
     this.hemi.groundColor.copy(mix(d.hemi_ground, n.hemi_ground));
