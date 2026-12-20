@@ -472,6 +472,52 @@ test('dragging the view shows "back to focus", and pressing it brings the camera
   await expect(page.locator('button.focus')).toBeHidden();
 });
 
+// GDD 18 rule 8 (request of 2026-12-20): the wheel zooms the match, and "back to focus" undoes it.
+test('the wheel zooms the view out and in, and "back to focus" restores it', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
+  const zoom = (): Promise<number> => page.evaluate(() => (window.game!.state as { zoom: number }).zoom);
+  // Act: wheel down over the scene moves away...
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, 300);
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await zoom()).toBeGreaterThan(1.3);
+  expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
+  await expect(page.locator('button.focus')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/zoom-out-desktop-2026-12-20.png' });
+  // ...wheel up comes closer, no nearer than zoom_min.
+  await page.mouse.wheel(0, -3000);
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await zoom()).toBeCloseTo(0.4, 2);
+  await page.screenshot({ path: 'production/qa/evidence/zoom-in-desktop-2026-12-20.png' });
+  // "Back to focus" brings the zoom back to the configured view.
+  await page.locator('button.focus').click();
+  await page.evaluate(() => window.game!.step(60, true));
+  expect(await zoom()).toBe(1);
+  await expect(page.locator('button.focus')).toBeHidden();
+});
+
+test('a pinch zooms the view on a touch screen', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type: string, span: number) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195 - span, y: 420, id: 1 }, { x: 195 + span, y: 420, id: 2 }],
+  });
+  // Act: two fingers move together (a pinch in) → the camera moves away.
+  await touch('touchStart', 120);
+  for (const span of [100, 80, 60]) await touch('touchMove', span);
+  await touch('touchEnd', 0);
+  await page.evaluate(() => window.game!.step(1, true));
+  const zoom = await page.evaluate(() => (window.game!.state as { zoom: number }).zoom);
+  expect(zoom).toBeCloseTo(2, 1); // ln(120/60): twice as far
+  await expect(page.locator('button.focus')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/zoom-pinch-phone-2026-12-20.png' });
+  await ctx.close();
+});
+
 test('the timeline shows the current loop and the roll button appears on the human turn', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => {

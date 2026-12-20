@@ -23,6 +23,7 @@ import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer } from './world/world';
+import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { describe } from './ui/describe';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
@@ -1747,7 +1748,7 @@ function draw(dt = 0): void {
   if (!board) return;
   if (scene === 'play' && !paused && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
-  const idle = !board.busy && dieTimer <= 0 && dragX === null;
+  const idle = !board.busy && dieTimer <= 0 && dragX === null && touches.size < 2;
   const due = drawDue(idle, sinceDraw, config.performance.idleFps);
   const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
   if (reading && settings.value.show_fps) hud.showFps(reading);
@@ -1762,15 +1763,45 @@ const resizer = new Resizer((width, height) => {
   draw();
 });
 
-// ---- Camera drag: turning away shows "back to focus" ---------------------------------------
+// ---- Camera drag and zoom: turning away or zooming shows "back to focus" --------------------
+// One finger (or the mouse) turns the view; two fingers pinch to zoom; the wheel zooms too,
+// only while a match is played and the scene itself is under the pointer (GDD 18 rules 4, 8).
 let dragX: number | null = null;
-canvas.addEventListener('pointerdown', e => { dragX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+const touches = new Map<number, { x: number; y: number }>();
+const pinchSpan = (): number => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+const zooming = (): boolean => scene === 'play' && !paused && board !== null;
+canvas.addEventListener('pointerdown', e => {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dragX = touches.size === 1 ? e.clientX : null; // a second finger starts a pinch, not a turn
+  canvas.setPointerCapture(e.pointerId);
+});
 canvas.addEventListener('pointermove', e => {
-  if (dragX === null || !board) return;
+  const t = touches.get(e.pointerId);
+  if (!t || !board) return;
+  if (touches.size === 2) {
+    const before = pinchSpan();
+    t.x = e.clientX; t.y = e.clientY;
+    if (zooming()) board.zoomBy(pinchZoom(before, pinchSpan()));
+    return;
+  }
+  t.x = e.clientX; t.y = e.clientY;
+  if (dragX === null) return;
   board.drag(e.clientX - dragX);
   dragX = e.clientX;
 });
-canvas.addEventListener('pointerup', () => { dragX = null; });
+const lift = (e: PointerEvent): void => {
+  touches.delete(e.pointerId);
+  // The finger left on the glass after a pinch turns again from where it is.
+  const rest = [...touches.values()];
+  dragX = rest.length === 1 ? rest[0].x : null;
+};
+canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', e => {
+  if (!zooming()) return;
+  e.preventDefault(); // the page does not scroll, nor (ctrl + wheel, a trackpad pinch) zoom
+  board!.zoomBy(wheelZoom(e.deltaY, e.deltaMode, config.camera.wheelZoom));
+}, { passive: false });
 
 // ---- Loop: fixed step, frame time clamped (world/systems/loop.ts) --------------------------
 const loop = new Loop(clock, STEP, step, draw);
@@ -1795,7 +1826,7 @@ install({
       online: onlineHost ? { role: 'host', seats: onlineHost.session.seats(), present: onlineHost.session.present(), room: onlineHost.view(), guests: onlineHost.session.guests.map(({ token: _token, ...g }) => g), roomInMatch }
         : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, you: onlineGuest.session.you, seats: onlineGuest.session.seats, present: onlineGuest.session.present, started: onlineGuest.started, error: onlineGuest.relayError, lost: onlineGuest.lost } : null,
       wins: Object.fromEntries(wins),
-      cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, match: director?.snapshot() ?? null,
+      cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, zoom: board?.zoom ?? 1, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,

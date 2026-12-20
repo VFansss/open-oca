@@ -14,6 +14,7 @@ import { makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker 
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
+import { zoomBy } from './zoom';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
 /** A seat on the table: its pawn's shape and colours (the pack theme's, GDD 2 rule 9). */
@@ -67,6 +68,10 @@ export class BoardScene {
   private focusId: string | null = null;
   private baseYaw = 0;
   private userYaw = 0;
+  /** The player's zoom, a logarithm of the distance factor: 0 is the configured view (GDD 18 rule 8). */
+  private userZoom = 0;
+  /** True when the view changed since the last frame drawn (a wheel step), so the next frame is drawn. */
+  private viewChanged = false;
   private returning = false;
   private pulse: { tile: number; t: number } | null = null;
   private readonly radius: number;
@@ -98,7 +103,7 @@ export class BoardScene {
     const radius = layoutRadius(this.spots);
     this.radius = radius;
     this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
-    this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8);
+    this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8 * Math.max(1, cfg.camera.zoomMax));
 
     this.addLights(radius, shadows, opts.performance ?? false);
     // Everything that never moves, baked into one mesh and the tile numbers into another.
@@ -231,7 +236,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
+    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
       || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -248,7 +253,24 @@ export class BoardScene {
   }
 
   /** True when the player has turned the camera away from the focus. */
-  get offFocus(): boolean { return Math.abs(this.userYaw) > this.cfg.camera.offFocus && !this.returning; }
+  get offFocus(): boolean {
+    const c = this.cfg.camera;
+    return (Math.abs(this.userYaw) > c.offFocus || Math.abs(this.userZoom) > c.offZoom) && !this.returning;
+  }
+
+  /** The player's zoom as a distance factor (1 = the configured view). */
+  get zoom(): number { return Math.exp(this.userZoom); }
+
+  /**
+   * Zooms the view by `delta` (a logarithm: positive moves away, negative comes closer),
+   * between `zoom_min` and `zoom_max` (GDD 18 rule 8). Stops a return to the focus.
+   */
+  zoomBy(delta: number): void {
+    if (delta === 0) return;
+    this.returning = false;
+    this.userZoom = zoomBy(this.userZoom, delta, { min: this.cfg.camera.zoomMin, max: this.cfg.camera.zoomMax });
+    this.viewChanged = true;
+  }
 
   /** Turns the camera by a drag of `dx` pixels. */
   drag(dx: number): void {
@@ -306,13 +328,14 @@ export class BoardScene {
     }
     if (this.returning) {
       this.userYaw *= Math.exp(-6 * dt);
-      if (Math.abs(this.userYaw) < 0.005) { this.userYaw = 0; this.returning = false; }
+      this.userZoom *= Math.exp(-6 * dt);
+      if (Math.abs(this.userYaw) < 0.005 && Math.abs(this.userZoom) < 0.005) { this.userYaw = 0; this.userZoom = 0; this.returning = false; }
     }
     this.placeCamera(dt);
   }
 
   /** Draws a frame. */
-  render(): void { this.renderer.render(this.scene, this.camera); this.lightChanged = false; }
+  render(): void { this.renderer.render(this.scene, this.camera); this.lightChanged = false; this.viewChanged = false; }
 
   // ── Building ─────────────────────────────────────────────────────────────────────
 
@@ -582,10 +605,12 @@ export class BoardScene {
     want = this.baseYaw + this.userYaw;
     // A tall, narrow screen (a phone held upright) sees less across: step back and look more from above.
     const portrait = Math.max(1, 1 / this.camera.aspect);
-    const dist = c.distance * Math.sqrt(portrait), height = c.height * portrait;
+    // The player's zoom scales distance and height together: the angle stays, the view grows (rule 8).
+    const zoom = Math.exp(this.userZoom);
+    const dist = c.distance * Math.sqrt(portrait) * zoom, height = c.height * portrait * zoom;
     this.camera.position.set(this.focus.x + Math.sin(want) * dist, height, this.focus.z + Math.cos(want) * dist);
     // Upright, look a little past the pawn so it sits lower on screen, with more board above it.
-    const ahead = (portrait - 1) * 1.6;
+    const ahead = (portrait - 1) * 1.6 * zoom;
     this.camera.lookAt(this.focus.x - Math.sin(want) * ahead, 0.3, this.focus.z - Math.cos(want) * ahead);
     const fog = this.scene.fog as THREE.Fog, range = Math.hypot(dist, height);
     fog.near = range * 1.1 + this.radius * 0.8;

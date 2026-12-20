@@ -13,7 +13,8 @@ La telecamera segue la pedina di chi ha il loop a schermo, da fuori della
 spirale, un po' dall'alto. Il giocatore può ruotarla trascinando; quando si
 allontana dal focus compare "Torna al focus", che la riporta dolcemente. Su un
 telefono in verticale si allontana e sale, così si vede abbastanza tabellone.
-Nessuno zoom libero nell'MVP: la vista resta sempre leggibile.
+La rotellina o il pizzico avvicinano e allontanano la vista entro limiti;
+"Torna al focus" annulla anche lo zoom.
 
 > **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `17 Rendering, 30 Ritmo`
 
@@ -49,8 +50,10 @@ telecamera intorno al focus (`drag_speed` radianti per pixel). La rotazione del
 giocatore si somma a quella automatica e resta finché non torna al focus.
 
 **5. Torna al focus.** Quando la rotazione del giocatore supera `off_focus`
-radianti compare il pulsante "Torna al focus". Premuto, la rotazione si riduce
-fino a 0 (Formulas). Un nuovo trascinamento ferma il ritorno.
+radianti, o lo zoom si allontana da 1 oltre `off_zoom` (in logaritmo), compare
+il pulsante "Torna al focus". Premuto, rotazione e zoom si riducono fino alla
+vista di partenza (Formulas). Un nuovo trascinamento, pizzico o colpo di
+rotellina ferma il ritorno.
 
 **6. Telefono in verticale.** Con lo schermo più alto che largo (`aspect < 1`)
 la telecamera si allontana di `√(1/aspect)` e sale di `1/aspect`, e guarda un
@@ -60,8 +63,15 @@ tabellone.
 **7. Nebbia.** La nebbia si regola sulla distanza della telecamera, così il
 tabellone non sparisce mai e l'orizzonte si sfuma.
 
-**8. Nessuno zoom.** Né rotellina né pizzico nell'MVP: distanza e altezza vengono
-da `config.json` `camera`. Lo zoom è una domanda aperta (accessibilità, GDD 24).
+**8. Zoom del giocatore** (richiesta del 2026-12-20). Durante la partita (scena
+`play`, non in pausa) la rotellina sulla scena e il pizzico a due dita
+avvicinano o allontanano la telecamera: distanza e altezza si moltiplicano per
+lo stesso fattore, così l'angolo resta e la vista si allarga. Rotellina giù o
+dita che si avvicinano: si allontana; rotellina su o dita che si allargano: si
+avvicina. Il fattore resta fra `zoom_min` e `zoom_max`. La rotellina ascolta solo
+la scena: sopra un pannello (registro eventi, menu) non zooma. Con due dita sulla
+scena non si ruota; il dito che resta dopo il pizzico riprende a ruotare. Dalla
+tastiera nessuna azione (per ora).
 
 **9. Movimento ridotto.** Con `prefers-reduced-motion` l'inseguimento resta (la
 telecamera deve seguire), ma il ritorno al focus è immediato (oggi non ancora:
@@ -71,9 +81,9 @@ Open Questions).
 
 | Stato | Entra | Esce |
 |---|---|---|
-| Segue | inizio, ritorno completato | trascinamento oltre `off_focus` → Girata |
-| Girata | trascinamento | "Torna al focus" → Ritorno |
-| Ritorno | "Torna al focus" | rotazione < 0,005 → Segue; trascinamento → Girata |
+| Segue | inizio, ritorno completato | trascinamento oltre `off_focus` o zoom oltre `off_zoom` → Girata |
+| Girata | trascinamento, zoom | "Torna al focus" → Ritorno |
+| Ritorno | "Torna al focus" | rotazione e zoom (log) < 0,005 → Segue; trascinamento o zoom → Girata |
 
 ### Interactions with Other Systems
 
@@ -93,6 +103,13 @@ quella voluta.
 **Ritorno al focus:** `rotazione ← rotazione · e^(−6 · dt)`; finisce sotto 0,005
 radianti. Da 1 radiante servono circa `ln(200) / 6 ≈ 0,9 s`.
 
+**Zoom:** tenuto come logaritmo `z` (0 = vista di partenza); fattore `e^z`,
+limitato a `[zoom_min, zoom_max]`. Rotellina: `z += deltaY · wheel_zoom` (pixel;
+una riga vale 16 pixel, una pagina 800). Pizzico: `z += ln(span_prima /
+span_dopo)`. Ritorno: `z ← z · e^(−6 · dt)`, come la rotazione. Distanza e
+altezza (e lo sguardo in avanti del verticale) si moltiplicano per `e^z`; il
+piano lontano della telecamera è `raggio · 8 · zoom_max`.
+
 **Verticale:** `p = max(1, 1/aspect)`; `distanza = distance · √p`; `altezza =
 height · p`; sguardo spostato in avanti di `(p − 1) · 1,6`.
 
@@ -104,6 +121,10 @@ height · p`; sguardo spostato in avanti di `(p − 1) · 1,6`.
 | `follow` | 3,5 | 0,5–10 | rapidità dell'inseguimento |
 | `drag_speed` | 0,008 | 0,001–0,03 | radianti per pixel trascinato |
 | `off_focus` | 0,08 | 0,01–0,5 | rotazione oltre cui compare il pulsante |
+| `zoom_min` | 0,4 | 0,2–1 | fattore di distanza più vicino |
+| `zoom_max` | 2,2 | 1–4 | fattore di distanza più lontano |
+| `wheel_zoom` | 0,0015 | 0,0002–0,01 | zoom (log) per pixel di rotellina |
+| `off_zoom` | 0,08 | 0,01–0,5 | zoom (log) oltre cui compare il pulsante |
 
 Esempio: telefono 390 × 844 (`aspect` 0,46) → `p = 2,16`, distanza 12,5,
 altezza 16,2.
@@ -139,7 +160,8 @@ casa.
 
 ## UI Requirements
 
-Pulsante "Torna al focus" (HUD, GDD 21) visibile solo quando la vista è girata.
+Pulsante "Torna al focus" (HUD, GDD 21) visibile solo quando la vista è girata
+o zoomata.
 
 ## Cross-References
 
@@ -162,11 +184,15 @@ Pulsante "Torna al focus" (HUD, GDD 21) visibile solo quando la vista è girata.
   davanti (screenshot in `production/qa/evidence/`).
 - **AC-05** — **GIVEN** un evento `all` del regista, **WHEN** inizia, **THEN** il
   focus non cambia.
+- **AC-06** — **GIVEN** una partita, **WHEN** si gira la rotellina in giù sulla
+  scena, **THEN** la vista si allontana, compare "Torna al focus" e premuto lo
+  zoom torna a 1; rotellina su non avvicina oltre `zoom_min`.
+- **AC-07** — **GIVEN** un telefono, **WHEN** due dita si avvicinano da 240 a
+  120 px, **THEN** la vista si allontana di circa 2× e compare "Torna al focus".
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Zoom (rotellina, pizzico) entro limiti | ux-designer | Vertical Slice (GDD 24) |
 | Ritorno al focus immediato con `prefers-reduced-motion` | ui-programmer | GDD 24 |
 | Vista d'insieme del tabellone (tasto) | utente | dopo l'MVP |

@@ -22,6 +22,8 @@ export interface SeatStyle { name?: string; color: string; dark: string }
 /** Camera tuning. */
 export interface CameraTuning {
   fov: number; distance: number; height: number; follow: number; dragSpeed: number; offFocus: number;
+  /** The player's zoom (GDD 18 rule 8): bounds as distance factors, wheel speed, and the off-focus threshold (logarithms). */
+  zoomMin: number; zoomMax: number; wheelZoom: number; offZoom: number;
 }
 
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
@@ -208,6 +210,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,
+      zoomMin: c.zoom_min.value, zoomMax: c.zoom_max.value, wheelZoom: c.wheel_zoom.value, offZoom: c.off_zoom.value,
     },
     hud: {
       attributesShown: r.hud.attributes_shown.value,
