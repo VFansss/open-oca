@@ -200,6 +200,206 @@
     ]
   },
   {
+    "id": "h21",
+    "text": "Chi fu il primo presidente degli Stati Uniti?",
+    "answers": [
+      "George Washington",
+      "Abraham Lincoln",
+      "Thomas Jefferson",
+      "John Adams"
+    ]
+  },
+  {
+    "id": "h22",
+    "text": "In che anno fu presa la Bastiglia, all'inizio della Rivoluzione francese?",
+    "answers": [
+      "1789",
+      "1776",
+      "1815",
+      "1799"
+    ]
+  },
+  {
+    "id": "h23",
+    "text": "Quale meraviglia antica era una gigantesca statua di bronzo del dio del sole Elio?",
+    "answers": [
+      "Il Colosso di Rodi",
+      "Il Faro di Alessandria",
+      "La statua di Zeus a Olimpia",
+      "Il Mausoleo di Alicarnasso"
+    ]
+  },
+  {
+    "id": "h24",
+    "text": "Quale regina governò l'Inghilterra dal 1558 al 1603?",
+    "answers": [
+      "Elisabetta I",
+      "Vittoria",
+      "Maria I",
+      "Anna"
+    ]
+  },
+  {
+    "id": "h25",
+    "text": "Chi scrisse la Divina Commedia?",
+    "answers": [
+      "Dante Alighieri",
+      "Francesco Petrarca",
+      "Giovanni Boccaccio",
+      "Ludovico Ariosto"
+    ]
+  },
+  {
+    "id": "h26",
+    "text": "Quale generale cartaginese attraversò le Alpi con gli elefanti?",
+    "answers": [
+      "Annibale",
+      "Amilcare",
+      "Scipione",
+      "Asdrubale"
+    ]
+  },
+  {
+    "id": "h27",
+    "text": "In che anno finì la Seconda guerra mondiale?",
+    "answers": [
+      "1945",
+      "1944",
+      "1946",
+      "1939"
+    ]
+  },
+  {
+    "id": "h28",
+    "text": "Quale esploratore raggiunse l'India circumnavigando l'Africa nel 1498?",
+    "answers": [
+      "Vasco da Gama",
+      "Bartolomeu Dias",
+      "Amerigo Vespucci",
+      "Giovanni Caboto"
+    ]
+  },
+  {
+    "id": "h29",
+    "text": "Quale mercante veneziano raccontò i suoi anni alla corte di Kublai Khan?",
+    "answers": [
+      "Marco Polo",
+      "Niccolò Machiavelli",
+      "Amerigo Vespucci",
+      "Giovanni Caboto"
+    ]
+  },
+  {
+    "id": "h30",
+    "text": "Chi fu incoronato imperatore a Roma il giorno di Natale dell'anno 800?",
+    "answers": [
+      "Carlo Magno",
+      "Ottone I",
+      "Costantino",
+      "Federico Barbarossa"
+    ]
+  },
+  {
+    "id": "h31",
+    "text": "Quale popolo antico costruì le piramidi di Giza?",
+    "answers": [
+      "Gli Egizi",
+      "I Romani",
+      "I Greci",
+      "I Persiani"
+    ]
+  },
+  {
+    "id": "h32",
+    "text": "Chi fu la prima donna a vincere un premio Nobel?",
+    "answers": [
+      "Marie Curie",
+      "Rita Levi-Montalcini",
+      "Grazia Deledda",
+      "Florence Nightingale"
+    ]
+  },
+  {
+    "id": "h33",
+    "text": "In quale città furono firmati nel 1957 i trattati che fondarono la Comunità economica europea?",
+    "answers": [
+      "Roma",
+      "Parigi",
+      "Bruxelles",
+      "Maastricht"
+    ]
+  },
+  {
+    "id": "h34",
+    "text": "Come si chiamava la via commerciale che univa la Cina al Mediterraneo?",
+    "answers": [
+      "La Via della Seta",
+      "La Via Appia",
+      "La Via Francigena",
+      "La Route 66"
+    ]
+  },
+  {
+    "id": "h35",
+    "text": "Quale navigatore italiano ha dato il nome alle Americhe?",
+    "answers": [
+      "Amerigo Vespucci",
+      "Cristoforo Colombo",
+      "Giovanni Caboto",
+      "Antonio Pigafetta"
+    ]
+  },
+  {
+    "id": "h36",
+    "text": "Chi fu il primo ministro britannico per gran parte della Seconda guerra mondiale?",
+    "answers": [
+      "Winston Churchill",
+      "Neville Chamberlain",
+      "Clement Attlee",
+      "Margaret Thatcher"
+    ]
+  },
+  {
+    "id": "h37",
+    "text": "Come si chiama la rivoluzione del 1917 che portò al potere i bolscevichi?",
+    "answers": [
+      "La Rivoluzione d'ottobre",
+      "La Gloriosa rivoluzione",
+      "La Rivoluzione di velluto",
+      "La Rivoluzione dei garofani"
+    ]
+  },
+  {
+    "id": "h38",
+    "text": "Quale città-stato greca era famosa per i suoi guerrieri alle Termopili?",
+    "answers": [
+      "Sparta",
+      "Atene",
+      "Corinto",
+      "Tebe"
+    ]
+  },
+  {
+    "id": "h39",
+    "text": "Quale famiglia governò Firenze per gran parte del Rinascimento?",
+    "answers": [
+      "I Medici",
+      "I Borgia",
+      "Gli Sforza",
+      "Gli Este"
+    ]
+  },
+  {
+    "id": "h40",
+    "text": "Quale città fu fondata da Romolo nel 753 a.C., secondo la leggenda?",
+    "answers": [
+      "Roma",
+      "Cartagine",
+      "Atene",
+      "Troia"
+    ]
+  },
+  {
     "id": "g01",
     "text": "Qual è la capitale dell'Australia?",
     "answers": [
@@ -397,6 +597,206 @@
       "Canada",
       "Cina",
       "Brasile"
+    ]
+  },
+  {
+    "id": "g21",
+    "text": "Qual è la capitale della Germania?",
+    "answers": [
+      "Berlino",
+      "Monaco di Baviera",
+      "Francoforte",
+      "Amburgo"
+    ]
+  },
+  {
+    "id": "g22",
+    "text": "Quale fiume attraversa Londra?",
+    "answers": [
+      "Tamigi",
+      "Severn",
+      "Mersey",
+      "Tyne"
+    ]
+  },
+  {
+    "id": "g23",
+    "text": "Qual è la capitale del Brasile?",
+    "answers": [
+      "Brasília",
+      "Rio de Janeiro",
+      "San Paolo",
+      "Salvador"
+    ]
+  },
+  {
+    "id": "g24",
+    "text": "In quale regione italiana si trova Venezia?",
+    "answers": [
+      "Veneto",
+      "Friuli-Venezia Giulia",
+      "Lombardia",
+      "Emilia-Romagna"
+    ]
+  },
+  {
+    "id": "g25",
+    "text": "Quale vulcano si alza sulla costa orientale della Sicilia?",
+    "answers": [
+      "Etna",
+      "Vesuvio",
+      "Stromboli",
+      "Vulcano"
+    ]
+  },
+  {
+    "id": "g26",
+    "text": "Quale paese è famoso per i suoi fiordi?",
+    "answers": [
+      "Norvegia",
+      "Paesi Bassi",
+      "Portogallo",
+      "Grecia"
+    ]
+  },
+  {
+    "id": "g27",
+    "text": "Qual è la capitale dell'Argentina?",
+    "answers": [
+      "Buenos Aires",
+      "Santiago",
+      "Montevideo",
+      "Lima"
+    ]
+  },
+  {
+    "id": "g28",
+    "text": "Quale mare si trova tra l'Italia e la Croazia?",
+    "answers": [
+      "Mar Adriatico",
+      "Mar Tirreno",
+      "Mar Ligure",
+      "Mar Egeo"
+    ]
+  },
+  {
+    "id": "g29",
+    "text": "In quale continente si trova il Kenya?",
+    "answers": [
+      "Africa",
+      "Asia",
+      "America del Sud",
+      "Oceania"
+    ]
+  },
+  {
+    "id": "g30",
+    "text": "Qual è la capitale del Portogallo?",
+    "answers": [
+      "Lisbona",
+      "Porto",
+      "Coimbra",
+      "Faro"
+    ]
+  },
+  {
+    "id": "g31",
+    "text": "Quale canale collega il Mediterraneo al Mar Rosso?",
+    "answers": [
+      "Canale di Suez",
+      "Canale di Panama",
+      "Canale di Kiel",
+      "Canale di Corinto"
+    ]
+  },
+  {
+    "id": "g32",
+    "text": "Quale catena montuosa corre lungo l'ovest dell'America del Sud?",
+    "answers": [
+      "Ande",
+      "Montagne Rocciose",
+      "Himalaya",
+      "Atlante"
+    ]
+  },
+  {
+    "id": "g33",
+    "text": "Qual è il lago più grande d'Italia?",
+    "answers": [
+      "Lago di Garda",
+      "Lago Maggiore",
+      "Lago di Como",
+      "Lago Trasimeno"
+    ]
+  },
+  {
+    "id": "g34",
+    "text": "Qual è la capitale della Grecia?",
+    "answers": [
+      "Atene",
+      "Salonicco",
+      "Sparta",
+      "Corinto"
+    ]
+  },
+  {
+    "id": "g35",
+    "text": "Quale paese ha una foglia d'acero rossa sulla bandiera?",
+    "answers": [
+      "Canada",
+      "Stati Uniti",
+      "Svizzera",
+      "Austria"
+    ]
+  },
+  {
+    "id": "g36",
+    "text": "Quale linea divide la Terra nell'emisfero nord e nell'emisfero sud?",
+    "answers": [
+      "L'equatore",
+      "Il meridiano di Greenwich",
+      "Il tropico del Cancro",
+      "Il circolo polare artico"
+    ]
+  },
+  {
+    "id": "g37",
+    "text": "Quale città è costruita su più di cento isolette in una laguna?",
+    "answers": [
+      "Venezia",
+      "Amsterdam",
+      "Napoli",
+      "Genova"
+    ]
+  },
+  {
+    "id": "g38",
+    "text": "Qual è la capitale della Russia?",
+    "answers": [
+      "Mosca",
+      "San Pietroburgo",
+      "Kazan",
+      "Novosibirsk"
+    ]
+  },
+  {
+    "id": "g39",
+    "text": "In quale paese vivono allo stato libero canguri e koala?",
+    "answers": [
+      "Australia",
+      "Nuova Zelanda",
+      "Sudafrica",
+      "Argentina"
+    ]
+  },
+  {
+    "id": "g40",
+    "text": "Qual è la montagna più alta delle Alpi?",
+    "answers": [
+      "Monte Bianco",
+      "Cervino",
+      "Monte Rosa",
+      "Gran Paradiso"
     ]
   },
   {
@@ -600,6 +1000,206 @@
     ]
   },
   {
+    "id": "s21",
+    "text": "Qual è il simbolo chimico del ferro?",
+    "answers": [
+      "Fe",
+      "Ir",
+      "In",
+      "Fr"
+    ]
+  },
+  {
+    "id": "s22",
+    "text": "Quale pianeta è famoso per i suoi grandi anelli luminosi?",
+    "answers": [
+      "Saturno",
+      "Giove",
+      "Nettuno",
+      "Marte"
+    ]
+  },
+  {
+    "id": "s23",
+    "text": "Quale forza ci tiene con i piedi per terra?",
+    "answers": [
+      "La gravità",
+      "Il magnetismo",
+      "L'attrito",
+      "L'elettricità"
+    ]
+  },
+  {
+    "id": "s24",
+    "text": "Quanti cromosomi ha una tipica cellula umana?",
+    "answers": [
+      "46",
+      "23",
+      "44",
+      "48"
+    ]
+  },
+  {
+    "id": "s25",
+    "text": "A che temperatura gela l'acqua al livello del mare?",
+    "answers": [
+      "0 °C",
+      "−10 °C",
+      "4 °C",
+      "32 °C"
+    ]
+  },
+  {
+    "id": "s26",
+    "text": "Quali cellule del sangue portano l'ossigeno nel corpo?",
+    "answers": [
+      "I globuli rossi",
+      "I globuli bianchi",
+      "Le piastrine",
+      "I neuroni"
+    ]
+  },
+  {
+    "id": "s27",
+    "text": "Qual è la stella più vicina alla Terra?",
+    "answers": [
+      "Il Sole",
+      "Proxima Centauri",
+      "Sirio",
+      "La Stella polare"
+    ]
+  },
+  {
+    "id": "s28",
+    "text": "Chi scoprì la penicillina nel 1928?",
+    "answers": [
+      "Alexander Fleming",
+      "Louis Pasteur",
+      "Robert Koch",
+      "Edward Jenner"
+    ]
+  },
+  {
+    "id": "s29",
+    "text": "Qual è l'unità di misura della resistenza elettrica?",
+    "answers": [
+      "Ohm",
+      "Volt",
+      "Ampere",
+      "Watt"
+    ]
+  },
+  {
+    "id": "s30",
+    "text": "Quale gas dobbiamo respirare per vivere?",
+    "answers": [
+      "Ossigeno",
+      "Elio",
+      "Idrogeno",
+      "Anidride carbonica"
+    ]
+  },
+  {
+    "id": "s31",
+    "text": "Qual è l'organo più grande del corpo umano?",
+    "answers": [
+      "La pelle",
+      "Il fegato",
+      "Il cervello",
+      "I polmoni"
+    ]
+  },
+  {
+    "id": "s32",
+    "text": "Quanti lati ha un esagono?",
+    "answers": [
+      "6",
+      "5",
+      "7",
+      "8"
+    ]
+  },
+  {
+    "id": "s33",
+    "text": "Quale scienziato italiano osservò le lune di Giove con il suo cannocchiale nel 1610?",
+    "answers": [
+      "Galileo Galilei",
+      "Guglielmo Marconi",
+      "Enrico Fermi",
+      "Amedeo Avogadro"
+    ]
+  },
+  {
+    "id": "s34",
+    "text": "Come si chiama una sostanza con un pH minore di 7?",
+    "answers": [
+      "Un acido",
+      "Una base",
+      "Un sale",
+      "Un metallo"
+    ]
+  },
+  {
+    "id": "s35",
+    "text": "Quale particella dell'atomo ha carica negativa?",
+    "answers": [
+      "L'elettrone",
+      "Il protone",
+      "Il neutrone",
+      "Il fotone"
+    ]
+  },
+  {
+    "id": "s36",
+    "text": "Quanto vale pi greco, con due decimali?",
+    "answers": [
+      "3,14",
+      "3,41",
+      "3,16",
+      "2,71"
+    ]
+  },
+  {
+    "id": "s37",
+    "text": "Qual è il pianeta più lontano dal Sole?",
+    "answers": [
+      "Nettuno",
+      "Urano",
+      "Saturno",
+      "Giove"
+    ]
+  },
+  {
+    "id": "s38",
+    "text": "Quale italiano vinse il premio Nobel per la fisica nel 1909 per i suoi studi sulla telegrafia senza fili?",
+    "answers": [
+      "Guglielmo Marconi",
+      "Antonio Meucci",
+      "Alessandro Volta",
+      "Enrico Fermi"
+    ]
+  },
+  {
+    "id": "s39",
+    "text": "Quanti gradi ha un angolo retto?",
+    "answers": [
+      "90",
+      "180",
+      "45",
+      "60"
+    ]
+  },
+  {
+    "id": "s40",
+    "text": "Che cosa misura un termometro?",
+    "answers": [
+      "La temperatura",
+      "La pressione",
+      "L'umidità",
+      "La velocità del vento"
+    ]
+  },
+  {
     "id": "n01",
     "text": "Qual è l'animale più grande mai esistito?",
     "answers": [
@@ -800,6 +1400,206 @@
     ]
   },
   {
+    "id": "n21",
+    "text": "Qual è l'animale più alto?",
+    "answers": [
+      "Giraffa",
+      "Elefante",
+      "Cammello",
+      "Struzzo"
+    ]
+  },
+  {
+    "id": "n22",
+    "text": "Quante zampe ha un insetto?",
+    "answers": [
+      "6",
+      "8",
+      "4",
+      "10"
+    ]
+  },
+  {
+    "id": "n23",
+    "text": "Quale grande felino vive in gruppi familiari, con maschi, femmine e cuccioli insieme?",
+    "answers": [
+      "Leone",
+      "Tigre",
+      "Leopardo",
+      "Giaguaro"
+    ]
+  },
+  {
+    "id": "n24",
+    "text": "Come si chiama un gruppo di lupi?",
+    "answers": [
+      "Un branco",
+      "Una mandria",
+      "Uno stormo",
+      "Un banco"
+    ]
+  },
+  {
+    "id": "n25",
+    "text": "Qual è l'animale terrestre più grande?",
+    "answers": [
+      "Elefante africano",
+      "Ippopotamo",
+      "Rinoceronte",
+      "Giraffa"
+    ]
+  },
+  {
+    "id": "n26",
+    "text": "Quale uccello sa volare all'indietro?",
+    "answers": [
+      "Colibrì",
+      "Rondine",
+      "Aquila",
+      "Pappagallo"
+    ]
+  },
+  {
+    "id": "n27",
+    "text": "Come si chiamano gli alberi che perdono le foglie in autunno?",
+    "answers": [
+      "Caducifoglie",
+      "Sempreverdi",
+      "Conifere",
+      "Tropicali"
+    ]
+  },
+  {
+    "id": "n28",
+    "text": "Quale animale porta i piccoli in un marsupio?",
+    "answers": [
+      "Canguro",
+      "Scimmia",
+      "Orso",
+      "Cervo"
+    ]
+  },
+  {
+    "id": "n29",
+    "text": "Qual è il pesce più grande del mare?",
+    "answers": [
+      "Squalo balena",
+      "Squalo bianco",
+      "Balenottera azzurra",
+      "Tonno"
+    ]
+  },
+  {
+    "id": "n30",
+    "text": "Quale parte della pianta cresce sottoterra e assorbe l'acqua?",
+    "answers": [
+      "Le radici",
+      "Le foglie",
+      "I petali",
+      "Il fusto"
+    ]
+  },
+  {
+    "id": "n31",
+    "text": "Quale di questi mammiferi depone le uova?",
+    "answers": [
+      "Ornitorinco",
+      "Delfino",
+      "Pipistrello",
+      "Riccio"
+    ]
+  },
+  {
+    "id": "n32",
+    "text": "Qual è il pinguino più grande?",
+    "answers": [
+      "Pinguino imperatore",
+      "Pinguino reale",
+      "Pinguino di Adelia",
+      "Pinguino minore blu"
+    ]
+  },
+  {
+    "id": "n33",
+    "text": "Quale insetto si illumina nelle notti d'estate?",
+    "answers": [
+      "Lucciola",
+      "Ape",
+      "Formica",
+      "Cavalletta"
+    ]
+  },
+  {
+    "id": "n34",
+    "text": "Di che cosa si nutrono soprattutto i koala?",
+    "answers": [
+      "Foglie d'eucalipto",
+      "Bambù",
+      "Erba",
+      "Frutta"
+    ]
+  },
+  {
+    "id": "n35",
+    "text": "Quale uccello apre a ventaglio una coda colorata piena di occhi?",
+    "answers": [
+      "Pavone",
+      "Fenicottero",
+      "Pappagallo",
+      "Cigno"
+    ]
+  },
+  {
+    "id": "n36",
+    "text": "Con che cosa respira una balena?",
+    "answers": [
+      "I polmoni",
+      "Le branchie",
+      "La pelle",
+      "Le pinne"
+    ]
+  },
+  {
+    "id": "n37",
+    "text": "Quale lento mammifero passa quasi tutta la vita appeso a testa in giù sugli alberi?",
+    "answers": [
+      "Bradipo",
+      "Koala",
+      "Lemure",
+      "Scimmia"
+    ]
+  },
+  {
+    "id": "n38",
+    "text": "Di che colore sono i fenicotteri, grazie a ciò che mangiano?",
+    "answers": [
+      "Rosa",
+      "Blu",
+      "Verde",
+      "Giallo"
+    ]
+  },
+  {
+    "id": "n39",
+    "text": "Come si chiama il piccolo del cavallo?",
+    "answers": [
+      "Puledro",
+      "Vitello",
+      "Capretto",
+      "Cucciolo"
+    ]
+  },
+  {
+    "id": "n40",
+    "text": "Quale animale porta la casa sulla schiena e lascia una scia di bava?",
+    "answers": [
+      "Lumaca",
+      "Limaccia",
+      "Lombrico",
+      "Formica"
+    ]
+  },
+  {
     "id": "f01",
     "text": "Da quale paese viene il sushi?",
     "answers": [
@@ -961,12 +1761,12 @@
   },
   {
     "id": "f17",
-    "text": "Da quale pianta vengono i chicchi di caffè?",
+    "text": "I chicchi di caffè sono i semi che si trovano dentro quale parte della pianta?",
     "answers": [
-      "La pianta del caffè",
-      "L'albero del cacao",
-      "La pianta del tè",
-      "La palma"
+      "Il frutto",
+      "La radice",
+      "Il fiore",
+      "La foglia"
     ]
   },
   {
@@ -997,6 +1797,206 @@
       "Gnocco fritto",
       "Arancino",
       "Grissino"
+    ]
+  },
+  {
+    "id": "f21",
+    "text": "Da quale paese viene il formaggio feta?",
+    "answers": [
+      "Grecia",
+      "Italia",
+      "Francia",
+      "Spagna"
+    ]
+  },
+  {
+    "id": "f22",
+    "text": "Qual è l'ingrediente principale di una frittata?",
+    "answers": [
+      "Uova",
+      "Farina",
+      "Latte",
+      "Patate"
+    ]
+  },
+  {
+    "id": "f23",
+    "text": "Quale dolce italiano ha un nome che vuol dire \"crema cotta\"?",
+    "answers": [
+      "Panna cotta",
+      "Tiramisù",
+      "Cannolo",
+      "Zabaione"
+    ]
+  },
+  {
+    "id": "f24",
+    "text": "Quale frutto del Sud-est asiatico è famoso per il suo odore fortissimo?",
+    "answers": [
+      "Durian",
+      "Mango",
+      "Papaya",
+      "Litchi"
+    ]
+  },
+  {
+    "id": "f25",
+    "text": "I tacos vengono dalla cucina di quale paese?",
+    "answers": [
+      "Messico",
+      "Spagna",
+      "Perù",
+      "Brasile"
+    ]
+  },
+  {
+    "id": "f26",
+    "text": "Con che cosa si fa la polenta?",
+    "answers": [
+      "Farina di mais",
+      "Farina di riso",
+      "Patate",
+      "Farina di ceci"
+    ]
+  },
+  {
+    "id": "f27",
+    "text": "Quale città è famosa per la cotoletta impanata e il risotto allo zafferano?",
+    "answers": [
+      "Milano",
+      "Torino",
+      "Venezia",
+      "Firenze"
+    ]
+  },
+  {
+    "id": "f28",
+    "text": "Quale ortaggio è l'ingrediente principale del baba ganoush?",
+    "answers": [
+      "Melanzana",
+      "Zucchina",
+      "Peperone",
+      "Pomodoro"
+    ]
+  },
+  {
+    "id": "f29",
+    "text": "Come si chiama il tè verde giapponese in polvere?",
+    "answers": [
+      "Matcha",
+      "Sencha",
+      "Chai",
+      "Rooibos"
+    ]
+  },
+  {
+    "id": "f30",
+    "text": "Quale paese è famoso per lo strudel e la Sachertorte?",
+    "answers": [
+      "Austria",
+      "Spagna",
+      "Grecia",
+      "Portogallo"
+    ]
+  },
+  {
+    "id": "f31",
+    "text": "Quale cereale si usa per fare la maggior parte della birra?",
+    "answers": [
+      "Orzo",
+      "Riso",
+      "Avena",
+      "Mais"
+    ]
+  },
+  {
+    "id": "f32",
+    "text": "Quale spezia dà al curry il suo colore giallo?",
+    "answers": [
+      "Curcuma",
+      "Cannella",
+      "Pepe",
+      "Noce moscata"
+    ]
+  },
+  {
+    "id": "f33",
+    "text": "Quale pasta ha un nome che vuol dire \"piccole lingue\"?",
+    "answers": [
+      "Linguine",
+      "Farfalle",
+      "Penne",
+      "Fusilli"
+    ]
+  },
+  {
+    "id": "f34",
+    "text": "Con quale frutto si fa il sidro?",
+    "answers": [
+      "Mele",
+      "Arance",
+      "Uva",
+      "Prugne"
+    ]
+  },
+  {
+    "id": "f35",
+    "text": "Com'è fatto un cappuccino?",
+    "answers": [
+      "Espresso e latte montato",
+      "Tè e latte",
+      "Cioccolato e panna",
+      "Espresso e acqua"
+    ]
+  },
+  {
+    "id": "f36",
+    "text": "Quale frutta secca si usa nel cioccolato gianduia?",
+    "answers": [
+      "Nocciola",
+      "Mandorla",
+      "Noce",
+      "Arachide"
+    ]
+  },
+  {
+    "id": "f37",
+    "text": "Per quale vitamina sono famose le arance?",
+    "answers": [
+      "Vitamina C",
+      "Vitamina A",
+      "Vitamina D",
+      "Vitamina B12"
+    ]
+  },
+  {
+    "id": "f38",
+    "text": "Quale dolce siciliano è un tubo fritto ripieno di ricotta?",
+    "answers": [
+      "Cannolo",
+      "Sfogliatella",
+      "Babà",
+      "Cassata"
+    ]
+  },
+  {
+    "id": "f39",
+    "text": "Da quale paese viene il kimchi?",
+    "answers": [
+      "Corea",
+      "Giappone",
+      "Cina",
+      "Thailandia"
+    ]
+  },
+  {
+    "id": "f40",
+    "text": "Qual è l'ingrediente principale del ketchup?",
+    "answers": [
+      "Pomodoro",
+      "Fragola",
+      "Peperone rosso",
+      "Ciliegia"
     ]
   },
   {
@@ -1197,6 +2197,206 @@
       "80",
       "100",
       "60"
+    ]
+  },
+  {
+    "id": "p21",
+    "text": "Quanti giocatori ha in campo una squadra di pallavolo?",
+    "answers": [
+      "6",
+      "5",
+      "7",
+      "11"
+    ]
+  },
+  {
+    "id": "p22",
+    "text": "In quale sport si colpisce un disco chiamato puck?",
+    "answers": [
+      "Hockey su ghiaccio",
+      "Curling",
+      "Polo",
+      "Cricket"
+    ]
+  },
+  {
+    "id": "p23",
+    "text": "Quante buche ha un normale giro di golf?",
+    "answers": [
+      "18",
+      "9",
+      "12",
+      "21"
+    ]
+  },
+  {
+    "id": "p24",
+    "text": "Negli scacchi, quale pezzo può saltare gli altri?",
+    "answers": [
+      "Cavallo",
+      "Torre",
+      "Regina",
+      "Alfiere"
+    ]
+  },
+  {
+    "id": "p25",
+    "text": "Quanti numeri ci sono nella tombola?",
+    "answers": [
+      "90",
+      "100",
+      "75",
+      "63"
+    ]
+  },
+  {
+    "id": "p26",
+    "text": "Quanti giocatori ha in campo una squadra di pallacanestro?",
+    "answers": [
+      "5",
+      "6",
+      "7",
+      "4"
+    ]
+  },
+  {
+    "id": "p27",
+    "text": "Quale città ospitò le Olimpiadi invernali del 2006?",
+    "answers": [
+      "Torino",
+      "Cortina d'Ampezzo",
+      "Milano",
+      "Innsbruck"
+    ]
+  },
+  {
+    "id": "p28",
+    "text": "Nel tennis, come si chiama il punteggio quando entrambi i giocatori sono a 40?",
+    "answers": [
+      "Parità",
+      "Zero",
+      "Vantaggio",
+      "Tie-break"
+    ]
+  },
+  {
+    "id": "p29",
+    "text": "Quanti puntini ci sono in tutto su un dado normale?",
+    "answers": [
+      "21",
+      "18",
+      "24",
+      "36"
+    ]
+  },
+  {
+    "id": "p30",
+    "text": "Nel gioco del Go, quale colore gioca per primo?",
+    "answers": [
+      "Nero",
+      "Bianco",
+      "Rosso",
+      "Blu"
+    ]
+  },
+  {
+    "id": "p31",
+    "text": "In quale paese è nato il gioco di tessere mahjong?",
+    "answers": [
+      "Cina",
+      "Giappone",
+      "Corea",
+      "India"
+    ]
+  },
+  {
+    "id": "p32",
+    "text": "In un campionato di calcio, quanti punti prende una squadra per una vittoria?",
+    "answers": [
+      "3",
+      "2",
+      "1",
+      "4"
+    ]
+  },
+  {
+    "id": "p33",
+    "text": "Quante caselle ci sono in una griglia di Sudoku?",
+    "answers": [
+      "81",
+      "64",
+      "100",
+      "72"
+    ]
+  },
+  {
+    "id": "p34",
+    "text": "Negli scacchi, qual è il pezzo più alto?",
+    "answers": [
+      "Re",
+      "Regina",
+      "Alfiere",
+      "Torre"
+    ]
+  },
+  {
+    "id": "p35",
+    "text": "In quale sport si segna con una schiacciata a canestro?",
+    "answers": [
+      "Pallacanestro",
+      "Pallavolo",
+      "Tennis",
+      "Pallamano"
+    ]
+  },
+  {
+    "id": "p36",
+    "text": "Quante palle ci sono sul tavolo all'inizio di una partita di biliardo americano a palla 8, battente compresa?",
+    "answers": [
+      "16",
+      "15",
+      "10",
+      "22"
+    ]
+  },
+  {
+    "id": "p37",
+    "text": "A tris, quanti simboli in fila servono per vincere?",
+    "answers": [
+      "3",
+      "4",
+      "5",
+      "2"
+    ]
+  },
+  {
+    "id": "p38",
+    "text": "In quale paese è nato il chaturanga, antenato degli scacchi?",
+    "answers": [
+      "India",
+      "Cina",
+      "Persia",
+      "Egitto"
+    ]
+  },
+  {
+    "id": "p39",
+    "text": "Quanti punti vale la palla nera nello snooker?",
+    "answers": [
+      "7",
+      "5",
+      "6",
+      "10"
+    ]
+  },
+  {
+    "id": "p40",
+    "text": "Quanti giocatori ci sono in campo in una partita di doppio a tennis?",
+    "answers": [
+      "4",
+      "2",
+      "6",
+      "8"
     ]
   }
 ]

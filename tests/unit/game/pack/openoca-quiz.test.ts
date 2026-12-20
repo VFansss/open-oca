@@ -28,13 +28,13 @@ describe('openoca: the wise goose (GDD 34 rule 27)', () => {
     expect([...mode.board.tiles.values()].filter(t => t.type === 'chance')).toHaveLength(4);
   });
 
-  it('has six categories with 20 questions each, every one in English and Italian', () => {
+  it('has six categories with 40 questions each, every one in English and Italian', () => {
     expect(mode.categories.map(c => c.id)).toEqual(['history', 'geography', 'science', 'nature', 'food', 'games']);
     for (const theme of mode.themes) {
       const qs = mode.themeQuestions.get(theme)!;
       for (const c of mode.categories) {
         const list = qs.get(c.id)!;
-        expect(list.length, `${theme}/${c.id}`).toBeGreaterThanOrEqual(20);
+        expect(list.length, `${theme}/${c.id}`).toBeGreaterThanOrEqual(40);
         for (const q of list) {
           expect(textIn(q.text, 'it', 'en'), q.id).not.toBe(textIn(q.text, 'en', 'en'));
           expect(q.answers).toHaveLength(4);

@@ -511,7 +511,7 @@ Fuori dall'abbozzo: l'utente li rivede più avanti; nessuno blocca la modalità.
 - [ ] (tu) **Piume sulla pedina**: si vedono solo nell'HUD e nei risultati;
   arrivano con il nuovo sistema di pedine.
 - [ ] (tu/Claude) **Domande del tema**: il formato le accetta
-  (`modes/quiz/<theme>/questions.json`), ma openoca ha solo le 120 comuni.
+  (`modes/quiz/<theme>/questions.json`), ma openoca ha solo le 240 comuni (40 per categoria).
 - [ ] (tu/Claude) **Imprevisti del quiz per tema**: oggi i 5 di
   `events/quiz.json` valgono per tutti i temi, senza testi propri del tema.
 - [ ] (tu) **Prova online con amici**: il controllo automatico host + ospite

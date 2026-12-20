@@ -138,7 +138,7 @@ test('the results rank by tokens and show them (GDD 34 AC-13)', async ({ page })
 });
 
 test('the board wraps: question tiles in their category colours, the arrow after the last tile (GDD 34 rule 5, AC-15)', async ({ page }) => {
-  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=3');
   await startQuiz(page);
   expect(await page.evaluate(() => (window.game!.state as { board: number }).board)).toBe(42);
   // Play (the human's questions run out, its chance cards take the first option) until a pawn's move past tile 42 is on screen.

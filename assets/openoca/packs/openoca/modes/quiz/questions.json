@@ -189,7 +189,7 @@
   {
     "id": "h18",
     "category": "history",
-    "text": "Who sailed around the world in the first expedition to do it, which started in 1519?",
+    "text": "Who led the first expedition to sail around the world, which set out in 1519?",
     "answers": [
       "Ferdinand Magellan",
       "Vasco da Gama",
@@ -217,6 +217,226 @@
       "Camillo Cavour",
       "Giuseppe Mazzini",
       "Vittorio Emanuele II"
+    ]
+  },
+  {
+    "id": "h21",
+    "category": "history",
+    "text": "Who was the first President of the United States?",
+    "answers": [
+      "George Washington",
+      "Abraham Lincoln",
+      "Thomas Jefferson",
+      "John Adams"
+    ]
+  },
+  {
+    "id": "h22",
+    "category": "history",
+    "text": "In which year was the Bastille stormed, at the start of the French Revolution?",
+    "answers": [
+      "1789",
+      "1776",
+      "1815",
+      "1799"
+    ]
+  },
+  {
+    "id": "h23",
+    "category": "history",
+    "text": "Which ancient wonder was a giant bronze statue of the sun god Helios?",
+    "answers": [
+      "The Colossus of Rhodes",
+      "The Lighthouse of Alexandria",
+      "The Statue of Zeus at Olympia",
+      "The Mausoleum at Halicarnassus"
+    ]
+  },
+  {
+    "id": "h24",
+    "category": "history",
+    "text": "Which queen ruled England from 1558 to 1603?",
+    "answers": [
+      "Elizabeth I",
+      "Victoria",
+      "Mary I",
+      "Anne"
+    ]
+  },
+  {
+    "id": "h25",
+    "category": "history",
+    "text": "Who wrote the Divine Comedy?",
+    "answers": [
+      "Dante Alighieri",
+      "Francesco Petrarca",
+      "Giovanni Boccaccio",
+      "Ludovico Ariosto"
+    ]
+  },
+  {
+    "id": "h26",
+    "category": "history",
+    "text": "Which Carthaginian general crossed the Alps with elephants?",
+    "answers": [
+      "Hannibal",
+      "Hamilcar",
+      "Scipio",
+      "Hasdrubal"
+    ]
+  },
+  {
+    "id": "h27",
+    "category": "history",
+    "text": "In which year did the Second World War end?",
+    "answers": [
+      "1945",
+      "1944",
+      "1946",
+      "1939"
+    ]
+  },
+  {
+    "id": "h28",
+    "category": "history",
+    "text": "Which explorer reached India by sailing around Africa in 1498?",
+    "answers": [
+      "Vasco da Gama",
+      "Bartolomeu Dias",
+      "Amerigo Vespucci",
+      "John Cabot"
+    ]
+  },
+  {
+    "id": "h29",
+    "category": "history",
+    "text": "Which Venetian merchant told of his years at the court of Kublai Khan?",
+    "answers": [
+      "Marco Polo",
+      "Niccolò Machiavelli",
+      "Amerigo Vespucci",
+      "John Cabot"
+    ]
+  },
+  {
+    "id": "h30",
+    "category": "history",
+    "text": "Who was crowned emperor in Rome on Christmas Day of the year 800?",
+    "answers": [
+      "Charlemagne",
+      "Otto I",
+      "Constantine",
+      "Frederick Barbarossa"
+    ]
+  },
+  {
+    "id": "h31",
+    "category": "history",
+    "text": "Which ancient people built the pyramids of Giza?",
+    "answers": [
+      "The Egyptians",
+      "The Romans",
+      "The Greeks",
+      "The Persians"
+    ]
+  },
+  {
+    "id": "h32",
+    "category": "history",
+    "text": "Who was the first woman to win a Nobel Prize?",
+    "answers": [
+      "Marie Curie",
+      "Rita Levi-Montalcini",
+      "Grazia Deledda",
+      "Florence Nightingale"
+    ]
+  },
+  {
+    "id": "h33",
+    "category": "history",
+    "text": "In which city were the treaties that founded the European Economic Community signed in 1957?",
+    "answers": [
+      "Rome",
+      "Paris",
+      "Brussels",
+      "Maastricht"
+    ]
+  },
+  {
+    "id": "h34",
+    "category": "history",
+    "text": "What was the trade route that linked China to the Mediterranean called?",
+    "answers": [
+      "The Silk Road",
+      "The Appian Way",
+      "The Via Francigena",
+      "Route 66"
+    ]
+  },
+  {
+    "id": "h35",
+    "category": "history",
+    "text": "Which Italian navigator gave his name to the Americas?",
+    "answers": [
+      "Amerigo Vespucci",
+      "Christopher Columbus",
+      "John Cabot",
+      "Antonio Pigafetta"
+    ]
+  },
+  {
+    "id": "h36",
+    "category": "history",
+    "text": "Who was the British Prime Minister for most of the Second World War?",
+    "answers": [
+      "Winston Churchill",
+      "Neville Chamberlain",
+      "Clement Attlee",
+      "Margaret Thatcher"
+    ]
+  },
+  {
+    "id": "h37",
+    "category": "history",
+    "text": "What is the 1917 revolution that brought the Bolsheviks to power called?",
+    "answers": [
+      "The October Revolution",
+      "The Glorious Revolution",
+      "The Velvet Revolution",
+      "The Carnation Revolution"
+    ]
+  },
+  {
+    "id": "h38",
+    "category": "history",
+    "text": "Which Greek city-state was famous for its warriors at Thermopylae?",
+    "answers": [
+      "Sparta",
+      "Athens",
+      "Corinth",
+      "Thebes"
+    ]
+  },
+  {
+    "id": "h39",
+    "category": "history",
+    "text": "Which family ruled Florence for much of the Renaissance?",
+    "answers": [
+      "The Medici",
+      "The Borgia",
+      "The Sforza",
+      "The Este"
+    ]
+  },
+  {
+    "id": "h40",
+    "category": "history",
+    "text": "Which city was founded by Romulus in 753 BC, according to legend?",
+    "answers": [
+      "Rome",
+      "Carthage",
+      "Athens",
+      "Troy"
     ]
   },
   {
@@ -440,6 +660,226 @@
     ]
   },
   {
+    "id": "g21",
+    "category": "geography",
+    "text": "What is the capital of Germany?",
+    "answers": [
+      "Berlin",
+      "Munich",
+      "Frankfurt",
+      "Hamburg"
+    ]
+  },
+  {
+    "id": "g22",
+    "category": "geography",
+    "text": "Which river flows through London?",
+    "answers": [
+      "Thames",
+      "Severn",
+      "Mersey",
+      "Tyne"
+    ]
+  },
+  {
+    "id": "g23",
+    "category": "geography",
+    "text": "What is the capital of Brazil?",
+    "answers": [
+      "Brasília",
+      "Rio de Janeiro",
+      "São Paulo",
+      "Salvador"
+    ]
+  },
+  {
+    "id": "g24",
+    "category": "geography",
+    "text": "In which Italian region is Venice?",
+    "answers": [
+      "Veneto",
+      "Friuli-Venezia Giulia",
+      "Lombardy",
+      "Emilia-Romagna"
+    ]
+  },
+  {
+    "id": "g25",
+    "category": "geography",
+    "text": "Which volcano rises on the east coast of Sicily?",
+    "answers": [
+      "Etna",
+      "Vesuvius",
+      "Stromboli",
+      "Vulcano"
+    ]
+  },
+  {
+    "id": "g26",
+    "category": "geography",
+    "text": "Which country is famous for its fjords?",
+    "answers": [
+      "Norway",
+      "The Netherlands",
+      "Portugal",
+      "Greece"
+    ]
+  },
+  {
+    "id": "g27",
+    "category": "geography",
+    "text": "What is the capital of Argentina?",
+    "answers": [
+      "Buenos Aires",
+      "Santiago",
+      "Montevideo",
+      "Lima"
+    ]
+  },
+  {
+    "id": "g28",
+    "category": "geography",
+    "text": "Which sea lies between Italy and Croatia?",
+    "answers": [
+      "Adriatic Sea",
+      "Tyrrhenian Sea",
+      "Ligurian Sea",
+      "Aegean Sea"
+    ]
+  },
+  {
+    "id": "g29",
+    "category": "geography",
+    "text": "In which continent is Kenya?",
+    "answers": [
+      "Africa",
+      "Asia",
+      "South America",
+      "Oceania"
+    ]
+  },
+  {
+    "id": "g30",
+    "category": "geography",
+    "text": "What is the capital of Portugal?",
+    "answers": [
+      "Lisbon",
+      "Porto",
+      "Coimbra",
+      "Faro"
+    ]
+  },
+  {
+    "id": "g31",
+    "category": "geography",
+    "text": "Which canal links the Mediterranean Sea to the Red Sea?",
+    "answers": [
+      "Suez Canal",
+      "Panama Canal",
+      "Kiel Canal",
+      "Corinth Canal"
+    ]
+  },
+  {
+    "id": "g32",
+    "category": "geography",
+    "text": "Which mountain range runs along the west of South America?",
+    "answers": [
+      "Andes",
+      "Rockies",
+      "Himalayas",
+      "Atlas"
+    ]
+  },
+  {
+    "id": "g33",
+    "category": "geography",
+    "text": "Which is the largest lake in Italy?",
+    "answers": [
+      "Lake Garda",
+      "Lake Maggiore",
+      "Lake Como",
+      "Lake Trasimeno"
+    ]
+  },
+  {
+    "id": "g34",
+    "category": "geography",
+    "text": "What is the capital of Greece?",
+    "answers": [
+      "Athens",
+      "Thessaloniki",
+      "Sparta",
+      "Corinth"
+    ]
+  },
+  {
+    "id": "g35",
+    "category": "geography",
+    "text": "Which country has a red maple leaf on its flag?",
+    "answers": [
+      "Canada",
+      "United States",
+      "Switzerland",
+      "Austria"
+    ]
+  },
+  {
+    "id": "g36",
+    "category": "geography",
+    "text": "Which line divides the Earth into the northern and southern hemispheres?",
+    "answers": [
+      "The Equator",
+      "The Greenwich meridian",
+      "The Tropic of Cancer",
+      "The Arctic Circle"
+    ]
+  },
+  {
+    "id": "g37",
+    "category": "geography",
+    "text": "Which city is built on more than a hundred small islands in a lagoon?",
+    "answers": [
+      "Venice",
+      "Amsterdam",
+      "Naples",
+      "Genoa"
+    ]
+  },
+  {
+    "id": "g38",
+    "category": "geography",
+    "text": "What is the capital of Russia?",
+    "answers": [
+      "Moscow",
+      "Saint Petersburg",
+      "Kazan",
+      "Novosibirsk"
+    ]
+  },
+  {
+    "id": "g39",
+    "category": "geography",
+    "text": "In which country do kangaroos and koalas live in the wild?",
+    "answers": [
+      "Australia",
+      "New Zealand",
+      "South Africa",
+      "Argentina"
+    ]
+  },
+  {
+    "id": "g40",
+    "category": "geography",
+    "text": "Which is the highest mountain in the Alps?",
+    "answers": [
+      "Mont Blanc",
+      "Matterhorn",
+      "Monte Rosa",
+      "Gran Paradiso"
+    ]
+  },
+  {
     "id": "s01",
     "category": "science",
     "text": "What is the chemical symbol of gold?",
@@ -657,6 +1097,226 @@
       "About 30 days",
       "About 24 hours",
       "About 100 days"
+    ]
+  },
+  {
+    "id": "s21",
+    "category": "science",
+    "text": "What is the chemical symbol of iron?",
+    "answers": [
+      "Fe",
+      "Ir",
+      "In",
+      "Fr"
+    ]
+  },
+  {
+    "id": "s22",
+    "category": "science",
+    "text": "Which planet is best known for its large, bright rings?",
+    "answers": [
+      "Saturn",
+      "Jupiter",
+      "Neptune",
+      "Mars"
+    ]
+  },
+  {
+    "id": "s23",
+    "category": "science",
+    "text": "Which force keeps us on the ground?",
+    "answers": [
+      "Gravity",
+      "Magnetism",
+      "Friction",
+      "Electricity"
+    ]
+  },
+  {
+    "id": "s24",
+    "category": "science",
+    "text": "How many chromosomes does a typical human cell have?",
+    "answers": [
+      "46",
+      "23",
+      "44",
+      "48"
+    ]
+  },
+  {
+    "id": "s25",
+    "category": "science",
+    "text": "At what temperature does water freeze at sea level?",
+    "answers": [
+      "0 °C",
+      "−10 °C",
+      "4 °C",
+      "32 °C"
+    ]
+  },
+  {
+    "id": "s26",
+    "category": "science",
+    "text": "Which blood cells carry oxygen around the body?",
+    "answers": [
+      "Red blood cells",
+      "White blood cells",
+      "Platelets",
+      "Nerve cells"
+    ]
+  },
+  {
+    "id": "s27",
+    "category": "science",
+    "text": "Which is the closest star to the Earth?",
+    "answers": [
+      "The Sun",
+      "Proxima Centauri",
+      "Sirius",
+      "Polaris"
+    ]
+  },
+  {
+    "id": "s28",
+    "category": "science",
+    "text": "Who discovered penicillin in 1928?",
+    "answers": [
+      "Alexander Fleming",
+      "Louis Pasteur",
+      "Robert Koch",
+      "Edward Jenner"
+    ]
+  },
+  {
+    "id": "s29",
+    "category": "science",
+    "text": "What is the unit of electrical resistance?",
+    "answers": [
+      "Ohm",
+      "Volt",
+      "Ampere",
+      "Watt"
+    ]
+  },
+  {
+    "id": "s30",
+    "category": "science",
+    "text": "Which gas do we need to breathe to stay alive?",
+    "answers": [
+      "Oxygen",
+      "Helium",
+      "Hydrogen",
+      "Carbon dioxide"
+    ]
+  },
+  {
+    "id": "s31",
+    "category": "science",
+    "text": "Which is the largest organ of the human body?",
+    "answers": [
+      "The skin",
+      "The liver",
+      "The brain",
+      "The lungs"
+    ]
+  },
+  {
+    "id": "s32",
+    "category": "science",
+    "text": "How many sides does a hexagon have?",
+    "answers": [
+      "6",
+      "5",
+      "7",
+      "8"
+    ]
+  },
+  {
+    "id": "s33",
+    "category": "science",
+    "text": "Which Italian scientist observed the moons of Jupiter with his telescope in 1610?",
+    "answers": [
+      "Galileo Galilei",
+      "Guglielmo Marconi",
+      "Enrico Fermi",
+      "Amedeo Avogadro"
+    ]
+  },
+  {
+    "id": "s34",
+    "category": "science",
+    "text": "What do we call a substance with a pH lower than 7?",
+    "answers": [
+      "An acid",
+      "A base",
+      "A salt",
+      "A metal"
+    ]
+  },
+  {
+    "id": "s35",
+    "category": "science",
+    "text": "Which particle of the atom has a negative charge?",
+    "answers": [
+      "The electron",
+      "The proton",
+      "The neutron",
+      "The photon"
+    ]
+  },
+  {
+    "id": "s36",
+    "category": "science",
+    "text": "What is the value of pi, to two decimal places?",
+    "answers": [
+      "3.14",
+      "3.41",
+      "3.16",
+      "2.71"
+    ]
+  },
+  {
+    "id": "s37",
+    "category": "science",
+    "text": "Which planet is the farthest from the Sun?",
+    "answers": [
+      "Neptune",
+      "Uranus",
+      "Saturn",
+      "Jupiter"
+    ]
+  },
+  {
+    "id": "s38",
+    "category": "science",
+    "text": "Which Italian won the Nobel Prize in Physics in 1909 for his work on wireless telegraphy?",
+    "answers": [
+      "Guglielmo Marconi",
+      "Antonio Meucci",
+      "Alessandro Volta",
+      "Enrico Fermi"
+    ]
+  },
+  {
+    "id": "s39",
+    "category": "science",
+    "text": "How many degrees are there in a right angle?",
+    "answers": [
+      "90",
+      "180",
+      "45",
+      "60"
+    ]
+  },
+  {
+    "id": "s40",
+    "category": "science",
+    "text": "What does a thermometer measure?",
+    "answers": [
+      "Temperature",
+      "Pressure",
+      "Humidity",
+      "Wind speed"
     ]
   },
   {
@@ -880,6 +1540,226 @@
     ]
   },
   {
+    "id": "n21",
+    "category": "nature",
+    "text": "Which is the tallest animal?",
+    "answers": [
+      "Giraffe",
+      "Elephant",
+      "Camel",
+      "Ostrich"
+    ]
+  },
+  {
+    "id": "n22",
+    "category": "nature",
+    "text": "How many legs does an insect have?",
+    "answers": [
+      "6",
+      "8",
+      "4",
+      "10"
+    ]
+  },
+  {
+    "id": "n23",
+    "category": "nature",
+    "text": "Which big cat lives in groups called prides?",
+    "answers": [
+      "Lion",
+      "Tiger",
+      "Leopard",
+      "Jaguar"
+    ]
+  },
+  {
+    "id": "n24",
+    "category": "nature",
+    "text": "What do we call a group of wolves?",
+    "answers": [
+      "A pack",
+      "A herd",
+      "A flock",
+      "A school"
+    ]
+  },
+  {
+    "id": "n25",
+    "category": "nature",
+    "text": "Which is the largest land animal?",
+    "answers": [
+      "African elephant",
+      "Hippopotamus",
+      "Rhinoceros",
+      "Giraffe"
+    ]
+  },
+  {
+    "id": "n26",
+    "category": "nature",
+    "text": "Which bird can fly backwards?",
+    "answers": [
+      "Hummingbird",
+      "Swallow",
+      "Eagle",
+      "Parrot"
+    ]
+  },
+  {
+    "id": "n27",
+    "category": "nature",
+    "text": "What do we call trees that lose their leaves in autumn?",
+    "answers": [
+      "Deciduous",
+      "Evergreen",
+      "Conifers",
+      "Tropical"
+    ]
+  },
+  {
+    "id": "n28",
+    "category": "nature",
+    "text": "Which animal carries its young in a pouch?",
+    "answers": [
+      "Kangaroo",
+      "Monkey",
+      "Bear",
+      "Deer"
+    ]
+  },
+  {
+    "id": "n29",
+    "category": "nature",
+    "text": "Which is the largest fish in the sea?",
+    "answers": [
+      "Whale shark",
+      "Great white shark",
+      "Blue whale",
+      "Tuna"
+    ]
+  },
+  {
+    "id": "n30",
+    "category": "nature",
+    "text": "Which part of a plant grows underground and takes in water?",
+    "answers": [
+      "The roots",
+      "The leaves",
+      "The petals",
+      "The stem"
+    ]
+  },
+  {
+    "id": "n31",
+    "category": "nature",
+    "text": "Which of these mammals lays eggs?",
+    "answers": [
+      "Platypus",
+      "Dolphin",
+      "Bat",
+      "Hedgehog"
+    ]
+  },
+  {
+    "id": "n32",
+    "category": "nature",
+    "text": "Which is the largest penguin?",
+    "answers": [
+      "Emperor penguin",
+      "King penguin",
+      "Adélie penguin",
+      "Little penguin"
+    ]
+  },
+  {
+    "id": "n33",
+    "category": "nature",
+    "text": "Which insect glows in the dark on summer nights?",
+    "answers": [
+      "Firefly",
+      "Bee",
+      "Ant",
+      "Grasshopper"
+    ]
+  },
+  {
+    "id": "n34",
+    "category": "nature",
+    "text": "What do koalas mostly eat?",
+    "answers": [
+      "Eucalyptus leaves",
+      "Bamboo",
+      "Grass",
+      "Fruit"
+    ]
+  },
+  {
+    "id": "n35",
+    "category": "nature",
+    "text": "Which bird fans out a colourful tail full of eyespots?",
+    "answers": [
+      "Peacock",
+      "Flamingo",
+      "Parrot",
+      "Swan"
+    ]
+  },
+  {
+    "id": "n36",
+    "category": "nature",
+    "text": "What does a whale breathe with?",
+    "answers": [
+      "Lungs",
+      "Gills",
+      "Its skin",
+      "Its fins"
+    ]
+  },
+  {
+    "id": "n37",
+    "category": "nature",
+    "text": "Which slow mammal spends most of its life hanging upside down in trees?",
+    "answers": [
+      "Sloth",
+      "Koala",
+      "Lemur",
+      "Monkey"
+    ]
+  },
+  {
+    "id": "n38",
+    "category": "nature",
+    "text": "What colour are flamingos, thanks to the food they eat?",
+    "answers": [
+      "Pink",
+      "Blue",
+      "Green",
+      "Yellow"
+    ]
+  },
+  {
+    "id": "n39",
+    "category": "nature",
+    "text": "What is the young of a horse called?",
+    "answers": [
+      "Foal",
+      "Calf",
+      "Kid",
+      "Cub"
+    ]
+  },
+  {
+    "id": "n40",
+    "category": "nature",
+    "text": "Which animal carries its shell house on its back and leaves a slimy trail?",
+    "answers": [
+      "Snail",
+      "Slug",
+      "Worm",
+      "Ant"
+    ]
+  },
+  {
     "id": "f01",
     "category": "food",
     "text": "Which country does sushi come from?",
@@ -1058,12 +1938,12 @@
   {
     "id": "f17",
     "category": "food",
-    "text": "Which plant do coffee beans come from?",
+    "text": "Coffee beans are the seeds found inside which part of the coffee plant?",
     "answers": [
-      "The coffee plant",
-      "The cocoa tree",
-      "The tea bush",
-      "The palm tree"
+      "The fruit",
+      "The root",
+      "The flower",
+      "The leaf"
     ]
   },
   {
@@ -1097,6 +1977,226 @@
       "Gnocco fritto",
       "Arancino",
       "Grissino"
+    ]
+  },
+  {
+    "id": "f21",
+    "category": "food",
+    "text": "Which country does feta cheese come from?",
+    "answers": [
+      "Greece",
+      "Italy",
+      "France",
+      "Spain"
+    ]
+  },
+  {
+    "id": "f22",
+    "category": "food",
+    "text": "What is the main ingredient of an omelette?",
+    "answers": [
+      "Eggs",
+      "Flour",
+      "Milk",
+      "Potatoes"
+    ]
+  },
+  {
+    "id": "f23",
+    "category": "food",
+    "text": "Which Italian dessert has a name that means \"cooked cream\"?",
+    "answers": [
+      "Panna cotta",
+      "Tiramisù",
+      "Cannolo",
+      "Zabaione"
+    ]
+  },
+  {
+    "id": "f24",
+    "category": "food",
+    "text": "Which Southeast Asian fruit is famous for its strong smell?",
+    "answers": [
+      "Durian",
+      "Mango",
+      "Papaya",
+      "Lychee"
+    ]
+  },
+  {
+    "id": "f25",
+    "category": "food",
+    "text": "Tacos come from the cuisine of which country?",
+    "answers": [
+      "Mexico",
+      "Spain",
+      "Peru",
+      "Brazil"
+    ]
+  },
+  {
+    "id": "f26",
+    "category": "food",
+    "text": "What is polenta made from?",
+    "answers": [
+      "Maize flour",
+      "Rice flour",
+      "Potatoes",
+      "Chickpea flour"
+    ]
+  },
+  {
+    "id": "f27",
+    "category": "food",
+    "text": "Which city is famous for its breaded cutlet and saffron risotto?",
+    "answers": [
+      "Milan",
+      "Turin",
+      "Venice",
+      "Florence"
+    ]
+  },
+  {
+    "id": "f28",
+    "category": "food",
+    "text": "Which vegetable is the main ingredient of baba ganoush?",
+    "answers": [
+      "Aubergine",
+      "Courgette",
+      "Pepper",
+      "Tomato"
+    ]
+  },
+  {
+    "id": "f29",
+    "category": "food",
+    "text": "What is the powdered Japanese green tea called?",
+    "answers": [
+      "Matcha",
+      "Sencha",
+      "Chai",
+      "Rooibos"
+    ]
+  },
+  {
+    "id": "f30",
+    "category": "food",
+    "text": "Which country is famous for strudel and Sachertorte?",
+    "answers": [
+      "Austria",
+      "Spain",
+      "Greece",
+      "Portugal"
+    ]
+  },
+  {
+    "id": "f31",
+    "category": "food",
+    "text": "Which cereal is used to make most beer?",
+    "answers": [
+      "Barley",
+      "Rice",
+      "Oats",
+      "Maize"
+    ]
+  },
+  {
+    "id": "f32",
+    "category": "food",
+    "text": "Which spice gives curry its yellow colour?",
+    "answers": [
+      "Turmeric",
+      "Cinnamon",
+      "Pepper",
+      "Nutmeg"
+    ]
+  },
+  {
+    "id": "f33",
+    "category": "food",
+    "text": "Which pasta has a name that means \"little tongues\"?",
+    "answers": [
+      "Linguine",
+      "Farfalle",
+      "Penne",
+      "Fusilli"
+    ]
+  },
+  {
+    "id": "f34",
+    "category": "food",
+    "text": "Which fruit is cider made from?",
+    "answers": [
+      "Apples",
+      "Oranges",
+      "Grapes",
+      "Plums"
+    ]
+  },
+  {
+    "id": "f35",
+    "category": "food",
+    "text": "What is a cappuccino made of?",
+    "answers": [
+      "Espresso and frothed milk",
+      "Tea and milk",
+      "Chocolate and cream",
+      "Espresso and water"
+    ]
+  },
+  {
+    "id": "f36",
+    "category": "food",
+    "text": "Which nut is used in gianduja chocolate?",
+    "answers": [
+      "Hazelnut",
+      "Almond",
+      "Walnut",
+      "Peanut"
+    ]
+  },
+  {
+    "id": "f37",
+    "category": "food",
+    "text": "Which vitamin are oranges famous for?",
+    "answers": [
+      "Vitamin C",
+      "Vitamin A",
+      "Vitamin D",
+      "Vitamin B12"
+    ]
+  },
+  {
+    "id": "f38",
+    "category": "food",
+    "text": "Which Sicilian pastry is a fried tube filled with ricotta?",
+    "answers": [
+      "Cannolo",
+      "Sfogliatella",
+      "Babà",
+      "Cassata"
+    ]
+  },
+  {
+    "id": "f39",
+    "category": "food",
+    "text": "Which country does kimchi come from?",
+    "answers": [
+      "Korea",
+      "Japan",
+      "China",
+      "Thailand"
+    ]
+  },
+  {
+    "id": "f40",
+    "category": "food",
+    "text": "Which fruit is the main ingredient of ketchup?",
+    "answers": [
+      "Tomato",
+      "Strawberry",
+      "Red pepper",
+      "Cherry"
     ]
   },
   {
@@ -1317,6 +2417,226 @@
       "80",
       "100",
       "60"
+    ]
+  },
+  {
+    "id": "p21",
+    "category": "games",
+    "text": "How many players does a volleyball team have on the court?",
+    "answers": [
+      "6",
+      "5",
+      "7",
+      "11"
+    ]
+  },
+  {
+    "id": "p22",
+    "category": "games",
+    "text": "In which sport do players hit a puck?",
+    "answers": [
+      "Ice hockey",
+      "Curling",
+      "Polo",
+      "Cricket"
+    ]
+  },
+  {
+    "id": "p23",
+    "category": "games",
+    "text": "How many holes are there in a standard round of golf?",
+    "answers": [
+      "18",
+      "9",
+      "12",
+      "21"
+    ]
+  },
+  {
+    "id": "p24",
+    "category": "games",
+    "text": "In chess, which piece can jump over the others?",
+    "answers": [
+      "Knight",
+      "Rook",
+      "Queen",
+      "Bishop"
+    ]
+  },
+  {
+    "id": "p25",
+    "category": "games",
+    "text": "How many numbers are there in the Italian game of tombola?",
+    "answers": [
+      "90",
+      "100",
+      "75",
+      "63"
+    ]
+  },
+  {
+    "id": "p26",
+    "category": "games",
+    "text": "How many players does a basketball team have on the court?",
+    "answers": [
+      "5",
+      "6",
+      "7",
+      "4"
+    ]
+  },
+  {
+    "id": "p27",
+    "category": "games",
+    "text": "Which city hosted the 2006 Winter Olympics?",
+    "answers": [
+      "Turin",
+      "Cortina d'Ampezzo",
+      "Milan",
+      "Innsbruck"
+    ]
+  },
+  {
+    "id": "p28",
+    "category": "games",
+    "text": "In tennis, what is the score called when both players have 40?",
+    "answers": [
+      "Deuce",
+      "Love",
+      "Advantage",
+      "Tie-break"
+    ]
+  },
+  {
+    "id": "p29",
+    "category": "games",
+    "text": "How many dots are there in total on a standard die?",
+    "answers": [
+      "21",
+      "18",
+      "24",
+      "36"
+    ]
+  },
+  {
+    "id": "p30",
+    "category": "games",
+    "text": "In the game of Go, which colour plays first?",
+    "answers": [
+      "Black",
+      "White",
+      "Red",
+      "Blue"
+    ]
+  },
+  {
+    "id": "p31",
+    "category": "games",
+    "text": "In which country was the tile game mahjong born?",
+    "answers": [
+      "China",
+      "Japan",
+      "Korea",
+      "India"
+    ]
+  },
+  {
+    "id": "p32",
+    "category": "games",
+    "text": "In a football league, how many points does a team get for a win?",
+    "answers": [
+      "3",
+      "2",
+      "1",
+      "4"
+    ]
+  },
+  {
+    "id": "p33",
+    "category": "games",
+    "text": "How many squares are there in a Sudoku grid?",
+    "answers": [
+      "81",
+      "64",
+      "100",
+      "72"
+    ]
+  },
+  {
+    "id": "p34",
+    "category": "games",
+    "text": "In chess, which is the tallest piece?",
+    "answers": [
+      "King",
+      "Queen",
+      "Bishop",
+      "Rook"
+    ]
+  },
+  {
+    "id": "p35",
+    "category": "games",
+    "text": "In which sport do you score with a slam dunk?",
+    "answers": [
+      "Basketball",
+      "Volleyball",
+      "Tennis",
+      "Handball"
+    ]
+  },
+  {
+    "id": "p36",
+    "category": "games",
+    "text": "How many balls are on the table at the start of a game of eight-ball pool, the cue ball included?",
+    "answers": [
+      "16",
+      "15",
+      "10",
+      "22"
+    ]
+  },
+  {
+    "id": "p37",
+    "category": "games",
+    "text": "In tic-tac-toe, how many symbols in a row do you need to win?",
+    "answers": [
+      "3",
+      "4",
+      "5",
+      "2"
+    ]
+  },
+  {
+    "id": "p38",
+    "category": "games",
+    "text": "In which country was chaturanga, the ancestor of chess, born?",
+    "answers": [
+      "India",
+      "China",
+      "Persia",
+      "Egypt"
+    ]
+  },
+  {
+    "id": "p39",
+    "category": "games",
+    "text": "How many points is the black ball worth in snooker?",
+    "answers": [
+      "7",
+      "5",
+      "6",
+      "10"
+    ]
+  },
+  {
+    "id": "p40",
+    "category": "games",
+    "text": "How many players are on the court in a game of tennis doubles?",
+    "answers": [
+      "4",
+      "2",
+      "6",
+      "8"
     ]
   }
 ]
