@@ -65,6 +65,7 @@
   "base_same_id": "The base pack cannot be the pack itself ({id}).",
   "derived_not_supported": "The pack derives from {id}: it must be loaded together with its base pack.",
   "base_missing": "The pack derives from “{id}”, which is not available: load that pack first.",
+  "derived_language": "A derived pack is written in the language of “{base}”, its master pack: “{base_lang}”, not “{lang}”. Leave default_language out, and put the texts in another language in translation files (pack.{lang}.json…).",
   "base_incompatible": "The pack needs “{id}” {needed} or newer (same major version); the one available is {found}.",
   "base_chain": "The base pack chain of “{id}” goes round in a circle or is longer than {max} levels.",
   "text_braces": "The text contains a word in curly braces: packs replace nothing, it will be shown as it is.",

@@ -65,6 +65,7 @@
   "base_same_id": "Il pack base non può essere il pack stesso ({id}).",
   "derived_not_supported": "Il pack deriva da {id}: va caricato insieme al suo pack base.",
   "base_missing": "Il pack deriva da «{id}», che non è disponibile: carica prima quel pack.",
+  "derived_language": "Un pack derivato è scritto nella lingua di «{base}», il suo pack master: «{base_lang}», non «{lang}». Togli default_language e metti i testi in un'altra lingua nei file di traduzione (pack.{lang}.json…).",
   "base_incompatible": "Il pack richiede «{id}» {needed} o più recente (stessa versione principale); quello disponibile è la {found}.",
   "base_chain": "La catena dei pack base di «{id}» gira in tondo o è più lunga di {max} livelli.",
   "text_braces": "Il testo contiene una parola tra graffe: nei pack non si sostituisce nulla, si vedrà così com'è.",

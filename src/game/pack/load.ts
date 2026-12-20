@@ -87,8 +87,15 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
       merged.set(path, encode(mergeFile(path, under.value, over.value, lang)));
     }
   }
+  // A derived pack is written in its master's language (decision of 2026-12-20): it may leave
+  // `default_language` out, and one that names another language is an error.
+  const own = top.manifest.default_language;
+  if (top !== full && own !== undefined && own !== lang) {
+    problems.error('pack.json', 'default_language', 'derived_language', { lang: String(own), base: String(full.manifest.id), base_lang: lang });
+    return fail();
+  }
   const { base: _base, ...manifest } = top.manifest;
-  merged.set('pack.json', encode(manifest));
+  merged.set('pack.json', encode({ ...manifest, default_language: lang }));
   // The manifest is the loaded pack's: a base's translations of its own manifest (`pack.it.json`)
   // would translate another pack's name, and their ids would not match (GDD 2 rule 3b).
   for (const path of [...merged.keys()]) if (MANIFEST_TRANSLATION.test(path) && !top.root.has(path)) merged.delete(path);

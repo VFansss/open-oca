@@ -91,7 +91,7 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
 | `description` | no | Testo: stringa nella lingua di default oppure `{ "it": "…", "en": "…" }`, traducibile anche da un pack derivato |
 | `authors` | no | lista di stringhe |
 | `license` | sì | identificativo della licenza oppure `proprietary` (GDD 26) |
-| `default_language` | sì | codice di lingua, per esempio `it` |
+| `default_language` | sì (no in un derivato) | codice di lingua, per esempio `it`. Un pack **derivato** è scritto nella lingua del suo pack master (decisione del 2026-12-20): può ometterla, e se la scrive diversa è l'errore `derived_language`; i testi in un'altra lingua vanno nei file di traduzione |
 | `base` | no | `{ "id", "min_version" }` (`min_version` in semver): se presente il pack è **derivato** |
 
 - **Anteprima:** un file facoltativo `preview.png` nella radice del pack, da
