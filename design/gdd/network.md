@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-12-13, dall'utente; scritta da Claude su "Decidi tu, rivedo io")
 > **Author**: Claude (stesura), utente (decisioni: P2P via link, segnalazione senza server)
-> **Last Updated**: 2026-12-19 (regola 3d: il pack della stanza)
+> **Last Updated**: 2026-12-20 (protocollo 5 implementato: il pack della stanza, l'aspetto dei posti, il filtro delle stanze pubbliche)
 > **Last Verified**: 2026-12-13 (POC costruita e verificata sul branch `feature/vertical-slice`)
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-13 — Lean mode
@@ -297,7 +297,8 @@ non in un posto. Il 3 (stesso giorno) aggiunge il gettone di rientro all'hello e
 `standIn` ai posti (regola 8d). Il 4 (2026-12-14) aggiunge a `room` la scelta
 della lobby (regola 4c) e il conto alla rovescia (regola 5b): un ospite con il 3
 è rifiutato (`version`). Il 5 (2026-12-19) aggiunge a `room` il pack della
-stanza (regola 3d); un ospite con il 4 è rifiutato (`version`). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
+stanza (regola 3d), a ogni posto il suo aspetto e il messaggio `look` dell'ospite
+(GDD 31 regola 6b, implementato il 2026-12-20); un ospite con il 4 è rifiutato (`version`). Un ospite è noto con l'id del suo collegamento (`g1`, `g2`, …);
 un posto con l'id del giocatore che diventa (`p<indice>`).
 
 | Da → a | Messaggio | Contenuto |
@@ -305,9 +306,10 @@ un posto con l'id del giocatore che diventa (`p<indice>`).
 | ospite → host | `hello` | versione protocollo, versione del gioco, nome (può essere vuoto), gettone di rientro (16–64 caratteri, facoltativo) |
 | ospite → host | `sit` | il posto che chiede: libero, o in gioco lasciato dal suo ospite |
 | ospite → host | `stand` | lascia il posto (solo fuori dalla partita) |
+| ospite → host | `look` | il nuovo colore (indice nella lista del tema, 0–63) e/o la nuova figura (`pack:<id>` o `arch:<n>`) del suo posto; solo nella stanza, fuori dalla partita. Chi ospita lo applica come nella lobby (GDD 31 regola 6b): un colore o una figura di un altro posto, o un ospite senza posto, non cambiano niente |
 | ospite → host | `act` | un'azione `roll`, `choose` o `ack` firmata col proprio posto |
 | ospite → host | `bye` | esce |
-| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora), gli ospiti senza posto, se c'è una partita, il pack della stanza (`pack`: id, versione, hash e nome; regola 3d), la scelta della lobby (`setup`: pack, Ruleset, tema, playlist, o nessuna), i secondi del conto alla rovescia (`starting`, 0–60, o nessuno) |
+| host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora, aspetto `look`: colore e figura, o nessuno per un posto vuoto), gli ospiti senza posto, se c'è una partita, il pack della stanza (`pack`: id, versione, hash e nome; regola 3d), la scelta della lobby (`setup`: pack, Ruleset, tema, playlist, o nessuna), i secondi del conto alla rovescia (`starting`, 0–60, o nessuno) |
 | host → ospite | `welcome` | posto (o nessuno: guarda), record di partita, hash da raggiungere |
 | host → ospite | `actions` | azioni `{atSeq, action}` dall'ultimo invio e hash dopo di esse |
 | host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn` |
@@ -475,7 +477,8 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 7 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
 | AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e come tre pill su una riga, tutte in vista e alte una riga, su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-32 | Nella stanza online, di chi ospita e dell'ospite, ci sono musica, sole/luna e schermo intero come nel menu principale; sole/luna cambia l'aspetto e lo rimette, la musica apre il suo riquadro; sul telefono il titolo sta sotto i tre pulsanti | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
-| AC-33 | Chi ospita gioca un pack caricato da file; un ospite che non ce l'ha vede "Questa stanza gioca con «Nome» 1.0.0…" e non entra; carica lo zip da "Carica un pack" e rientra da solo; la partita finisce sullo stesso hash, con le stesse figure sui due schermi. Un ospite con lo stesso id e la stessa versione ma un altro contenuto vede la frase "è diverso". In "Stanze pubbliche" il filtro "Solo il mio pack", acceso di default, nasconde la stanza a chi non ha il pack; spento la mostra con nome e versione del pack (regole 3c e 3d, 2026-12-19) | `session.test.ts` (protocollo 5); e2e `online.spec.ts` con la figura di prova del repo (GDD 26, regola 12) |
+| AC-33 | Chi ospita gioca un pack caricato da file; un ospite che non ce l'ha vede "Questa stanza gioca con «Nome» 1.0.0…" e non entra; carica lo zip da "Carica un pack" e rientra da solo; la partita finisce sullo stesso hash, con le stesse figure sui due schermi. Un ospite con lo stesso id e la stessa versione ma un altro contenuto vede la frase "è diverso". In "Stanze pubbliche" il filtro "Solo il mio pack", acceso di default, nasconde la stanza a chi non ha il pack; spento la mostra con nome e versione del pack (regole 3c e 3d, 2026-12-19) | `session.test.ts` (protocollo 5) ✅; `lobbies.test.ts` (`roomsFor`) ✅; `server/tests/core/protocol.test.ts` (il pack del riepilogo) ✅; e2e `online.spec.ts` "a guest without the room pack loads it…" con la figura di prova del repo (GDD 26, regola 12) ✅; `online-pack-missing-2026-12-20.png`, `online-public-all-packs-2026-12-20.png` |
+| AC-34 | Nella stanza l'ospite seduto apre il pannello dell'aspetto dalla sua pedina (solo la sua) e sceglie colore e figura; colori e figure degli altri posti sono ingrigiti; la scelta arriva a chi ospita e torna uguale a tutti gli schermi della stanza; durante la partita il messaggio `look` non cambia niente. Chi ospita sceglie per sé e per le IA dalla sua lobby (2026-12-20) | `session.test.ts` (protocollo 5) ✅; e2e `online.spec.ts` "a guest without the room pack loads it…" ✅; `online-guest-look-2026-12-20.png` |
 | AC-14 | "Gioca online" offre "Crea una stanza" (→ primo passo con il titolo della stanza, poi la lobby "Stanza online") ed "Entra in una stanza"; un testo che non è un invito è segnalato e la schermata resta | e2e `lobby-flow.spec.ts` ✅; `online-entry-2026-12-13.png` |
 
 ## Open Questions

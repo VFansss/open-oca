@@ -2,7 +2,7 @@
 // Pure and synchronous like the rest of src/game: the WebRTC transport is in src/play.
 
 export { cleanName, parseGuestMessage, parseHostMessage, PROTOCOL_VERSION, STARTING_MAX, TOKEN_MIN } from './protocol';
-export type { GuestMessage, HostMessage, RefuseReason, RoomGuest, RoomSeat, RoomSetup } from './protocol';
+export type { GuestMessage, HostMessage, RefuseReason, RoomGuest, RoomLook, RoomPack, RoomSeat, RoomSetup } from './protocol';
 export { HostSession } from './host';
 export type { HookSeat, HostGuest, HostOutbox, RoomHooks } from './host';
 export { GuestSession } from './guest';

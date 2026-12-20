@@ -12,7 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { StallWatch } from './play/stall';
 import { comebackToken } from './play/comeback';
-import { fetchLobbies, listingOf, LobbyCache, type LobbiesRead } from './play/lobbies';
+import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from './play/lobbies';
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
@@ -33,12 +33,12 @@ import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { TapCounter } from './play/taps';
-import type { HookSeat, HostSession, RoomHooks } from './game/net';
+import type { HookSeat, HostSession, RoomHooks, RoomPack } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
-import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, setLook, settleLooks, takenFor, type FigureRef, type LookChoices } from './play/seat-look';
+import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
 
@@ -250,13 +250,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
-  onLookPreview: (canvas, i, angle) => { // GDD 31 rule 6b: the turning pawn of the look panel
-    const preview = new PawnPreview(canvas, still());
-    lookPreview = preview;
-    const v = seatLook(i, true);
-    preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null, angle);
-    return () => { const at = preview.angle; preview.dispose(); return at; };
-  },
+  onLookPreview: (canvas, i, angle) => showLookPreview(canvas, i, angle),
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onChangeMode: () => toPicker(lobbyOnline),
   onLobbyBack: () => lobbyBack(),
@@ -457,26 +451,49 @@ function lookChoicesNow(): LookChoices {
 }
 
 /**
- * The colours, archetype and pack figure seat `i` shows (GDD 31 rule 6b): its own look, or with
- * `own` false its default; online the room does not carry looks yet, so every screen shows the
- * defaults. `lift` is the colour's index, unique on a table.
+ * The look seat `i` has on this screen (GDD 31 rule 6b): the lobby's, or on a guest's screen the
+ * one the room told (protocol 5), so every screen of a room draws the same pawns.
  */
-function seatLook(i: number, own: boolean): { color: string; dark: string; styleIndex: number; figure?: string; photo?: string; lift: number } {
+function lookNow(i: number): SeatLook {
   const c = lookChoicesNow();
-  const look = own ? lookOf(setup, i, c) : defaultLook(i, c);
+  if (!onlineGuest) return lookOf(setup, i, c);
+  const told = onlineGuest.session.seats.find(s => s.id === `p${i}`)?.look;
+  return told ? parseLook(told) ?? defaultLook(i, c) : defaultLook(i, c);
+}
+
+/**
+ * The colours, archetype and pack figure seat `i` shows (GDD 31 rule 6b), with the photo of its
+ * figure in its colour. `lift` is the colour's index, unique on a table.
+ */
+function seatLook(i: number): { color: string; dark: string; styleIndex: number; figure?: string; photo?: string; lift: number } {
+  const look = lookNow(i);
   const figure = packFigureOf(look.figure);
   const colors = palette[look.color % palette.length];
   const photo = figure ? figurePhotos?.photo(figure, colors.color) : undefined;
   return { ...colors, styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), ...(photo ? { photo } : {}), lift: look.color };
 }
 
-/** True when this screen's match uses the lobby's looks: a local one (online, the defaults for now). */
-function ownLooks(): boolean {
-  return !playingOnline() && onlineGuest === null;
+/** GDD 31 rule 6b: the turning pawn of the look panel for seat `i`; the call that closes it gives its angle. */
+function showLookPreview(canvas: HTMLCanvasElement, i: number, angle?: number): () => number {
+  const preview = new PawnPreview(canvas, still());
+  lookPreview = preview;
+  const v = seatLook(i);
+  preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null, angle);
+  return () => { const at = preview.angle; preview.dispose(); return at; };
 }
 
 /** The look panel's grids and, per seat, its look and what others hold (GDD 31 rule 6b). */
 function lookPickerView(): LookPickerView {
+  const c = lookChoicesNow();
+  return lookPickerOf(setup.seats.map((x, i) => (x.kind === 'empty' ? null : lookOf(setup, i, c))), i => setup.seats[i].kind !== 'empty' && setup.seats[i].kind !== 'online');
+}
+
+/**
+ * The look panel's grids, and per seat its look and what the other taken seats hold, from the
+ * looks of the seats (null: empty). `editable` says which seats may open the panel here: only
+ * they get their figures photographed in their colour.
+ */
+function lookPickerOf(looks: readonly (SeatLook | null)[], editable: (i: number) => boolean): LookPickerView {
   const c = lookChoicesNow();
   return {
     colors: palette.slice(0, c.colors),
@@ -485,16 +502,17 @@ function lookPickerView(): LookPickerView {
       const f = id ? pack.figures.find(x => x.id === id) : undefined;
       return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch };
     }),
-    seats: setup.seats.map((x, i) => {
-      const look = lookOf(setup, i, c), taken = takenFor(setup, i, c);
-      // The pack figures photographed in this seat's colour; an empty seat opens no panel.
+    seats: looks.map((own, i) => {
+      const look = own ?? defaultLook(i, c);
+      const others = looks.filter((l, k): l is SeatLook => l !== null && k !== i);
+      // The pack figures photographed in this seat's colour, for a seat that opens its panel here.
       const photos: Record<string, string> = {};
       const color = palette[look.color % palette.length].color;
-      if (x.kind !== 'empty') for (const ref of c.figures) {
+      if (own && editable(i)) for (const ref of c.figures) {
         const id = packFigureOf(ref), photo = id ? figurePhotos?.photo(id, color) : undefined;
         if (photo) photos[ref] = photo;
       }
-      return { color: look.color, figure: look.figure, takenColors: [...taken.colors], takenFigures: [...taken.figures], photos };
+      return { color: look.color, figure: look.figure, takenColors: others.map(l => l.color), takenFigures: others.map(l => l.figure), photos };
     }),
   };
 }
@@ -508,7 +526,7 @@ function showLobby(): void {
     online: lobbyOnline,
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
-    looks: setup.seats.map((_, i) => seatLook(i, !lobbyOnline)), lookPicker: lobbyOnline ? null : lookPickerView(),
+    looks: setup.seats.map((_, i) => seatLook(i)), lookPicker: lookPickerView(),
     canStart: canStart(setup, limits), canAdd: canAddSeat(setup, limits), minPlayers: limits.minPlayers,
     clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
     playlist: lobbyPlaylist(),
@@ -591,7 +609,7 @@ function requestStart(): void {
 /** The host's choice as a guest knows it from the room (GDD 6 rule 4c), or null. */
 function guestSetupInfo(): SetupInfo | null {
   const s = onlineGuest?.session.setup;
-  const p = s ? packs.get(s.pack) : undefined;
+  const p = s ? roomPackHere() : undefined;
   if (!s || !p || !p.rulesets.has(s.ruleset)) return null;
   return setupInfo(p, s.ruleset, s.playlist && p.playlists.has(s.playlist) ? s.playlist : null);
 }
@@ -758,6 +776,13 @@ async function loadPackFile(file: File): Promise<void> {
   }
   packProblems = [];
   usePack(r);
+  // Loaded for a room (GDD 6 rule 3d): the right pack goes back in by itself, another one says so again.
+  if (rejoin && r.hash === rejoin.pack.hash) {
+    const code = rejoin.code;
+    rejoin = null;
+    toJoin(code);
+    onlineGuest?.join(code, relay);
+  } else if (rejoin) showMissingPack();
 }
 
 /**
@@ -849,7 +874,7 @@ function lateSeats(d: Director): void {
   for (const p of d.players) {
     if (seats.some(s => s.id === p.id)) continue;
     const i = Number(p.id.slice(1)) || 0;
-    const s: SeatInfo = { id: p.id, name: p.name, ...seatLook(i, ownLooks()), human: localHuman(p.id), late: true };
+    const s: SeatInfo = { id: p.id, name: p.name, ...seatLook(i), human: localHuman(p.id), late: true };
     seats.push(s);
     hud.addSeat(s);
   }
@@ -878,7 +903,7 @@ function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
 function makeSeats(): SeatInfo[] {
   const online = onlineIds(setup);
   return playersOf(setup).map(p => ({
-    id: p.id, name: onlineHost ? hostNamed(p.name) : p.name, ...seatLook(p.seat, ownLooks()),
+    id: p.id, name: onlineHost ? hostNamed(p.name) : p.name, ...seatLook(p.seat),
     human: p.controller === 'human' && !online.includes(p.id),
   }));
 }
@@ -989,6 +1014,8 @@ function roomSeats(): HookSeat[] {
       guest, away, wins: wins.get(seatKey(i)) ?? 0, playing,
       // In the room a free seat; mid-match one its guest left, or a free one while the Ruleset has room (GDD 1 rule 18).
       open: !d ? x.kind === 'empty' : (playing && away) || (x.kind === 'empty' && !player && late),
+      // Its colour and figure (protocol 5): the guests draw the same pawns (GDD 31 rule 6b).
+      look: x.kind === 'empty' ? null : lookOf(setup, i, lookChoicesNow()),
     };
   });
 }
@@ -1035,7 +1062,22 @@ const roomHooks: RoomHooks = {
   defaultName: n => i18n.t('online_guest_name', { n }),
   // The lobby's choice, live on every guest's screen (GDD 6 rule 4c).
   setup: () => ({ pack: pack.manifest.id, ruleset: setup.ruleset, theme: setup.theme, playlist: setup.playlist }),
+  // The pack the room plays: a guest plays it only with the same hash (GDD 6 rule 3d).
+  pack: () => roomPackOf(pack),
+  // Each guest chooses its seat's colour and figure; what another seat holds is refused (GDD 31 rule 6b).
+  look: (guest, change) => {
+    const i = setup.seats.findIndex(x => x.kind === 'online' && x.guest === guest);
+    if (i < 0) return false;
+    const before = setup;
+    changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow()));
+    return setup !== before;
+  },
 };
+
+/** What a room tells of its pack (GDD 6 rule 3d): id, version, hash and its name in this page's language. */
+function roomPackOf(p: Pack): RoomPack {
+  return { id: p.manifest.id, version: p.manifest.version, hash: p.hash, name: (read(p.manifest.name).trim() || p.manifest.id).slice(0, 80) };
+}
 
 /** "You" means someone else on a guest's screen: a seat with that default name is "Host" online. */
 function hostNamed(name: string): string {
@@ -1138,7 +1180,7 @@ function showRoom(): void {
   if (scene === 'play' && !roomInMatch && all.some(s => s.playing && s.away)) roomInMatch = true;
   if (!(scene === 'play' && roomInMatch)) return;
   const standIns = h.session.standingIn;
-  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), ...seatLook(i, false) }] : []);
+  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), ...seatLook(i) }] : []);
   hud.showRoom(view, roomBarView(), chosenView(), setup.playlist !== null, {
     ...barHandlers(h),
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
@@ -1173,7 +1215,16 @@ let roomPublic = false;
 
 /** The line under "Play online" for a read. */
 function netStatus(r: LobbiesRead): Parameters<typeof hud.setNetStatus>[0] {
-  return 'error' in r ? { state: 'down', error: r.error } : { state: 'up', players: r.playing.players, rooms: r.playing.rooms, publicRooms: r.rooms.length };
+  // The count is of the rooms the list shows at first: those of this page's packs (protocol 5).
+  return 'error' in r ? { state: 'down', error: r.error } : { state: 'up', players: r.playing.players, rooms: r.playing.rooms, publicRooms: roomsFor(r.rooms, packHashes(), true).length };
+}
+
+/** "Only my packs" on the public rooms (protocol 5): ticked on every new page. */
+let onlyMyPacks = true;
+
+/** The hashes of the packs this page has. */
+function packHashes(): Set<string> {
+  return new Set([...packs.values()].map(p => p.hash));
 }
 
 /** "Public rooms": what was read on "Play online" if fresh, else a new read; `fresh` always reads. */
@@ -1184,21 +1235,29 @@ function toPublicRooms(fresh = false): void {
     onJoin: (code: string) => toJoin(code),
     onRefresh: () => toPublicRooms(true),
     onBack: () => toOnline(),
+    onMine: (on: boolean) => { onlyMyPacks = on; toPublicRooms(); },
   };
+  const mine = onlyMyPacks;
   const ready = lobbies.last && !fresh ? null : 'reading';
-  if (ready) hud.showPublicRooms({ state: 'reading' }, on);
+  if (ready) hud.showPublicRooms({ state: 'reading', mine }, on);
   void (fresh ? lobbies.refresh() : lobbies.get()).then(r => {
     if (scene !== 'publicrooms') return;
-    if ('error' in r) { hud.showPublicRooms({ state: 'error', error: r.error }, on); return; }
+    if ('error' in r) { hud.showPublicRooms({ state: 'error', error: r.error, mine }, on); return; }
     const time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(r.at);
-    hud.showPublicRooms({ state: 'ok', readAt: time, rooms: r.rooms.map(x => ({ code: x.code, host: x.host, title: listedTitle(x.ruleset, x.title), players: x.players, free: x.free, inMatch: x.inMatch })) }, on);
+    const rooms = roomsFor(r.rooms, packHashes(), mine).map(x => ({
+      code: x.code, host: x.host, title: listedTitle(x.ruleset, x.title, x.pack?.hash), players: x.players, free: x.free, inMatch: x.inMatch,
+      pack: x.pack ? `${x.pack.name} ${x.pack.version}` : null,
+    }));
+    hud.showPublicRooms({ state: 'ok', readAt: time, rooms, mine }, on);
   });
 }
 
 /** A listed room's "Mode · Ruleset": in this page's language when its pack has that Ruleset. */
-function listedTitle(ruleset: string, title: string): string {
-  const r = pack.rulesets.get(ruleset);
-  const mode = r ? pack.modes.get(r.mode) : undefined;
+function listedTitle(ruleset: string, title: string, hash?: string): string {
+  const p = hash ? packByHash(hash) : undefined;
+  if (!p) return title;
+  const r = p.rulesets.get(ruleset);
+  const mode = r ? p.modes.get(r.mode) : undefined;
   return r && mode ? `${read(mode.name)} · ${read(r.name)}` : title;
 }
 
@@ -1210,7 +1269,7 @@ function publishRoom(): void {
   const v = chosenView(), d = h.session.match;
   h.list(listingOf({
     seats: h.session.seats(), host: ownName() || i18n.t('online_host_name'), ruleset: setup.ruleset,
-    title: `${v.title} ${v.detail}`.trim(), inMatch: d !== null && d.phase !== 'over',
+    title: `${v.title} ${v.detail}`.trim(), inMatch: d !== null && d.phase !== 'over', pack: roomPackOf(pack),
   }));
 }
 
@@ -1243,8 +1302,8 @@ function toOldInvite(): void {
 let guestRecord: MatchRecord | null = null;
 /** Builds the guest's replica from the host's record, with the bundled pack it names. */
 function guestReplay(record: MatchRecord): Director {
-  const p = packs.get(record.pack.id);
-  if (!p) throw new Error(`no pack ${record.pack.id}`);
+  const p = packByHash(record.pack.hash);
+  if (!p) throw new Error(`no pack ${record.pack.id} ${record.pack.hash}`);
   guestRecord = record;
   return replay(p, record);
 }
@@ -1252,7 +1311,7 @@ function guestReplay(record: MatchRecord): Director {
 /** A replica from the host: on the table, this guest's seat the only one played here. */
 function guestMatch(d: Director): void {
   const g = onlineGuest!, r = guestRecord!;
-  const p = packs.get(r.pack.id)!;
+  const p = packByHash(r.pack.hash)!;
   if (p !== pack) { pack = p; hud.setPack(p); watchFigures(p); }
   const code = r.setup ? parseSetupCode(r.setup) : null;
   const chosen = code ? resolveSetup(p, code.choice) : null;
@@ -1273,7 +1332,7 @@ function guestMatch(d: Director): void {
   watchRoom = true;
   seats = d.players.map(x => {
     const i = Number(x.id.slice(1)) || 0;
-    return { id: x.id, name: x.name, ...seatLook(i, false), human: x.id === mine, late: lateIds(d).has(x.id) };
+    return { id: x.id, name: x.name, ...seatLook(i), human: x.id === mine, late: lateIds(d).has(x.id) };
   });
   beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), cardSeconds: config.network.cardSecondsOnline, standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
   // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
@@ -1288,6 +1347,13 @@ function guestMatch(d: Director): void {
 function showJoinScreen(): void {
   const g = onlineGuest;
   if (!g) return;
+  // Protocol 5: the room's pack, found here by its hash, is the one the guest's screen shows.
+  const told = g.session.pack;
+  if (told) {
+    const here = packByHash(told.hash);
+    if (!here) { leaveForPack(g, told); return; }
+    if (here !== pack) { pack = here; hud.setPack(here); watchFigures(here); }
+  }
   const error = guestError(g.session.state, g.session.reason, g.lost, g.relayError);
   const st = g.session.state;
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
@@ -1295,13 +1361,19 @@ function showJoinScreen(): void {
   const over = scene === 'play' && (offer || guestRoomOpen);
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
+  const you = g.session.you;
+  const mine = state === 'room' && you !== null ? g.session.seats.findIndex(s => s.guest === you) : -1;
   hud.showJoin({
     state, code: formatRoomCode(joinCode), link: roomLink(location.href, joinCode), info: guestSetupInfo(),
     // Back in the room while the host is still on the last match's results: wait for it (BUG-009).
     waitHost: scene === 'join' && st === 'playing' && g.session.hostInMatch,
     name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
-    seats: g.session.seats.map((s, i) => ({ ...s, ...seatLook(i, false) })),
+    seats: g.session.seats.map((s, i) => ({ ...s, ...seatLook(seatNumber(s.id, i)) })),
+    // The guest chooses its own seat's look (protocol 5); the host chooses the others.
+    lookPicker: mine >= 0 ? lookPickerOf(g.session.seats.map((s, i) => (s.kind === 'empty' ? null : lookNow(seatNumber(s.id, i)))), i => i === mine) : null,
   }, {
+    onLook: change => g.session.look(change),
+    onLookPreview: (canvas, angle) => showLookPreview(canvas, seatNumber(g.session.seats[mine]?.id ?? '', mine), angle),
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
     onGo: () => g.join(joinCode, relay),
     onSit: seat => g.sit(seat),
@@ -1316,6 +1388,52 @@ function showJoinScreen(): void {
       history.replaceState(null, '', location.href.split('#')[0]);
       toMenu();
     },
+  });
+}
+
+/** The number of a room seat (`p2` → 2), or `fallback`. */
+function seatNumber(id: string, fallback: number): number {
+  return Number(id.slice(1)) || fallback;
+}
+
+/** The pack of this page with the files `hash` names (protocol 5), or undefined. */
+function packByHash(hash: string): Pack | undefined {
+  for (const p of packs.values()) if (p.hash === hash) return p;
+  return undefined;
+}
+
+/** The pack of this page that is the joined room's, or undefined. */
+function roomPackHere(): Pack | undefined {
+  const told = onlineGuest?.session.pack;
+  return told ? packByHash(told.hash) : undefined;
+}
+
+/** A room whose pack this page lacks: the guest goes back in once that pack is loaded (GDD 6 rule 3d). */
+let rejoin: { readonly code: string; readonly pack: RoomPack } | null = null;
+
+/** Leaves a room whose pack this page does not have, and says which pack it is. */
+function leaveForPack(g: OnlineGuest, told: RoomPack): void {
+  if (onlineGuest === g) onlineGuest = null;
+  g.close();
+  rejoin = { code: joinCode, pack: told };
+  showMissingPack();
+}
+
+/** "This room plays «Name» 1.0.0", with "Load a pack" and "Back" (GDD 6 rule 3d). */
+function showMissingPack(): void {
+  const r = rejoin;
+  if (!r) return;
+  scene = 'join';
+  offTable();
+  const same = packs.get(r.pack.id);
+  hud.showJoin({
+    state: 'error', code: formatRoomCode(r.code), link: roomLink(location.href, r.code), info: null, waitHost: false, name: ownName(),
+    error: null, you: null, present: [], inMatch: false, log: null, seats: [],
+    missingPack: { name: r.pack.name, version: r.pack.version, differs: same?.manifest.version === r.pack.version },
+  }, {
+    onName: () => {}, onGo: () => {}, onSit: () => {}, onStand: () => {},
+    onLoadPack: () => { scene = 'loadpack'; offTable(); hud.showLoadPack(); },
+    onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
   });
 }
 
@@ -1373,6 +1491,7 @@ function offTable(): void {
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
 function toMenu(): void {
   leaveOnline();
+  rejoin = null;
   wins.clear();
   scene = 'menu';
   offTable();

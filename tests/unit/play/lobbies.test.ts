@@ -3,7 +3,9 @@
 // is older than lobby_cache_seconds; "Refresh" always reads again.
 import { describe, expect, it } from 'vitest';
 import { parseListing } from '../../../server/src/core/protocol';
-import { fetchLobbies, listingOf, LobbyCache, type LobbiesResult } from '../../../src/play/lobbies';
+import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesResult } from '../../../src/play/lobbies';
+
+const PACK = { id: 'openoca', version: '1.0.0', hash: '0123456789abcdef', name: 'Open Oca' };
 
 const ROOM = { code: 'K7Q2MF', at: 1, host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', free: 2, players: 1, inMatch: false };
 const answer = (body: unknown, status = 200): typeof fetch => (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
@@ -80,18 +82,28 @@ describe('listingOf', () => {
   const seat = (kind: string, over: Record<string, unknown> = {}) => ({ id: 'p0', name: 'x', kind, guest: null, away: false, wins: 0, playing: false, open: kind === 'empty', ...over }) as Parameters<typeof listingOf>[0]['seats'][number];
 
   it('in the room: the free seats a newcomer can take, the seats taken', () => {
-    const l = listingOf({ seats: [seat('local'), seat('ai'), seat('guest'), seat('empty'), seat('empty')], host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', inMatch: false });
-    expect(l).toEqual({ host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', free: 2, players: 3, inMatch: false });
+    const l = listingOf({ seats: [seat('local'), seat('ai'), seat('guest'), seat('empty'), seat('empty')], host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', inMatch: false, pack: PACK });
+    expect(l).toEqual({ host: 'Bea', ruleset: 'classic', title: 'Classic · With the director', free: 2, players: 3, inMatch: false, pack: PACK });
   });
 
   it('mid-match: the seats in play, and those a newcomer can take (left, or a late join)', () => {
-    const l = listingOf({ seats: [seat('local', { playing: true }), seat('guest', { playing: true, away: true, open: true }), seat('empty', { open: false })], host: 'Bea', ruleset: 'classic', title: 'Classic', inMatch: true });
+    const l = listingOf({ seats: [seat('local', { playing: true }), seat('guest', { playing: true, away: true, open: true }), seat('empty', { open: false })], host: 'Bea', ruleset: 'classic', title: 'Classic', inMatch: true, pack: PACK });
     expect(l).toMatchObject({ free: 1, players: 2, inMatch: true });
   });
 
   it('keeps the texts within what the server takes', () => {
-    const l = listingOf({ seats: [seat('local')], host: '  ' + 'B'.repeat(40), ruleset: 'r'.repeat(50), title: 'T'.repeat(100), inMatch: false });
-    expect([l.host.length, l.ruleset.length, l.title.length]).toEqual([24, 40, 80]);
+    const l = listingOf({ seats: [seat('local')], host: '  ' + 'B'.repeat(40), ruleset: 'r'.repeat(50), title: 'T'.repeat(100), inMatch: false, pack: { ...PACK, name: 'N'.repeat(100) } });
+    expect([l.host.length, l.ruleset.length, l.title.length, l.pack!.name.length]).toEqual([24, 40, 80, 80]);
     expect(parseListing(l)).not.toBeNull();
+  });
+});
+
+describe('roomsFor (protocol 5)', () => {
+  const mine = { ...ROOM, pack: PACK }, other = { ...ROOM, code: 'ABCD23', pack: { ...PACK, hash: 'fedcba9876543210' } }, old = { ...ROOM, code: 'WXYZ23' };
+  it('with "only my packs" keeps the rooms whose pack hash this page has, never an older host without one', () => {
+    expect(roomsFor([mine, other, old], new Set([PACK.hash]), true)).toEqual([mine]);
+  });
+  it('without it keeps every room', () => {
+    expect(roomsFor([mine, other, old], new Set([PACK.hash]), false)).toEqual([mine, other, old]);
   });
 });

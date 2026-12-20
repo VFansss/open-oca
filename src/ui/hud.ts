@@ -234,6 +234,14 @@ export interface LookPickerView {
   }[];
 }
 
+/** What the look panel works on (GDD 31 rule 6b): seat names, the grids, what a choice does, and the turning pawn. */
+interface LookTarget {
+  readonly names: readonly string[];
+  readonly picker: LookPickerView;
+  pick(seat: number, change: { color?: number; figure?: string }): void;
+  preview(canvas: HTMLCanvasElement, seat: number, angle?: number): () => number;
+}
+
 /** What an online room's lobby adds: the bar at the top, and what the host does with a guest. */
 export interface LobbyRoom {
   readonly bar: RoomBarView;
@@ -361,7 +369,8 @@ export class Hud {
   private stopPreview: (() => number) | null = null;
   /** How far the preview had turned when a choice redrew the panel: the new one goes on from there. */
   private previewAngle: number | undefined;
-  private lookState: { setup: MatchSetup; view: LobbyView } | null = null;
+  /** What the look panel works on: the lobby's seats, or the guest's own seat in its room. */
+  private lookState: LookTarget | null = null;
 
   constructor(
     host: HTMLElement,
@@ -844,8 +853,8 @@ export class Hud {
       const clear = i === 0
         ? html`<span class="clear" aria-hidden="true"></span>`
         : html`<button class="clear${x.kind === 'online' ? ' free' : ''}" data-i="${i}" aria-label="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}" title="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}">✕</button>`;
-      // GDD 31 rule 6b: the pawn opens the look panel of its seat.
-      const pawn = view.lookPicker
+      // GDD 31 rule 6b: the pawn opens the look panel of its seat; a guest's seat is the guest's to choose.
+      const pawn = view.lookPicker && x.kind !== 'online'
         ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
         : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
       return [html`<li class="seat k-${x.kind}" style="--c:${c.color}">
@@ -927,8 +936,10 @@ export class Hud {
     const open = wasLobby ? this.lookSeat : null;
     this.closeLook(false);
     this.lookSeat = null;
-    if (open !== null && view.lookPicker && setup.seats[open]?.kind !== 'empty') this.openLook(open, setup, view);
-    this.lookState = { setup, view };
+    this.lookState = view.lookPicker
+      ? { names: setup.seats.map(x => x.name), picker: view.lookPicker, pick: (i, change) => this.cb.onSeatLook(i, change), preview: (canvas, i, angle) => this.cb.onLookPreview(canvas, i, angle) }
+      : null;
+    if (open !== null && setup.seats[open] && setup.seats[open].kind !== 'empty' && setup.seats[open].kind !== 'online') this.openLook(open);
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
@@ -946,12 +957,12 @@ export class Hud {
    * grid of figures. What another occupied seat holds is greyed out and cannot be chosen; a
    * choice redraws the lobby, which opens the panel again on the same seat.
    */
-  openLook(i: number, setup = this.lookState?.setup, view = this.lookState?.view): void {
-    const picker = view?.lookPicker, seat = picker?.seats[i], lobby = this.screen.querySelector<HTMLElement>('.panel.lobby');
-    if (!setup || !view || !picker || !seat || !lobby) return;
+  openLook(i: number): void {
+    const target = this.lookState, picker = target?.picker, seat = picker?.seats[i], lobby = this.screen.querySelector<HTMLElement>('.panel.lobby');
+    if (!target || !picker || !seat || !lobby) return;
     this.closeLook(false);
     const t = this.tr.t.bind(this.tr);
-    const name = setup.seats[i].name;
+    const name = target.names[i] ?? '';
     const colors = picker.colors.map((c, k) => {
       const taken = seat.takenColors.includes(k), on = k === seat.color;
       return html`<button class="swatch${on ? ' on' : ''}" data-k="${k}" style="--c:${c.color};--d:${c.dark}" aria-pressed="${String(on)}" aria-label="${t('look_color', { n: k + 1 })}"${taken ? ` disabled title="${t('look_taken')}"` : ''}></button>`;
@@ -982,9 +993,9 @@ export class Hud {
       </div>`);
     lobby.append(box);
     this.lookSeat = i;
-    this.stopPreview = this.cb.onLookPreview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i, this.previewAngle);
-    box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => this.cb.onSeatLook(i, { color: Number(b.dataset.k) })));
-    box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => this.cb.onSeatLook(i, { figure: b.dataset.ref! })));
+    this.stopPreview = target.preview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i, this.previewAngle);
+    box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { color: Number(b.dataset.k) })));
+    box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { figure: b.dataset.ref! })));
     box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
     box.addEventListener('click', e => { if (e.target === box) this.closeLook(); }); // a click outside the card
     box.querySelector<HTMLButtonElement>('.swatch.on, .lookdone')?.focus({ preventScroll: true });
@@ -1033,9 +1044,22 @@ export class Hud {
     showHostRoom(this.screen, this.tr, seats, bar, { ...chosen, playlist }, on);
   }
 
-  /** The guest's join screen (GDD 6). */
+  /**
+   * The guest's join screen (GDD 6). In the room the guest's pawn opens the look panel of its
+   * seat (protocol 5); the panel stays open across the redraws each room message makes.
+   */
   showJoin(view: JoinView, on: JoinHandlers): void {
+    const wasRoom = !this.screen.classList.contains('hidden') && this.screen.querySelector('.panel.join') !== null;
+    const open = wasRoom ? this.lookSeat : null;
+    this.closeLook(false);
+    this.lookSeat = null;
     showJoin(this.screen, this.tr, view, on);
+    const mine = view.lookPicker ? view.seats.findIndex(s => s.guest === view.you && view.you !== null) : -1;
+    this.lookState = mine >= 0 && view.lookPicker && on.onLook && on.onLookPreview
+      ? { names: view.seats.map(s => s.name), picker: view.lookPicker, pick: (_, change) => on.onLook!(change), preview: (canvas, _, angle) => on.onLookPreview!(canvas, angle) }
+      : null;
+    this.screen.querySelectorAll<HTMLButtonElement>('.join .seat .look').forEach(b => b.addEventListener('click', () => this.openLook(Number(b.dataset.i))));
+    if (open !== null && open === mine) this.openLook(open);
     // The room before the match has the menu's corner too; over the match the pause menu has it.
     if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.join')!);
   }
