@@ -11,7 +11,7 @@ import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
 import { makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
-import { isPackFigure } from './pack-figures';
+import { dressedColor, dressFigure, freeDressed, isPackFigure } from './pack-figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
@@ -226,7 +226,7 @@ export class BoardScene {
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
-      if (isPackFigure(o)) return; // the pack's figures are shared with the next table (pack-figures.ts)
+      if (isPackFigure(o)) { freeDressed(o); return; } // the pack's figures are shared with the next table (pack-figures.ts)
       o.geometry.dispose();
       for (const m of ([] as THREE.Material[]).concat(o.material)) {
         if (shared.has(m)) continue;
@@ -524,6 +524,16 @@ export class BoardScene {
     }).map(([id]) => id);
   }
 
+  /** The colour each pawn's figure wears where it takes the player's (GDD 2 rule 13), by player: for the checks. */
+  get tintedPawns(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [id, p] of this.pawns) {
+      const c = dressedColor(p.group);
+      if (c !== null) out[id] = c;
+    }
+    return out;
+  }
+
   private addPawn(seat: SeatView): void {
     const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat), seat.lift);
     // By night a light of the pawn's colour on the ground around its base, so it is found at a
@@ -541,10 +551,13 @@ export class BoardScene {
     this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [] });
   }
 
-  /** A copy of the pack figure this seat wears, or null for its archetype (also when the figure did not load). */
+  /**
+   * A copy of the pack figure this seat wears, in the seat's colour where the figure takes it
+   * (GDD 2 rule 13), or null for its archetype (also when the figure did not load).
+   */
   private figureFor(seat: SeatView): THREE.Object3D | null {
     const f = seat.figure ? this.figures.get(seat.figure) : null;
-    return f ? f.clone() : null;
+    return f ? dressFigure(f, seat.color) : null;
   }
 
   /**
@@ -558,7 +571,7 @@ export class BoardScene {
       const old = body?.getObjectByName('figure');
       if (!body || !old) continue;
       body.remove(old);
-      old.traverse(o => { if (o instanceof THREE.Mesh && !isPackFigure(o)) o.geometry.dispose(); });
+      old.traverse(o => { if (!(o instanceof THREE.Mesh)) return; if (isPackFigure(o)) freeDressed(o); else o.geometry.dispose(); });
       const next = this.figureFor(p.seat) ?? makeArchetype(p.seat.styleIndex, p.seat.color, p.seat.dark);
       next.name = 'figure';
       body.add(next);

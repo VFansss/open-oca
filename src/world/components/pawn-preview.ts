@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { makePawn, sharedMaterials } from './figures';
-import { isPackFigure } from './pack-figures';
+import { dressFigure, freeDressed, isPackFigure } from './pack-figures';
 
 /** Where the pawn starts, turned a little from the camera. */
 const START_ANGLE = 0.5;
@@ -34,10 +34,10 @@ export class PawnPreview {
     this.camera.lookAt(0, 0.45, 0);
   }
 
-  /** Shows a pawn: the base in `color`/`dark` and `figure` on it, or the archetype `archetype`. */
+  /** Shows a pawn: the base in `color`/`dark` and `figure` on it, dressed in `color` where it takes it, or the archetype `archetype`. */
   show(archetype: number, color: string, dark: string, figure: THREE.Object3D | null, angle = START_ANGLE): void {
     if (this.pawn) { this.scene.remove(this.pawn); freeOwn(this.pawn); }
-    this.pawn = makePawn(archetype, color, dark, figure ? figure.clone() : null);
+    this.pawn = makePawn(archetype, color, dark, figure ? dressFigure(figure, color) : null);
     this.pawn.rotation.y = angle;
     this.scene.add(this.pawn);
     if (this.still) { this.renderer.render(this.scene, this.camera); return; }
@@ -68,11 +68,12 @@ export class PawnPreview {
   }
 }
 
-/** Frees a pawn's own geometry: the shared materials and the pack figures stay. */
+/** Frees a pawn's own geometry and dressed materials: the shared materials and the pack figures stay. */
 function freeOwn(g: THREE.Object3D): void {
   const shared = new Set(sharedMaterials());
   g.traverse(o => {
-    if (!(o instanceof THREE.Mesh) || isPackFigure(o)) return;
+    if (!(o instanceof THREE.Mesh)) return;
+    if (isPackFigure(o)) { freeDressed(o); return; }
     o.geometry.dispose();
     for (const m of ([] as THREE.Material[]).concat(o.material)) if (!shared.has(m)) m.dispose();
   });

@@ -131,5 +131,11 @@
   "figure_image_format": "L'immagine della figura è {format}: solo PNG o JPEG.",
   "figure_extension": "La figura richiede l'estensione {extension}, che il gioco non sa decodificare.",
   "figure_model_path": "Il modello {model} deve essere un file .glb nella cartella figures/.",
-  "figure_model_missing": "Il modello {model} non è nel pack."
+  "figure_model_missing": "Il modello {model} non è nel pack.",
+  "figure_tint_no_mask": "La figura {id} ha un tint ma nessuna tint_mask: tiene i suoi colori. npm run pack crea la maschera.",
+  "figure_mask_no_tint": "La figura {id} ha una tint_mask ma nessun tint, il colore che la maschera sostituisce.",
+  "figure_mask_path": "La maschera del colore {mask} deve essere un file .png nella cartella figures/.",
+  "figure_mask_missing": "La maschera del colore {mask} non è nel pack.",
+  "figure_mask_format": "La maschera del colore {mask} non è un PNG.",
+  "figure_mask_too_big": "La maschera del colore {mask} è {width}×{height} px: al massimo {max} px per lato."
 }

@@ -20,4 +20,5 @@ export { darkVariant, luminance } from './color';
 export { loadPack, MAX_DERIVED_LEVELS } from './load';
 export { FIGURE_LIMITS, FIGURES_FILE, imageSize, inspectGlb, type GlbInfo, type PackFigure } from './figures';
 export { themedPack } from './themed';
+export { parseHex, TINT_TOLERANCE, tintMask } from './tint';
 export type { BaseRef, LoadOptions, LoadResult } from './load';

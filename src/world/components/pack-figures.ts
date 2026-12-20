@@ -1,6 +1,7 @@
 // The figures of a pack on the table (design/gdd/players.md, rule 7 and the scale formula):
 // each `.glb` of `pack.figures` is decoded once, brought to the pawn's height, centred on
-// the base and stood on its top face. Which seat wears which figure is the lobby's
+// the base and stood on its top face. A figure with a tint mask wears the player's colour
+// where the mask is white (GDD 2 rule 13). Which seat wears which figure is the lobby's
 // (src/play/seat-look.ts).
 
 import * as THREE from 'three';
@@ -34,11 +35,24 @@ export function isPackFigure(o: THREE.Object3D): boolean {
   return o.userData[OWNED] === true;
 }
 
+/** A figure's tint: the colour its mask's part has, and the mask (white where the player's colour goes). */
+export interface FigureTint {
+  readonly color: string;
+  readonly mask: THREE.Texture;
+}
+
+/** The tint of each fitted figure that has one. Not in `userData`: a clone copies that as JSON. */
+const tints = new WeakMap<THREE.Object3D, { from: THREE.Color; mask: THREE.Texture }>();
+
+/** Marks a material made for one pawn by `dressFigure`: the pawn's owner frees it. */
+const DRESSED = 'dressedFigure';
+
 /**
  * Decodes one figure and fits it: a group holding the model, scaled and moved so it stands
- * on the base. Throws when the bytes cannot be read or the model has no height.
+ * on the base. With `tint`, `dressFigure` recolours it. Throws when the bytes cannot be read
+ * or the model has no height.
  */
-export async function buildFigure(bytes: Uint8Array): Promise<THREE.Group> {
+export async function buildFigure(bytes: Uint8Array, tint?: FigureTint): Promise<THREE.Group> {
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   const gltf = await new GLTFLoader().parseAsync(buffer, '');
   const model = gltf.scene;
@@ -53,7 +67,78 @@ export async function buildFigure(bytes: Uint8Array): Promise<THREE.Group> {
     o.userData[OWNED] = true;
     if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; }
   });
+  if (tint) tints.set(holder, { from: new THREE.Color(tint.color), mask: tint.mask });
   return holder;
+}
+
+/** True when `figure` (as built by `buildFigure`) takes the player's colour. */
+export function hasTint(figure: THREE.Object3D): boolean {
+  return tints.has(figure);
+}
+
+/**
+ * A copy of `figure` for one pawn: with a tint, its textured materials become copies that
+ * paint `color` where the mask is white, keeping the texture's light and shade (the ratio of
+ * its brightness to the tint's); without one, a plain clone sharing everything. Free it with
+ * `freeDressed`.
+ */
+export function dressFigure(figure: THREE.Object3D, color: string): THREE.Object3D {
+  const copy = figure.clone();
+  const tint = tints.get(figure);
+  if (!tint) return copy;
+  const to = new THREE.Color(color);
+  copy.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const dress = (m: THREE.Material): THREE.Material => {
+      if (!(m instanceof THREE.MeshStandardMaterial) || !m.map) return m;
+      const d = m.clone();
+      d.userData[DRESSED] = true;
+      d.userData.tintTo = color;
+      // The tint as the shader sees it: the texture's colour times the material's factor.
+      const uniforms = { tintMask: { value: tint.mask }, tintFrom: { value: tint.from.clone().multiply(m.color) }, tintTo: { value: to } };
+      d.onBeforeCompile = shader => {
+        Object.assign(shader.uniforms, uniforms);
+        shader.fragmentShader = 'uniform sampler2D tintMask;\nuniform vec3 tintFrom;\nuniform vec3 tintTo;\n' + shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            float tintAmount = texture2D(tintMask, vMapUv).r;
+            float tintLight = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(dot(tintFrom, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+            diffuseColor.rgb = mix(diffuseColor.rgb, tintTo * tintLight, tintAmount);
+          }`,
+        );
+      };
+      d.customProgramCacheKey = () => 'figure-tint';
+      return d;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(dress) : dress(o.material);
+  });
+  return copy;
+}
+
+/** The colour a pawn's dressed figure wears (`dressFigure`), or null when it wears none: for the checks. */
+export function dressedColor(o: THREE.Object3D): string | null {
+  let found: string | null = null;
+  o.traverse(m => {
+    if (found === null && m instanceof THREE.Mesh) for (const x of ([] as THREE.Material[]).concat(m.material)) if (x.userData[DRESSED] === true) found = x.userData.tintTo as string;
+  });
+  return found;
+}
+
+/** Frees the materials `dressFigure` made for a pawn; the pack's own stay (they are the cache's). */
+export function freeDressed(o: THREE.Object3D): void {
+  if (!(o instanceof THREE.Mesh)) return;
+  for (const m of ([] as THREE.Material[]).concat(o.material)) if (m.userData[DRESSED] === true) m.dispose();
+}
+
+/** A tint mask's PNG as a texture laid on the figure's UVs like its colour texture (glTF: not flipped). */
+async function maskTexture(png: Uint8Array): Promise<THREE.Texture> {
+  const bitmap = await createImageBitmap(new Blob([png as BlobPart], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const t = new THREE.Texture(bitmap);
+  t.flipY = false;
+  t.colorSpace = THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return t;
 }
 
 /** The figures of the pack decoded last: one pack at a time is kept. */
@@ -71,7 +156,8 @@ export function packFigures(pack: Pack): Promise<(THREE.Group | null)[]> {
     const bytes = pack.file(f.model);
     if (!bytes) return null;
     try {
-      return await buildFigure(bytes);
+      const mask = f.tint && f.tintMask ? pack.file(f.tintMask) : undefined;
+      return await buildFigure(bytes, f.tint && mask ? { color: f.tint, mask: await maskTexture(mask) } : undefined);
     } catch (err) {
       console.warn(`figure ${f.id}:`, err);
       return null;
@@ -82,6 +168,7 @@ export function packFigures(pack: Pack): Promise<(THREE.Group | null)[]> {
 }
 
 function freeFigures(list: (THREE.Group | null)[]): void {
+  for (const g of list) if (g) tints.get(g)?.mask.dispose();
   for (const g of list) g?.traverse(o => {
     if (!(o instanceof THREE.Mesh)) return;
     o.geometry.dispose();

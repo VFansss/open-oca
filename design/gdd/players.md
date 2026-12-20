@@ -70,7 +70,10 @@ altri posti prendono l'archetipo `i mod numero_archetipi` del tema (art bible
 quelle del pack e gli archetipi, e due giocatori non hanno mai la stessa figura
 (GDD 31 regola 6b, decisione del 2026-12-20). Il gioco porta ogni figura del pack all'altezza della pedina, la centra
 sulla pedana e ve la appoggia; la figura guarda verso +Z, come le pedine della
-pipeline (GDD 26, regola 7). Il personaggio non ha effetti sulle regole.
+pipeline (GDD 26, regola 7). Se la figura ha una parte nel colore del
+giocatore (GDD 2, regola 13, per esempio la maglia), quella parte prende il
+colore scelto, sul tavolo e nell'anteprima della lobby (decisione dell'utente
+del 2026-12-20). Il personaggio non ha effetti sulle regole.
 Di notte, attorno alla pedana, una luce morbida del colore del giocatore
 illumina il terreno, così la pedina si trova subito sul tabellone (richiesta
 dell'utente del 2026-12-20); di giorno non c'è.

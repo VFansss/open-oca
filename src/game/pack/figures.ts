@@ -20,6 +20,10 @@ export interface PackFigure {
   readonly name: Text;
   /** The `.glb` path inside the pack, under `figures/`. */
   readonly model: string;
+  /** The colour the mask's part has in the texture (`#rrggbb`); with `tintMask`, recoloured with the player's colour. */
+  readonly tint?: string;
+  /** The PNG path of the tint mask inside the pack: white where the player's colour goes. */
+  readonly tintMask?: string;
 }
 
 /** What a `.glb` holds, as far as the checks need it. */
@@ -30,6 +34,7 @@ export interface GlbInfo {
 }
 
 const MODEL_PATH = /^figures\/[a-z0-9_-]+\.glb$/;
+const MASK_PATH = /^figures\/[a-z0-9_.-]+\.png$/;
 
 type Obj = { [key: string]: JsonValue };
 const isObj = (v: JsonValue | undefined): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -42,7 +47,8 @@ const num = (v: JsonValue | undefined, fallback: number): number => (typeof v ==
  */
 export function readFigures(
   docs: ReadonlyMap<string, JsonValue>, files: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>,
-  lang: string, problems: ProblemList, parseItem: (value: JsonValue, path: string) => PackFigure | null,
+  lang: string, problems: ProblemList,
+  parseItem: (value: JsonValue, path: string) => (PackFigure & { readonly tint_mask?: string }) | null,
 ): PackFigure[] {
   const doc = docs.get(FIGURES_FILE);
   if (doc === undefined) return [];
@@ -60,9 +66,36 @@ export function readFigures(
     if (!MODEL_PATH.test(f.model)) { problems.error(FIGURES_FILE, joinPath(at, 'model'), 'figure_model_path', { model: f.model }); return; }
     if (!files.has(f.model)) { problems.error(FIGURES_FILE, joinPath(at, 'model'), 'figure_model_missing', { model: f.model }); return; }
     if (!readable.has(f.model)) return; // the container already said what is wrong with it
-    if (checkFigureModel(f.model, files.get(f.model)!, problems)) out.push({ id: f.id, name: f.name, model: f.model });
+    if (!checkFigureModel(f.model, files.get(f.model)!, problems)) return;
+    const tint = checkTint(f, at, files, readable, problems);
+    if (tint === false) return;
+    out.push({ id: f.id, name: f.name, model: f.model, ...tint });
   });
   return out;
+}
+
+/**
+ * The tint of a figure (rule 13): `{tint, tintMask}` when both are there and the mask is a PNG
+ * within the limits, `{}` when the figure has no tint, false after an error. A tint without its
+ * mask is a warning: the figure keeps its colours (`npm run pack` makes the mask).
+ */
+function checkTint(
+  f: PackFigure & { readonly tint_mask?: string }, at: string, files: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>, problems: ProblemList,
+): { tint?: string; tintMask?: string } | false {
+  const mask = f.tint_mask;
+  if (mask === undefined) {
+    if (f.tint !== undefined) problems.warn(FIGURES_FILE, joinPath(at, 'tint'), 'figure_tint_no_mask', { id: f.id });
+    return {};
+  }
+  const err = (code: string, params: Record<string, string | number> = {}): false => { problems.error(FIGURES_FILE, joinPath(at, 'tint_mask'), code, params); return false; };
+  if (f.tint === undefined) return err('figure_mask_no_tint', { id: f.id });
+  if (!MASK_PATH.test(mask)) return err('figure_mask_path', { mask });
+  if (!files.has(mask)) return err('figure_mask_missing', { mask });
+  if (!readable.has(mask)) return false;
+  const size = imageSize(files.get(mask)!);
+  if (size?.mime !== 'image/png') return err('figure_mask_format', { mask });
+  if (Math.max(size.width, size.height) > FIGURE_LIMITS.imageSide) return err('figure_mask_too_big', { mask, width: size.width, height: size.height, max: FIGURE_LIMITS.imageSide });
+  return { tint: f.tint.toLowerCase(), tintMask: mask };
 }
 
 /** Checks one figure's model against the limits; true when it passes. */

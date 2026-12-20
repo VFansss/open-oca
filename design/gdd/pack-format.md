@@ -305,6 +305,26 @@ pack derivato può contenere soltanto `pack.json`, `figures.json` e i modelli.
   `id` si fondono (GDD 3, regola 6). Scheletri e animazioni sono ammessi; per
   ora il gioco li ignora. Un `.glb` in
   `figures/` che nessuna figura usa è un file inutilizzato (avviso).
+- **Una parte nel colore del giocatore** *(decisione dell'utente del
+  2026-12-20)*. Una figura può dire quale sua parte (per esempio una maglia)
+  prende il colore del giocatore. Tre campi facoltativi:
+  - `tint`: il colore che quella parte ha nella texture, `#rrggbb`;
+  - `tint_mask`: il percorso di un PNG sotto `figures/`, la **maschera**,
+    bianca dove va il colore del giocatore e nera altrove, sugli stessi UV
+    della texture; la fa `npm run pack` (GDD 26, regola 11), o la ritocca a
+    mano chi fa il pack;
+  - `tint_tolerance`: quanto un pixel può scostarsi da `tint` ed entrare
+    nella maschera quando la fa `npm run pack` (1–100, default 30).
+
+  Il gioco dipinge il colore del giocatore dove la maschera è bianca e tiene
+  luci e ombre della texture: la luminosità di ogni pixel rispetto a quella di
+  `tint`. Controlli: `tint` senza `tint_mask` è un avviso
+  (`figure_tint_no_mask`) e la figura tiene i suoi colori; `tint_mask` senza
+  `tint` è `figure_mask_no_tint`; una maschera fuori da `figures/`, mancante,
+  non PNG o con un lato oltre 1024 px è `figure_mask_path`,
+  `figure_mask_missing`, `figure_mask_format`, `figure_mask_too_big`. La
+  maschera conta come file usato. La foto della figura (GDD 13, regola 7)
+  resta nei colori della texture.
 - Le figure non dipendono dal tema: un tema cambia tutto tranne i personaggi
   (GDD 32, regola 6).
 
@@ -800,6 +820,13 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   `KHR_draco_mesh_compression` e una con un `uri` esterno, **WHEN** si valida,
   **THEN** ci sono i cinque errori della tabella, ciascuno con il percorso del
   suo `.glb`; un `.glb` in `figures/` che nessuna figura usa dà un avviso.
+- **AC-33** (colore della figura, regola 13, 2026-12-20) — **GIVEN** una figura
+  con `tint` e la sua `tint_mask`, **WHEN** si valida, **THEN** è valida senza
+  avvisi e porta colore e maschera; con `tint` e senza maschera c'è
+  l'avviso `figure_tint_no_mask`; una maschera senza `tint`, fuori da
+  `figures/`, mancante o da 2048 px dà il suo errore. **GIVEN** due posti con
+  due figure così, **WHEN** comincia la partita, **THEN** ogni figura porta il
+  colore del suo posto dove la maschera è bianca.
 
 **Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
 (regola 9) li coprono i GDD proprietari (1, 8, 10, 11, 32), tranne i range di

@@ -296,7 +296,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   const cited = new Set(['preview.png']);
   for (const [name, theme] of themes) for (const t of theme.music?.tracks ?? []) cited.add(musicPath(name, t.file));
   const figuresDoc = docs.get(FIGURES_FILE);
-  if (Array.isArray(figuresDoc)) for (const f of figuresDoc) if (isObject(f) && typeof f.model === 'string') cited.add(f.model);
+  if (Array.isArray(figuresDoc)) for (const f of figuresDoc) if (isObject(f)) for (const k of ['model', 'tint_mask']) if (typeof f[k] === 'string') cited.add(f[k] as string);
   for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
 
   // A Ruleset names a Mode file: one that failed is reported there, not as unknown here.

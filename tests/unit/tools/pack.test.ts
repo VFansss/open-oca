@@ -6,7 +6,9 @@ import { config } from '../../../src/config';
 import { inspectGlb, loadPack, type PackFiles } from '../../../src/game/pack';
 import { bundledPackFiles } from '../../../src/play/bundled-pack';
 import { openZip } from '../../../src/play/zip';
-import { buildPack, prepareFigure } from '../../../tools/pack/build';
+import { buildPack, makeTintMask, prepareFigure } from '../../../tools/pack/build';
+import sharp from 'sharp';
+import { strToU8, unzipSync } from 'fflate';
 import { checkerPng, stickFigureGlb, stickPackFiles } from '../../shared/stick-figure';
 
 const load = { gameVersion: config.gameVersion, language: 'en', bases: (id: string): PackFiles | undefined => (id === 'openoca' ? bundledPackFiles('openoca') : undefined) } as const;
@@ -52,5 +54,31 @@ describe('npm run pack (GDD 26 rule 11)', () => {
     expect(r.ok).toBe(false);
     expect(!r.ok && r.problems.filter(p => p.severity === 'error').map(p => [p.file, p.code])).toEqual([['figures/stick-1.glb', 'figure_too_many_triangles']]);
     expect('zip' in r).toBe(false);
+  });
+
+  it('a figure with a tint gets its mask: white on the blue square of the texture, named in figures.json', async () => {
+    const folder = stickPackFiles(1, { texture: 64, color: [1, 1, 1] });
+    folder.set('figures.json', strToU8(JSON.stringify([{ id: 'stick-1', name: 'Stick 1', model: 'figures/stick-1.glb', tint: '#5a8ce6' }])));
+    const r = await buildPack(folder, opts);
+    expect(r.ok && r.warnings).toEqual([]);
+    if (!r.ok) return;
+    expect([...r.masks.keys()]).toEqual(['figures/stick-1.tint.png']);
+    const zipped = unzipSync(r.zip);
+    expect(JSON.parse(new TextDecoder().decode(zipped['figures.json']))[0].tint_mask).toBe('figures/stick-1.tint.png');
+    // The checker: red top left, blue top right, yellow and green below; only blue is the tint.
+    const { data, info } = await sharp(zipped['figures/stick-1.tint.png']).toColourspace('b-w').raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height, info.channels]).toEqual([64, 64, 1]);
+    const at = (x: number, y: number) => data[y * 64 + x];
+    expect([at(48, 16), at(16, 16), at(16, 48), at(48, 48)]).toEqual([255, 0, 0, 0]);
+  });
+
+  it('a mask already named in figures.json is kept as it is', async () => {
+    const folder = stickPackFiles(1, { texture: 16 });
+    const own = await makeTintMask(checkerPng(16), '#e65a5a');
+    folder.set('figures.json', strToU8(JSON.stringify([{ id: 'stick-1', name: 'Stick 1', model: 'figures/stick-1.glb', tint: '#5a8ce6', tint_mask: 'figures/own.png' }])));
+    folder.set('figures/own.png', own);
+    const r = await buildPack(folder, opts);
+    expect(r.ok && r.masks.size).toBe(0);
+    expect(r.ok && unzipSync(r.zip)['figures/own.png']).toEqual(own);
   });
 });

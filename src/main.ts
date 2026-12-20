@@ -1884,7 +1884,7 @@ install({
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,
-      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null, figurePawns: board?.figurePawnIds ?? null,
+      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null, figurePawns: board?.figurePawnIds ?? null, tintedPawns: board?.tintedPawns ?? null,
       lookAngle: hud.lookOpen ? lookPreview?.angle ?? null : null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,

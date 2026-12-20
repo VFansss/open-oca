@@ -127,6 +127,14 @@ con `npm run pack -- <cartella> --out <file.zip>`:
    del colore, ridotta a 1024 px per lato se è più grande, e toglie le altre
    (normali, metallo, rugosità). Non semplifica la mesh: una figura oltre i
    3.000 triangoli è un errore, da ridurre alla fonte;
+   - a una figura con `tint` e senza `tint_mask` fa la maschera dalla
+     texture (GDD 2, regola 13): bianca dove il colore è vicino a `tint`
+     entro `tint_tolerance`, contando la tinta più della luminosità, così la
+     stessa stoffa in luce e in ombra entra tutta; la mette nello zip come
+     `figures/<id>.tint.png` e la scrive in `figures.json`. Con
+     `--masks <cartella>` scrive lì anche le maschere fatte, da ritoccare: una
+     maschera ritoccata torna nella cartella del pack, nominata da
+     `tint_mask`, e il comando la usa così com'è (decisione del 2026-12-20);
 3. valida il risultato con il validatore del gioco (GDD 2), fuso con il suo base
    tra i pack inclusi (GDD 3);
 4. scrive lo zip, entro i limiti del GDD 3 (regola 3), e stampa id, versione e
@@ -242,6 +250,11 @@ formato di `assets/provenance.yaml`.
 - **AC-09** *(2026-12-19)* — **GIVEN** la stessa cartella con una figura da
   3.001 triangoli, **WHEN** si esegue `npm run pack`, **THEN** il comando dice
   l'errore con il percorso del `.glb` e lo zip non c'è.
+- **AC-10** *(2026-12-20)* — **GIVEN** una figura con `tint` uguale al quadrato
+  blu della sua texture e senza `tint_mask`, **WHEN** si esegue
+  `npm run pack`, **THEN** lo zip ha `figures/<id>.tint.png`, in scala di
+  grigi, bianco sul quadrato blu e nero sugli altri, e `figures.json` lo
+  nomina; con una `tint_mask` già indicata il comando non ne fa un'altra.
 
 ## Open Questions
 

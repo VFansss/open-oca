@@ -39,8 +39,18 @@ export const Effect = z.discriminatedUnion('type', [
 ]);
 export type Effect = z.infer<typeof Effect>;
 
-/** A figure of `figures.json` (GDD 2 rule 13): its model is a `.glb` under `figures/`. */
-export const Figure = z.strictObject({ id, name: Text, model: z.string() });
+/**
+ * A figure of `figures.json` (GDD 2 rule 13): its model is a `.glb` under `figures/`. `tint` is
+ * the colour of the part that takes the player's colour, `tint_mask` the greyscale PNG that says
+ * where it is (made by `npm run pack`, or by hand), `tint_tolerance` how near to `tint` a pixel
+ * must be for `npm run pack` to take it (1–100, default 30).
+ */
+export const Figure = z.strictObject({
+  id, name: Text, model: z.string(),
+  tint: z.optional(z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/))),
+  tint_mask: z.optional(z.string()),
+  tint_tolerance: z.optional(int(1, 100)),
+});
 
 export const Manifest = z.strictObject({
   game_version: semver,

@@ -1196,6 +1196,42 @@ test('by night every pawn has a light of its colour on the ground around its bas
   expect(errors).toEqual([]);
 });
 
+test('a figure with a tint wears its seat colour where the mask is white: two stick figures, two colours (GDD 2 rule 13, decision of 2026-12-20)', async ({ page }) => {
+  const { zipSync, strToU8 } = await import('fflate');
+  const { default: sharp } = await import('sharp');
+  const { parseHex, tintMask } = await import('../../src/game/pack/tint');
+  const { checkerPng, stickPackFiles } = await import('../shared/stick-figure');
+  // A white stick man whose texture is the checker; the blue square (#5a8ce6) takes the player's colour.
+  const files = stickPackFiles(2, { texture: 64, color: [1, 1, 1] });
+  // The mask as npm run pack makes it (tools/pack/build.ts): the game must not need the tool.
+  const texture = await sharp(checkerPng(64)).ensureAlpha().raw().toBuffer();
+  const mask = await sharp(tintMask(new Uint8Array(texture), parseHex('#5a8ce6')), { raw: { width: 64, height: 64, channels: 1 } }).toColourspace('b-w').png().toBuffer();
+  files.set('figures.json', strToU8(JSON.stringify([1, 2].map(n => ({
+    id: `stick-${n}`, name: `Stick ${n}`, model: `figures/stick-${n}.glb`, tint: '#5a8ce6', tint_mask: 'figures/stick.tint.png',
+  })))));
+  files.set('figures/stick.tint.png', new Uint8Array(mask));
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'tinted.zip', zipSync(Object.fromEntries(files)));
+  await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby')).toBeVisible();
+  const palette = await page.evaluate(() => (window.game!.state as { access: { palette: string[] } }).access.palette);
+  // The lobby's preview wears it too.
+  await page.locator('.lobby .seat .look[data-i="0"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('.lookpanel').screenshot({ path: 'production/qa/evidence/lobby-tinted-figure-2026-12-20.png' });
+  await page.locator('.lookpanel .lookdone').click();
+  await page.locator('.lobby .start').click();
+  type Seen = { pawns: string[] | null; figurePawns: string[] | null; tintedPawns: Record<string, string> | null };
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as Seen).figurePawns?.length ?? 0; })).toBe(2);
+  const seen = await page.evaluate(() => window.game!.state as Seen);
+  expect(seen.tintedPawns).toEqual({ [seen.pawns![0]]: palette[0], [seen.pawns![1]]: palette[1] });
+  await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await page.screenshot({ path: 'production/qa/evidence/pawns-tinted-figures-2026-12-20.png' });
+  expect(errors).toEqual([]); // a shader that does not compile is a console error
+});
+
 test('AC-27: the look panel greys out what another seat holds; seat 1 takes colour 6 and the King, and plays with them (GDD 31 rule 6b)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
   await loadZip(page, 'stick-figures.zip', stickPackZip(1));

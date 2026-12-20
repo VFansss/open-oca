@@ -114,4 +114,47 @@ describe('figures in a pack (GDD 2 rule 13)', () => {
     expect(errorsOf(r)).toEqual([]);
     expect(r.ok && r.pack.figures[0].name).toEqual({ en: 'Stick 1', it: 'Omino 1' });
   });
+
+  it('a figure with a tint and its mask carries both; the mask is no unused asset', () => {
+    const files = stickPackFiles(1, { texture: 16 });
+    files.set('figures.json', enc([{ id: 'stick-1', name: 'One', model: 'figures/stick-1.glb', tint: '#5A8CE6', tint_mask: 'figures/stick-1.tint.png' }]));
+    files.set('figures/stick-1.tint.png', checkerPng(16));
+    const r = loadPack(files, OPTS);
+    expect(r.problems.map(p => p.code)).toEqual([]);
+    expect(r.ok && r.pack.figures[0]).toMatchObject({ tint: '#5a8ce6', tintMask: 'figures/stick-1.tint.png' });
+  });
+
+  it('a tint without a mask is a warning and the figure keeps its colours', () => {
+    const files = stickPackFiles(1);
+    files.set('figures.json', enc([{ id: 'stick-1', name: 'One', model: 'figures/stick-1.glb', tint: '#5a8ce6' }]));
+    const r = loadPack(files, OPTS);
+    expect(r.problems.map(p => [p.severity, p.code])).toEqual([['warning', 'figure_tint_no_mask']]);
+    expect(r.ok && r.pack.figures[0].tintMask).toBeUndefined();
+  });
+
+  it('a broken tint is an error: a mask without tint, outside figures/, missing, not a PNG, too big; a bad colour or tolerance', () => {
+    const files = stickPackFiles(1);
+    const fig = (id: string, extra: object) => ({ id, name: id, model: 'figures/stick-1.glb', ...extra });
+    files.set('figures.json', enc([
+      fig('a', { tint_mask: 'figures/a.png' }),
+      fig('b', { tint: '#5a8ce6', tint_mask: 'themes/b.png' }),
+      fig('c', { tint: '#5a8ce6', tint_mask: 'figures/gone.png' }),
+      fig('d', { tint: '#5a8ce6', tint_mask: 'figures/d.png' }),
+      fig('e', { tint: '#5a8ce6', tint_mask: 'figures/e.png' }),
+      fig('f', { tint: 'blue', tint_tolerance: 0 }),
+    ]));
+    files.set('figures/a.png', checkerPng(8));
+    files.set('figures/d.png', stickFigureGlb()); // a .png path with glTF bytes inside
+    files.set('figures/e.png', checkerPng(2048));
+    const r = loadPack(files, OPTS);
+    expect(r.problems.map(p => [p.file, p.path, p.code])).toEqual([
+      ['figures/d.png', '', 'bad_signature'], // the container refuses the bytes before the figure looks at them
+      ['figures.json', '[0].tint_mask', 'figure_mask_no_tint'],
+      ['figures.json', '[1].tint_mask', 'figure_mask_path'],
+      ['figures.json', '[2].tint_mask', 'figure_mask_missing'],
+      ['figures.json', '[4].tint_mask', 'figure_mask_too_big'],
+      ['figures.json', '[5].tint', 'bad_format'],
+      ['figures.json', '[5].tint_tolerance', 'too_small'],
+    ]);
+  });
 });

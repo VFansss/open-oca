@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makePawn } from '../../../src/world/components/figures';
-import { BASE_TOP, buildFigure, fitFigure, FIGURE_HEIGHT, isPackFigure } from '../../../src/world/components/pack-figures';
+import { BASE_TOP, buildFigure, dressFigure, fitFigure, FIGURE_HEIGHT, freeDressed, hasTint, isPackFigure } from '../../../src/world/components/pack-figures';
 import { stickFigureGlb } from '../../shared/stick-figure';
 
 const boxOf = (o: THREE.Object3D): THREE.Box3 => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
@@ -68,5 +68,49 @@ describe('fitting a figure on the base (GDD 13, scale formula)', () => {
 
   it('refuses bytes that are not a model', async () => {
     await expect(buildFigure(new Uint8Array([1, 2, 3, 4]))).rejects.toThrow();
+  });
+});
+
+describe("a figure in the player's colour (GDD 2 rule 13)", () => {
+  /** The stick man with a tint, its material given a colour texture (the loader decodes none here). */
+  async function tinted(): Promise<{ figure: THREE.Group; original: THREE.MeshStandardMaterial; mask: THREE.Texture }> {
+    const mask = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    const figure = await buildFigure(stickFigureGlb(), { color: '#5a8ce6', mask });
+    const mesh = figure.getObjectByProperty('type', 'Mesh') as THREE.Mesh;
+    const original = mesh.material as THREE.MeshStandardMaterial;
+    original.map = new THREE.Texture();
+    return { figure, original, mask };
+  }
+  const materialOf = (o: THREE.Object3D) => (o.getObjectByProperty('type', 'Mesh') as THREE.Mesh).material as THREE.MeshStandardMaterial;
+
+  it("a pawn's copy gets its own material that mixes the player's colour in by the mask; the figure keeps its own", async () => {
+    const { figure, original, mask } = await tinted();
+    expect(hasTint(figure)).toBe(true);
+    const dressed = materialOf(dressFigure(figure, '#d94f4f'));
+    expect(dressed).not.toBe(original);
+    expect(materialOf(figure)).toBe(original);
+    expect(dressed.map).toBe(original.map);
+    const shader = { uniforms: {} as Record<string, THREE.IUniform>, fragmentShader: 'void main() {\n#include <map_fragment>\n}', vertexShader: '' };
+    dressed.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    expect(shader.uniforms.tintMask.value).toBe(mask);
+    expect(`#${(shader.uniforms.tintTo.value as THREE.Color).getHexString()}`).toBe('#d94f4f');
+    expect(shader.fragmentShader).toMatch(/uniform sampler2D tintMask;[\s\S]*#include <map_fragment>[\s\S]*mix\(diffuseColor\.rgb, tintTo \* tintLight, tintAmount\)/);
+  });
+
+  it('two pawns get two materials, and freeing one frees only its own', async () => {
+    const { figure, original } = await tinted();
+    const a = dressFigure(figure, '#d94f4f'), b = dressFigure(figure, '#4f7fd9');
+    expect(materialOf(a)).not.toBe(materialOf(b));
+    let freed = 0, originalFreed = 0;
+    materialOf(a).addEventListener('dispose', () => freed++);
+    original.addEventListener('dispose', () => originalFreed++);
+    a.traverse(freeDressed);
+    expect([freed, originalFreed]).toEqual([1, 0]);
+  });
+
+  it('a figure without a tint is a plain clone sharing its material', async () => {
+    const figure = await buildFigure(stickFigureGlb());
+    expect(hasTint(figure)).toBe(false);
+    expect(materialOf(dressFigure(figure, '#d94f4f'))).toBe(materialOf(figure));
   });
 });
