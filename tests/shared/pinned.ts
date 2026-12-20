@@ -22,7 +22,8 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * map (Mode sprint, Rulesets sprint and night-run, the playlists; GDD 14 rule 30) and the themes' `texts.boards` (pack
  * content only: the log entries without their hashes are identical for seeds 1–20); re-pinned 2026-12-19 for the quiz Mode (GDD 34)
  * and each Mode's content under modes/<mode>/ (pack content only: the log entries without their hashes are identical
- * for seeds 1–20 on every Ruleset and theme of the classic and sprint Modes). A change of the engine's rules changes it: update it
+ * for seeds 1–20 on every Ruleset and theme of the classic and sprint Modes); re-pinned 2026-12-20 for the quiz board's
+ * empty tiles (pack content only: the classic log entries without their hashes are identical for seeds 1–20). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '451e7ad3987af929';
+export const PINNED_SEED7_HASH = 'cad9904e712b7671';
