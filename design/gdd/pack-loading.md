@@ -68,11 +68,11 @@ test):
 
 | Limite | Valore | Errore |
 |---|---|---|
-| Zip scaricato o aperto | 16 MB | `pack_too_big` |
+| Zip scaricato o aperto | 64 MB | `pack_too_big` |
 | File nello zip | 500 | `too_many_files` |
 | Un file decompresso | 8 MB | `file_too_big` |
 | Un file JSON decompresso | 1 MB | `file_too_big` |
-| Pack decompresso in tutto | 32 MB | `pack_too_big` |
+| Pack decompresso in tutto | 128 MB | `pack_too_big` |
 | Rapporto di compressione di un file | 100:1 | `suspicious_compression` |
 | `preview.png` | 512×512 px, 300 KB | `preview_too_big` (avviso: l'anteprima si ignora) |
 
@@ -134,7 +134,7 @@ scaricare qualcosa: gli asset sono solo percorsi interni (GDD 2), gli SVG non
 hanno riferimenti esterni, e il base si cerca solo tra i pack già disponibili,
 mai a un indirizzo scritto nel pack.
 
-**11. URL** (Vertical Slice). Solo `https://`; il download si interrompe a 16 MB o
+**11. URL** (Vertical Slice). Solo `https://`; il download si interrompe a 64 MB o
 dopo 15 s; il tipo dichiarato dal server si ignora (conta la firma dello zip); il
 server deve permettere CORS, altrimenti errore `url_blocked` con una frase che
 spiega cosa fare. Prima di giocare un pack da URL il menu principale mostra il dominio
