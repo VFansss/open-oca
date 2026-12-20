@@ -122,7 +122,7 @@ height · p`; sguardo spostato in avanti di `(p − 1) · 1,6`.
 | `drag_speed` | 0,008 | 0,001–0,03 | radianti per pixel trascinato |
 | `off_focus` | 0,08 | 0,01–0,5 | rotazione oltre cui compare il pulsante |
 | `zoom_min` | 0,4 | 0,2–1 | fattore di distanza più vicino |
-| `zoom_max` | 2,2 | 1–4 | fattore di distanza più lontano |
+| `zoom_max` | 1,6 | 1–4 | fattore di distanza più lontano (non oltre: più lontano il tabellone si perde; un po' decentrato va bene, 2026-12-20) |
 | `wheel_zoom` | 0,0015 | 0,0002–0,01 | zoom (log) per pixel di rotellina |
 | `off_zoom` | 0,08 | 0,01–0,5 | zoom (log) oltre cui compare il pulsante |
 
@@ -188,7 +188,8 @@ o zoomata.
   scena, **THEN** la vista si allontana, compare "Torna al focus" e premuto lo
   zoom torna a 1; rotellina su non avvicina oltre `zoom_min`.
 - **AC-07** — **GIVEN** un telefono, **WHEN** due dita si avvicinano da 240 a
-  120 px, **THEN** la vista si allontana di circa 2× e compare "Torna al focus".
+  120 px, **THEN** la vista si allontana fino a `zoom_max` (non oltre) e compare
+  "Torna al focus".
 
 ## Open Questions
 

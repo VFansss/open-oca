@@ -482,6 +482,10 @@ test('the wheel zooms the view out and in, and "back to focus" restores it', asy
   await page.mouse.wheel(0, 300);
   await page.evaluate(() => window.game!.step(1, true));
   expect(await zoom()).toBeGreaterThan(1.3);
+  // ...no farther than zoom_max, however far the wheel turns (2026-12-20: not too far out).
+  await page.mouse.wheel(0, 3000);
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await zoom()).toBeCloseTo(1.6, 2);
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
   await expect(page.locator('button.focus')).toBeVisible();
   await page.screenshot({ path: 'production/qa/evidence/zoom-out-desktop-2026-12-20.png' });
@@ -512,7 +516,7 @@ test('a pinch zooms the view on a touch screen', async ({ browser }) => {
   await touch('touchEnd', 0);
   await page.evaluate(() => window.game!.step(1, true));
   const zoom = await page.evaluate(() => (window.game!.state as { zoom: number }).zoom);
-  expect(zoom).toBeCloseTo(2, 1); // ln(120/60): twice as far
+  expect(zoom).toBeCloseTo(1.6, 2); // ln(120/60) would be twice as far: held at zoom_max
   await expect(page.locator('button.focus')).toBeVisible();
   await page.screenshot({ path: 'production/qa/evidence/zoom-pinch-phone-2026-12-20.png' });
   await ctx.close();
