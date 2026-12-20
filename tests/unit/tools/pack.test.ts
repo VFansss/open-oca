@@ -32,6 +32,15 @@ describe('npm run pack (GDD 26 rule 11)', () => {
     expect(after.images).toEqual([{ mime: 'image/png', width: 1024, height: 1024 }]);
   });
 
+  it('keeps a JPEG colour texture as JPEG, brought to 1024 px', async () => {
+    const io = new NodeIO();
+    const doc = await io.readBinary(stickFigureGlb({ texture: 2048 }));
+    const jpeg = new Uint8Array(await sharp(checkerPng(2048)).jpeg().toBuffer());
+    doc.getRoot().listMaterials()[0].getBaseColorTexture()!.setImage(jpeg).setMimeType('image/jpeg');
+    const after = inspectGlb(await prepareFigure(await io.writeBinary(doc)))!;
+    expect(after.images).toEqual([{ mime: 'image/jpeg', width: 1024, height: 1024 }]);
+  });
+
   it('AC-08: a pack with that figure zips into a valid pack, with the hash the game computes from the zip', async () => {
     const folder = stickPackFiles(1);
     folder.set('figures/stick-1.glb', await threeTextureFigure());

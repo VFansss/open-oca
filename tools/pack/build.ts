@@ -47,9 +47,10 @@ export async function prepareFigure(bytes: Uint8Array): Promise<Uint8Array> {
   const side = FIGURE_LIMITS.imageSide;
   await doc.transform(
     prune(),
-    // Another format (WebP, AVIF) becomes PNG, which the game reads (GDD 2 rule 13).
-    textureCompress({ encoder: sharp, targetFormat: 'png', formats: /^(?!png$|jpeg$).*/, resize: [side, side] }),
-    textureCompress({ encoder: sharp, formats: /^(png|jpeg)$/, resize: [side, side] }),
+    // `formats` is matched against the MIME type. Another format (WebP, AVIF) becomes PNG, which
+    // the game reads (GDD 2 rule 13); PNG and JPEG keep their format, so a JPEG stays small.
+    textureCompress({ encoder: sharp, targetFormat: 'png', formats: /^image\/(?!png$|jpeg$)/, resize: [side, side] }),
+    textureCompress({ encoder: sharp, formats: /^image\/(png|jpeg)$/, resize: [side, side] }),
   );
   return io.writeBinary(doc);
 }
