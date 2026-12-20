@@ -149,12 +149,13 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
 4b. **Prendere posto** *(richiesta dell'utente del 2026-12-13)*. Un ospite entra
    nella **stanza**, non in un posto. Prende posto in due modi: lo sceglie lui
    ("Siediti qui" su un posto libero, sulla sua schermata della stanza; "Alzati"
-   lo lascia), oppure chi ospita lo fa sedere (su un posto vuoto della lobby,
-   "Fai sedere un ospite…"). Un posto preso da un ospite è *Online* con il suo
-   nome; chi ospita lo libera con il pulsante del posto (l'ospite torna nella
-   barra). Un ospite che prende un altro posto lascia libero il primo. Il ciclo
-   del posto per chi ospita resta Umano → IA → Vuoto: *Online* non è una scelta,
-   è un ospite seduto. **Chi ospita può sempre avviare**, anche da solo o con
+   lo lascia), oppure chi ospita lo fa sedere ("Fai sedere un ospite…" accanto
+   ad "Aggiungi giocatore", sul primo posto vuoto: GDD 31 regola 4, dal
+   2026-12-20). Un posto preso da un ospite è *Online* con il suo nome; chi
+   ospita lo libera con la ✕ del posto (l'ospite torna nella barra). Un ospite
+   che prende un altro posto lascia libero il primo. La pillola del posto per
+   chi ospita passa da Locale a IA; *Online* non è una scelta, è un ospite
+   seduto. **Chi ospita può sempre avviare**, anche da solo o con
    ospiti ancora senza posto: valgono solo i limiti di giocatori del Ruleset.
 4c. **La scelta di chi ospita, dal vivo** *(playtest del 2026-12-14, BUG-010)*.
    Ogni messaggio `room` porta la scelta della lobby (pack, Ruleset, tema,

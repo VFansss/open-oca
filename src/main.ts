@@ -16,7 +16,7 @@ import { fetchLobbies, listingOf, LobbyCache, type LobbiesRead } from './play/lo
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { canStart, cycleSeat, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
@@ -40,7 +40,7 @@ import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, setLook, settleLooks, takenFor, type FigureRef, type LookChoices } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
-import { photographFigures } from './world/components/figure-photo';
+import { FigurePhotos } from './world/components/figure-photo';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -76,11 +76,11 @@ for (const id of bundledPackIds()) {
 let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
-/** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
-/** The photos of the current pack's figures by id: their 2D icons (GDD 13 rule 7). */
-let figurePhotos: ReadonlyMap<string, string> = new Map();
+/** The photos of the current pack's figures, by figure and colour: their 2D icons (GDD 13 rule 7). */
+let figurePhotos: FigurePhotos | null = null;
 /** The look panel's turning pawn while it is open, for the checks. */
 let lookPreview: PawnPreview | null = null;
+/** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
 let figureModels: ReadonlyMap<string, Awaited<ReturnType<typeof packFigures>>[number]> = new Map();
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language);
@@ -244,7 +244,9 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
   onStart: () => requestStart(),
-  onSeatKind: i => changeSetup(cycleSeat(setup, i)),
+  onSeatKind: i => changeSetup(toggleSeatKind(setup, i)),
+  onSeatClear: i => changeSetup(clearSeat(setup, i)),
+  onSeatAdd: () => changeSetup(addSeat(setup, limits)),
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
@@ -463,8 +465,9 @@ function seatLook(i: number, own: boolean): { color: string; dark: string; style
   const c = lookChoicesNow();
   const look = own ? lookOf(setup, i, c) : defaultLook(i, c);
   const figure = packFigureOf(look.figure);
-  const photo = figure ? figurePhotos.get(figure) : undefined;
-  return { ...palette[look.color % palette.length], styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), ...(photo ? { photo } : {}), lift: look.color };
+  const colors = palette[look.color % palette.length];
+  const photo = figure ? figurePhotos?.photo(figure, colors.color) : undefined;
+  return { ...colors, styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), ...(photo ? { photo } : {}), lift: look.color };
 }
 
 /** True when this screen's match uses the lobby's looks: a local one (online, the defaults for now). */
@@ -480,12 +483,18 @@ function lookPickerView(): LookPickerView {
     figures: c.figures.map(ref => {
       const id = packFigureOf(ref), arch = archetypeOf(ref);
       const f = id ? pack.figures.find(x => x.id === id) : undefined;
-      const photo = id ? figurePhotos.get(id) : undefined;
-      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch, ...(photo ? { photo } : {}) };
+      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch };
     }),
-    seats: setup.seats.map((_, i) => {
+    seats: setup.seats.map((x, i) => {
       const look = lookOf(setup, i, c), taken = takenFor(setup, i, c);
-      return { color: look.color, figure: look.figure, takenColors: [...taken.colors], takenFigures: [...taken.figures] };
+      // The pack figures photographed in this seat's colour; an empty seat opens no panel.
+      const photos: Record<string, string> = {};
+      const color = palette[look.color % palette.length].color;
+      if (x.kind !== 'empty') for (const ref of c.figures) {
+        const id = packFigureOf(ref), photo = id ? figurePhotos?.photo(id, color) : undefined;
+        if (photo) photos[ref] = photo;
+      }
+      return { color: look.color, figure: look.figure, takenColors: [...taken.colors], takenFigures: [...taken.figures], photos };
     }),
   };
 }
@@ -500,7 +509,7 @@ function showLobby(): void {
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
     looks: setup.seats.map((_, i) => seatLook(i, !lobbyOnline)), lookPicker: lobbyOnline ? null : lookPickerView(),
-    canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
+    canStart: canStart(setup, limits), canAdd: canAddSeat(setup, limits), minPlayers: limits.minPlayers,
     clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
     playlist: lobbyPlaylist(),
     wins: setup.seats.map((_, i) => wins.get(seatKey(i)) ?? 0),
@@ -726,12 +735,12 @@ function usePack(p: Pack): void {
 /** Decodes the figures of `p` (GDD 13 rule 7); the table on screen puts them on when they are ready. */
 function watchFigures(p: Pack): void {
   figureModels = new Map();
-  figurePhotos = new Map();
+  figurePhotos = null;
   if (p.figures.length === 0) return;
   void packFigures(p).then(list => {
     if (pack !== p) return;
     figureModels = new Map(p.figures.map((f, i) => [f.id, list[i] ?? null]));
-    try { figurePhotos = photographFigures(figureModels); } catch (err) { console.warn('figure photos:', err); }
+    figurePhotos = new FigurePhotos(figureModels);
     board?.setFigures(figureModels);
     if (scene === 'lobby') showLobby(); // the open look panel's preview gets the figure too
   });

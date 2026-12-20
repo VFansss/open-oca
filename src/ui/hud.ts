@@ -57,8 +57,12 @@ export interface HudCallbacks {
   onReturnFocus(): void;
   /** Starts the match with the lobby's setup. */
   onStart(): void;
-  /** Lobby: the seat's next kind (human, AI, empty). */
+  /** Lobby: the seat's pill, a player on this device ↔ the AI (GDD 31 rule 3). */
   onSeatKind(seat: number): void;
+  /** Lobby: the seat's ✕, which empties it. */
+  onSeatClear(seat: number): void;
+  /** Lobby: "Add a player", the first empty seat. */
+  onSeatAdd(): void;
   /** Lobby: a seat's new name. */
   onSeatName(seat: number, name: string): void;
   /** Lobby: an AI seat's level. */
@@ -199,6 +203,8 @@ export interface LobbyView {
   /** What the look panel offers; null where looks are not chosen here (an online room, for now). */
   readonly lookPicker: LookPickerView | null;
   readonly canStart: boolean;
+  /** True when "Add a player" shows: a seat is empty and the Ruleset has room (GDD 31 rule 3). */
+  readonly canAdd: boolean;
   readonly minPlayers: number;
   /** The pack in play: chosen in the main menu, only shown here. */
   readonly packName: string;
@@ -217,9 +223,15 @@ export interface LookPickerView {
   /** The theme's colours, in grid order (their index is the look's colour). */
   readonly colors: readonly { readonly color: string; readonly dark: string }[];
   /** The figures, pack ones first: their reference, name, and the archetype that draws their icon (null: a pack figure). */
-  readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null; readonly photo?: string }[];
-  /** Per seat: its colour index and figure, and those another occupied seat holds (greyed out). */
-  readonly seats: readonly { readonly color: number; readonly figure: string; readonly takenColors: readonly number[]; readonly takenFigures: readonly string[] }[];
+  readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null }[];
+  /**
+   * Per seat: its colour index and figure, those another occupied seat holds (greyed out), and
+   * the photos of the pack's figures in the seat's colour, by reference (GDD 13 rule 7).
+   */
+  readonly seats: readonly {
+    readonly color: number; readonly figure: string; readonly takenColors: readonly number[]; readonly takenFigures: readonly string[];
+    readonly photos: Readonly<Record<string, string>>;
+  }[];
 }
 
 /** What an online room's lobby adds: the bar at the top, and what the host does with a guest. */
@@ -817,28 +829,39 @@ export class Hud {
   showLobby(setup: MatchSetup, view: LobbyView): void {
     const t = this.tr.t.bind(this.tr);
     const levels: AiLevel[] = ['easy', 'normal', 'hard'];
-    const rows = setup.seats.map((x, i) => {
+    // GDD 31 rule 3 (decision of 2026-12-20): only the taken seats show, each row with the same
+    // places from the right: ✕ to empty it, the pill (on this device ↔ AI), the AI's level left of it.
+    const rows = setup.seats.flatMap((x, i) => {
+      if (x.kind === 'empty') return [];
       const c = view.looks[i];
       const level = x.kind === 'ai'
         ? html`<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => html`<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`)}</select>`
         : '';
-      // A guest's seat (GDD 6 rule 4b): its name is the guest's; the host frees it, or seats a guest of the bar on an empty one.
-      const present = view.room?.bar.present ?? [];
-      const assign = view.room && x.kind === 'empty' && present.length
-        ? html`<select class="assign" data-i="${i}" aria-label="${t('room_assign')}"><option value="">${t('room_assign')}</option>${present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
-        : '';
+      // A guest's seat (GDD 6 rule 4b): its name is the guest's; its ✕ frees it, the guest goes back to the bar.
       const kind = x.kind === 'online'
-        ? html`<button class="kind free" data-i="${i}" aria-label="${t('room_free_seat')}">${t('seat_online')} ✕</button>`
+        ? html`<span class="kind online">${t('seat_online')}</span>`
         : html`<button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>`;
-      // GDD 31 rule 6b: the pawn opens the look panel of an occupied seat.
-      const pawn = view.lookPicker && x.kind !== 'empty'
+      const clear = i === 0
+        ? html`<span class="clear" aria-hidden="true"></span>`
+        : html`<button class="clear${x.kind === 'online' ? ' free' : ''}" data-i="${i}" aria-label="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}" title="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}">✕</button>`;
+      // GDD 31 rule 6b: the pawn opens the look panel of its seat.
+      const pawn = view.lookPicker
         ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
         : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
-      return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
+      return [html`<li class="seat k-${x.kind}" style="--c:${c.color}">
         ${pawn}
-        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' || x.kind === 'online' ? ' disabled' : ''}>
-        ${winsBadge(view.wins[i] ?? 0, t)}${kind}${level}${assign}</li>`;
+        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'online' ? ' disabled' : ''}>
+        ${winsBadge(view.wins[i] ?? 0, t)}<span class="levelslot">${level}</span>${kind}${clear}</li>`];
     });
+    // Under the list: "Add a player" takes the first empty seat; online, the host can seat a guest of the bar there (GDD 6 rule 4b).
+    const free = setup.seats.findIndex(x => x.kind === 'empty');
+    const present = view.room?.bar.present ?? [];
+    const assign = view.room && free >= 0 && present.length
+      ? html`<select class="assign" data-i="${free}" aria-label="${t('room_assign')}"><option value="">${t('room_assign')}</option>${present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
+      : '';
+    const addRow = view.canAdd || assign
+      ? html`<div class="addrow">${view.canAdd ? html`<button class="entry addseat">＋ ${t('lobby_add_seat')}</button>` : ''}${assign}</div>`
+      : '';
     // GDD 14 rule 17: the theme says how many events it brings ("Carta di riso · 25 eventi").
     const named = (th: LobbyView['themes'][number]): string => `${th.name} · ${t(th.events === 1 ? 'lobby_events_one' : 'lobby_events', { n: th.events })}`;
     const themes = view.themes.length > 1
@@ -862,8 +885,10 @@ export class Hud {
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
+            ${view.lookPicker ? html`<p class="lookhint">${t('lobby_look_hint')}</p>` : ''}
             ${view.room ? presentRow(view.room.bar.present, t) : ''}
             <ul class="seats">${rows}</ul>
+            ${addRow}
             ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>
           <section class="col options-col">
@@ -885,12 +910,14 @@ export class Hud {
     if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.lobby')!);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
-    each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLButtonElement>('.seat button.kind', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLButtonElement>('.seat .clear:not(.free)', 'click', (_, i) => this.cb.onSeatClear(i));
+    this.screen.querySelector('.addseat')?.addEventListener('click', () => this.cb.onSeatAdd());
     const room = view.room;
     if (room) {
       wireRoomBar(this.screen, room.on);
       each<HTMLButtonElement>('.seat .free', 'click', (_, i) => room.on.onFree(i));
-      each<HTMLSelectElement>('.seat .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
+      each<HTMLSelectElement>('.addrow .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
     }
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
@@ -933,7 +960,7 @@ export class Hud {
       const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
       const c = picker.colors[seat.color];
       const icon = f.styleIndex === null
-        ? (f.photo ? pawnIcon(0, c.color, c.dark, f.photo) : html`<span class="packfig" aria-hidden="true">★</span>`)
+        ? (seat.photos[f.ref] ? pawnIcon(0, c.color, c.dark, seat.photos[f.ref]) : html`<span class="packfig" aria-hidden="true">★</span>`)
         : pawnSvg(f.styleIndex, c.color, c.dark);
       return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
     });

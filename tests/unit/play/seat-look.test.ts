@@ -1,7 +1,7 @@
 // design/gdd/lobby.md rule 6b (AC-27, AC-28) and design/gdd/players.md rules 6–7: each seat's
 // colour and figure, never one another occupied seat holds.
 import { describe, expect, it } from 'vitest';
-import { cycleSeat, defaultSetup, restoreSetup, type MatchSetup, type SetupLimits } from '../../../src/play/match-setup';
+import { addSeat, defaultSetup, restoreSetup, type MatchSetup, type SetupLimits } from '../../../src/play/match-setup';
 import { defaultLook, lookChoices, lookOf, parseLook, setLook, settleLooks, takenFor } from '../../../src/play/seat-look';
 
 const LIMITS: SetupLimits = { names: ['Ada', 'Bruna', 'Carlo', 'Dora', 'Elio', 'Fede'], minPlayers: 2 };
@@ -63,7 +63,7 @@ describe('choosing a look (GDD 31 rule 6b)', () => {
 describe('settling the looks after a change of seats or pack', () => {
   it('AC-28: seat 2 empty with colour 2; seat 1 takes colour 2; seat 2 back takes the first free colour', () => {
     let s = setLook(two(), 1, { color: 2 }, ONE_FIGURE);
-    s = settleLooks(cycleSeat(s, 2), ONE_FIGURE); // empty → human
+    s = settleLooks(addSeat(s, LIMITS), ONE_FIGURE); // seat 2: empty → human
     expect(lookOf(s, 1, ONE_FIGURE).color).toBe(2);
     expect(lookOf(s, 2, ONE_FIGURE).color).toBe(1);
     const colors = s.seats.flatMap((x, i) => (x.kind === 'empty' ? [] : [lookOf(s, i, ONE_FIGURE).color]));

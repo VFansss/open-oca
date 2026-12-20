@@ -138,7 +138,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await expect(host.locator('.presentrow .present .guest')).toHaveCount(0);
   await guest.locator('.join .stand').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('empty');
-  await host.locator('.seat .assign[data-i="3"]').selectOption({ label: 'Bea' });
+  await host.locator('.addrow .assign[data-i="3"]').selectOption({ label: 'Bea' });
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
   await expect(guest.locator('.join .seat.mine')).toBeVisible();
   if (shots) {

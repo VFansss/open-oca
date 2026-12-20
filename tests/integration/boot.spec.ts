@@ -661,7 +661,7 @@ test('Back to the main menu leaves the match for the main menu', async ({ page }
   // GDD 22, AC-05: "Nuova partita locale" opens the lobby as it was.
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
-  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'AI', 'AI', 'AI', 'Empty', 'Empty']);
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Local', 'AI', 'AI', 'AI']);
 });
 
 // Regression (performance AC-09 flaked, 2026-12-12): the quit button keeps the focus while it
@@ -868,19 +868,20 @@ test('a card to read has "Next" in both places on a wide screen, and an AI pick 
   expect(after.length === 0 || after[0] !== title || (await page.locator('.card .choices li.picked').count()) === 1).toBe(true);
 });
 
-// System 31, first cut (2026-12-06): the lobby sets the seats (human, AI, empty),
-// their names and turbo; two humans share the device and each rolls on their turn.
+// System 31, first cut (2026-12-06): the lobby sets the seats (local, AI; ✕ empties one, since
+// 2026-12-20), their names and turbo; two humans share the device and each rolls on their turn.
 test('the lobby sets two humans, a name and turbo, and each human rolls on their turn', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const kind = (i: number) => page.locator(`.lobby .seat .kind[data-i="${i}"]`);
+  const clear = (i: number) => page.locator(`.lobby .seat .clear[data-i="${i}"]`);
   // A local lobby has no online seats (GDD 31 rule 1b).
-  await kind(1).click(); await kind(1).click(); // AI → empty → human
-  await kind(2).click(); await kind(3).click(); // AI → empty
+  await kind(1).click(); // AI → local
+  await clear(3).click(); await clear(2).click(); // the ✕ empties a seat, and its row goes
   await page.locator('.lobby .seat .name[data-i="1"]').fill('Zia Carla');
   await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
   await page.locator('.lobby .turbo').click();
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
-  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'Human', 'Empty', 'Empty', 'Empty', 'Empty']);
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Local', 'Local']);
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, true));
 
@@ -901,7 +902,7 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
 
 test('the lobby will not start without a second player', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
-  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → empty (a local lobby has no online seats)
+  await page.locator('.lobby .seat .clear[data-i="1"]').click(); // the ✕ empties the AI's seat
   await expect(page.locator('.lobby .start')).toBeDisabled();
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
@@ -1006,7 +1007,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await page.screenshot({ path: 'production/qa/evidence/lobby-speed-normal-2026-12-07.png' });
   await name0.fill('Zia Carla');
   await name0.press('Tab');
-  await page.locator('.lobby .seat .kind[data-i="2"]').click(); // empty → human
+  await page.locator('.lobby .addseat').click(); // seat 2: empty → local
   await page.locator('.lobby .turbo').click();
 
   await page.reload();
@@ -1014,7 +1015,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   await expect(page.locator('.lobby .turbo')).toHaveText('Turbo');
-  await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Human');
+  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('Local');
 });
 
 /** Every visible text on screen whose contrast with the background behind it is under 4.5:1 (WCAG AA). */
@@ -1196,7 +1197,11 @@ test('by night every pawn has a light of its colour on the ground around its bas
   expect(errors).toEqual([]);
 });
 
-test('a figure with a tint wears its seat colour where the mask is white: two stick figures, two colours (GDD 2 rule 13, decision of 2026-12-20)', async ({ page }) => {
+/**
+ * A pack of two white stick men whose checker texture has its blue square (#5a8ce6) in the
+ * player's colour (GDD 2 rule 13), with the mask as npm run pack makes it.
+ */
+async function tintedStickZip(): Promise<Uint8Array> {
   const { zipSync, strToU8 } = await import('fflate');
   const { default: sharp } = await import('sharp');
   const { parseHex, tintMask } = await import('../../src/game/pack/tint');
@@ -1210,8 +1215,12 @@ test('a figure with a tint wears its seat colour where the mask is white: two st
     id: `stick-${n}`, name: `Stick ${n}`, model: `figures/stick-${n}.glb`, tint: '#5a8ce6', tint_mask: 'figures/stick.tint.png',
   })))));
   files.set('figures/stick.tint.png', new Uint8Array(mask));
+  return zipSync(Object.fromEntries(files));
+}
+
+test('a figure with a tint wears its seat colour where the mask is white: two stick figures, two colours (GDD 2 rule 13, decision of 2026-12-20)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
-  await loadZip(page, 'tinted.zip', zipSync(Object.fromEntries(files)));
+  await loadZip(page, 'tinted.zip', await tintedStickZip());
   await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click();
@@ -1230,6 +1239,39 @@ test('a figure with a tint wears its seat colour where the mask is white: two st
   await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
   await page.screenshot({ path: 'production/qa/evidence/pawns-tinted-figures-2026-12-20.png' });
   expect(errors).toEqual([]); // a shader that does not compile is a console error
+});
+
+test('the lobby lists only the taken seats, pill and ✕ in the same places on every row; "Add a player" takes the first empty seat (GDD 31 rule 3, AC-29)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'tinted.zip', await tintedStickZip());
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .lookhint')).toHaveText("Click a player's icon to change their character or colour");
+  await expect(page.locator('.lobby .seat')).toHaveCount(2);
+  await page.locator('.lobby .addseat').click();
+  await expect(page.locator('.lobby .seat')).toHaveCount(3);
+  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('Local');
+  await page.locator('.lobby .seat .kind[data-i="2"]').click(); // local → AI: its level shows left of the pill
+  await expect(page.locator('.lobby .seat .level[data-i="2"]')).toBeVisible();
+  const xs = (sel: string) => page.locator(sel).evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)));
+  const pills = await xs('.lobby .seat .kind'), crosses = await xs('.lobby .seat .clear');
+  expect(pills).toEqual(pills.map(() => pills[0]));
+  expect(crosses).toEqual(crosses.map(() => crosses[0]));
+  await expect(page.locator('.lobby .seat .clear[data-i="0"]')).toHaveCount(0); // the device's own seat has no ✕, only its place
+  // The figure's photo wears the seat's colour (GDD 13 rule 7): another colour, another photo.
+  const photo = () => page.locator('.lobby .seat .look[data-i="0"] svg.photo image').getAttribute('href');
+  const before = await photo();
+  await page.locator('.lobby .seat .look[data-i="0"]').click();
+  await page.locator('.lookpanel .swatch[data-k="4"]').click();
+  await page.locator('.lookpanel .lookdone').click();
+  expect(await photo()).not.toBe(before);
+  await page.screenshot({ path: 'production/qa/evidence/lobby-seat-rows-desktop-2026-12-20.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'production/qa/evidence/lobby-seat-rows-phone-2026-12-20.png' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('.lobby .seat .clear[data-i="2"]').click();
+  await expect(page.locator('.lobby .seat')).toHaveCount(2);
+  expect(errors).toEqual([]);
 });
 
 test('AC-27: the look panel greys out what another seat holds; seat 1 takes colour 6 and the King, and plays with them (GDD 31 rule 6b)', async ({ page }) => {
@@ -1597,7 +1639,8 @@ test.describe('in an Italian browser', () => {
     await open(page, 'manual=1&cheap=1&seed=7&ai=3');
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
     await expect(page.locator('.lobby h1')).toHaveText('Nuova partita locale');
-    await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
+    await expect(page.locator('.lobby .seat .kind')).toHaveText(['Locale', 'IA', 'IA', 'IA']);
+    await expect(page.locator('.lobby .addseat')).toHaveText('＋ Aggiungi giocatore');
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
     await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });

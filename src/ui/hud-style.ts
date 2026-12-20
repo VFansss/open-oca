@@ -291,11 +291,29 @@ export const HUD_CSS = `
 .lobby h2 { font-size: 16px; text-align: left; margin: 0 0 6px; }
 .lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lobby .seat { display: flex; align-items: center; gap: 8px; border-left: 5px solid var(--c); background: var(--surface); border-radius: 12px; padding: 4px 8px; }
-.lobby .seat.k-empty { opacity: .55; border-left-color: var(--line); }
 .lobby .seat svg.pawn { width: 28px; height: 28px; flex: none; }
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
-.lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
+.lobby .seat .kind { flex: none; min-height: 36px; width: 84px; padding: 0 6px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
+.lobby .seat .kind.online { display: inline-flex; align-items: center; justify-content: center; }
+/* GDD 31 rule 3 (2026-12-20): every row keeps the same places: the level's slot, the pill, the ✕. */
+.lobby .seat .levelslot { flex: none; width: 7.2em; display: flex; justify-content: flex-end; }
+.lobby .seat .levelslot .level { width: 100%; }
+.lobby .seat .clear { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--ink2); font-size: 15px; cursor: pointer; padding: 0; }
+.lobby .seat button.clear:hover, .lobby .seat button.clear:focus-visible { border-color: var(--line2); background: var(--field); color: var(--ink); }
+/* On a phone the name keeps room: a narrower pill and level, and no empty level slot (the pill and ✕ stay right). */
+@media (max-width: 600px) {
+  .lobby .seat { gap: 5px; padding: 4px 6px; }
+  .lobby .seat .kind { width: 58px; font-size: 14px; }
+  .lobby .seat .levelslot { width: 5.4em; }
+  .lobby .seat .levelslot:empty { width: 0; margin-left: -5px; }
+  .lobby .seat .level { font-size: 14px; }
+  .lobby .seat .name { min-width: 64px; }
+}
+.lobby .lookhint { margin: -2px 0 8px; font-size: 12px; color: var(--ink2); text-align: left; }
+.lobby .addrow { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+.lobby .addrow .addseat { flex: 1; border-style: dashed; }
+.lobby .addrow .assign { flex: 1; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack, .lobby .playlist, .lobby .clockkind { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }

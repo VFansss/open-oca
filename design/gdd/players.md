@@ -183,9 +183,10 @@ Esempio: un modello alto 1,8 → `s = 0,82 / 1,8 ≈ 0,456`.
   la partita parte lo stesso.
 - **Icona 2D** (lobby, lista giocatori, timeline, stanza online): per un
   archetipo il suo disegno; per una figura del pack una **foto** che il gioco
-  scatta da solo quando carica il pack (testa e spalle, di fronte), su un disco
-  del colore del giocatore con il bordo scuro (decisione dell'utente del
-  2026-12-20). Una figura che non si carica non ha foto: l'icona è il disegno
+  scatta da solo (testa e spalle, di fronte), su un disco del colore del
+  giocatore con il bordo scuro (decisione dell'utente del 2026-12-20). La foto
+  porta il colore del giocatore dove la figura lo prende (GDD 2, regola 13):
+  una foto per figura e colore, scattata la prima volta che serve e tenuta. Una figura che non si carica non ha foto: l'icona è il disegno
   dell'archetipo del posto.
 - **In rete** tutti giocano lo stesso pack (GDD 6, regola 3d), quindi ogni
   schermo dà a ogni posto la stessa figura.

@@ -323,8 +323,8 @@ pack derivato può contenere soltanto `pack.json`, `figures.json` e i modelli.
   `tint` è `figure_mask_no_tint`; una maschera fuori da `figures/`, mancante,
   non PNG o con un lato oltre 1024 px è `figure_mask_path`,
   `figure_mask_missing`, `figure_mask_format`, `figure_mask_too_big`. La
-  maschera conta come file usato. La foto della figura (GDD 13, regola 7)
-  resta nei colori della texture.
+  maschera conta come file usato. Anche la foto della figura (GDD 13,
+  regola 7) porta il colore del giocatore.
 - Le figure non dipendono dal tema: un tema cambia tutto tranne i personaggi
   (GDD 32, regola 6).
 
