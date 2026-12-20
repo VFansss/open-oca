@@ -76,6 +76,8 @@ let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
 /** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
+/** The look panel's turning pawn while it is open, for the checks. */
+let lookPreview: PawnPreview | null = null;
 let figureModels: ReadonlyMap<string, Awaited<ReturnType<typeof packFigures>>[number]> = new Map();
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language);
@@ -243,11 +245,12 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
-  onLookPreview: (canvas, i) => {
+  onLookPreview: (canvas, i, angle) => { // GDD 31 rule 6b: the turning pawn of the look panel
     const preview = new PawnPreview(canvas, still());
+    lookPreview = preview;
     const v = seatLook(i, true);
-    preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null);
-    return () => preview.dispose();
+    preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null, angle);
+    return () => { const at = preview.angle; preview.dispose(); return at; };
   },
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onChangeMode: () => toPicker(lobbyOnline),
@@ -1875,6 +1878,7 @@ install({
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,
       focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null, figurePawns: board?.figurePawnIds ?? null,
+      lookAngle: hud.lookOpen ? lookPreview?.angle ?? null : null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
       music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,

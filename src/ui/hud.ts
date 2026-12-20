@@ -64,7 +64,7 @@ export interface HudCallbacks {
   /** A seat chose a colour (its index) or a figure (its reference) in the look panel (GDD 31 rule 6b). */
   onSeatLook(seat: number, change: { color?: number; figure?: string }): void;
   /** Draws seat `seat`'s pawn turning on `canvas`; the function returned stops and frees it. */
-  onLookPreview(canvas: HTMLCanvasElement, seat: number): () => void;
+  onLookPreview(canvas: HTMLCanvasElement, seat: number, angle?: number): () => number;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
   /** Lobby: "Change", back to the first step, Mode and Ruleset (GDD 31 rule 1b). */
@@ -344,7 +344,9 @@ export class Hud {
   private options: 'menu' | 'pause' | null = null;
   /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
   private lookSeat: number | null = null;
-  private stopPreview: (() => void) | null = null;
+  private stopPreview: (() => number) | null = null;
+  /** How far the preview had turned when a choice redrew the panel: the new one goes on from there. */
+  private previewAngle: number | undefined;
   private lookState: { setup: MatchSetup; view: LobbyView } | null = null;
 
   constructor(
@@ -949,7 +951,7 @@ export class Hud {
       </div>`);
     lobby.append(box);
     this.lookSeat = i;
-    this.stopPreview = this.cb.onLookPreview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i);
+    this.stopPreview = this.cb.onLookPreview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i, this.previewAngle);
     box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => this.cb.onSeatLook(i, { color: Number(b.dataset.k) })));
     box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => this.cb.onSeatLook(i, { figure: b.dataset.ref! })));
     box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
@@ -959,8 +961,11 @@ export class Hud {
 
   /** Closes the look panel; `forget` false keeps which seat it was on, for the redraw that reopens it. */
   closeLook(forget = true): void {
-    this.stopPreview?.();
+    const angle = this.stopPreview?.();
     this.stopPreview = null;
+    // A redraw keeps the turn (playtest of 2026-12-20); closing the panel starts the next one afresh.
+    if (forget) this.previewAngle = undefined;
+    else if (angle !== undefined) this.previewAngle = angle;
     this.screen.querySelector('.lookpanel')?.remove();
     if (forget) {
       const seat = this.lookSeat;

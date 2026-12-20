@@ -1206,7 +1206,12 @@ test('AC-27: the look panel greys out what another seat holds; seat 1 takes colo
   await expect(panel.locator('.fig[data-ref="pack:stick-1"]')).toBeDisabled();
   await expect(panel.locator('.fig[data-ref="arch:1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.locator('.fig')).toHaveText([/Stick 1/, /Knight/, /Mage/, /Farmer/, /King/, /Explorer/, /Monk/]);
+  // The preview turns, and a choice does not send it back to the start (playtest of 2026-12-20).
+  const angle = () => page.evaluate(() => (window.game!.state as { lookAngle: number | null }).lookAngle ?? 0);
+  await expect.poll(angle).toBeGreaterThan(1);
+  const before = await angle();
   await panel.locator('.swatch[data-k="5"]').click();
+  expect(await angle()).toBeGreaterThanOrEqual(before);
   await panel.locator('.fig[data-ref="arch:3"]').click();
   await expect(page.locator('.lookpanel .swatch[data-k="5"]')).toHaveAttribute('aria-pressed', 'true'); // still open after the redraw
   await expect(page.locator('.lookpanel .fig[data-ref="arch:3"]')).toHaveAttribute('aria-pressed', 'true');

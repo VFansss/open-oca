@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { makePawn, sharedMaterials } from './figures';
 import { isPackFigure } from './pack-figures';
 
+/** Where the pawn starts, turned a little from the camera. */
+const START_ANGLE = 0.5;
+
 /** How fast the preview turns, in radians a second. */
 const TURN_SPEED = 0.9;
 
@@ -32,10 +35,10 @@ export class PawnPreview {
   }
 
   /** Shows a pawn: the base in `color`/`dark` and `figure` on it, or the archetype `archetype`. */
-  show(archetype: number, color: string, dark: string, figure: THREE.Object3D | null): void {
+  show(archetype: number, color: string, dark: string, figure: THREE.Object3D | null, angle = START_ANGLE): void {
     if (this.pawn) { this.scene.remove(this.pawn); freeOwn(this.pawn); }
     this.pawn = makePawn(archetype, color, dark, figure ? figure.clone() : null);
-    this.pawn.rotation.y = 0.5;
+    this.pawn.rotation.y = angle;
     this.scene.add(this.pawn);
     if (this.still) { this.renderer.render(this.scene, this.camera); return; }
     if (!this.frame) this.frame = requestAnimationFrame(this.tick);
@@ -50,6 +53,9 @@ export class PawnPreview {
     this.renderer.render(this.scene, this.camera);
     this.frame = requestAnimationFrame(this.tick);
   };
+
+  /** How far the pawn has turned: a new preview of the same seat goes on from here. */
+  get angle(): number { return this.pawn?.rotation.y ?? START_ANGLE; }
 
   /** Stops turning and frees the canvas's GPU memory; the pack's figures stay. */
   dispose(): void {
