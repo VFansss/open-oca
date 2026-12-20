@@ -17,6 +17,7 @@
     "test:e2e:online": "npm run build:single && playwright test -c playwright.online.config.ts",
     "schema": "node tools/export-schema.mjs",
     "pack": "node tools/pack.mjs",
+    "chibi": "node tools/chibi.mjs",
     "smoke": "npm run build:single && playwright test --grep @boot"
   },
   "dependencies": {

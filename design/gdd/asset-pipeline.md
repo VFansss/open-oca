@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-19
+> **Last Updated**: 2026-12-20 (regola 13: `npm run chibi`)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -155,6 +155,26 @@ lo script sa aggiungere una texture generata. Nessun altro modello, e nessun
 pack caricato da file o costruito fuori dal repository, compare nei test o
 negli screenshot di `production/qa/evidence/`.
 
+**13. La testa grande, modello per modello** (`npm run chibi`, 2026-12-20).
+Le figure fatte da foto hanno proporzioni realistiche; il gioco ha uno stile
+*chibi*. Il comando `npm run chibi -- <in.glb> <out.glb> [--head 1.5]
+[--neck 0.85] [--blend 0.02]` scrive una **copia** della figura con la testa
+più grande, senza rifare il modello (richiesta dell'utente del 2026-12-20).
+- È una scelta **per quel modello**, non una regola del gioco: il gioco e il
+  formato dei pack non cambiano, e il pack usa la copia come qualsiasi figura.
+  Il comando non sovrascrive mai il file che legge.
+- Tutto ciò che sta sopra il collo (`--neck`, frazione dell'altezza dai piedi:
+  il punto più stretto sopra le spalle, circa 0,85 per una persona) cresce di
+  `--head` attorno alla base della testa, quindi la testa cresce verso l'alto e
+  verso i lati e il corpo resta com'è. Sotto il collo una fascia alta `--blend`
+  si allarga per gradi, così il collo non si strappa.
+- Ogni vertice tiene le sue coordinate di texture: la texture, e la maschera
+  del colore (regola 13 del GDD 2) fatta da essa, restano giuste.
+- Rifiuta un modello con lo scheletro (le ossa resterebbero dov'erano) o con
+  morph target, e valori fuori dai limiti (testa 1–3, collo 0,3–0,98, fascia
+  0–0,3). Il gioco adatta poi la copia alla pedana come ogni figura: la testa
+  diventa una parte più grande della pedina.
+
 ### States and Transitions
 
 Un asset passa per questi stati; solo l'ultimo può finire in una build pubblica.
@@ -255,6 +275,14 @@ formato di `assets/provenance.yaml`.
   `npm run pack`, **THEN** lo zip ha `figures/<id>.tint.png`, in scala di
   grigi, bianco sul quadrato blu e nero sugli altri, e `figures.json` lo
   nomina; con una `tint_mask` già indicata il comando non ne fa un'altra.
+- **AC-11** *(2026-12-20, regola 13)* — **GIVEN** l'omino di prova, **WHEN** si
+  esegue `npm run chibi` con testa 1,5 e collo 0,8, **THEN** la parte sopra il
+  collo è alta e larga 1,5 volte, i vertici sotto la fascia non si muovono e le
+  coordinate di texture sono identiche (`tests/unit/tools/chibi.test.ts`).
+- **AC-12** *(2026-12-20, regola 13)* — **GIVEN** la copia chibi, **WHEN** il
+  gioco la carica, **THEN** sta sulla pedana alta come ogni figura; valori fuori
+  dai limiti, un file che non è un modello o la stessa strada per ingresso e
+  uscita sono rifiutati senza scrivere niente.
 
 ## Open Questions
 
