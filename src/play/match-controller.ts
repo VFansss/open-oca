@@ -361,7 +361,7 @@ export class MatchController {
         return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds * this.readingScale, words / t.tileWordsPerSecond * this.readingScale));
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
-      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined':
+      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined': case 'questionSkipped':
         return t.eventSeconds;
       default: return 0;
     }

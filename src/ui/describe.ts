@@ -110,6 +110,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       return t(key, { name: name(e.playerId), category });
     }
     case 'lapped': return t('event_lapped', { name: name(e.playerId), laps: e.laps });
+    case 'questionSkipped': return t('event_question_skipped', { name: name(e.subject), category: categoryName(pack, e.category, read) });
     case 'deckReshuffled': return t('event_deck_reshuffled', { category: categoryName(pack, e.category, read) });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
     case 'matchOver': return t('event_match_over', { name: name(e.ranking[0]) });

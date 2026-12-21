@@ -14,5 +14,6 @@
   "answer_think_seconds": 4,
   "final_question": false,
   "correct_answer_rolls_again": false,
-  "held_token_rerolls": 1
+  "held_token_rerolls": 1,
+  "skip_idle_questions": true
 }

@@ -286,7 +286,7 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 (`{ id, category, text, answers }`, 2–4 risposte, la prima giusta). Mode:
 `categories`, `laps_attribute`. Regole: `win: { "type": "collect" }`,
 `final_question`, `correct_answer_rolls_again`, `held_token_rerolls` (0–9),
-`held_token_lost_on_wrong` (2026-12-22), `answer_think_seconds`. Errori
+`held_token_lost_on_wrong`, `skip_idle_questions` (2026-12-22), `answer_think_seconds`. Errori
 nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
 `wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
 

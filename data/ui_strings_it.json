@@ -412,6 +412,8 @@
   "event_lapped_short": "{name} · giro {laps}",
   "event_deck_reshuffled": "Le domande di {category} sono finite: si rimescolano",
   "event_deck_reshuffled_short": "{category} · rimescolate",
+  "event_question_skipped": "{name}: {category}, piuma già presa: niente domanda",
+  "event_question_skipped_short": "{name} · {category} · ⏭",
   "event_finished_collect": "{name} le ha prese tutte!",
   "event_finished_collect_short": "{name} · 🏆 tutte",
   "log_question": "{name} — {category}: {text}",

@@ -133,6 +133,46 @@ describe('questions (GDD 34 rules 8–17)', () => {
     expect(of(d, 'attribute')).toEqual([]);
   });
 
+  it('with skip_idle_questions a question with nothing at stake is not asked, and the turn ends', () => {
+    // right on history (held): roll again, 2 → tile 3, history again: no reroll left, nothing to lose
+    const d = held({ held_token_rerolls: 1, skip_idle_questions: true }, [die(2)]);
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    d.act({ type: 'roll', by: 'p1' });
+    expect(of(d, 'questionDrawn')).toHaveLength(1);
+    expect(of(d, 'questionSkipped')).toMatchObject([{ category: 'history', subject: 'p1' }]);
+    expect(d.player('p1').attrs.get('feather_history')).toBe(1);
+    expect(d.phase).toBe('await_roll');
+    expect(d.actor?.id).toBe('p2');
+  });
+
+  it('with skip_idle_questions a held token with a reroll left is still asked', () => {
+    const d = held({ held_token_rerolls: 1, skip_idle_questions: true });
+    expect(d.pendingQuestion?.category).toBe('history');
+    expect(of(d, 'questionSkipped')).toEqual([]);
+  });
+
+  it('with skip_idle_questions a held token that can be lost is still asked', () => {
+    const d = held({ held_token_rerolls: 1, held_token_lost_on_wrong: true, skip_idle_questions: true }, [die(2), ...keep(4)]);
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    d.act({ type: 'roll', by: 'p1' });
+    expect(d.pendingQuestion?.category).toBe('history');
+    expect(of(d, 'questionSkipped')).toEqual([]);
+  });
+
+  it('with skip_idle_questions and final_question, the final question is asked', () => {
+    // every token held: the question decides the final, so it is asked
+    const d = director(x => {
+      x['attributes/quiz.json'][2].initial = 1; x['attributes/quiz.json'][3].initial = 1;
+      Object.assign(x['rules/quiz.json'], { final_question: true, skip_idle_questions: true });
+    }, scriptedRng([...keep(2), die(1), ...keep(4)]));
+    expect(d.pendingQuestion?.category).toBe('history');
+  });
+
+  it('without skip_idle_questions a question with nothing at stake is asked', () => {
+    const d = held();
+    expect(d.pendingQuestion?.category).toBe('history');
+  });
+
   it('draws a deck without putting back, and shuffles it again when it runs out', () => {
     // One player, always answering wrong, until the history deck (2 questions) was drawn 3 times.
     const d = director(undefined, undefined, [P1], 7);

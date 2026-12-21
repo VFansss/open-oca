@@ -142,6 +142,8 @@ export const Rules = z.strictObject({
   held_token_rerolls: z.optional(HeldRerolls),
   /** GDD 34 rule 15b: a wrong answer (or a timeout) on a token already held loses it. */
   held_token_lost_on_wrong: z.optional(z.boolean()),
+  /** GDD 34 rule 17d: a question with nothing at stake (held token, no reroll, nothing to lose) is not asked. */
+  skip_idle_questions: z.optional(z.boolean()),
   answer_think_seconds: z.optional(AnswerThink),
 });
 export type Rules = z.infer<typeof Rules>;
@@ -280,7 +282,7 @@ export const ModeDef = z.strictObject({
 export type ModeDef = z.infer<typeof ModeDef>;
 
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
-export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'answer_think_seconds'] as const;
+export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
 export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
 
@@ -307,6 +309,7 @@ export const RulesetDef = z.strictObject({
   correct_answer_rolls_again: z.optional(z.boolean()),
   held_token_rerolls: z.optional(HeldRerolls),
   held_token_lost_on_wrong: z.optional(z.boolean()),
+  skip_idle_questions: z.optional(z.boolean()),
   answer_think_seconds: z.optional(AnswerThink),
 });
 export type RulesetDef = z.infer<typeof RulesetDef>;

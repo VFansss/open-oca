@@ -231,3 +231,37 @@ test('Feathers at stake: a question on a held feather says so, and a wrong answe
   await expect(row).toHaveCount(before - 1);
   expect(errors).toEqual([]);
 });
+
+test('the wise goose: a question with nothing at stake is not asked, the log says so (GDD 34 rule 17d, AC-19)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  // Answers right on every own question until a question is skipped (anyone's).
+  const skipped = await page.evaluate(() => {
+    const g = window.game!;
+    const own = (): boolean => (g.events as { type: string }[]).some(e => e.type === 'questionSkipped');
+    for (let n = 0; n < 80000 && g.scene === 'play'; n++) {
+      if (own()) return true;
+      const s = g.state as { humanTurn: boolean };
+      if (s.humanTurn && document.querySelector('.card.question:not(.hidden) .opts button:not([disabled])')) {
+        const drawn = (g.events as { type: string; order?: number[] }[]).filter(e => e.type === 'questionDrawn').at(-1)!;
+        g.press(`Digit${drawn.order!.indexOf(0) + 1}`);
+      } else if (s.humanTurn && !document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(skipped).toBe(true);
+  // The screen runs behind the director: step until the line is shown.
+  const shown = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 3000; n++) {
+      if (document.querySelector('.loglines li')?.textContent?.includes('feather already held: no question')) return true;
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(shown).toBe(true);
+  await page.evaluate(() => window.game!.step(1));
+  await shot(page, 'question-skipped');
+  expect(errors).toEqual([]);
+});

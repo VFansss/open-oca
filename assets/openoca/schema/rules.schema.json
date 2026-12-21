@@ -320,6 +320,9 @@
     "held_token_lost_on_wrong": {
       "type": "boolean"
     },
+    "skip_idle_questions": {
+      "type": "boolean"
+    },
     "answer_think_seconds": {
       "type": "number",
       "minimum": 1,

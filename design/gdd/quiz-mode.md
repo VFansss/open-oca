@@ -239,6 +239,16 @@ in difficoltà.
     niente"; decisione dell'utente del 2026-12-22, opzione A). Con
     `correct_answer_rolls_again: true` questa regola non serve: ogni giusta
     fa già ritirare, senza tetto.
+17d. **Niente domanda se non c'è niente in gioco.** Con
+    `rules.skip_idle_questions: true` (default `false`; openoca `true`) una
+    domanda su uno spicchio già preso che non darebbe un tiro (17b: tetto
+    raggiunto, o fuori dal proprio turno), non lo farebbe perdere (15b) e non
+    è la domanda finale (22) non si fa: giusta o sbagliata non cambierebbe
+    nulla. Il log ha `questionSkipped { category, subject }` e una riga
+    ("Gemma: Storia, piuma già presa: niente domanda"); nel proprio turno il
+    turno finisce, come dopo una risposta. Così si va più veloci. Con "Piume in
+    bilico" non succede mai: la piuma si può sempre perdere (utente,
+    2026-12-22).
 17c. **La card lo dice.** Una domanda su uno spicchio già preso ha sotto il
     titolo una pillola che dice che cosa c'è in gioco: "Piuma già presa",
     con "giusta: ritiri" se la regola 17b darebbe un tiro e "sbagliata: la
@@ -290,7 +300,8 @@ in difficoltà.
 27. **Mode `quiz`** ("L'oca sapiente"): tabellone `quiz-42` con
     `wrap: true`, 6 categorie con le piume, 2 pozzi, 4 imprevisti della
     modalità, `win: collect`, `final_question: false`,
-    `correct_answer_rolls_again: false`, `held_token_rerolls: 1`, giri
+    `correct_answer_rolls_again: false`, `held_token_rerolls: 1`,
+    `skip_idle_questions: true`, giri
     contati in `laps` (nascosto, nessun premio). La disposizione delle caselle
     è nei Tuning Knobs.
 27b. **Regolamenti del quiz.** "L'oca sapiente" (`quiz`), le regole del Mode;
@@ -402,9 +413,10 @@ un terzo.
 - **Spicchio già preso.** La domanda si fa lo stesso; giusta non dà lo
   spicchio (regola 15) ma, nel proprio turno, ritira una volta (17b); con
   "Piume in bilico" sbagliata lo toglie (15b). La card lo dice (17c).
-- **Due piume già prese di fila.** Giusta sulla prima: si ritira; giusta
-  anche sulla seconda nello stesso turno: il turno finisce (17b, il tetto).
-  Sbagliata sulla seconda con "Piume in bilico": la si perde comunque.
+- **Due piume già prese di fila.** Giusta sulla prima: si ritira. Sulla
+  seconda, nello stesso turno, in "L'oca sapiente" la domanda non si fa e il
+  turno finisce (17b, il tetto; 17d); con "Piume in bilico" si fa, e
+  sbagliata la si perde.
 - **Domanda finale e piume in bilico.** Con `final_question: true` chi ha
   tutto e sbaglia la domanda finale su "Piume in bilico" perde lo spicchio
   di quella casella e non è più completo.
@@ -474,6 +486,7 @@ Ognuno di questi GDD rimanda a questo (aggiornamenti del 2026-12-19).
 | `quiz_normal`, `quiz_hard` | `config.json`, `ai` | 40–75, 70–95 | 0–100, `min ≤ max` | difficoltà dell'IA (Q3) |
 | `correct_answer_rolls_again` | Ruleset | `false` | sì/no | ritmo: con `true` vince chi sa, più in fretta |
 | `held_token_rerolls` | Ruleset | 1 | 0–9 | quanto vale una giusta su una piuma già presa; oltre 2 i turni di chi sa si allungano troppo |
+| `skip_idle_questions` | Ruleset | `true` | sì/no | ritmo: niente domande che non cambiano nulla |
 | `held_token_lost_on_wrong` | Ruleset | `false` (`true` in "Piume in bilico") | sì/no | rischio e rimonte: le piume si possono perdere, la partita dura di più |
 | `final_question` | Ruleset | `false` | sì/no | un ultimo ostacolo prima di vincere |
 | `max_rounds` | Ruleset | `null` | `null` o ≥ 10 | tetto alla durata |
@@ -539,6 +552,10 @@ domande ripetute; 18 → 117.
     categoria che non ha, una sbagliata non toglie nulla.
 18. **GIVEN** una domanda su una piuma già presa, **THEN** la card mostra la
     pillola "Piuma già presa" con quello che c'è in gioco (regola 17c).
+19. **GIVEN** "L'oca sapiente" e un giocatore che ha già ritirato in questo
+    turno, **WHEN** finisce su un'altra piuma già presa, **THEN** nessuna
+    domanda, il log ha la riga "piuma già presa: niente domanda" e il turno
+    passa; con "Piume in bilico" la domanda si fa.
 
 ## Open Questions
 

@@ -168,7 +168,7 @@ export type LogBody =
   | { type: 'loopStarted'; kind: LoopKind; subject: string | null; group?: string }
   | { type: 'loopSuspended'; suspended: number }
   | { type: 'loopResumed'; resumed: number }
-  | { type: 'loopDropped'; dropped: number; reason: 'actor_gone' | 'no_subject' }
+  | { type: 'loopDropped'; dropped: number; reason: 'actor_gone' | 'no_subject' | 'idle_question' }
   | { type: 'loopEnded' }
   | { type: 'eventDrawn'; group: string; eventId: string; index: number; subject: string | null }
   | { type: 'eventShown'; eventId: string; targets: string[] }
@@ -194,6 +194,8 @@ export type LogBody =
   | { type: 'questionDrawn'; category: string; questionId: string; order: number[]; subject: string | null }
   /** GDD 34 rule 11: a category's deck ran out and was shuffled again. */
   | { type: 'deckReshuffled'; category: string }
+  /** GDD 34 rule 17d: a question with nothing at stake, not asked (`skip_idle_questions`). */
+  | { type: 'questionSkipped'; category: string; subject: string }
   /** GDD 34 rule 13: the answer shown at `index` (null: the time ran out), and whether it was the right one. */
   | { type: 'answered'; playerId: string; questionId: string; index: number | null; correct: boolean }
   /** GDD 10, presence of the director: the chance drawn in the window, and the event it planned. */
@@ -803,6 +805,14 @@ export class Director {
     if (run.kind === 'turn' && !this.isRacing(run.subject)) { this.drop(run, 'actor_gone'); return; }
     if (run.kind === 'event' && run.category !== undefined) {
       if (!this.isRacing(run.subject)) { this.drop(run, run.subject === null ? 'no_subject' : 'actor_gone'); return; }
+      if (this.idleQuestion(run.subject!, run.category)) {
+        // GDD 34 rule 17d: answered right or wrong, nothing would change; in the own turn the turn ends, as after an answer.
+        this.emit({ type: 'questionSkipped', category: run.category, subject: run.subject! });
+        const turn = this.turnOf(run.subject!);
+        if (turn) turn.rollsLeft = 0;
+        this.drop(run, 'idle_question');
+        return;
+      }
       this.drawQuestion(run);
     } else if (run.kind === 'event') {
       const list = this.pack.events.get(run.group!)!;
@@ -861,7 +871,7 @@ export class Director {
     }
   }
 
-  private drop(run: Run, reason: 'actor_gone' | 'no_subject'): void {
+  private drop(run: Run, reason: 'actor_gone' | 'no_subject' | 'idle_question'): void {
     this.emit({ type: 'loopDropped', dropped: run.id, reason });
     this.stack.pop();
     this.history.push(run);
@@ -1321,6 +1331,18 @@ export class Director {
     const turn = this.turnOf(pid);
     const reroll = turn !== undefined && (rules.correct_answer_rolls_again === true || (turn.heldRerolls ?? 0) < (rules.held_token_rerolls ?? 0));
     return { reroll, lose: rules.held_token_lost_on_wrong === true };
+  }
+
+  /**
+   * Rule 17d: with `skip_idle_questions`, a question on a held token that could neither roll
+   * again nor lose it, and is not the final question, changes nothing: it is not asked.
+   */
+  private idleQuestion(pid: string, category: string): boolean {
+    const rules = this.pack.rules;
+    if (!rules.skip_idle_questions) return false;
+    const stakes = this.heldStakes(pid, this.pack.categories.find(c => c.id === category)!);
+    if (!stakes || stakes.reroll || stakes.lose) return false;
+    return !(rules.final_question && this.tokens(pid) === this.pack.categories.length);
   }
 
   /** Rule 21: holds every token (and, with `final_question`, answered right after that). */

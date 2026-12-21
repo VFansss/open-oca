@@ -412,6 +412,8 @@
   "event_lapped_short": "{name} · lap {laps}",
   "event_deck_reshuffled": "The {category} questions are all out: shuffled again",
   "event_deck_reshuffled_short": "{category} · shuffled",
+  "event_question_skipped": "{name}: {category}, feather already held: no question",
+  "event_question_skipped_short": "{name} · {category} · ⏭",
   "event_finished_collect": "{name} has collected them all!",
   "event_finished_collect_short": "{name} · 🏆 all",
   "log_question": "{name} — {category}: {text}",
