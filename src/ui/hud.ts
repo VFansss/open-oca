@@ -1458,7 +1458,8 @@ export class Hud {
     const s = subject ? this.seats.find(x => x.id === subject) : undefined;
     const face = s ? html`<div class="face">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</div>` : '';
     this.card.classList.toggle('withface', s !== undefined);
-    setHtml(this.card, html`${face}<h3>${read(card.title)}${secs}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    // The body scrolls on a short screen, not the card: a scrolling card would cut the face over its edge.
+    setHtml(this.card, html`${face}<div class="body"><h3>${read(card.title)}${secs}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}</div>`);
     this.card.classList.toggle('question', question);
     this.clearAnswers();
     // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or

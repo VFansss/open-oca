@@ -24,7 +24,8 @@ async function startQuiz(page: Page, theme?: string): Promise<void> {
   await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
   await page.locator('.picker .next').click();
   if (theme) await page.locator('.lobby select.theme').selectOption(theme);
-  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, false));
   await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
 }
 
@@ -185,6 +186,12 @@ test('a right answer turns green, gives the feather and its line in the log (GDD
   await expect(card.locator('.opts button').nth(right)).toHaveClass(/right/);
   await expect(card.locator('.opts button.wrong')).toHaveCount(0);
   await expect(card.locator('.who')).toContainText('right answer');
+  // The player's face over the card's top edge is whole, not cut by the card (playtest of 2026-12-21).
+  const faceTop = await card.locator('.face').evaluate(f => {
+    const r = f.getBoundingClientRect();
+    return f.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 8));
+  });
+  expect(faceTop).toBe(true);
   await shot(page, 'reveal-right');
   // After the reveal, the feather is held in the row.
   await page.evaluate(() => window.game!.step(180));

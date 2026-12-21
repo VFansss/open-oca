@@ -189,7 +189,10 @@ export const HUD_CSS = `
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
 /* The quiz's question (GDD 34 rules 13–16): the answers in the card, one under the other, full width, also on a
    phone; the countdown drains; the right answer green, a wrong pick red. */
-.card.question { max-height: calc(100vh - 32px); overflow-y: auto; }
+/* Its body scrolls on a short screen, edge to edge of the card; the card itself does not, or it would cut the
+   face over its top edge (playtest of 2026-12-21). 66px: the card's top border and paddings. */
+.card.question .body { max-height: calc(100vh - 32px - 66px); overflow-y: auto; margin: 0 -20px -18px; padding: 0 20px 18px; border-radius: 0 0 18px 18px; }
+.card.question.withface .body { max-height: calc(100vh - 32px - 86px); }
 .card.question h3 { display: flex; align-items: center; gap: 10px; color: var(--c); }
 .card.question .secs { margin-left: auto; min-width: 2ch; text-align: right; font: 700 18px system-ui, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card.question.hurry .secs { color: #c0392b; }
