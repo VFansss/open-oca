@@ -87,7 +87,7 @@ test('the local lobby has no online seats; the keyboard goes menu → first step
   expect((await state(page)).scene).toBe('pick');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
   expect((await state(page)).scene).toBe('lobby');
-  // Seat 2 cycles AI → empty → human → AI, never online.
+  // Seat 2 switches AI ↔ local, never online (GDD 31 rule 3).
   const kinds: string[] = [];
   for (let i = 0; i < 3; i++) {
     await page.locator('.seat .kind[data-i="1"]').click();

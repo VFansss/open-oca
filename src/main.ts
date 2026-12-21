@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -12,31 +12,36 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { StallWatch } from './play/stall';
 import { comebackToken } from './play/comeback';
-import { fetchLobbies, listingOf, LobbyCache, type LobbiesRead } from './play/lobbies';
+import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from './play/lobbies';
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { canStart, cycleSeat, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
-import { BoardScene, Loop, Resizer } from './world/world';
+import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { describe } from './ui/describe';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { SetupInfo } from './ui/setup-explain';
-import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { TapCounter } from './play/taps';
-import type { HookSeat, HostSession, RoomHooks } from './game/net';
+import type { HookSeat, HostSession, RoomHooks, RoomPack } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
+import { packFigures } from './world/components/pack-figures';
+import { fetchLocalPacks } from './play/local-packs';
+import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
+import { PawnPreview } from './world/components/pawn-preview';
+import { FigurePhotos } from './world/components/figure-photo';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -72,6 +77,12 @@ for (const id of bundledPackIds()) {
 let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
 /** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
 let packProblems: string[] = [];
+/** The photos of the current pack's figures, by figure and colour: their 2D icons (GDD 13 rule 7). */
+let figurePhotos: FigurePhotos | null = null;
+/** The look panel's turning pawn while it is open, for the checks. */
+let lookPreview: PawnPreview | null = null;
+/** The current pack's figures once decoded, for the pawns (GDD 13 rule 7); none until then. */
+let figureModels: ReadonlyMap<string, Awaited<ReturnType<typeof packFigures>>[number]> = new Map();
 /** A pack text in the player's language (GDD 2, rule 3). */
 const read = (t: Text): string => textIn(t, lang, pack.manifest.default_language);
 /** A theme's player colours with their dark variants (GDD 2, D4) and the director's grey. */
@@ -234,9 +245,13 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
   onStart: () => requestStart(),
-  onSeatKind: i => changeSetup(cycleSeat(setup, i)),
+  onSeatKind: i => changeSetup(toggleSeatKind(setup, i)),
+  onSeatClear: i => changeSetup(clearSeat(setup, i)),
+  onSeatAdd: () => changeSetup(addSeat(setup, limits)),
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
+  onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
+  onLookPreview: (canvas, i, angle) => showLookPreview(canvas, i, angle),
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onChangeMode: () => toPicker(lobbyOnline),
   onLobbyBack: () => lobbyBack(),
@@ -373,6 +388,7 @@ let setup: MatchSetup = (() => {
  * allow becomes its first), a new theme its colours; then the lobby again.
  */
 function changeSetup(next: MatchSetup): void {
+  next = settleLooks(next, lookChoicesNow()); // GDD 31 rule 6b: never two seats with one colour or figure
   if (next.ruleset !== setup.ruleset || next.playlist !== setup.playlist) {
     limits = limitsOf(pack, next.ruleset, next.playlist);
     themeIds = themesOf(pack, next.ruleset);
@@ -430,7 +446,80 @@ function chosenView(): { title: string; detail: string } {
     : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
 }
 
+/** What each seat can choose from with the pack in play (GDD 31 rule 6b): its figures, then the archetypes. */
+function lookChoicesNow(): LookChoices {
+  return lookChoices(pack.figures.map(f => f.id), PLAYER_COLOR_COUNT, ARCHETYPE_COUNT);
+}
+
+/**
+ * The look seat `i` has on this screen (GDD 31 rule 6b): the lobby's, or on a guest's screen the
+ * one the room told (protocol 5), so every screen of a room draws the same pawns.
+ */
+function lookNow(i: number): SeatLook {
+  const c = lookChoicesNow();
+  if (!onlineGuest) return lookOf(setup, i, c);
+  const told = onlineGuest.session.seats.find(s => s.id === `p${i}`)?.look;
+  return told ? parseLook(told) ?? defaultLook(i, c) : defaultLook(i, c);
+}
+
+/**
+ * The colours, archetype and pack figure seat `i` shows (GDD 31 rule 6b), with the photo of its
+ * figure in its colour. `lift` is the colour's index, unique on a table.
+ */
+function seatLook(i: number): { color: string; dark: string; styleIndex: number; figure?: string; photo?: string; lift: number } {
+  const look = lookNow(i);
+  const figure = packFigureOf(look.figure);
+  const colors = palette[look.color % palette.length];
+  const photo = figure ? figurePhotos?.photo(figure, colors.color) : undefined;
+  return { ...colors, styleIndex: archetypeOf(look.figure) ?? i % ARCHETYPE_COUNT, ...(figure ? { figure } : {}), ...(photo ? { photo } : {}), lift: look.color };
+}
+
+/** GDD 31 rule 6b: the turning pawn of the look panel for seat `i`; the call that closes it gives its angle. */
+function showLookPreview(canvas: HTMLCanvasElement, i: number, angle?: number): () => number {
+  const preview = new PawnPreview(canvas, still());
+  lookPreview = preview;
+  const v = seatLook(i);
+  preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null, angle);
+  return () => { const at = preview.angle; preview.dispose(); return at; };
+}
+
+/** The look panel's grids and, per seat, its look and what others hold (GDD 31 rule 6b). */
+function lookPickerView(): LookPickerView {
+  const c = lookChoicesNow();
+  return lookPickerOf(setup.seats.map((x, i) => (x.kind === 'empty' ? null : lookOf(setup, i, c))), i => setup.seats[i].kind !== 'empty' && setup.seats[i].kind !== 'online');
+}
+
+/**
+ * The look panel's grids, and per seat its look and what the other taken seats hold, from the
+ * looks of the seats (null: empty). `editable` says which seats may open the panel here: only
+ * they get their figures photographed in their colour.
+ */
+function lookPickerOf(looks: readonly (SeatLook | null)[], editable: (i: number) => boolean): LookPickerView {
+  const c = lookChoicesNow();
+  return {
+    colors: palette.slice(0, c.colors),
+    figures: c.figures.map(ref => {
+      const id = packFigureOf(ref), arch = archetypeOf(ref);
+      const f = id ? pack.figures.find(x => x.id === id) : undefined;
+      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch };
+    }),
+    seats: looks.map((own, i) => {
+      const look = own ?? defaultLook(i, c);
+      const others = looks.filter((l, k): l is SeatLook => l !== null && k !== i);
+      // A pack figure photographed in this seat's colour, for a seat that opens its panel here:
+      // taken when the panel asks, so drawing the lobby renders no photo it does not show.
+      const color = palette[look.color % palette.length].color, mine = own !== null && editable(i);
+      const photo = (ref: string): string | undefined => {
+        const id = mine ? packFigureOf(ref as FigureRef) : null;
+        return id ? figurePhotos?.photo(id, color) : undefined;
+      };
+      return { color: look.color, figure: look.figure, takenColors: others.map(l => l.color), takenFigures: others.map(l => l.figure), photo };
+    }),
+  };
+}
+
 function showLobby(): void {
+  setup = settleLooks(setup, lookChoicesNow()); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
   hud.showLobby(setup, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
     chosen: chosenView(),
@@ -438,7 +527,8 @@ function showLobby(): void {
     online: lobbyOnline,
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
-    colors: palette, canStart: canStart(setup, limits), minPlayers: limits.minPlayers,
+    looks: setup.seats.map((_, i) => seatLook(i)), lookPicker: lookPickerView(),
+    canStart: canStart(setup, limits), canAdd: canAddSeat(setup, limits), minPlayers: limits.minPlayers,
     clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
     playlist: lobbyPlaylist(),
     wins: setup.seats.map((_, i) => wins.get(seatKey(i)) ?? 0),
@@ -520,7 +610,7 @@ function requestStart(): void {
 /** The host's choice as a guest knows it from the room (GDD 6 rule 4c), or null. */
 function guestSetupInfo(): SetupInfo | null {
   const s = onlineGuest?.session.setup;
-  const p = s ? packs.get(s.pack) : undefined;
+  const p = s ? roomPackHere() : undefined;
   if (!s || !p || !p.rulesets.has(s.ruleset)) return null;
   return setupInfo(p, s.ruleset, s.playlist && p.playlists.has(s.playlist) ? s.playlist : null);
 }
@@ -651,6 +741,7 @@ applyAccess();
 function usePack(p: Pack): void {
   pack = p;
   hud.setPack(p);
+  watchFigures(p);
   const ruleset = rulesetOf(p, setup.ruleset).id;
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
@@ -660,25 +751,78 @@ function usePack(p: Pack): void {
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
 
+/** Decodes the figures of `p` (GDD 13 rule 7); the table on screen puts them on when they are ready. */
+function watchFigures(p: Pack): void {
+  figureModels = new Map();
+  figurePhotos = null;
+  if (p.figures.length === 0) return;
+  void packFigures(p).then(list => {
+    if (pack !== p) return;
+    figureModels = new Map(p.figures.map((f, i) => [f.id, list[i] ?? null]));
+    figurePhotos = new FigurePhotos(figureModels);
+    board?.setFigures(figureModels);
+    if (scene === 'lobby') showLobby(); // the open look panel's preview gets the figure too
+  });
+}
+
 /** A pack the player chose from disk: opened within the limits, merged with its base, validated (GDD 3, rules 2–4, 12). */
 async function loadPackFile(file: File): Promise<void> {
-  const opened = openZip(new Uint8Array(await file.arrayBuffer()), config.packLimits);
-  if (!opened.ok) {
-    packProblems = [problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : '')];
-    hud.showMainMenu(menuView());
-    return;
-  }
-  const r = loadPack(opened.files, loadOptions);
-  if (!r.ok) {
-    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
-    packProblems = r.problems.filter(p => p.severity === 'error').map(p => `${p.message}${where(p) ? `  (${where(p)})` : ''}`);
+  // GDD 22 rule 5b: from "Carica un pack" back to the main menu, with the new pack or its problems.
+  const r = addPackZip(new Uint8Array(await file.arrayBuffer()));
+  if (scene === 'loadpack') scene = 'menu';
+  if (Array.isArray(r)) {
+    packProblems = r;
     hud.showMainMenu(menuView());
     return;
   }
   packProblems = [];
+  usePack(r);
+  // Loaded for a room (GDD 6 rule 3d): the right pack goes back in by itself, another one says so again.
+  if (rejoin && r.hash === rejoin.pack.hash) {
+    const code = rejoin.code;
+    rejoin = null;
+    toJoin(code);
+    onlineGuest?.join(code, relay);
+  } else if (rejoin) showMissingPack();
+}
+
+/**
+ * Opens a pack zip within the limits, merges it with its base and validates it (GDD 3, rules
+ * 2–4, 12); a valid one joins the packs the menu offers. The pack, or its problems as lines,
+ * each after `label` when there is one.
+ */
+function addPackZip(bytes: Uint8Array, label = ''): Pack | string[] {
+  const at = (line: string): string => (label ? `${label}: ${line}` : line);
+  const opened = openZip(bytes, config.packLimits);
+  if (!opened.ok) return [at(problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : ''))];
+  const r = loadPack(opened.files, loadOptions);
+  if (!r.ok) {
+    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
+    return r.problems.filter(p => p.severity === 'error').map(p => at(`${p.message}${where(p) ? `  (${where(p)})` : ''}`));
+  }
   loadedFiles.set(r.pack.manifest.id, opened.files);
   packs.set(r.pack.manifest.id, r.pack);
-  usePack(r.pack);
+  return r.pack;
+}
+
+/**
+ * `py build.py dev|serve` with a local-packs.txt: this machine's packs, loaded at start as if
+ * chosen from a file, the last valid one in play (request of 2026-12-20). The others stay in
+ * the menu's pack chooser; the problems of one that does not load show in the menu.
+ */
+async function loadLocalPacks(): Promise<void> {
+  const { packs: found, missing } = await fetchLocalPacks(url => fetch(url));
+  const problems: string[] = missing.map(name => `${name}: not served`);
+  let last: Pack | null = null;
+  for (const { name, bytes } of found) {
+    const r = addPackZip(bytes, name);
+    if (Array.isArray(r)) problems.push(...r);
+    else last = r;
+  }
+  console.info(`[local packs] ${found.length} found, ${last ? `playing ${last.manifest.id}` : 'none valid'}`);
+  packProblems = problems;
+  if (last) usePack(last);
+  else if (scene === 'menu') hud.showMainMenu(menuView());
 }
 
 /**
@@ -731,7 +875,7 @@ function lateSeats(d: Director): void {
   for (const p of d.players) {
     if (seats.some(s => s.id === p.id)) continue;
     const i = Number(p.id.slice(1)) || 0;
-    const s: SeatInfo = { id: p.id, name: p.name, ...palette[i % palette.length], styleIndex: i, human: localHuman(p.id), late: true };
+    const s: SeatInfo = { id: p.id, name: p.name, ...seatLook(i), human: localHuman(p.id), late: true };
     seats.push(s);
     hud.addSeat(s);
   }
@@ -776,8 +920,8 @@ function questionColor(d: Director, loopId: number | null): string | null {
 function makeSeats(): SeatInfo[] {
   const online = onlineIds(setup);
   return playersOf(setup).map(p => ({
-    id: p.id, name: onlineHost ? hostNamed(p.name) : p.name, ...palette[p.seat % palette.length],
-    styleIndex: p.seat, human: p.controller === 'human' && !online.includes(p.id),
+    id: p.id, name: onlineHost ? hostNamed(p.name) : p.name, ...seatLook(p.seat),
+    human: p.controller === 'human' && !online.includes(p.id),
   }));
 }
 
@@ -887,6 +1031,8 @@ function roomSeats(): HookSeat[] {
       guest, away, wins: wins.get(seatKey(i)) ?? 0, playing,
       // In the room a free seat; mid-match one its guest left, or a free one while the Ruleset has room (GDD 1 rule 18).
       open: !d ? x.kind === 'empty' : (playing && away) || (x.kind === 'empty' && !player && late),
+      // Its colour and figure (protocol 5): the guests draw the same pawns (GDD 31 rule 6b).
+      look: x.kind === 'empty' ? null : lookOf(setup, i, lookChoicesNow()),
     };
   });
 }
@@ -933,7 +1079,22 @@ const roomHooks: RoomHooks = {
   defaultName: n => i18n.t('online_guest_name', { n }),
   // The lobby's choice, live on every guest's screen (GDD 6 rule 4c).
   setup: () => ({ pack: pack.manifest.id, ruleset: setup.ruleset, theme: setup.theme, playlist: setup.playlist }),
+  // The pack the room plays: a guest plays it only with the same hash (GDD 6 rule 3d).
+  pack: () => roomPackOf(pack),
+  // Each guest chooses its seat's colour and figure; what another seat holds is refused (GDD 31 rule 6b).
+  look: (guest, change) => {
+    const i = setup.seats.findIndex(x => x.kind === 'online' && x.guest === guest);
+    if (i < 0) return false;
+    const before = setup;
+    changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow()));
+    return setup !== before;
+  },
 };
+
+/** What a room tells of its pack (GDD 6 rule 3d): id, version, hash and its name in this page's language. */
+function roomPackOf(p: Pack): RoomPack {
+  return { id: p.manifest.id, version: p.manifest.version, hash: p.hash, name: (read(p.manifest.name).trim() || p.manifest.id).slice(0, 80) };
+}
 
 /** "You" means someone else on a guest's screen: a seat with that default name is "Host" online. */
 function hostNamed(name: string): string {
@@ -1036,7 +1197,7 @@ function showRoom(): void {
   if (scene === 'play' && !roomInMatch && all.some(s => s.playing && s.away)) roomInMatch = true;
   if (!(scene === 'play' && roomInMatch)) return;
   const standIns = h.session.standingIn;
-  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), styleIndex: i, ...palette[i % palette.length] }] : []);
+  const view = all.flatMap((s, i) => s.playing || s.open ? [{ id: s.id, name: s.name, kind: s.kind, away: s.away, open: s.open, playing: s.playing, standIn: standIns.has(s.id), ...seatLook(i) }] : []);
   hud.showRoom(view, roomBarView(), chosenView(), setup.playlist !== null, {
     ...barHandlers(h),
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
@@ -1071,7 +1232,16 @@ let roomPublic = false;
 
 /** The line under "Play online" for a read. */
 function netStatus(r: LobbiesRead): Parameters<typeof hud.setNetStatus>[0] {
-  return 'error' in r ? { state: 'down', error: r.error } : { state: 'up', players: r.playing.players, rooms: r.playing.rooms, publicRooms: r.rooms.length };
+  // The count is of the rooms the list shows at first: those of this page's packs (protocol 5).
+  return 'error' in r ? { state: 'down', error: r.error } : { state: 'up', players: r.playing.players, rooms: r.playing.rooms, publicRooms: roomsFor(r.rooms, packHashes(), true).length };
+}
+
+/** "Only my packs" on the public rooms (protocol 5): ticked on every new page. */
+let onlyMyPacks = true;
+
+/** The hashes of the packs this page has. */
+function packHashes(): Set<string> {
+  return new Set([...packs.values()].map(p => p.hash));
 }
 
 /** "Public rooms": what was read on "Play online" if fresh, else a new read; `fresh` always reads. */
@@ -1082,21 +1252,29 @@ function toPublicRooms(fresh = false): void {
     onJoin: (code: string) => toJoin(code),
     onRefresh: () => toPublicRooms(true),
     onBack: () => toOnline(),
+    onMine: (on: boolean) => { onlyMyPacks = on; toPublicRooms(); },
   };
+  const mine = onlyMyPacks;
   const ready = lobbies.last && !fresh ? null : 'reading';
-  if (ready) hud.showPublicRooms({ state: 'reading' }, on);
+  if (ready) hud.showPublicRooms({ state: 'reading', mine }, on);
   void (fresh ? lobbies.refresh() : lobbies.get()).then(r => {
     if (scene !== 'publicrooms') return;
-    if ('error' in r) { hud.showPublicRooms({ state: 'error', error: r.error }, on); return; }
+    if ('error' in r) { hud.showPublicRooms({ state: 'error', error: r.error, mine }, on); return; }
     const time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(r.at);
-    hud.showPublicRooms({ state: 'ok', readAt: time, rooms: r.rooms.map(x => ({ code: x.code, host: x.host, title: listedTitle(x.ruleset, x.title), players: x.players, free: x.free, inMatch: x.inMatch })) }, on);
+    const rooms = roomsFor(r.rooms, packHashes(), mine).map(x => ({
+      code: x.code, host: x.host, title: listedTitle(x.ruleset, x.title, x.pack?.hash), players: x.players, free: x.free, inMatch: x.inMatch,
+      pack: x.pack ? `${x.pack.name} ${x.pack.version}` : null,
+    }));
+    hud.showPublicRooms({ state: 'ok', readAt: time, rooms, mine }, on);
   });
 }
 
 /** A listed room's "Mode · Ruleset": in this page's language when its pack has that Ruleset. */
-function listedTitle(ruleset: string, title: string): string {
-  const r = pack.rulesets.get(ruleset);
-  const mode = r ? pack.modes.get(r.mode) : undefined;
+function listedTitle(ruleset: string, title: string, hash?: string): string {
+  const p = hash ? packByHash(hash) : undefined;
+  if (!p) return title;
+  const r = p.rulesets.get(ruleset);
+  const mode = r ? p.modes.get(r.mode) : undefined;
   return r && mode ? `${read(mode.name)} · ${read(r.name)}` : title;
 }
 
@@ -1108,7 +1286,7 @@ function publishRoom(): void {
   const v = chosenView(), d = h.session.match;
   h.list(listingOf({
     seats: h.session.seats(), host: ownName() || i18n.t('online_host_name'), ruleset: setup.ruleset,
-    title: `${v.title} ${v.detail}`.trim(), inMatch: d !== null && d.phase !== 'over',
+    title: `${v.title} ${v.detail}`.trim(), inMatch: d !== null && d.phase !== 'over', pack: roomPackOf(pack),
   }));
 }
 
@@ -1141,8 +1319,8 @@ function toOldInvite(): void {
 let guestRecord: MatchRecord | null = null;
 /** Builds the guest's replica from the host's record, with the bundled pack it names. */
 function guestReplay(record: MatchRecord): Director {
-  const p = packs.get(record.pack.id);
-  if (!p) throw new Error(`no pack ${record.pack.id}`);
+  const p = packByHash(record.pack.hash);
+  if (!p) throw new Error(`no pack ${record.pack.id} ${record.pack.hash}`);
   guestRecord = record;
   return replay(p, record);
 }
@@ -1150,8 +1328,8 @@ function guestReplay(record: MatchRecord): Director {
 /** A replica from the host: on the table, this guest's seat the only one played here. */
 function guestMatch(d: Director): void {
   const g = onlineGuest!, r = guestRecord!;
-  const p = packs.get(r.pack.id)!;
-  if (p !== pack) { pack = p; hud.setPack(p); }
+  const p = packByHash(r.pack.hash)!;
+  if (p !== pack) { pack = p; hud.setPack(p); watchFigures(p); }
   const code = r.setup ? parseSetupCode(r.setup) : null;
   const chosen = code ? resolveSetup(p, code.choice) : null;
   // GDD 19 rule 8: the host's clock, followed from its time commands.
@@ -1171,7 +1349,7 @@ function guestMatch(d: Director): void {
   watchRoom = true;
   seats = d.players.map(x => {
     const i = Number(x.id.slice(1)) || 0;
-    return { id: x.id, name: x.name, ...palette[i % palette.length], styleIndex: i, human: x.id === mine, late: lateIds(d).has(x.id) };
+    return { id: x.id, name: x.name, ...seatLook(i), human: x.id === mine, late: lateIds(d).has(x.id) };
   });
   beginMatch(d, chosen?.pack ?? p, { localSeats, ai: false, act: a => g.act(a), cardSeconds: config.network.cardSecondsOnline, standIn: () => new Set(g.session.seats.filter(s => s.standIn).map(s => s.id)) });
   // Came in mid-match: straight to where the match is, without replaying it (GDD 6 rule 8).
@@ -1186,6 +1364,13 @@ function guestMatch(d: Director): void {
 function showJoinScreen(): void {
   const g = onlineGuest;
   if (!g) return;
+  // Protocol 5: the room's pack, found here by its hash, is the one the guest's screen shows.
+  const told = g.session.pack;
+  if (told) {
+    const here = packByHash(told.hash);
+    if (!here) { leaveForPack(g, told); return; }
+    if (here !== pack) { pack = here; hud.setPack(here); watchFigures(here); }
+  }
   const error = guestError(g.session.state, g.session.reason, g.lost, g.relayError);
   const st = g.session.state;
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
@@ -1193,13 +1378,19 @@ function showJoinScreen(): void {
   const over = scene === 'play' && (offer || guestRoomOpen);
   if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
+  const you = g.session.you;
+  const mine = state === 'room' && you !== null ? g.session.seats.findIndex(s => s.guest === you) : -1;
   hud.showJoin({
     state, code: formatRoomCode(joinCode), link: roomLink(location.href, joinCode), info: guestSetupInfo(),
     // Back in the room while the host is still on the last match's results: wait for it (BUG-009).
     waitHost: scene === 'join' && st === 'playing' && g.session.hostInMatch,
     name: ownName(), error, you: g.session.you, present: g.session.present, inMatch: over, log: g.log,
-    seats: g.session.seats.map((s, i) => ({ ...s, ...palette[i % palette.length], styleIndex: i })),
+    seats: g.session.seats.map((s, i) => ({ ...s, ...seatLook(seatNumber(s.id, i)) })),
+    // The guest chooses its own seat's look (protocol 5); the host chooses the others.
+    lookPicker: mine >= 0 ? lookPickerOf(g.session.seats.map((s, i) => (s.kind === 'empty' ? null : lookNow(seatNumber(s.id, i)))), i => i === mine) : null,
   }, {
+    onLook: change => g.session.look(change),
+    onLookPreview: (canvas, angle) => showLookPreview(canvas, seatNumber(g.session.seats[mine]?.id ?? '', mine), angle),
     onName: name => settings.set({ name: name.trim().slice(0, 16) }),
     onGo: () => g.join(joinCode, relay),
     onSit: seat => g.sit(seat),
@@ -1214,6 +1405,52 @@ function showJoinScreen(): void {
       history.replaceState(null, '', location.href.split('#')[0]);
       toMenu();
     },
+  });
+}
+
+/** The number of a room seat (`p2` → 2), or `fallback`. */
+function seatNumber(id: string, fallback: number): number {
+  return Number(id.slice(1)) || fallback;
+}
+
+/** The pack of this page with the files `hash` names (protocol 5), or undefined. */
+function packByHash(hash: string): Pack | undefined {
+  for (const p of packs.values()) if (p.hash === hash) return p;
+  return undefined;
+}
+
+/** The pack of this page that is the joined room's, or undefined. */
+function roomPackHere(): Pack | undefined {
+  const told = onlineGuest?.session.pack;
+  return told ? packByHash(told.hash) : undefined;
+}
+
+/** A room whose pack this page lacks: the guest goes back in once that pack is loaded (GDD 6 rule 3d). */
+let rejoin: { readonly code: string; readonly pack: RoomPack } | null = null;
+
+/** Leaves a room whose pack this page does not have, and says which pack it is. */
+function leaveForPack(g: OnlineGuest, told: RoomPack): void {
+  if (onlineGuest === g) onlineGuest = null;
+  g.close();
+  rejoin = { code: joinCode, pack: told };
+  showMissingPack();
+}
+
+/** "This room plays «Name» 1.0.0", with "Load a pack" and "Back" (GDD 6 rule 3d). */
+function showMissingPack(): void {
+  const r = rejoin;
+  if (!r) return;
+  scene = 'join';
+  offTable();
+  const same = packs.get(r.pack.id);
+  hud.showJoin({
+    state: 'error', code: formatRoomCode(r.code), link: roomLink(location.href, r.code), info: null, waitHost: false, name: ownName(),
+    error: null, you: null, present: [], inMatch: false, log: null, seats: [],
+    missingPack: { name: r.pack.name, version: r.pack.version, differs: same?.manifest.version === r.pack.version },
+  }, {
+    onName: () => {}, onGo: () => {}, onSit: () => {}, onStand: () => {},
+    onLoadPack: () => { scene = 'loadpack'; offTable(); hud.showLoadPack(); },
+    onBack: () => { history.replaceState(null, '', location.href.split('#')[0]); toMenu(); },
   });
 }
 
@@ -1238,11 +1475,31 @@ function showFatal(title: string, lines: string[]): void {
   document.body.append(box);
 }
 
+/** A seat as the table draws it: colours, archetype, pack figure and lift (GDD 31 rule 6b). */
+function seatView(s: SeatInfo): SeatView {
+  return { id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark, ...(s.figure ? { figure: s.figure } : {}), ...(s.lift !== undefined ? { lift: s.lift } : {}) };
+}
+
+/**
+ * The browser's own bars (Chrome on a phone: the address bar and the one at the bottom) take
+ * the colour of the sky behind the table, so they follow the theme and its day and night.
+ */
+let browserBar = '';
+function paintBrowserBar(hex: string): void {
+  if (hex === browserBar) return;
+  browserBar = hex;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
+  meta.content = hex;
+  document.documentElement.style.backgroundColor = hex;
+  document.body.style.backgroundColor = hex;
+}
+
 /** Builds the 3D table of `table`, the pack played (its Mode's board: the quiz's wraps, GDD 34); on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(table: Pack = pack): BoardScene | null {
   try {
-    const b = new BoardScene(canvas, config, table, seats.map(s => ({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark })), {
-      cheap, performance: settings.value.performance, theme: currentTheme(),
+    const b = new BoardScene(canvas, config, table, seats.map(seatView), {
+      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar,
     });
     b.setNight(uiDark(), true);
     return b;
@@ -1266,6 +1523,7 @@ function offTable(): void {
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
 function toMenu(): void {
   leaveOnline();
+  rejoin = null;
   wins.clear();
   scene = 'menu';
   offTable();
@@ -1338,7 +1596,9 @@ function pickNext(): void {
   // A local lobby has no online seats: they become empty (GDD 31 rule 1b). An online one is the room.
   if (!lobbyOnline && isOnline(setup)) changeSetup(localSeats_(setup));
   if (lobbyOnline) openRoom();
-  showLobby();
+  // "Loading…" on the picker's button gets painted before the lobby is drawn (two frames: the
+  // first runs before that paint), so a slow phone shows it at once instead of hanging.
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (scene === 'lobby') showLobby(); }));
 }
 
 /** "Play online": create a room and be its director, or join one with its code (GDD 6 rule 3b). */
@@ -1498,7 +1758,7 @@ function show(e: GameEvent): void {
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
       const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
         : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
-      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], qColor !== null);
+      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null);
       tone(392, 0.15);
       break;
     }
@@ -1514,7 +1774,7 @@ function show(e: GameEvent): void {
       // GDD 1 rule 18: a late player's pawn on the start tile, its row with the "Late join" label.
       lateSeats(d);
       const s = seats.find(x => x.id === e.playerId)!;
-      b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
+      b.joinPawn(seatView(s));
       tone(587, 0.15);
       break;
     }
@@ -1598,7 +1858,7 @@ function catchUpShow(e: GameEvent): void {
   if (e.type === 'joined') {
     lateSeats(d);
     const s = seats.find(x => x.id === e.playerId)!;
-    b.joinPawn({ id: s.id, styleIndex: s.styleIndex, color: s.color, dark: s.dark });
+    b.joinPawn(seatView(s));
   }
   if (e.type === 'timeOfDay') { if (onlineGuest) dayClock?.sync(e.minute); shownPeriod = e.period; }
   if (e.type === 'kicked') b.removePawn(e.playerId);
@@ -1664,7 +1924,8 @@ function step(): void {
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
-    if (pressed('Escape')) lobbyBack();
+    if (pressed('Escape') && hud.lookOpen) hud.closeLook(); // GDD 31 rule 6b: Esc closes the look panel first
+    else if (pressed('Escape')) lobbyBack();
     else if (pressed('Enter') && !buttonFocused()) requestStart();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();
@@ -1709,7 +1970,7 @@ function step(): void {
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       const qColor = questionColor(d, d.current?.id ?? null);
-      hud.showCard(d.pendingEvent, { kind: 'answer' }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], qColor !== null);
+      hud.showCard(d.pendingEvent, { kind: 'answer' }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null);
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {
@@ -1830,7 +2091,8 @@ install({
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
       fps: hud.fpsShown ? fpsMeter.reading : null,
-      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null,
+      focus: board?.focusOnScreen() ?? null, pawns: board?.pawnIds ?? null, figurePawns: board?.figurePawnIds ?? null, tintedPawns: board?.tintedPawns ?? null,
+      lookAngle: hud.lookOpen ? lookPreview?.angle ?? null : null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
       music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
@@ -1874,3 +2136,4 @@ if (!checked.ok) {
 }
 if (manual) draw();
 else loop.start();
+if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();

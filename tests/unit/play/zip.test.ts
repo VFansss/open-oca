@@ -36,7 +36,7 @@ describe('openZip', () => {
     expect(r.ok === false && r.problem.code).toBe('file_too_big');
   });
 
-  it('AC-03: a zip over 16 MB is one pack_too_big', () => {
+  it('AC-03: a zip over the zip limit (64 MB) is one pack_too_big', () => {
     const r = openZip(new Uint8Array(L.zipMb * MB + 1), L);
     expect(r).toEqual({ ok: false, problem: { code: 'pack_too_big', file: '', params: { max_mb: L.zipMb } } });
   });

@@ -3,7 +3,7 @@
 // "Public rooms" shows that answer while it is fresh; "Refresh" always reads again. Nothing reads
 // by itself after that: every read is a request on the server's daily budget.
 
-import { parseListing, type Listing, type LobbyRoom } from '../../server/src/core/protocol';
+import { parseListing, type Listing, type ListingPack, type LobbyRoom } from '../../server/src/core/protocol';
 import type { HookSeat } from '../game/net';
 import type { RelayError } from './relay';
 
@@ -84,6 +84,8 @@ export interface ListingInput {
   /** "Mode · Ruleset" in the host's language. */
   readonly title: string;
   readonly inMatch: boolean;
+  /** The pack the room plays (protocol 5). */
+  readonly pack: ListingPack;
 }
 
 const cut = (s: string, n: number): string => s.trim().slice(0, n) || '?';
@@ -97,5 +99,14 @@ export function listingOf(i: ListingInput): Listing {
   return {
     host: cut(i.host, 24), ruleset: cut(i.ruleset, 40), title: cut(i.title, 80),
     free: Math.min(12, i.seats.filter(s => s.open).length), players: Math.min(12, taken), inMatch: i.inMatch,
+    pack: { id: i.pack.id, version: i.pack.version.slice(0, 20), hash: i.pack.hash, name: cut(i.pack.name, 80) },
   };
+}
+
+/**
+ * The listed rooms this page can play (protocol 5): those whose pack is one of `hashes`; with
+ * `mine` false, every room. A room of an older host, without a pack, is never "mine".
+ */
+export function roomsFor<R extends Listing>(rooms: readonly R[], hashes: ReadonlySet<string>, mine: boolean): R[] {
+  return mine ? rooms.filter(r => r.pack !== undefined && hashes.has(r.pack.hash)) : [...rooms];
 }

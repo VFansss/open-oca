@@ -21,6 +21,9 @@ export const HUD_CSS = `
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
+/* A button's text is the interface's ink, light or dark, not the browser's black: any rule that
+   gives a button its own colour still wins (:where adds no weight). */
+.hud :where(button) { color: var(--ink); }
 .hud kbd { font: 11px/1 var(--font); background: var(--kbd); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: var(--kbd-ink); }
 .hud svg.pawn, .hud .ic svg { width: 28px; height: 28px; flex: none; }
 
@@ -169,6 +172,11 @@ export const HUD_CSS = `
 .card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
 .card .opt { text-align: left; border: 2px solid var(--c); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
 .card .opt:hover { background: var(--hover); }
+/* The face of the player the card is for, over its top edge (request of 2026-12-20); not on a phone. */
+.card .face { position: absolute; left: 50%; top: -10px; transform: translate(-50%, -58%); width: 76px; height: 76px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: var(--panel); box-shadow: 0 4px 12px rgba(40,35,50,.3); line-height: 0; }
+.card .face svg { width: 100%; height: 100%; }
+.card.withface { padding-top: 38px; }
+@media (max-width: 700px), (max-height: 480px) { .card .face { display: none; } .card.withface { padding-top: 18px; } }
 /* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
 @media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
 .card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
@@ -285,6 +293,30 @@ export const HUD_CSS = `
 .loadpackpanel p { line-height: 1.45; color: var(--ink2); margin: 0 0 8px; }
 .loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
 .loadpackpanel .back { display: block; margin: 4px auto 0; }
+/* GDD 31 rule 6b: the seat's pawn opens the look panel; colours and figures another seat holds are greyed out. */
+.lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
+.lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
+.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
+.lookcard h3 { margin: 0 0 8px; }
+.lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
+.lookbody { display: flex; gap: 14px; align-items: flex-start; }
+.lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }
+.lookgrids { flex: 1; min-width: 0; }
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.swatch { aspect-ratio: 1; min-width: 28px; border-radius: 50%; border: 3px solid var(--d); background: var(--c); cursor: pointer; padding: 0; }
+.swatch.on { box-shadow: 0 0 0 3px var(--panel, #fff), 0 0 0 6px var(--ink); }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+.fig { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); cursor: pointer; font-size: 12px; }
+.fig svg { width: 30px; height: 30px; }
+.fig .packfig { font-size: 22px; line-height: 30px; color: var(--ink); }
+.fig.on { border-color: var(--ink); font-weight: 700; }
+.swatch[disabled], .fig[disabled] { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
+.lookdone { margin-top: 12px; }
+@media (max-width: 600px) { .lookbody { flex-direction: column; align-items: center; } .lookpreview { width: 140px; height: 140px; } }
+.loadpackpanel .fromdisk.over { outline: 3px dashed var(--accent, #c9806a); outline-offset: 2px; }
+.loadpackpanel .fromdisk input[type=file] { display: none; }
+.loadpackpanel .opening { font-weight: 600; color: var(--ink); }
 @media (max-width: 600px) { .loadpackpanel .ways { grid-template-columns: 1fr; } }
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }
@@ -292,11 +324,29 @@ export const HUD_CSS = `
 .lobby h2 { font-size: 16px; text-align: left; margin: 0 0 6px; }
 .lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lobby .seat { display: flex; align-items: center; gap: 8px; border-left: 5px solid var(--c); background: var(--surface); border-radius: 12px; padding: 4px 8px; }
-.lobby .seat.k-empty { opacity: .55; border-left-color: var(--line); }
 .lobby .seat svg.pawn { width: 28px; height: 28px; flex: none; }
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
-.lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
+.lobby .seat .kind { flex: none; min-height: 36px; width: 84px; padding: 0 6px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
+.lobby .seat .kind.online { display: inline-flex; align-items: center; justify-content: center; }
+/* GDD 31 rule 3 (2026-12-20): every row keeps the same places: the level's slot, the pill, the ✕. */
+.lobby .seat .levelslot { flex: none; width: 7.2em; display: flex; justify-content: flex-end; }
+.lobby .seat .levelslot .level { width: 100%; }
+.lobby .seat .clear { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--ink2); font-size: 15px; cursor: pointer; padding: 0; }
+.lobby .seat button.clear:hover, .lobby .seat button.clear:focus-visible { border-color: var(--line2); background: var(--field); color: var(--ink); }
+/* On a phone the name keeps room: a narrower pill and level, and no empty level slot (the pill and ✕ stay right). */
+@media (max-width: 600px) {
+  .lobby .seat { gap: 5px; padding: 4px 6px; }
+  .lobby .seat .kind { width: 58px; font-size: 14px; }
+  .lobby .seat .levelslot { width: 5.4em; }
+  .lobby .seat .levelslot:empty { width: 0; margin-left: -5px; }
+  .lobby .seat .level { font-size: 14px; }
+  .lobby .seat .name { min-width: 64px; }
+}
+.lobby .lookhint { margin: -2px 0 8px; font-size: 12px; color: var(--ink2); text-align: left; }
+.lobby .addrow { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+.lobby .addrow .addseat { flex: 1; border-style: dashed; }
+.lobby .addrow .assign { flex: 1; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack, .lobby .playlist, .lobby .clockkind { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
@@ -318,7 +368,9 @@ export const HUD_CSS = `
   .pausebtn { top: 6px; left: 6px; }
   .topinfo { top: 14px; left: 58px; }
   .pausebtn kbd, .menu .help { display: none; }
-  .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
+  /* Under the pause button's row: at the top the players' "NOW" and "YOU" covered the hour, info
+     and full screen on a narrow phone (request of 2026-12-21). */
+  .side { top: 56px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }
   .side .turbo kbd { display: none; }
   .player { min-width: 0; padding: 3px 8px 3px 4px; }
@@ -338,7 +390,8 @@ export const HUD_CSS = `
   .actions { right: 10px; bottom: 14px; }
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
-  .focus { bottom: 14px; left: 56px; }
+  /* At the left edge, under the timeline: further right it met the roll button (request of 2026-12-21). */
+  .focus { bottom: 14px; left: 6px; }
   /* Two answers or more fill the bottom right, often the whole width: the message and
      "Back to focus" go above them (GDD 22 rule 5, request of 2026-12-14). */
   .hud:has(.actions .act + .act) .focus { bottom: calc(14px + var(--zone, 108px) + 10px); }
@@ -423,7 +476,7 @@ export const HUD_CSS = `
 .creditspanel ul.music a { color: inherit; }
 
 @media (max-width: 700px) {
-  .trackbanner { left: auto; right: 0; bottom: auto; top: 160px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
+  .trackbanner { left: auto; right: 0; bottom: auto; top: 210px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
     max-width: calc(100vw - 72px); transform: translateX(calc(100% + 24px)); }
   .trackbanner .tb-badge { width: 36px; height: 36px; border-width: 3px; }
   .trackbanner .tb-badge svg { width: 18px; height: 18px; }

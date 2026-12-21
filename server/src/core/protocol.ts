@@ -31,6 +31,19 @@ export interface Listing {
   readonly players: number;
   /** True when a match is on the table. */
   readonly inMatch: boolean;
+  /**
+   * The pack the room plays (protocol 5): a page shows the rooms of its own packs, or the pack's
+   * name and version. Absent from an older host's listing.
+   */
+  readonly pack?: ListingPack;
+}
+
+/** A listed room's pack: its id, version, the hash of its files and its name in the host's language. */
+export interface ListingPack {
+  readonly id: string;
+  readonly version: string;
+  readonly hash: string;
+  readonly name: string;
 }
 
 /** A listing as `GET /lobbies` gives it: with the room's code and when it was last said. */
@@ -108,7 +121,8 @@ export function parseHostFrame(text: string): HostFrame | null {
 
 /** The most seats a room has (GDD 31): a listing's counts are within it. */
 const SEATS_MAX = 12;
-const LISTING_KEYS = ['host', 'ruleset', 'title', 'free', 'players', 'inMatch'];
+const LISTING_KEYS = ['host', 'ruleset', 'title', 'free', 'players', 'inMatch', 'pack'];
+const PACK_KEYS = ['id', 'version', 'hash', 'name'];
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length >= 1 && v.length <= max;
 const seats = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= SEATS_MAX;
 
@@ -116,7 +130,17 @@ const seats = (v: unknown): v is number => Number.isInteger(v) && (v as number) 
 export function parseListing(v: unknown): Listing | null {
   if (!isObject(v) || Object.keys(v).some(k => !LISTING_KEYS.includes(k))) return null;
   if (!text(v.host, 24) || !text(v.ruleset, 40) || !text(v.title, 80) || !seats(v.free) || !seats(v.players) || typeof v.inMatch !== 'boolean') return null;
-  return { host: v.host, ruleset: v.ruleset, title: v.title, free: v.free as number, players: v.players as number, inMatch: v.inMatch };
+  const listing = { host: v.host, ruleset: v.ruleset, title: v.title, free: v.free as number, players: v.players as number, inMatch: v.inMatch };
+  if (v.pack === undefined) return listing;
+  const pack = parsePack(v.pack);
+  return pack ? { ...listing, pack } : null;
+}
+
+/** A listing's pack, or null when it is not one. */
+function parsePack(v: unknown): ListingPack | null {
+  if (!isObject(v) || Object.keys(v).some(k => !PACK_KEYS.includes(k))) return null;
+  if (!text(v.id, 40) || !text(v.version, 20) || !text(v.name, 80) || typeof v.hash !== 'string' || !/^[0-9a-f]{8,64}$/.test(v.hash)) return null;
+  return { id: v.id, version: v.version, hash: v.hash, name: v.name };
 }
 
 /** Parses a frame from a guest; null when it is not one. */

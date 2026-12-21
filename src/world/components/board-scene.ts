@@ -10,20 +10,33 @@ import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
-import { makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
+import { makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
+import { dressedColor, dressFigure, freeDressed, isPackFigure } from './pack-figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 import { zoomBy } from './zoom';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
-/** A seat on the table: its pawn's shape and colours (the pack theme's, GDD 2 rule 9). */
-export interface SeatView { id: string; styleIndex: number; color: string; dark: string }
+/**
+ * A seat on the table: its colours (the pack theme's, GDD 2 rule 9), its archetype, and the
+ * pack figure it wears instead when it has one (GDD 31 rule 6b).
+ */
+export interface SeatView {
+  id: string; styleIndex: number; color: string; dark: string;
+  /** The id of the pack figure on its base; absent, the archetype `styleIndex`. */
+  figure?: string;
+  /** Its colour's index: a hair of height that keeps overlapping bases from flickering. */
+  lift?: number;
+}
 
 interface Hop { from: THREE.Vector3; to: THREE.Vector3; t: number; seconds: number; height: number }
 
 interface Pawn {
   readonly group: THREE.Group;
+  readonly seat: SeatView;
+  /** The light of its colour on the ground around the base, by night (request of 2026-12-20). */
+  readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   tile: number;
   hops: Hop[];
 }
@@ -38,12 +51,17 @@ export interface SceneOptions {
   theme?: Theme;
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
+  /** The pack's figures by id, fitted to a base (pack-figures.ts); null for one that did not load. */
+  figures?: ReadonlyMap<string, THREE.Object3D | null>;
+  /** Told the sky's colour (`#rrggbb`) when it is set and each time day and night move it. */
+  onSky?: (hex: string) => void;
 }
 
 /** The 3D view of a match. */
 export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
+  private readonly onSky?: (hex: string) => void;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly spots: TileSpot[];
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
@@ -80,6 +98,10 @@ export class BoardScene {
   private sun!: THREE.DirectionalLight;
   /** A check's cheap table: its pixel ratio is the check's, not the performance mode's. */
   private readonly cheap: boolean;
+  /** The pack's figures by id: a seat that chose one wears it on its base (GDD 31 rule 6b). */
+  private figures: ReadonlyMap<string, THREE.Object3D | null>;
+  /** The soft round light under the pawns at night, shared by them all. */
+  private glowMap: THREE.Texture | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -91,12 +113,15 @@ export class BoardScene {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.cheap = opts.cheap;
+    this.figures = opts.figures ?? new Map();
     const theme = opts.theme;
     this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
     this.look = theme?.scene ?? {};
     this.lights = sceneLights(theme);
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
+    this.onSky = opts.onSky;
+    this.onSky?.(`#${this.scene.background.getHexString()}`);
 
     // A board that wraps has one more spot after the last tile: the arrow back to the start (GDD 34 rule 5).
     this.spots = spiralLayout(pack.board.length + 1 + (pack.board.wrap ? 1 : 0), cfg.layout);
@@ -223,6 +248,7 @@ export class BoardScene {
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
+      if (isPackFigure(o)) { freeDressed(o); return; } // the pack's figures are shared with the next table (pack-figures.ts)
       o.geometry.dispose();
       for (const m of ([] as THREE.Material[]).concat(o.material)) {
         if (shared.has(m)) continue;
@@ -506,9 +532,11 @@ export class BoardScene {
   /** Sets sky, fog, lights and neon between day and night (`nightNow`). */
   private applyNight(): void {
     this.lightChanged = true;
+    this.applyPawnGlow();
     const k = this.nightNow, d = this.lights.day, n = this.lights.night;
     const mix = (a: string, b: string): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), k);
     (this.scene.background as THREE.Color).copy(mix(d.sky, n.sky));
+    this.onSky?.(`#${(this.scene.background as THREE.Color).getHexString()}`);
     (this.scene.fog as THREE.Fog).color.copy(mix(d.sky, n.sky));
     this.hemi.color.copy(mix(d.hemi_sky, n.hemi_sky));
     this.hemi.groundColor.copy(mix(d.hemi_ground, n.hemi_ground));
@@ -520,6 +548,11 @@ export class BoardScene {
     const pulse = 0.85 + 0.15 * Math.sin(this.neonClock * 2.2);
     (this.halos.material as THREE.PointsMaterial).opacity = (neon.day + (neon.night - neon.day) * k) * pulse;
     this.neonLights.forEach((l, i) => { l.intensity = (0.6 + 5.4 * k) * (0.85 + 0.15 * Math.sin(this.neonClock * 1.7 + i)); });
+  }
+
+  /** The pawns' glow follows the night: none by day, so it costs no draw call then. */
+  private applyPawnGlow(): void {
+    for (const p of this.pawns.values()) setGlow(p.glow, this.nightNow);
   }
 
   /** A pawn for a player who came in mid-match (GDD 1 rule 18), on the start tile; nothing if it has one. */
@@ -542,10 +575,66 @@ export class BoardScene {
   /** The players with a pawn on the table, for the checks. */
   get pawnIds(): string[] { return [...this.pawns.keys()]; }
 
+  /** The players whose pawn wears a pack figure (GDD 13 rule 7), for the checks. */
+  get figurePawnIds(): string[] {
+    return [...this.pawns].filter(([, p]) => {
+      const f = p.group.getObjectByName('body')?.getObjectByName('figure');
+      return f !== undefined && isPackFigure(f);
+    }).map(([id]) => id);
+  }
+
+  /** The colour each pawn's figure wears where it takes the player's (GDD 2 rule 13), by player: for the checks. */
+  get tintedPawns(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [id, p] of this.pawns) {
+      const c = dressedColor(p.group);
+      if (c !== null) out[id] = c;
+    }
+    return out;
+  }
+
   private addPawn(seat: SeatView): void {
-    const g = makePawn(seat.styleIndex, seat.color, seat.dark);
+    const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat), seat.lift);
+    // By night a light of the pawn's colour on the ground around its base, so it is found at a
+    // glance on the board (request of 2026-12-20). It travels with the pawn.
+    this.glowMap ??= haloTexture();
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(PAWN_GLOW_SIZE, PAWN_GLOW_SIZE), new THREE.MeshBasicMaterial({
+      map: this.glowMap, color: seat.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.01;
+    glow.renderOrder = 1;
+    g.add(glow);
+    setGlow(glow, this.nightNow);
     this.scene.add(g);
-    this.pawns.set(seat.id, { group: g, tile: 0, hops: [] });
+    this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [] });
+  }
+
+  /**
+   * A copy of the pack figure this seat wears, in the seat's colour where the figure takes it
+   * (GDD 2 rule 13), or null for its archetype (also when the figure did not load).
+   */
+  private figureFor(seat: SeatView): THREE.Object3D | null {
+    const f = seat.figure ? this.figures.get(seat.figure) : null;
+    return f ? dressFigure(f, seat.color) : null;
+  }
+
+  /**
+   * The pack's figures arrived (they decode after the table is built): each pawn puts on its
+   * figure, or its archetype again for a seat with none.
+   */
+  setFigures(figures: ReadonlyMap<string, THREE.Object3D | null>): void {
+    this.figures = figures;
+    for (const p of this.pawns.values()) {
+      const body = p.group.getObjectByName('body');
+      const old = body?.getObjectByName('figure');
+      if (!body || !old) continue;
+      body.remove(old);
+      old.traverse(o => { if (!(o instanceof THREE.Mesh)) return; if (isPackFigure(o)) freeDressed(o); else o.geometry.dispose(); });
+      const next = this.figureFor(p.seat) ?? makeArchetype(p.seat.styleIndex, p.seat.color, p.seat.dark);
+      next.name = 'figure';
+      body.add(next);
+    }
   }
 
   // ── Animation and camera ─────────────────────────────────────────────────────────
@@ -566,7 +655,7 @@ export class BoardScene {
       const c = this.tileCenter(tile);
       list.forEach((p, k) => {
         const a = (k / list.length) * Math.PI * 2;
-        const r = list.length > 1 ? 0.24 : 0;
+        const r = list.length > 1 ? 0.3 : 0; // a base's radius is 0.35: two side by side barely overlap
         p.group.position.set(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
       });
     }
@@ -648,4 +737,15 @@ export function sceneLights(theme: Theme | undefined): { day: SceneLight; night:
     sky: theme?.colors.forced_dark_sky ?? '#90a0a9', hemi_sky: '#9aa6c8', hemi_ground: '#3a4050', hemi: 0.7, sun: '#b8c4e8', sun_intensity: 0.7,
   };
   return { day, night };
+}
+
+/** The side of the square that carries a pawn's night glow: a little more than a tile. */
+const PAWN_GLOW_SIZE = 1.5;
+/** How bright the glow is at full night (0–1). */
+const PAWN_GLOW_NIGHT = 0.75;
+
+/** Sets a pawn's glow for `night` (0 day, 1 night); hidden by day. */
+function setGlow(glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>, night: number): void {
+  glow.material.opacity = PAWN_GLOW_NIGHT * night;
+  glow.visible = night > 0.02;
 }

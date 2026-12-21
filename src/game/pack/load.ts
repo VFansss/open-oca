@@ -12,7 +12,10 @@ import { compareSemver, parseSemver, validatePack, type Pack, type ValidateOptio
 export const MAX_DERIVED_LEVELS = 3;
 
 /** The data files merged by meaning (rule 6); every other file is replaced by path. */
-const MERGED = new Set(['rules.json', 'attributes.json', 'tile_types.json', 'board.json', 'events.json']);
+const MERGED = new Set(['rules.json', 'attributes.json', 'tile_types.json', 'board.json', 'events.json', 'figures.json']);
+
+/** A translation of `pack.json` (GDD 2 rule 3b): it belongs to the pack whose manifest it translates. */
+const MANIFEST_TRANSLATION = /^pack\.[a-z]{2,3}(-[A-Za-z0-9]{2,8})*\.json$/;
 
 /** A base pack in the chain under the loaded one: what a match record names (rule 9). */
 export interface BaseRef {
@@ -84,8 +87,18 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
       merged.set(path, encode(mergeFile(path, under.value, over.value, lang)));
     }
   }
+  // A derived pack is written in its master's language (decision of 2026-12-20): it may leave
+  // `default_language` out, and one that names another language is an error.
+  const own = top.manifest.default_language;
+  if (top !== full && own !== undefined && own !== lang) {
+    problems.error('pack.json', 'default_language', 'derived_language', { lang: String(own), base: String(full.manifest.id), base_lang: lang });
+    return fail();
+  }
   const { base: _base, ...manifest } = top.manifest;
-  merged.set('pack.json', encode(manifest));
+  merged.set('pack.json', encode({ ...manifest, default_language: lang }));
+  // The manifest is the loaded pack's: a base's translations of its own manifest (`pack.it.json`)
+  // would translate another pack's name, and their ids would not match (GDD 2 rule 3b).
+  for (const path of [...merged.keys()]) if (MANIFEST_TRANSLATION.test(path) && !top.root.has(path)) merged.delete(path);
 
   const r = validatePack(merged, opts);
   if (!r.ok) return r;

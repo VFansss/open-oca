@@ -112,7 +112,14 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
       else on.onPlaylist(id);
     });
   });
-  screen.querySelector('.picker .next')!.addEventListener('click', () => on.onNext());
+  // The lobby can take a moment to draw (a pack's figures): "Next" says so at once, and stays pressed.
+  const next = screen.querySelector<HTMLButtonElement>('.picker .next')!;
+  next.addEventListener('click', () => {
+    next.disabled = true;
+    next.textContent = t('pick_loading');
+    next.setAttribute('aria-busy', 'true');
+    on.onNext();
+  });
   screen.querySelector('.picker .back')!.addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
   // The choice keeps the focus across the redraw a click brings, for the keyboard and the gamepad;
@@ -249,10 +256,10 @@ export function showOnlineEntry(screen: HTMLElement, tr: Translator, name: strin
   nameField.addEventListener('change', () => on.onName(nameField.value));
   q('.create-room').addEventListener('click', () => {
     const ok = on.onCreate(nameField.value);
-    q('.noname').classList.toggle('hidden', ok);
+    q('.noname')?.classList.toggle('hidden', ok); // gone when the room opened
     if (!ok) nameField.focus();
   });
-  const join = (): void => { q('.badcode').classList.toggle('hidden', on.onJoin(code.value, nameField.value)); };
+  const join = (): void => { q('.badcode')?.classList.toggle('hidden', on.onJoin(code.value, nameField.value)); };
   q('.join-room').addEventListener('click', join);
   code.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
   q('.back').addEventListener('click', () => on.onBack());

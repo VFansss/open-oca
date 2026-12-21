@@ -28,7 +28,9 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * for seeds 1–20); re-pinned 2026-12-21 for the themes marina, downtown and mountain (pack content only: without
  * their folders the old hash 9499f69cb894e54a comes back, and the log entries without their hashes are identical for
  * seeds 1–20); re-pinned 2026-12-21 for their three soundtracks (pack content only: without the three music files
- * and theme.json music keys the hash 67f987908d3852ea comes back). A change of the engine's rules changes it: update it
+ * and theme.json music keys the hash 67f987908d3852ea comes back); re-pinned 2026-12-21 for the merge of the pack figures
+ * (themes without player symbols, GDD 13 rule 6: pack content only, the log entries without their hashes are identical
+ * for seeds 1–20 before and after the merge). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'b7a2d6d4077efb2a';
+export const PINNED_SEED7_HASH = 'ab849dd798e6845c';

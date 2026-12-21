@@ -6,10 +6,11 @@ import { Fnv64 } from '../hash';
 import { COLOR_RULES, contrast, darkVariant, deltaE, lab, luminance } from './color';
 import { AUDIO_FILE, checkContainer, findRoot, pathIsSafe, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
+import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, Categories, EFFECT_TYPES, Effect, EventDef, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Attribute, Board, Categories, Figure, EFFECT_TYPES, Effect, EventDef, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
   type Category, type ClockSetting, type Question, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -64,6 +65,8 @@ export interface Pack {
   readonly file: (path: string) => Uint8Array | undefined;
   /** GDD 2 rule 3b: the languages of the pack's translation files, without the default one, sorted. */
   readonly languages: readonly string[];
+  /** GDD 2 rule 13: the pack's figures in seat order; none when it has no `figures.json`. */
+  readonly figures: readonly PackFigure[];
 }
 
 /** A board as the validator resolved it; `id` is the board file's name (`classic-63`), for a theme's per-board tile names (GDD 32 rule 12b). */
@@ -160,12 +163,10 @@ export interface ValidateOptions {
   readonly migrations?: readonly Migration[];
 }
 
-/** The 12 player symbols of the art bible (Section 3); a theme restyles them, never replaces them. */
-export const PLAYER_SYMBOLS = [
-  'heart', 'diamond', 'star', 'triangle', 'moon', 'circle', 'drop', 'flower', 'mushroom', 'square', 'bell', 'cloud',
-] as const;
+/** How many player colours a theme has (GDD 13 rule 6: a player is their colour, nothing else). */
+export const PLAYER_COLOR_COUNT = 12;
 
-const PLAYER_COUNT = PLAYER_SYMBOLS.length;
+const PLAYER_COUNT = PLAYER_COLOR_COUNT;
 
 /** The icons an event group may use in the timeline (GDD 32 rule 2b): drawn by the engine, named by packs. */
 export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
@@ -309,9 +310,17 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     : null;
   for (const [name, theme] of themes) checkTheme(problems, `themes/${name}/theme.json`, theme, lang, allGroups);
   for (const [name, theme] of themes) if (theme.music) checkThemeMusic(problems, name, theme.music, readable);
+  const figures = readFigures(docs, root, readable, lang, problems, (value, at) => {
+    const r = Figure.safeParse(value);
+    if (r.success) return r.data;
+    translate(r.error.issues, FIGURES_FILE, at, value, problems);
+    return null;
+  });
   // Edge Cases: an asset nobody names is a warning (the preview is the lobby's, GDD 31).
   const cited = new Set(['preview.png']);
   for (const [name, theme] of themes) for (const t of theme.music?.tracks ?? []) cited.add(musicPath(name, t.file));
+  const figuresDoc = docs.get(FIGURES_FILE);
+  if (Array.isArray(figuresDoc)) for (const f of figuresDoc) if (isObject(f)) for (const k of ['model', 'tint_mask']) if (typeof f[k] === 'string') cited.add(f[k] as string);
   for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
 
   // A Ruleset names a Mode file: one that failed is reported there, not as unknown here.
@@ -343,6 +352,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     modes, rulesets, defaultRuleset, playlists,
     file: fileOf(root, readable),
     languages: [...languages].sort(),
+    figures,
   });
   return { ok: true, pack, hash: pack.hash, problems: problems.list };
 }
@@ -1323,12 +1333,8 @@ function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: str
   const r1 = (n: number): string => n.toFixed(1);
 
   if (c.players.length !== PLAYER_COUNT) err('colors.players', 'theme_players_count', { count: c.players.length, needed: PLAYER_COUNT });
-  const symbols = new Set<string>();
   c.players.forEach((p, i) => {
     const at = `colors.players[${i}]`;
-    if (!(PLAYER_SYMBOLS as readonly string[]).includes(p.symbol)) err(`${at}.symbol`, 'theme_symbol_unknown', { symbol: p.symbol, allowed: PLAYER_SYMBOLS.join(', ') });
-    else if (symbols.has(p.symbol)) err(`${at}.symbol`, 'theme_symbol_duplicate', { symbol: p.symbol });
-    symbols.add(p.symbol);
     const m = lab(p.color);
     const { min, max } = COLOR_RULES.playerLightness;
     if (m.L < min || m.L > max) err(`${at}.color`, 'color_lightness', { color: p.color, value: r1(m.L), min, max });
@@ -1337,18 +1343,18 @@ function checkTheme(problems: ProblemList, file: string, theme: Theme, lang: str
     if (c.dark) {
       // A dark board (GDD 32 rule 4b): the pawn stands out by its colour against the dark tiles;
       // its dark parts (hat, base) sit on that colour, and the light frame is never behind it.
-      pair(problems, file, `${at}.color`, p.color, c.tile_plain, `${p.symbol}`, 'tile_plain');
+      pair(problems, file, `${at}.color`, p.color, c.tile_plain, p.color, 'tile_plain');
     } else {
-      pair(problems, file, `${at}.color`, p.color, c.table_frame, `${p.symbol}`, 'table_frame');
-      pair(problems, file, `${at}.color`, dark, c.tile_plain, `${p.symbol} (variante scura)`, 'tile_plain');
+      pair(problems, file, `${at}.color`, p.color, c.table_frame, p.color, 'table_frame');
+      pair(problems, file, `${at}.color`, dark, c.tile_plain, `${p.color} (dark variant)`, 'tile_plain');
     }
-    pair(problems, file, `${at}.color`, dark, c.panel_light, `${p.symbol} (variante scura)`, 'panel_light');
+    pair(problems, file, `${at}.color`, dark, c.panel_light, `${p.color} (dark variant)`, 'panel_light');
   });
   for (let i = 0; i < c.players.length; i++) {
     for (let j = i + 1; j < c.players.length; j++) {
       const d = deltaE(c.players[i].color, c.players[j].color);
       if (d < COLOR_RULES.playerDeltaE) {
-        err(`colors.players[${j}].color`, 'color_too_close', { a: c.players[i].symbol, b: c.players[j].symbol, value: r1(d), min: COLOR_RULES.playerDeltaE });
+        err(`colors.players[${j}].color`, 'color_too_close', { a: c.players[i].color, b: c.players[j].color, value: r1(d), min: COLOR_RULES.playerDeltaE });
       }
     }
   }
@@ -1491,7 +1497,7 @@ function audioOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<st
 }
 
 function isKnownJson(path: string): boolean {
-  return (Object.values(FILES) as string[]).includes(path) || THEME_FILE.test(path) || THEME_EVENTS.test(path) || LIBRARY_FILE.test(path) || MODE_CONTENT.test(path);
+  return (Object.values(FILES) as string[]).includes(path) || path === FIGURES_FILE || THEME_FILE.test(path) || THEME_EVENTS.test(path) || LIBRARY_FILE.test(path) || MODE_CONTENT.test(path);
 }
 
 /** Every readable file of the pack by path, outside the frozen tables, for the setup fingerprint (GDD 14, F2). */

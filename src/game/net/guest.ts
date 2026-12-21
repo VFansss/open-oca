@@ -15,7 +15,7 @@
 //   'closed'     the host closed the room                  never
 
 import type { Action, Director, MatchRecord } from '../director';
-import { parseHostMessage, PROTOCOL_VERSION, type GuestMessage, type RefuseReason, type RoomGuest, type RoomSeat, type RoomSetup } from './protocol';
+import { parseHostMessage, PROTOCOL_VERSION, type GuestMessage, type RefuseReason, type RoomGuest, type RoomLook, type RoomPack, type RoomSeat, type RoomSetup } from './protocol';
 
 /** Where the guest's messages go. */
 export interface GuestOutbox {
@@ -34,6 +34,8 @@ export class GuestSession {
   /** The room's seats, and the guests without one (rule 4b). */
   seats: readonly RoomSeat[] = [];
   present: readonly RoomGuest[] = [];
+  /** The pack the room plays (rule 3d); null until the room comes. */
+  pack: RoomPack | null = null;
   /** The lobby's choice the host told (rule 4c); null until the room comes, or when it tells none. */
   setup: RoomSetup | null = null;
   /** The seconds left before the match, as the host last told them; null when it is not counting down (rule 5b). */
@@ -77,6 +79,11 @@ export class GuestSession {
     if (this.state === 'room' || this.state === 'playing') this.out.send({ t: 'sit', seat });
   }
 
+  /** Asks for a new colour and/or figure for this guest's seat, in the room (GDD 31 rule 6b). */
+  look(change: Partial<RoomLook>): void {
+    if (this.state === 'room' && this.roomSeat) this.out.send({ t: 'look', ...(change.color !== undefined ? { color: change.color } : {}), ...(change.figure !== undefined ? { figure: change.figure } : {}) });
+  }
+
   /** Gives the seat back, before the match. */
   stand(): void {
     if (this.state === 'room') this.out.send({ t: 'stand' });
@@ -104,7 +111,7 @@ export class GuestSession {
     switch (msg.t) {
       case 'room':
         this.you = msg.you; this.seats = msg.seats; this.present = msg.present;
-        this.setup = msg.setup; this.starting = msg.starting; this.hostInMatch = msg.inMatch;
+        this.setup = msg.setup; this.starting = msg.starting; this.hostInMatch = msg.inMatch; this.pack = msg.pack;
         if (this.state === 'joining') this.state = 'room';
         // The host went back to the lobby: the match is over for everyone.
         if (!msg.inMatch && (this.state === 'playing' || this.state === 'desync')) { this.state = 'room'; this.seat = null; this.director = null; }

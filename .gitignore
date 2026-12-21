@@ -30,6 +30,10 @@ examples/
 sandbox/
 sandboxes/
 tests/sandboxes/
+# Packs of this machine that `py build.py dev|serve` loads into the game (local-packs.txt
+# lists their paths; .local-packs/ holds the zips built from pack folders). Private by design.
+local-packs.txt
+.local-packs/
 
 # === Runtime Artifacts (auto-generated, start empty on fresh clone) ===
 # Created on first use by /consistency-check and /architecture-review

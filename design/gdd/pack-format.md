@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-05 — Lean mode
@@ -64,6 +64,8 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
    events.json                gruppi di eventi (events, director, …)
    themes/<tema>/theme.json   un tema, con i suoi asset nelle sottocartelle
                               (`models/`, `textures/`, `music/`: GDD 32 regola 1, GDD 23)
+   figures.json               figure delle pedine, facoltativo (regola 13)
+   figures/<id>.glb           i modelli delle figure
    ```
 
 3. **Percorsi ammessi:** solo minuscole, cifre, `_`, `-`, `.` e `/`. Vietati
@@ -89,7 +91,7 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
 | `description` | no | Testo: stringa nella lingua di default oppure `{ "it": "…", "en": "…" }`, traducibile anche da un pack derivato |
 | `authors` | no | lista di stringhe |
 | `license` | sì | identificativo della licenza oppure `proprietary` (GDD 26) |
-| `default_language` | sì | codice di lingua, per esempio `it` |
+| `default_language` | sì (no in un derivato) | codice di lingua, per esempio `it`. Un pack **derivato** è scritto nella lingua del suo pack master (decisione del 2026-12-20): può ometterla, e se la scrive diversa è l'errore `derived_language`; i testi in un'altra lingua vanno nei file di traduzione |
 | `base` | no | `{ "id", "min_version" }` (`min_version` in semver): se presente il pack è **derivato** |
 
 - **Anteprima:** un file facoltativo `preview.png` nella radice del pack, da
@@ -241,7 +243,7 @@ I valori `min` / `max` si estraggono con il generatore casuale del regista
 
   | Chiave | Valore | Usata da | openoca (art bible, Sezione 4) |
   |---|---|---|---|
-  | `players` | lista di esattamente 12 `{ color, symbol }` | D2, D3, D4, D5, regola dei 12 | Sezione 4, tabella dei 12 |
+  | `players` | lista di esattamente 12 `{ color }` (senza `symbol` dal 2026-12-19) | D2, D3, D4, D5, regola dei 12 | Sezione 4, tabella dei 12 |
   | `variant_ink` | colore | D4 (inchiostro della variante scura) | `#2b2433` |
   | `table_frame` | colore | D2 (cornice-tavolo contro tabellone, sfondo e colori dei giocatori) | `#2d1c12` |
   | `tile_plain` | colore | D2 (superficie del tabellone e casella semplice); D3 (casella) | `#f3e7cf` |
@@ -286,6 +288,57 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 `final_question`, `correct_answer_rolls_again`, `answer_think_seconds`. Errori
 nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
 `wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
+
+**13. Figure (`figures.json`)** *(decisione dell'utente del 2026-12-19)*. Un
+pack può portare le **figure** delle pedine: modelli 3D che il gioco appoggia
+sulla pedana di ogni giocatore (GDD 13, regola 7). Il file è facoltativo, e un
+pack derivato può contenere soltanto `pack.json`, `figures.json` e i modelli.
+
+- `figures.json` è una lista di `{ id, name, model }`. `id` segue le regole degli
+  id (`[a-z0-9_-]`, unico nella lista). `name` è un Testo, traducibile con
+  `figures.<lingua>.json` (regola 3b). `model` è il percorso di un `.glb` sotto
+  `figures/`. L'ordine della lista è quello in cui le figure vanno ai posti.
+- **Controlli su ogni `.glb` di una figura** (chiudono la domanda 5):
+
+  | Controllo | Limite | Errore |
+  |---|---|---|
+  | Il file si legge | glTF 2.0 binario: intestazione, versione 2, blocco JSON | `figure_unreadable` |
+  | Triangoli, sommati su tutte le primitive | ≤ 3.000 (GDD 27, regola 4) | `figure_too_many_triangles` |
+  | Immagini incorporate | al massimo 1 | `figure_too_many_images` |
+  | Formato dell'immagine | PNG o JPEG, letto dai byte | `figure_image_format` |
+  | Lato dell'immagine | ≤ 1024 px | `figure_image_too_big` |
+  | Estensioni richieste (`extensionsRequired`) | nessuna: niente Draco, meshopt o KTX2, che chiedono un decodificatore | `figure_extension` |
+  | Risorse esterne (`uri` di buffer o immagini) | nessuna: tutto sta nel `.glb` (GDD 3, regola 10) | `glb_external_uri` (controllo del contenitore, per ogni `.glb`) |
+
+  Il percorso di `model` fuori da `figures/` è `figure_model_path`, un modello
+  che manca `figure_model_missing`. In un pack derivato due voci con lo stesso
+  `id` si fondono (GDD 3, regola 6). Scheletri e animazioni sono ammessi; per
+  ora il gioco li ignora. Un `.glb` in
+  `figures/` che nessuna figura usa è un file inutilizzato (avviso).
+- **Una parte nel colore del giocatore** *(decisione dell'utente del
+  2026-12-20)*. Una figura può dire quale sua parte (per esempio una maglia)
+  prende il colore del giocatore. Tre campi facoltativi:
+  - `tint`: il colore che quella parte ha nella texture, `#rrggbb`;
+  - `tint_mask`: il percorso di un PNG sotto `figures/`, la **maschera**,
+    bianca dove va il colore del giocatore e nera altrove, sugli stessi UV
+    della texture; la fa `npm run pack` (GDD 26, regola 11), o la ritocca a
+    mano chi fa il pack;
+  - `tint_tolerance`: quanto un pixel può scostarsi da `tint` ed entrare
+    nella maschera quando la fa `npm run pack` (1–100, default 30).
+
+  Il gioco dipinge il colore del giocatore dove la maschera è bianca e tiene
+  luci e ombre della texture: la luminosità di ogni pixel rispetto a quella di
+  `tint`, addolcita (radice quadrata) e tenuta tra 0,55 e 1,35, così su un
+  vestito scuro una piega più chiara non brucia il colore e una più scura non lo
+  fa nero (2026-12-20). Controlli: `tint` senza `tint_mask` è un avviso
+  (`figure_tint_no_mask`) e la figura tiene i suoi colori; `tint_mask` senza
+  `tint` è `figure_mask_no_tint`; una maschera fuori da `figures/`, mancante,
+  non PNG o con un lato oltre 1024 px è `figure_mask_path`,
+  `figure_mask_missing`, `figure_mask_format`, `figure_mask_too_big`. La
+  maschera conta come file usato. Anche la foto della figura (GDD 13,
+  regola 7) porta il colore del giocatore.
+- Le figure non dipendono dal tema: un tema cambia tutto tranne i personaggi
+  (GDD 32, regola 6).
 
 ### States and Transitions
 
@@ -426,8 +479,9 @@ dei 12 colori; ogni coppia deve avere `ΔE ≥ ΔE_min`
 **Example:** nella palette openoca la coppia più vicina ha ΔE 20,9: passa.
 
 *Perché 20:* due colori devono distinguersi a colpo d'occhio anche piccoli su
-un telefono; la palette openoca passa, e i simboli fissi restano il segnale di
-supporto per i daltonici.
+un telefono; la palette openoca passa. Dal 2026-12-19 il colore è l'unico segno del
+giocatore (i simboli sono stati tolti): l'aiuto per i daltonici è la tavolozza
+dell'accessibilità.
 
 ### D6. Cielo nello scuro forzato
 
@@ -522,9 +576,7 @@ The forced_dark_sky formula is defined as:
 
 **Temi**
 
-- **Se un tema non ha esattamente 12 colori di giocatori, o due colori hanno lo
-  stesso simbolo**: errore. I simboli sono i 12 dell'art bible; un tema ne
-  cambia lo stile, non la forma.
+- **Se un tema non ha esattamente 12 colori di giocatori**: errore.
 - **Se un tema non supera una soglia della Sezione Formulas**: errore, con la
   coppia di colori, il valore misurato e la soglia ("giallo contro tavolo:
   2,4:1, serve 3:1").
@@ -575,7 +627,7 @@ significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 | 9 Imprevisti | forte | `events.json`, effetto `event` |
 | 10 Regole di innesco | forte | `rules.triggers`, `rules.min_lead_loops` |
 | 11 Vittoria | forte | `rules.win`, `rules.max_rounds` |
-| 13 Giocatori | forte | i 12 colori del tema con il loro simbolo |
+| 13 Giocatori | forte | i 12 colori del tema; le figure (regola 13) |
 | 32 Temi | forte | `themes/<tema>/theme.json`, controlli sui colori (Formulas) |
 | 14 Mode e Ruleset | forte | la libreria (`boards/`, `events/`, `modes/`, `rulesets/`, `themes/<id>/events.json`) e le sue regole di validazione: [modes-rulesets.md](modes-rulesets.md), ADR-0004 |
 | 22 Schermate | debole | lista dei problemi, versione del gioco nel titolo |
@@ -642,7 +694,7 @@ La schermata la disegna il GDD 22; qui sta cosa deve contenere.
 | `design/gdd/game-concept.md` | Pilastri 3 e 5, anti-pilastro "niente script nei pack", Pilastro 1 (AC-28, ripiego su openoca) |
 | `design/gdd/systems-index.md` | definizione del sistema 2, rischio "pack da URL" |
 | `design/art/art-bible.md` Sezione 2 | mood della schermata d'errore |
-| `design/art/art-bible.md` Sezione 3 | rilievo delle caselle, `by_destination`, 12 simboli |
+| `design/art/art-bible.md` Sezione 3 | rilievo delle caselle, `by_destination` |
 | `design/art/art-bible.md` Sezione 4 | soglie di colore e contrasto (Formulas D1–D6), variante scura |
 | `design/art/art-bible.md` Sezioni 7–8 | 16 px, formati e nomi degli asset, cartelle dei temi |
 | `design/gdd/director.md`, `attributes.md`, `event-triggers.md` | GDD 1, 4, 10: vedi Interactions e Dependencies |
@@ -749,8 +801,7 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   e il cielo scuro forzato a Y 0,40, **WHEN** si valida, **THEN** ci sono tre
   errori, ognuno con valore misurato e soglia; **GIVEN** un tema senza
   `colors.table_frame`, **THEN** c'è un errore che nomina la chiave.
-- **AC-26** — **GIVEN** un tema con 11 colori, o due colori con lo stesso
-  simbolo, o un colore `#abc`, **WHEN** si valida, **THEN** c'è un errore per
+- **AC-26** — **GIVEN** un tema con 11 colori, o un colore `#abc`, **WHEN** si valida, **THEN** c'è un errore per
   ognuno.
 
 **Tra sistemi e prestazioni**
@@ -773,6 +824,21 @@ AC-20 (screenshot) e AC-28 (misura sul dispositivo). I test partono da una
   attributo senza `min`, **WHEN** si valida, **THEN** ci sono quattro errori e
   nessun avviso sulla soglia; con `cooldown_rounds: 1` su `round_start` c'è un
   avviso, su `tile_landed` nessuno.
+- **AC-31** (figure, regola 13) — **GIVEN** un derivato di `openoca` con solo
+  `pack.json`, `figures.json` e due `.glb` validi, **WHEN** si valida, **THEN**
+  è valido e ha due figure nell'ordine della lista.
+- **AC-32** (figure, regola 13) — **GIVEN** una figura da 3.001 triangoli, una
+  con due immagini, una con un'immagine da 2048 px, una che richiede
+  `KHR_draco_mesh_compression` e una con un `uri` esterno, **WHEN** si valida,
+  **THEN** ci sono i cinque errori della tabella, ciascuno con il percorso del
+  suo `.glb`; un `.glb` in `figures/` che nessuna figura usa dà un avviso.
+- **AC-33** (colore della figura, regola 13, 2026-12-20) — **GIVEN** una figura
+  con `tint` e la sua `tint_mask`, **WHEN** si valida, **THEN** è valida senza
+  avvisi e porta colore e maschera; con `tint` e senza maschera c'è
+  l'avviso `figure_tint_no_mask`; una maschera senza `tint`, fuori da
+  `figures/`, mancante o da 2048 px dà il suo errore. **GIVEN** due posti con
+  due figure così, **WHEN** comincia la partita, **THEN** ogni figura porta il
+  colore del suo posto dove la maschera è bianca.
 
 **Non coperti qui:** i blocchi di `rules.json` e lo schema di `theme.json`
 (regola 9) li coprono i GDD proprietari (1, 8, 10, 11, 32), tranne i range di
@@ -787,7 +853,7 @@ dimensione si testano quando il GDD 3 li fissa.
 | 2 | Eventi con più di 2 scelte? | GDD 9 | GDD 9 |
 | 3 | ~~Quale libreria apre gli zip nel browser; limiti contro le zip bomb~~ Limiti decisi in [pack-loading.md](pack-loading.md), regola 3; libreria nell'ADR-0005 | GDD 3 + ADR | GDD 3 |
 | 4 | ~~Un pack derivato può **togliere** qualcosa?~~ Sì, con `"remove": true` ([pack-loading.md](pack-loading.md), regola 8) | GDD 3 | GDD 3 |
-| 5 | Controlli sui `.glb` oltre la firma (triangoli, materiali)? | GDD 26 / 27 | GDD 27 |
+| 5 | ~~Controlli sui `.glb` oltre la firma (triangoli, materiali)?~~ Per le figure decisi nella regola 13 (2026-12-19); i modelli dei temi restano al test dei triangoli del GDD 27 | GDD 26 / 27 | GDD 27 |
 | 6 | Formati audio ammessi | GDD 23 | GDD 23 |
 | 7 | Dove vivono e come si testano le migrazioni tra versioni del gioco | ADR | prima della 0.2.0 |
 | 8 | ~~I pack dentro `assets/openoca/` devono avere una licenza libera: controllo del validatore o della pipeline?~~ Risolta: un test della pipeline ([asset-pipeline.md](asset-pipeline.md), regola 8) | GDD 26 | GDD 26 |

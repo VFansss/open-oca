@@ -91,11 +91,11 @@
     "ink_color": "#4a4458"
   },
   "pack_limits": {
-    "zip_mb": 16,
+    "zip_mb": 64,
     "files": 500,
     "file_mb": 8,
     "json_mb": 1,
-    "total_mb": 32,
+    "total_mb": 128,
     "compression_ratio": 100,
     "ratio_from_kb": 1024
   },
