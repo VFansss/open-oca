@@ -24,7 +24,7 @@ describe('bundled packs', () => {
       'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
       'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.json',
       'rules/quiz.json', 'rules/sprint.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
-      'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
+      'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz-risk.it.json', 'rulesets/quiz-risk.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
       'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
       'themes/downtown/music/urban-theme.ogg', 'themes/downtown/theme.it.json', 'themes/downtown/theme.json',

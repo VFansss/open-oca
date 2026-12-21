@@ -312,6 +312,14 @@
     "correct_answer_rolls_again": {
       "type": "boolean"
     },
+    "held_token_rerolls": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "held_token_lost_on_wrong": {
+      "type": "boolean"
+    },
     "answer_think_seconds": {
       "type": "number",
       "minimum": 1,

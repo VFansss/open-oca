@@ -123,6 +123,7 @@ const MaxChain = int(1, 20);
 const MinLeadLoops = int(0, 5);
 /** GDD 34, Q2: seconds to think about a question, after reading it. */
 const AnswerThink = z.number().check(z.minimum(1), z.maximum(15));
+const HeldRerolls = int(0, 9);
 
 export const Rules = z.strictObject({
   dice: Dice,
@@ -137,6 +138,10 @@ export const Rules = z.strictObject({
   final_question: z.optional(z.boolean()),
   /** GDD 34 rule 17: a right answer in one's own turn gives another roll. */
   correct_answer_rolls_again: z.optional(z.boolean()),
+  /** GDD 34 rule 17b: right answers on a token already held that give another roll, at most, in one turn. */
+  held_token_rerolls: z.optional(HeldRerolls),
+  /** GDD 34 rule 15b: a wrong answer (or a timeout) on a token already held loses it. */
+  held_token_lost_on_wrong: z.optional(z.boolean()),
   answer_think_seconds: z.optional(AnswerThink),
 });
 export type Rules = z.infer<typeof Rules>;
@@ -275,7 +280,7 @@ export const ModeDef = z.strictObject({
 export type ModeDef = z.infer<typeof ModeDef>;
 
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
-export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'answer_think_seconds'] as const;
+export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
 export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
 
@@ -300,6 +305,8 @@ export const RulesetDef = z.strictObject({
   min_lead_loops: z.optional(MinLeadLoops),
   final_question: z.optional(z.boolean()),
   correct_answer_rolls_again: z.optional(z.boolean()),
+  held_token_rerolls: z.optional(HeldRerolls),
+  held_token_lost_on_wrong: z.optional(z.boolean()),
   answer_think_seconds: z.optional(AnswerThink),
 });
 export type RulesetDef = z.infer<typeof RulesetDef>;

@@ -1425,9 +1425,10 @@ export class Hud {
   /**
    * Shows an event card in `color`; `subject`, the player it is for, has their face over the
    * card's top edge on a screen with room (request of 2026-12-20): the pack figure's photo or
-   * the archetype's drawing. An event for everyone has none. A `question` (GDD 34) has its countdown.
+   * the archetype's drawing. An event for everyone has none. A `question` (GDD 34) has its countdown;
+   * `note`, a line under its title (what a token already held puts at stake, GDD 34 rules 15b, 17b).
    */
-  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null, question = false): void {
+  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null, question = false, note: string | null = null): void {
     const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
@@ -1459,7 +1460,7 @@ export class Hud {
     const face = s ? html`<div class="face">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</div>` : '';
     this.card.classList.toggle('withface', s !== undefined);
     // The body scrolls on a short screen, not the card: a scrolling card would cut the face over its edge.
-    setHtml(this.card, html`${face}<div class="body"><h3>${read(card.title)}${secs}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}</div>`);
+    setHtml(this.card, html`${face}<div class="body"><h3>${read(card.title)}${secs}</h3>${note ? html`<p class="note">${note}</p>` : ''}<p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}</div>`);
     this.card.classList.toggle('question', question);
     this.clearAnswers();
     // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or

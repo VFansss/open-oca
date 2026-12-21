@@ -197,6 +197,7 @@ export const HUD_CSS = `
 .card.question .secs { margin-left: auto; min-width: 2ch; text-align: right; font: 700 18px system-ui, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card.question.hurry .secs { color: #c0392b; }
 .card.question p { font-size: 18px; font-weight: 600; }
+.card.question p.note { display: inline-block; margin: 0 0 10px; padding: 3px 10px; border-radius: 999px; background: var(--c); color: #fff; font: 700 13px/1.4 system-ui, sans-serif; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
 .card.question .opts { display: flex; align-items: stretch; }
 .card.question .opts button { width: 100%; }
 .card.question .bar.timer { position: sticky; bottom: -18px; }

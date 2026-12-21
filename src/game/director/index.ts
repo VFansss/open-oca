@@ -285,6 +285,12 @@ type Task =
   | { k: 'questionEffect'; category: string; subject: string }
   | { k: 'kick'; playerId: string };
 
+/**
+ * GDD 34 rules 15b and 17b: a question on a token its subject already holds, taken when drawn:
+ * whether a right answer would roll again and whether a wrong one would lose the token.
+ */
+export interface HeldStakes { readonly reroll: boolean; readonly lose: boolean }
+
 type Wait = { kind: 'roll' | 'choice' | 'ack'; actor: string };
 
 interface Run {
@@ -305,10 +311,12 @@ interface Run {
   lastRoll: number;
   /** An extra turn from a `reroll` outside the player's own turn: it does not use up a `skip` (GDD 8, rule 8). */
   bonus?: boolean;
+  /** GDD 34 rule 17b: the rolls a turn already had from right answers on held tokens. */
+  heldRerolls?: number;
   /** GDD 34 rule 8: a question loop's category. */
   readonly category?: string;
   /** GDD 34 rule 12: the drawn question and the pack index of the answer shown at each place. */
-  question?: { readonly q: Question; readonly order: readonly number[] };
+  question?: { readonly q: Question; readonly order: readonly number[]; readonly held: HeldStakes | null };
 }
 
 type Ref = 'current' | 'first' | 'none';
@@ -473,10 +481,10 @@ export class Director {
   }
 
   /** The question a question loop drew, by loop id, and the place of its right answer (for the screen, after the answer). */
-  questionOf(loopId: number | null): { readonly category: string; readonly right: number } | undefined {
+  questionOf(loopId: number | null): { readonly category: string; readonly right: number; readonly held: HeldStakes | null } | undefined {
     if (loopId === null) return undefined;
     const run = [...this.stack, ...this.history].find(r => r.id === loopId);
-    return run?.question ? { category: run.category!, right: run.question.order.indexOf(0) } : undefined;
+    return run?.question ? { category: run.category!, right: run.question.order.indexOf(0), held: run.question.held } : undefined;
   }
 
   /** GDD 34 Q2: the seconds to think added to a question's reading time (Ruleset `answer_think_seconds`, 4 when not set). */
@@ -1266,7 +1274,7 @@ export class Director {
     }
     const q = list[deck.order[deck.next++]];
     const order = shuffled(q.answers.length, this.rng);
-    run.question = { q, order };
+    run.question = { q, order, held: this.heldStakes(run.subject, cat) };
     run.event = {
       id: q.id, title: cat.name, text: q.text, target: 'current',
       options: order.map(i => ({ label: q.answers[i], effects: [] })),
@@ -1276,8 +1284,10 @@ export class Director {
 
   /**
    * Rules 13–17 and 22: the answer, right or wrong (a timeout is wrong); a right one gives the
-   * category's token when missing. In the player's own turn the turn ends, unless a right
-   * answer rolls again. Returns the effects to apply.
+   * category's token when missing. On a token already held, a right answer may roll again
+   * (`held_token_rerolls` a turn, rule 17b) and a wrong one may lose it (`held_token_lost_on_wrong`,
+   * rule 15b). In the player's own turn the turn ends, unless a right answer rolls again.
+   * Returns the effects to apply.
    */
   private answerQuestion(run: Run, pid: string, option: number | null): readonly Effect[] {
     const { q, order } = run.question!;
@@ -1285,17 +1295,32 @@ export class Director {
     this.emit({ type: 'answered', playerId: pid, questionId: q.id, index: option, correct });
     const p = this.player(pid);
     const cat = this.pack.categories.find(c => c.id === run.category)!;
+    const rules = this.pack.rules;
+    const held = (p.attrs.get(cat.attribute) ?? 0) >= 1;
     const complete = this.tokens(pid) === this.pack.categories.length;
-    if (correct && complete && this.pack.rules.final_question) this.finalists.add(pid);
+    if (correct && complete && rules.final_question) this.finalists.add(pid);
     const turn = this.turnOf(pid);
     if (turn) {
       turn.rollsLeft = 0;
-      if (correct && this.pack.rules.correct_answer_rolls_again) {
+      const heldReroll = held && (turn.heldRerolls ?? 0) < (rules.held_token_rerolls ?? 0);
+      if (correct && (rules.correct_answer_rolls_again || heldReroll)) {
+        if (!rules.correct_answer_rolls_again) turn.heldRerolls = (turn.heldRerolls ?? 0) + 1;
         turn.rollsLeft = 1;
         this.emit({ type: 'reroll', playerId: pid });
       }
     }
-    return correct && (p.attrs.get(cat.attribute) ?? 0) < 1 ? [{ type: 'attribute', attribute: cat.attribute, set: 1 }] : [];
+    if (correct && !held) return [{ type: 'attribute', attribute: cat.attribute, set: 1 }];
+    if (!correct && held && rules.held_token_lost_on_wrong) return [{ type: 'attribute', attribute: cat.attribute, set: 0 }];
+    return [];
+  }
+
+  /** Rules 15b and 17b: what a question on a token the subject already holds puts at stake; null when not held. */
+  private heldStakes(pid: string | null, cat: { readonly attribute: string }): HeldStakes | null {
+    if (pid === null || (this.player(pid).attrs.get(cat.attribute) ?? 0) < 1) return null;
+    const rules = this.pack.rules;
+    const turn = this.turnOf(pid);
+    const reroll = turn !== undefined && (rules.correct_answer_rolls_again === true || (turn.heldRerolls ?? 0) < (rules.held_token_rerolls ?? 0));
+    return { reroll, lose: rules.held_token_lost_on_wrong === true };
   }
 
   /** Rule 21: holds every token (and, with `final_question`, answered right after that). */

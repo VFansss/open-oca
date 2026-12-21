@@ -911,6 +911,13 @@ function chooseOption(option: number): void {
 }
 
 /** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
+/** GDD 34 rules 15b, 17b: the line a question on a token already held shows: what a right and a wrong answer do. */
+function heldNote(d: Director, loopId: number | null): string | null {
+  const held = d.questionOf(loopId)?.held;
+  if (!held) return null;
+  return i18n.t(held.reroll ? (held.lose ? 'question_held_both' : 'question_held_reroll') : held.lose ? 'question_held_lose' : 'question_held');
+}
+
 function questionColor(d: Director, loopId: number | null): string | null {
   const q = d.questionOf(loopId);
   return q ? d.categories.find(c => c.id === q.category)?.color ?? null : null;
@@ -1758,7 +1765,7 @@ function show(e: GameEvent): void {
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
       const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
         : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
-      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null);
+      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null, heldNote(d, e.loopId));
       tone(392, 0.15);
       break;
     }
@@ -1970,7 +1977,7 @@ function step(): void {
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       const qColor = questionColor(d, d.current?.id ?? null);
-      hud.showCard(d.pendingEvent, { kind: 'answer' }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null);
+      hud.showCard(d.pendingEvent, { kind: 'answer' }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null, heldNote(d, d.current?.id ?? null));
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {

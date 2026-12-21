@@ -215,6 +215,13 @@ in difficoltà.
 15. **Risposta giusta.** Se lo spicchio della categoria vale 0, diventa 1
     (`attribute` con `set: 1`, GDD 4), con la sua pillola e la sua riga nel log.
     Se vale già 1, non succede nulla: la risposta è solo giusta.
+15b. **Piuma già presa, risposta sbagliata.** Con
+    `rules.held_token_lost_on_wrong: true` (default `false`; openoca: solo nel
+    regolamento "Piume in bilico") una risposta sbagliata o scaduta su una
+    categoria di cui si ha già lo spicchio lo fa tornare a 0 (`attribute` con
+    `set: 0`), con la sua pillola e la sua riga nel log. Vale anche fuori dal
+    proprio turno. Su uno spicchio che manca una sbagliata non toglie nulla
+    (playtest del 2026-12-21, decisione dell'utente del 2026-12-22).
 16. **Dopo la risposta.** La card resta `answer_reveal_seconds` (GDD 30) con la
     risposta giusta in verde e, se diversa, quella scelta in rosso. Poi il loop
     domanda finisce. Se la domanda è nel turno del soggetto, **il turno
@@ -223,6 +230,20 @@ in difficoltà.
 17. **Ritirare.** `rules.correct_answer_rolls_again` (default `false`; openoca
     `false`). Con `true`, una risposta giusta **nel proprio turno** dà un altro
     tiro (`reroll`, GDD 8 regola 8); una sbagliata o scaduta chiude il turno.
+17b. **Ritirare su una piuma già presa.** `rules.held_token_rerolls` (default
+    `0`; openoca `1`): una risposta giusta **nel proprio turno** su una
+    categoria di cui si ha già lo spicchio dà un altro tiro, al massimo
+    `held_token_rerolls` volte nello stesso turno. Finito il conto, una giusta
+    su una piuma già presa chiude il turno come le altre. Il tetto c'è perché
+    non si tiri all'infinito (playtest del 2026-12-21: "azzeccate non ti dà
+    niente"; decisione dell'utente del 2026-12-22, opzione A). Con
+    `correct_answer_rolls_again: true` questa regola non serve: ogni giusta
+    fa già ritirare, senza tetto.
+17c. **La card lo dice.** Una domanda su uno spicchio già preso ha sotto il
+    titolo una pillola che dice che cosa c'è in gioco: "Piuma già presa",
+    con "giusta: ritiri" se la regola 17b darebbe un tiro e "sbagliata: la
+    perdi" con la regola 15b. Si calcola alla pesca, così è la stessa per
+    tutti e nel replay.
 
 **Le altre caselle**
 
@@ -269,8 +290,13 @@ in difficoltà.
 27. **Mode `quiz`** ("L'oca sapiente"): tabellone `quiz-42` con
     `wrap: true`, 6 categorie con le piume, 2 pozzi, 4 imprevisti della
     modalità, `win: collect`, `final_question: false`,
-    `correct_answer_rolls_again: false`, giri contati in `laps` (nascosto,
-    nessun premio). La disposizione delle caselle è nei Tuning Knobs.
+    `correct_answer_rolls_again: false`, `held_token_rerolls: 1`, giri
+    contati in `laps` (nascosto, nessun premio). La disposizione delle caselle
+    è nei Tuning Knobs.
+27b. **Regolamenti del quiz.** "L'oca sapiente" (`quiz`), le regole del Mode;
+    "Piume in bilico" (`quiz-risk`, utente 2026-12-22): estende `quiz` con
+    `held_token_lost_on_wrong: true`. Su una piuma già presa giusta ritiri,
+    sbagliata la perdi: più rischio, più rimonte.
 
 ### States and Transitions
 
@@ -373,8 +399,15 @@ un terzo.
 - **Mazzo finito.** Si rimescola (regola 11): la domanda appena uscita può
   uscire di nuovo subito, se il mazzo ha una sola domanda. Il log ha
   `deckReshuffled`.
-- **Spicchio già preso.** La domanda si fa lo stesso; giusta non dà nulla
-  (regola 15). La card lo dice ("Hai già la piuma della Storia").
+- **Spicchio già preso.** La domanda si fa lo stesso; giusta non dà lo
+  spicchio (regola 15) ma, nel proprio turno, ritira una volta (17b); con
+  "Piume in bilico" sbagliata lo toglie (15b). La card lo dice (17c).
+- **Due piume già prese di fila.** Giusta sulla prima: si ritira; giusta
+  anche sulla seconda nello stesso turno: il turno finisce (17b, il tetto).
+  Sbagliata sulla seconda con "Piume in bilico": la si perde comunque.
+- **Domanda finale e piume in bilico.** Con `final_question: true` chi ha
+  tutto e sbaglia la domanda finale su "Piume in bilico" perde lo spicchio
+  di quella casella e non è più completo.
 - **Timer scaduto.** Conta come sbagliata. Online, se chi risponde è
   disconnesso, il timer scade normalmente: nessuna attesa in più.
 - **Un imprevisto `all` porta più giocatori su caselle di categoria.** I loop
@@ -440,6 +473,8 @@ Ognuno di questi GDD rimanda a questo (aggiornamenti del 2026-12-19).
 | `ai_answer_seconds` | `config_timing.json` | 3 | 1–8 | attesa prima che l'IA risponda |
 | `quiz_normal`, `quiz_hard` | `config.json`, `ai` | 40–75, 70–95 | 0–100, `min ≤ max` | difficoltà dell'IA (Q3) |
 | `correct_answer_rolls_again` | Ruleset | `false` | sì/no | ritmo: con `true` vince chi sa, più in fretta |
+| `held_token_rerolls` | Ruleset | 1 | 0–9 | quanto vale una giusta su una piuma già presa; oltre 2 i turni di chi sa si allungano troppo |
+| `held_token_lost_on_wrong` | Ruleset | `false` (`true` in "Piume in bilico") | sì/no | rischio e rimonte: le piume si possono perdere, la partita dura di più |
 | `final_question` | Ruleset | `false` | sì/no | un ultimo ostacolo prima di vincere |
 | `max_rounds` | Ruleset | `null` | `null` o ≥ 10 | tetto alla durata |
 | domande per categoria | pack | ≥ 30 per tema | ≥ 10 | sotto 10 si ripetono entro una partita (Q4: ~5 domande per categoria a testa) |
@@ -494,6 +529,16 @@ domande ripetute; 18 → 117.
 15. Screenshot conservati in `production/qa/evidence/`: card domanda su
     desktop e telefono, rivelazione giusta/sbagliata, casella-freccia del giro,
     risultati.
+16. **GIVEN** un giocatore con la piuma della Storia e `held_token_rerolls: 1`,
+    **WHEN** nel suo turno risponde giusto su una casella della Storia, **THEN**
+    ritira; **WHEN** risponde giusto su un'altra piuma già presa nello stesso
+    turno, **THEN** il turno passa.
+17. **GIVEN** il regolamento "Piume in bilico" e un giocatore con la piuma
+    della Storia, **WHEN** sbaglia (o scade il tempo) su una casella della
+    Storia, **THEN** la piuma torna a 0, con la sua riga nel log; su una
+    categoria che non ha, una sbagliata non toglie nulla.
+18. **GIVEN** una domanda su una piuma già presa, **THEN** la card mostra la
+    pillola "Piuma già presa" con quello che c'è in gioco (regola 17c).
 
 ## Open Questions
 

@@ -30,7 +30,8 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * seeds 1–20); re-pinned 2026-12-21 for their three soundtracks (pack content only: without the three music files
  * and theme.json music keys the hash 67f987908d3852ea comes back); re-pinned 2026-12-21 for the merge of the pack figures
  * (themes without player symbols, GDD 13 rule 6: pack content only, the log entries without their hashes are identical
- * for seeds 1–20 before and after the merge). A change of the engine's rules changes it: update it
+ * for seeds 1–20 before and after the merge); re-pinned 2026-12-22 for the quiz's held feathers and the Ruleset
+ * quiz-risk (pack content only: without them the hash ab849dd798e6845c comes back). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'ab849dd798e6845c';
+export const PINNED_SEED7_HASH = '4c7cb50b1e5fcf64';
