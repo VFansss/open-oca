@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "La fontana del molo",
+      "text": "I turisti lanciano monetine nella fontana del molo. Lanci una conchiglia?",
+      "options": [
+        "Lancia una conchiglia (-10, avanti di 2)",
+        "Tira dritto"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "Il venditore di carte nautiche",
+      "text": "Un vecchio marinaio ti offre la carta delle secche per 40 conchiglie.",
+      "options": [
+        "Compra la carta (-40, avanti di 4)",
+        "No, grazie"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "La burrasca",
+      "text": "Arriva una burrasca dal mare: resti in porto e salti un turno."
+    },
+    {
+      "id": "lost-purse",
+      "title": "La bottiglia",
+      "text": "La marea porta una bottiglia sulla banchina. Dentro ci sono 30 conchiglie!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "La scommessa del pescatore",
+      "text": "Un pescatore scommette 20 conchiglie che non tiri subito un altro dado.",
+      "options": [
+        "Accetta (-20, tira ancora)",
+        "Rifiuta"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "La passerella rotta",
+      "text": "La passerella cede sotto i tuoi piedi: torni indietro di 3 caselle."
+    },
+    {
+      "id": "village-feast",
+      "title": "La regata",
+      "text": "Il porto festeggia la regata: ogni giocatore riceve 20 conchiglie."
+    },
+    {
+      "id": "goose-tax",
+      "title": "I diritti portuali",
+      "text": "L'autorità portuale alza i diritti: ogni giocatore paga 15 conchiglie."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "Il canale tra gli scogli",
+      "text": "Un canale tra gli scogli ti evita il giro lungo, ma il pilota vuole essere pagato.",
+      "options": [
+        "Prendi il canale (-25, avanti di 5)",
+        "Fai il giro"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "La raffica",
+      "text": "Una raffica ti fa volare il cappello in acqua e lo ripeschi: tira ancora il dado."
+    },
+    {
+      "id": "guard-dog",
+      "title": "Il cane del cantiere",
+      "text": "Un cane abbaia al cancello del cantiere navale.",
+      "options": [
+        "Scappa (indietro di 2)",
+        "Paga il custode (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "Le previsioni",
+      "text": "Un vecchio lupo di mare ti legge le nuvole per 10 conchiglie.",
+      "options": [
+        "Ascoltalo (-10, tira ancora)",
+        "Lascialo stare"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "Lo scrigno sul fondale",
+      "text": "Ti tuffi e trovi uno scrigno sul fondale: 50 conchiglie!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "La cima nell'elica",
+      "text": "Una cima ti si avvolge all'elica: aspetti il sommozzatore e salti un turno."
+    },
+    {
+      "id": "passing-cart",
+      "title": "Il taxi del mare",
+      "text": "Un taxi del mare ti offre un passaggio per 10 conchiglie.",
+      "options": [
+        "Sali a bordo (-10, avanti di 3)",
+        "Vai a piedi"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "Il doganiere",
+      "text": "Il doganiere controlla la tua barca: 25 conchiglie di dazio."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "Il banco di pesci",
+      "text": "Un banco di pesci riempie tutte le reti: 20 conchiglie a tutti."
+    },
+    {
+      "id": "headwind",
+      "title": "Il maestrale",
+      "text": "Il maestrale spinge tutti indietro di 2 caselle."
+    },
+    {
+      "id": "market-day",
+      "title": "Il salone nautico",
+      "text": "Il salone nautico porta 10 conchiglie a tutti."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "La sagra del pesce",
+      "text": "La sagra del pesce premia tutti: 15 conchiglie a testa."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "I gabbiani",
+      "text": "I gabbiani razziano le barche: 20 conchiglie in meno a testa."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "Il vento in poppa",
+      "text": "Il vento in poppa porta tutti avanti di 2 caselle."
+    },
+    {
+      "id": "director-toast",
+      "title": "Il brindisi del capitano",
+      "text": "Il capitano di porto brinda alla partita: 5 conchiglie a tutti."
+    },
+    {
+      "id": "pothole",
+      "title": "La bassa marea",
+      "text": "C'è bassa marea: tutti tornano indietro di 1 casella."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Naufragio",
+      "text": "Hai finito le conchiglie: la tua barca va all'asta. Torni alla partenza e ricominci con 100 conchiglie."
+    }
+  ]
+}

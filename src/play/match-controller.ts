@@ -40,6 +40,19 @@ export interface Timing {
   tileWordsPerSecond: number;
   /** The longest a special tile holds the screen, however long its text. */
   tileMaxSeconds: number;
+  /** GDD 34 Q2: reading speed of a question and its answers; the time to answer is words / this + the Ruleset's think. */
+  questionWordsPerSecond: number;
+  /** GDD 34 rule 16: how long the right answer (and a wrong pick) stays shown after the answer. */
+  answerRevealSeconds: number;
+  /** GDD 34 rule 26: an AI answers a question this long after it appears. */
+  aiAnswerSeconds: number;
+}
+
+/** GDD 34 rule 14: the time left to answer the question on screen, and its whole length. */
+export interface AnswerClock {
+  readonly loopId: number;
+  readonly left: number;
+  readonly total: number;
 }
 
 /** The event holding the screen, how long it holds it and how much has passed: what the progress bar draws. */
@@ -73,6 +86,12 @@ export interface NetHooks {
    * shown as an AI's. On the host they act here; on a guest they arrive with the batches.
    */
   readonly standIn?: () => ReadonlySet<string>;
+  /**
+   * Online, the seconds a card to OK holds every screen alike (config `network.card_seconds_online`);
+   * then the device of the one who answers it says OK by itself, so everyone moves on together
+   * (playtest of 2026-12-14). Left out or 0, the card waits for the OK as offline.
+   */
+  readonly cardSeconds?: number;
 }
 
 /** Paces a match for the screen. */
@@ -86,6 +105,10 @@ export class MatchController {
   private holding: GameEvent | null = null;
   private holdTotal = 0;
   private viewSubject: string | null = null;
+  /** The number of events shown when the timed OK was sent: a guest sends it once, not on every step until the host answers. */
+  private ackedAt = -1;
+  /** The question's countdown (GDD 34 rule 14), from its card on screen to the answer. */
+  private clock: { loopId: number; left: number; total: number } | null = null;
   /**
    * The screen's speed (presentation-pacing rule 5): in 'turbo' and 'hyper' the screen and the
    * AI run `turboSpeed` times faster; 'hyper' also keeps quiet the turns no human here plays.
@@ -151,6 +174,12 @@ export class MatchController {
     return this.cursor < this.instantUntil;
   }
 
+  /**
+   * The countdown of the question on screen (GDD 34 rule 14), or null when none runs. It runs in
+   * real time, the same on every screen: turbo does not shorten it.
+   */
+  get answerClock(): AnswerClock | null { return this.clock; }
+
   /** Ends the current hold at once: the next event comes on the next step. */
   skip(): void {
     this.busy = 0;
@@ -169,16 +198,30 @@ export class MatchController {
       const e = this.director.log[this.cursor];
       if (e.type === 'loopStarted') { this.viewLoop = e.loopId ?? undefined; this.viewSubject = e.subject; }
       // `catching` stays true for the sink while it shows an instant event.
+      if (e.type === 'eventShown' && this.director.questionOf(e.loopId)) {
+        const ev = this.director.eventOf(e.loopId);
+        const total = ev ? questionSeconds(ev, this.timing, this.director.answerThinkSeconds, this.read) : 0;
+        this.clock = { loopId: e.loopId!, left: total, total };
+      }
+      if (e.type === 'answered') this.clock = null;
       this.sink.show(e);
       this.cursor++;
       this.busy = instant ? 0 : this.duration(e);
       this.holding = e;
       this.holdTotal = this.busy;
     }
+    this.tickClock(realDt);
+    // Online, a card to OK closes by itself once its time is over, on every screen alike.
+    if (this.net.cardSeconds && this.humanTurn && this.director.phase === 'await_ack' && this.ackedAt !== this.cursor) {
+      this.ackedAt = this.cursor;
+      this.send({ type: 'ack', by: this.director.actor!.id });
+    }
     if (this.state !== 'caughtUp' || this.net.ai === false) return;
     const actor = this.director.actor;
     const action = actor && this.standsIn(actor.id) ? standInAction(this.director, this.ai) : aiAction(this.director, this.aiRng, this.ai);
     if (!action) { this.think = 0; return; }
+    // A question's time runs out on its clock, not after a think (GDD 34 rule 14).
+    if (action.type === 'timeout' && this.director.pendingQuestion) { this.think = 0; return; }
     // A choice already had its time on screen (aiChoiceSeconds): it comes at once.
     if (action.type === 'choose') { this.think = 0; this.director.act(action); return; }
     this.think += dt;
@@ -189,11 +232,36 @@ export class MatchController {
   }
 
   /**
+   * Runs the question's countdown by `realDt`. When it runs out, the device that holds the
+   * clock (this one offline, the host online: GDD 1 rule 11, GDD 6) sends `timeout`, a wrong
+   * answer (rule 14); a guest only shows it.
+   */
+  private tickClock(realDt: number): void {
+    const c = this.clock;
+    if (!c) return;
+    const d = this.director;
+    if (d.current?.id !== c.loopId || !d.pendingQuestion) {
+      // Answered (its event not shown yet) or gone: the clock stops where it is.
+      if (d.current?.id !== c.loopId && this.cursor >= d.log.length) this.clock = null;
+      return;
+    }
+    c.left = Math.max(0, c.left - realDt);
+    if (c.left === 0 && this.net.ai !== false) d.act({ type: 'timeout' });
+  }
+
+  /**
    * A human seat's input. Ignored (returns false) while the screen is still playing,
    * when no human must act, or when the action does not match what the director waits for.
    */
   humanAct(action: Action): boolean {
     if (!this.humanTurn || action.type === 'timeout' || action.type === 'command') return false;
+    // Online a card to OK closes by itself, for everyone at once: no OK by hand.
+    if (action.type === 'ack' && this.net.cardSeconds) return false;
+    return this.send(action);
+  }
+
+  /** Sends a local human's input: to the host on a guest, to the director here otherwise. */
+  private send(action: Action): boolean {
     return this.net.act ? this.net.act(action) : this.director.act(action);
   }
 
@@ -212,6 +280,16 @@ export class MatchController {
   /** True when an AI plays `id`: an AI seat, or a human one the stand-in plays. */
   private playsAi(id: string): boolean {
     return this.director.player(id).controller === 'ai' || this.standsIn(id);
+  }
+
+  /** True when `e` shows a card to OK that closes by itself after `cardSeconds` (online). */
+  timedCard(e: GameEvent): boolean {
+    return !!this.net.cardSeconds && this.humanAnswer(e) && !this.director.eventOf(e.loopId)?.options;
+  }
+
+  /** True when a human plays `id` on another device. */
+  private remoteHuman(id: string): boolean {
+    return !!this.net.localSeats && !this.net.localSeats.has(id) && !this.playsAi(id);
   }
 
   /** True when `e` shows a card its human subject must answer (a choice or an OK). */
@@ -236,7 +314,7 @@ export class MatchController {
   duration(e: GameEvent): number {
     const t = this.timing;
     if (this.quiet(e)) {
-      if (e.type === 'eventShown' || e.type === 'chose') return 0;
+      if (e.type === 'eventShown' || e.type === 'chose' || e.type === 'answered') return 0;
       if (e.type === 'landed') return this.director.tile(e.index) ? t.eventSeconds : 0;
     }
     switch (e.type) {
@@ -245,8 +323,12 @@ export class MatchController {
       case 'eventShown': {
         const ev = this.director.eventOf(e.loopId);
         if (!ev) return t.cardSeconds;
+        // An AI's answer to a question comes after ai_answer_seconds, so the others read it (GDD 34 rule 26).
+        if (this.aiChoice(e) && this.director.questionOf(e.loopId)) return t.aiAnswerSeconds;
         // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
         if (this.aiChoice(e)) return t.aiChoiceSeconds;
+        // Online, a card to OK holds every screen alike, then closes by itself.
+        if (this.timedCard(e)) return this.net.cardSeconds!;
         // A card a human must answer waits for the answer, not for a countdown: the buttons work at once.
         if (this.humanAnswer(e)) return 0;
         // An `all` event waits for nobody: it holds the screen like the prototype's director card.
@@ -254,11 +336,20 @@ export class MatchController {
         return Math.max(base, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'chose': {
-        // After an AI's pick, the card and the pick stay for their reading time, with the bar.
+        // After an AI's pick, or a pick made on another device, the card and the pick stay for
+        // their reading time, with the bar: a quick answer there never hides the card here (BUG-008).
         const ev = this.director.eventOf(e.loopId);
-        if (!ev || !this.playsAi(e.playerId)) return t.eventSeconds;
+        if (!ev || !(this.playsAi(e.playerId) || this.remoteHuman(e.playerId))) return t.eventSeconds;
         return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
+      case 'action': {
+        // An OK given on another device to a card that waited for it: the card stays for its reading time (BUG-008).
+        const ev = this.director.eventOf(e.loopId);
+        if (e.action.type !== 'ack' || !ev || this.net.cardSeconds || !this.remoteHuman(e.action.by)) return 0;
+        return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
+      }
+      // The right answer shown, and a wrong pick (GDD 34 rule 16).
+      case 'answered': return t.answerRevealSeconds;
       case 'loopStarted': return t.loopSeconds;
       case 'attribute': return t.attributeSeconds;
       case 'matchOver': return t.endSeconds;
@@ -279,10 +370,14 @@ export class MatchController {
 
 /**
  * How many hop times a move takes on screen: one per tile walked; a single jump
- * to a tile further than the next one is one tall arc of three (world: movePawn).
+ * to a tile further than the next one is one tall arc of three (world: movePawn); a lap past the
+ * last tile of a board that wraps adds the hop over its arrow.
  */
 export function hopCount(e: Extract<GameEvent, { type: 'moved' }>): number {
-  return e.path.length === 1 && Math.abs(e.to - e.from) > 1 ? 3 : e.path.length;
+  if (e.path.length === 1 && Math.abs(e.to - e.from) > 1) return 3;
+  // Past the last tile of a board that wraps the pawn hops over the arrow too (GDD 34 rule 5).
+  const laps = e.path.filter((t, i) => t === 1 && (i === 0 ? e.from : e.path[i - 1]) > 2).length;
+  return e.path.length + laps;
 }
 
 /** The time to read an event's card (title, text and option labels) at the reading speed, plus the extra time. */
@@ -290,4 +385,11 @@ export function readingSeconds(ev: EventDef, t: Timing, read: (x: Text) => strin
   const text = [ev.title, ev.text, ...(ev.options ?? []).map(o => o.label)].map(read).join(' ');
   const words = text.split(/\s+/).filter(w => w.length > 0).length;
   return words / t.readingWordsPerSecond + t.readingExtraSeconds;
+}
+
+/** GDD 34 Q2: the time to answer a question, its words (text and answers) at the question reading speed plus `think`. */
+export function questionSeconds(ev: EventDef, t: Timing, think: number, read: (x: Text) => string): number {
+  const text = [ev.text, ...(ev.options ?? []).map(o => o.label)].map(read).join(' ');
+  const words = text.split(/\s+/).filter(w => w.length > 0).length;
+  return words / t.questionWordsPerSecond + think;
 }

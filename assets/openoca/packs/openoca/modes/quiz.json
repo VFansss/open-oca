@@ -1,0 +1,13 @@
+{
+  "id": "quiz",
+  "name": "The wise goose",
+  "description": "A round board and a question on every coloured tile: answer right and take its feather. Whoever collects all six wins.",
+  "board": "boards/quiz-42.json",
+  "tiles": "tiles/quiz.json",
+  "attributes": "attributes/quiz.json",
+  "rules": "rules/quiz.json",
+  "events": "events/quiz.json",
+  "themes": "themes/",
+  "categories": "categories/quiz.json",
+  "laps_attribute": "laps"
+}

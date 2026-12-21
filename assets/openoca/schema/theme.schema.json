@@ -30,15 +30,10 @@
               "color": {
                 "type": "string",
                 "pattern": "^#[0-9a-fA-F]{6}$"
-              },
-              "symbol": {
-                "type": "string",
-                "pattern": "^[a-z0-9_-]{1,40}$"
               }
             },
             "required": [
-              "color",
-              "symbol"
+              "color"
             ],
             "additionalProperties": false
           }

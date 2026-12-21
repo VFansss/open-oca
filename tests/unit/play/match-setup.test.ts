@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { canStart, cycleSeat, withoutOnline, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, playersOf, renameSeat, seatGuest, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, playersOf, renameSeat, seatGuest, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -19,24 +19,41 @@ describe('match setup', () => {
     expect(defaultSetup(LIMITS, 9, 't').seats.map(x => x.kind)).toEqual(['human', 'ai', 'ai', 'ai']);
   });
 
-  it('a seat cycles human → AI → empty → human; the first seat is never empty', () => {
-    let s = defaultSetup(LIMITS, 0, 't');
-    s = cycleSeat(s, 1);
+  it('a taken seat switches human ↔ AI; an empty one does not switch (GDD 31 rule 3)', () => {
+    let s = defaultSetup(LIMITS, 1, 't');
+    s = toggleSeatKind(s, 1);
     expect(s.seats[1].kind).toBe('human');
-    s = cycleSeat(s, 1);
+    s = toggleSeatKind(s, 1);
     expect(s.seats[1].kind).toBe('ai');
-    s = cycleSeat(s, 1);
-    expect(s.seats[1].kind).toBe('empty');
-    s = cycleSeat(s, 0);
+    s = toggleSeatKind(s, 0);
     expect(s.seats[0].kind).toBe('ai');
-    s = cycleSeat(s, 0);
-    expect(s.seats[0].kind).toBe('human');
+    expect(toggleSeatKind(s, 2)).toBe(s);
+  });
+
+  it('✕ empties a seat, never the first; "add a player" takes the first empty seat as an AI', () => {
+    let s = defaultSetup(LIMITS, 2, 't'); // human, ai, ai, empty
+    expect(clearSeat(s, 0)).toBe(s);
+    s = clearSeat(s, 1);
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'empty', 'ai', 'empty']);
+    s = addSeat(s, LIMITS);
+    expect(s.seats[1]).toMatchObject({ kind: 'ai', name: 'Bruna' });
+    s = addSeat(s, LIMITS);
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'ai', 'ai', 'ai']);
+    expect(canAddSeat(s, LIMITS)).toBe(false);
+    expect(addSeat(s, LIMITS)).toBe(s);
+  });
+
+  it('adding a player stops at the most players the Ruleset allows (GDD 14 rule 28)', () => {
+    const s = defaultSetup(LIMITS, 1, 't');
+    expect(canAddSeat(s, { ...LIMITS, maxPlayers: 2 })).toBe(false);
+    expect(canAddSeat(s, { ...LIMITS, maxPlayers: 3 })).toBe(true);
   });
 
   it('a seat becomes online only when a guest of the room takes it, and the host cannot cycle it (GDD 6 rule 4b)', () => {
     const s = seatGuest(defaultSetup(LIMITS, 0, 't'), LIMITS, 2, 'g1', 'Zia');
     expect(s.seats[2]).toMatchObject({ kind: 'online', name: 'Zia', guest: 'g1' });
-    expect(cycleSeat(s, 2)).toBe(s);
+    expect(toggleSeatKind(s, 2)).toBe(s);
+    expect(clearSeat(s, 2)).toBe(s);
     expect(isOnline(s)).toBe(true);
     expect(onlineIds(s)).toEqual(['p2']);
   });
@@ -80,8 +97,8 @@ describe('match setup', () => {
   it('needs at least the minimum players and one human to start', () => {
     const one = defaultSetup(LIMITS, 0, 't');
     expect(canStart(one, LIMITS)).toBe(false);
-    expect(canStart(cycleSeat(one, 1), LIMITS)).toBe(true); // two humans on one device
-    const aisOnly = cycleSeat(cycleSeat(defaultSetup(LIMITS, 2, 't'), 0), 0); // seat 0: human → ai → human
+    expect(canStart(toggleSeatKind(addSeat(one, LIMITS), 1), LIMITS)).toBe(true); // two humans on one device
+    const aisOnly = toggleSeatKind(toggleSeatKind(defaultSetup(LIMITS, 2, 't'), 0), 0); // seat 0: human → ai → human
     expect(canStart(aisOnly, LIMITS)).toBe(true);
     const noHuman = { ...aisOnly, seats: aisOnly.seats.map(x => ({ ...x, kind: x.kind === 'human' ? 'ai' as const : x.kind })) };
     expect(canStart(noHuman, LIMITS)).toBe(false);
@@ -89,7 +106,7 @@ describe('match setup', () => {
 
   it('gives the director the taken seats in order, ids by seat, with controller and AI level', () => {
     let s = defaultSetup(LIMITS, 3, 't');
-    s = cycleSeat(s, 2); // Ottavio: ai → empty
+    s = clearSeat(s, 2); // Ottavio: ai → empty
     s = setAiLevel(s, 3, 'hard');
     expect(playersOf(s)).toEqual([
       { id: 'p0', name: 'Tu', controller: 'human', aiLevel: 'normal', seat: 0 },
@@ -100,7 +117,7 @@ describe('match setup', () => {
 
   it('changes never touch the setup they start from', () => {
     const s = defaultSetup(LIMITS, 1, 't');
-    cycleSeat(s, 1);
+    toggleSeatKind(s, 1);
     renameSeat(s, LIMITS, 1, 'X');
     expect(s.seats[1]).toEqual({ kind: 'ai', name: 'Bruna', aiLevel: 'normal' });
   });

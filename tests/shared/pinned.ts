@@ -20,7 +20,17 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * its Italian in .it.json files (GDD 2 rule 3b; theme, Mode and Ruleset ids in English): the log entries without
  * their hashes are again identical for seeds 1–20, plain and on all six themes; re-pinned 2026-12-13 for the second
  * map (Mode sprint, Rulesets sprint and night-run, the playlists; GDD 14 rule 30) and the themes' `texts.boards` (pack
- * content only: the log entries without their hashes are identical for seeds 1–20). A change of the engine's rules changes it: update it
+ * content only: the log entries without their hashes are identical for seeds 1–20); re-pinned 2026-12-19 for the quiz Mode (GDD 34)
+ * and each Mode's content under modes/<mode>/ (pack content only: the log entries without their hashes are identical
+ * for seeds 1–20 on every Ruleset and theme of the classic and sprint Modes); re-pinned 2026-12-20 for the quiz board's
+ * empty tiles (pack content only: the classic log entries without their hashes are identical for seeds 1–20); re-pinned
+ * 2026-12-20 for the 240 quiz questions (pack content only: the classic log entries without their hashes are identical
+ * for seeds 1–20); re-pinned 2026-12-21 for the themes marina, downtown and mountain (pack content only: without
+ * their folders the old hash 9499f69cb894e54a comes back, and the log entries without their hashes are identical for
+ * seeds 1–20); re-pinned 2026-12-21 for their three soundtracks (pack content only: without the three music files
+ * and theme.json music keys the hash 67f987908d3852ea comes back); re-pinned 2026-12-21 for the merge of the pack figures
+ * (themes without player symbols, GDD 13 rule 6: pack content only, the log entries without their hashes are identical
+ * for seeds 1–20 before and after the merge). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '875b1df1c433c7b3';
+export const PINNED_SEED7_HASH = 'ab849dd798e6845c';

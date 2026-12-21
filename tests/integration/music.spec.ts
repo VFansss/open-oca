@@ -204,6 +204,7 @@ test('the main menu has the same music note as the pause menu; its slider is the
   // The same value in the pause menu of the match that follows.
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(2); });
   await page.locator('.pausebtn').click();
   await page.locator('.menu .musicbtn').click();
@@ -214,14 +215,24 @@ test('the credits name every track with its author, licence and page (GDD 23 rul
   await open(page, 'scene=menu');
   await page.locator('.mainmenu .tocredits').click();
   const items = page.locator('.creditspanel ul.music li');
-  await expect(items).toHaveCount(6);
-  for (const title of ['Town Theme RPG', 'The Rush', 'Dark Forest Theme', 'Orient Peace Valley', 'Deck the Halls', 'Weltherrscher Theme 1']) await expect(items.filter({ hasText: title })).toHaveCount(1);
+  await expect(items).toHaveCount(9);
+  for (const title of ['Town Theme RPG', 'The Rush', 'Dark Forest Theme', 'Orient Peace Valley', 'Deck the Halls', 'Weltherrscher Theme 1', 'Market on the Sea', 'Urban Theme', 'Mountain Peak']) await expect(items.filter({ hasText: title })).toHaveCount(1);
   await expect(items.filter({ hasText: 'The Rush' })).toContainText('Thomas Bruno');
-  // The Christmas track is CC BY 4.0 (2026-12-12): its author is named, as the licence asks.
-  const deck = items.filter({ hasText: 'Deck the Halls' });
-  await expect(deck).toContainText('Dizzy Crow');
-  await expect(deck).toContainText('CC-BY 4.0');
-  for (const text of await items.filter({ hasNotText: 'Deck the Halls' }).allTextContents()) expect(text).toContain('CC0 1.0');
-  await expect(items.locator('a')).toHaveCount(6);
+  // The CC-BY tracks name their author, as the licence asks: Christmas (2026-12-12), Marina and
+  // Mountain city (2026-12-21). Market on the Sea carries the attribution its EULA asks for.
+  const byAuthor: Record<string, [string, string]> = {
+    'Deck the Halls': ['Dizzy Crow', 'CC-BY 4.0'],
+    'Market on the Sea': ['Jonathan Shaw (www.jshaw.co.uk)', 'CC-BY 3.0'],
+    'Mountain Peak': ['tcarisland', 'CC-BY 4.0'],
+  };
+  for (const [title, [author, licence]] of Object.entries(byAuthor)) {
+    const item = items.filter({ hasText: title });
+    await expect(item).toContainText(author);
+    await expect(item).toContainText(licence);
+  }
+  const cc0 = items.filter({ hasNotText: 'Deck the Halls' }).filter({ hasNotText: 'Market on the Sea' }).filter({ hasNotText: 'Mountain Peak' });
+  await expect(cc0).toHaveCount(6);
+  for (const text of await cc0.allTextContents()) expect(text).toContain('CC0 1.0');
+  await expect(items.locator('a')).toHaveCount(9);
   await page.screenshot({ path: 'production/qa/evidence/credits-music-2026-12-07.png' });
 });

@@ -22,6 +22,8 @@ export interface SeatStyle { name?: string; color: string; dark: string }
 /** Camera tuning. */
 export interface CameraTuning {
   fov: number; distance: number; height: number; follow: number; dragSpeed: number; offFocus: number;
+  /** The player's zoom (GDD 18 rule 8): bounds as distance factors, wheel speed, and the off-focus threshold (logarithms). */
+  zoomMin: number; zoomMax: number; wheelZoom: number; offZoom: number;
 }
 
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
@@ -75,6 +77,13 @@ export interface NetworkTuning {
   lobbyCacheSeconds: number;
   /** The longest the browser gathers addresses before the invite or reply code is written. */
   gatherSeconds: number;
+  /**
+   * Online, the seconds a card to OK holds every screen before it closes by itself (playtest of
+   * 2026-12-14); 0 turns it off: the card waits for the OK as offline.
+   */
+  cardSecondsOnline: number;
+  /** Online, the countdown between the host's "Start" and the match, on every screen (0: none). */
+  startCountdownSeconds: number;
 }
 
 /** The time of day (GDD 19): the periods, the night curve, and the lobby's starting values. */
@@ -124,7 +133,7 @@ export interface GameConfig {
   camera: CameraTuning;
   feedback: FeedbackTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
-  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number };
+  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number };
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
   packLimits: PackLimits;
@@ -154,7 +163,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     gameVersion: r.game_version,
     sourceUrl: r.source_url,
     pack: r.pack,
-    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value, lobbyCacheSeconds: r.network.lobby_cache_seconds.value },
+    network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value, lobbyCacheSeconds: r.network.lobby_cache_seconds.value,
+      cardSecondsOnline: r.network.card_seconds_online.value, startCountdownSeconds: r.network.start_countdown_seconds.value },
     debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),
@@ -176,6 +186,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     ai: {
       tileWorth: r.ai.tile_worth.value, skipCost: r.ai.skip_cost.value,
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,
+      quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
+      quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,
@@ -185,6 +197,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
       turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
       tileWordsPerSecond: t.tile_words_per_second.value, tileMaxSeconds: t.tile_max_seconds.value,
+      questionWordsPerSecond: t.question_words_per_second.value, answerRevealSeconds: t.answer_reveal_seconds.value,
+      aiAnswerSeconds: t.ai_answer_seconds.value,
     },
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
@@ -196,10 +210,12 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,
+      zoomMin: c.zoom_min.value, zoomMax: c.zoom_max.value, wheelZoom: c.wheel_zoom.value, offZoom: c.off_zoom.value,
     },
     hud: {
       attributesShown: r.hud.attributes_shown.value,
       playersVisiblePhone: r.hud.players_visible_phone.value, playersVisibleDesktop: r.hud.players_visible_desktop.value,
+      logMaxLines: r.hud.log_max_lines.value, logKeptLines: r.hud.log_kept_lines.value,
     },
     feedback: {
       pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,

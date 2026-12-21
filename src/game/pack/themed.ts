@@ -49,6 +49,6 @@ export function themedPack(pack: Pack, theme: Theme | undefined): Pack {
   return Object.freeze({
     ...pack,
     attributes, position, tileTypes, events,
-    board: Object.freeze({ id: pack.board.id, length: pack.board.length, tiles }),
+    board: Object.freeze({ id: pack.board.id, length: pack.board.length, tiles, wrap: pack.board.wrap }),
   });
 }

@@ -1,0 +1,29 @@
+{
+  "quiz_chance": [
+    {
+      "id": "tailwind",
+      "title": "Vento in poppa",
+      "text": "Una folata ti spinge avanti: avanti di 3."
+    },
+    {
+      "id": "shortcut",
+      "title": "Una scorciatoia",
+      "text": "Un'oca ti mostra una scorciatoia: avanti di 2."
+    },
+    {
+      "id": "wrong-turn",
+      "title": "Strada sbagliata",
+      "text": "Hai preso il sentiero sbagliato: indietro di 2."
+    },
+    {
+      "id": "downpour",
+      "title": "Acquazzone",
+      "text": "Ti ripari dalla pioggia: salti un turno."
+    },
+    {
+      "id": "lucky-feather",
+      "title": "Una piuma fortunata",
+      "text": "Trovi una piuma per terra: tira ancora."
+    }
+  ]
+}

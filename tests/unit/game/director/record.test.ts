@@ -10,7 +10,7 @@ import { classicPack, makePack, seats } from '../fixtures';
 import { PINNED_SEED7_HASH } from '../../../shared/pinned';
 import { checkMatch } from '../../../../src/play/determinism-check';
 
-const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 const GAME = '0.1.0';
 
 /** An AI match on the openoca pack, up to `stopAt` log entries or the end. */

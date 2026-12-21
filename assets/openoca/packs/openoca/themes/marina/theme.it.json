@@ -1,0 +1,113 @@
+{
+  "name": "Marina",
+  "event_groups": {
+    "events": {
+      "label": "Brezza"
+    },
+    "director": {
+      "label": "Capitaneria"
+    },
+    "bankruptcy": {
+      "label": "Naufragio"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Gabbiano",
+        "text": "Il gabbiano ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Brezza"
+      },
+      "jump": {
+        "name": "Traghetto"
+      },
+      "windfall": {
+        "name": "Pescata"
+      },
+      "expense": {
+        "name": "Spesa"
+      },
+      "push_forward": {
+        "name": "Corrente"
+      },
+      "push_back": {
+        "name": "Risacca"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "Il bacino di carenaggio",
+        "text": "La tua barca finisce in bacino di carenaggio: esci con un numero pari, o quando un altro giocatore ci entra e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "Il traghetto",
+        "text": "Il traghetto ti porta dall'altra parte, alla casella 12."
+      },
+      "8": {
+        "name": "Il mercato del pesce",
+        "text": "Vendi la pescata al mercato del pesce: +50 conchiglie."
+      },
+      "11": {
+        "name": "Lo scivolo",
+        "text": "Scivoli giù dallo scivolo d'alaggio: avanti di 3."
+      },
+      "16": {
+        "name": "Le alghe",
+        "text": "Scivoli sulle alghe della banchina: indietro di 3."
+      },
+      "19": {
+        "name": "Il chiosco",
+        "text": "Ti fermi per un gelato al chiosco: salti un turno."
+      },
+      "22": {
+        "name": "L'ormeggio",
+        "text": "Paghi una notte di ormeggio: -30 conchiglie."
+      },
+      "34": {
+        "name": "La mancia",
+        "text": "Il padrone di uno yacht ti lascia 20 conchiglie per l'aiuto con le cime."
+      },
+      "38": {
+        "name": "La risacca",
+        "text": "La risacca ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "La nebbia",
+        "text": "Ti perdi nella nebbia del porto e torni alla casella 39."
+      },
+      "47": {
+        "name": "La brezza",
+        "text": "La brezza ti gonfia la vela: avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "Il motore in panne",
+        "text": "Il meccanico ti ripara il motore: -40 conchiglie."
+      },
+      "52": {
+        "name": "La guardia costiera",
+        "text": "La guardia costiera controlla i documenti: salti un turno."
+      },
+      "58": {
+        "name": "Il naufragio",
+        "text": "La tua barca affonda: torni alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Conchiglie"
+      },
+      "position": {
+        "label": "Ormeggio"
+      }
+    }
+  }
+}

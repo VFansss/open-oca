@@ -1,0 +1,26 @@
+[
+  {
+    "id": "history",
+    "name": "Storia"
+  },
+  {
+    "id": "geography",
+    "name": "Geografia"
+  },
+  {
+    "id": "science",
+    "name": "Scienza"
+  },
+  {
+    "id": "nature",
+    "name": "Natura"
+  },
+  {
+    "id": "food",
+    "name": "Cibo e bevande"
+  },
+  {
+    "id": "games",
+    "name": "Sport e giochi"
+  }
+]

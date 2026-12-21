@@ -295,6 +295,18 @@ function eventCount(lib: Library, ruleset: string, theme: string): number; // pe
 - Il pack openoca si valida in meno di 100 ms (test di performance).
 - `src/game/pack/` resta headless (test d'architettura di ADR-0003).
 
+## Amendment 2026-12-19: contenuto per modalità
+
+Con la modalità quiz (GDD 34) un tema porterebbe contenuti di domini diversi.
+Gli eventi e le domande di un tema passano da `themes/<t>/` a
+`modes/<mode>/<t>/`; `themes/<t>/` tiene aspetto e musica, comuni a tutte le
+modalità. `modes/<mode>/<t>/` può avere anche un `theme.json` parziale e
+`music/` che si fondono sopra il tema solo in quella modalità. Il resto
+dell'ADR non cambia: Setup risolto, codice setup (il tema e la modalità ci
+sono già), id duplicati come errore. Regole: GDD 14, regole 19–22. Migrazione:
+gli eventi di openoca in `modes/classic/<t>/events.json`, con i test verdi
+prima e dopo.
+
 ## Related
 - ADR-0001, ADR-0002, ADR-0003 (dipendenze)
 - `design/gdd/modes-rulesets.md` (GDD 14), `design/gdd/pack-format.md`,

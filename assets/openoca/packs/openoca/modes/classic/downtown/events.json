@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "The fountain in the square",
+      "text": "The fountain in front of the cathedral glitters with coins. Do you throw one in?",
+      "options": [
+        "Throw a coin (-10, forward 2)",
+        "Keep going"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "The consultant",
+      "text": "A consultant sells you a plan to beat the traffic for 40 shares.",
+      "options": [
+        "Buy the plan (-40, forward 4)",
+        "No, thanks"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "The storm",
+      "text": "A storm floods the underpass: you wait in a bar and skip a turn."
+    },
+    {
+      "id": "lost-purse",
+      "title": "The lost wallet",
+      "text": "You find a wallet on a bench. Inside there are 30 shares!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "The broker's bet",
+      "text": "A broker bets 20 shares you won't roll another die right away.",
+      "options": [
+        "Accept (-20, roll again)",
+        "Refuse"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "The closed station",
+      "text": "The metro station is closed: you go back 3 tiles."
+    },
+    {
+      "id": "village-feast",
+      "title": "Design week",
+      "text": "The whole city celebrates design week: every player gets 20 shares."
+    },
+    {
+      "id": "goose-tax",
+      "title": "The new tax",
+      "text": "The council brings in a new tax: every player pays 15 shares."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "The private lane",
+      "text": "A private lane cuts through the blocks, but the porter asks for a tip.",
+      "options": [
+        "Take the lane (-25, forward 5)",
+        "Keep to the road"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "The green light",
+      "text": "You catch the light just as it turns green: roll the die again."
+    },
+    {
+      "id": "guard-dog",
+      "title": "The security guard",
+      "text": "A guard stops you at the entrance of the tower.",
+      "options": [
+        "Go round (back 2)",
+        "Pay for a pass (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "The analyst",
+      "text": "An analyst offers you a forecast of the market for 10 shares.",
+      "options": [
+        "Listen to her (-10, roll again)",
+        "Ignore her"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "The forgotten account",
+      "text": "You find an account you had forgotten: 50 shares!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "The flat tyre",
+      "text": "Your bike has a flat tyre: you stop at the repair shop and skip a turn."
+    },
+    {
+      "id": "passing-cart",
+      "title": "The taxi",
+      "text": "A taxi offers you a ride for 10 shares.",
+      "options": [
+        "Get in (-10, forward 3)",
+        "Walk"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "The ticket inspector",
+      "text": "The ticket inspector catches you without a ticket: 25 shares of fine."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "The dividends",
+      "text": "The companies pay out dividends: 20 shares to everyone."
+    },
+    {
+      "id": "headwind",
+      "title": "The strike",
+      "text": "A transport strike: everyone goes back 2 tiles."
+    },
+    {
+      "id": "market-day",
+      "title": "The trade fair",
+      "text": "The trade fair brings 10 shares to everyone."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "The bull market",
+      "text": "The market goes up for everyone: 15 shares each."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "The spread",
+      "text": "The spread goes up: 20 shares less each."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "The new metro line",
+      "text": "The new metro line carries everyone forward 2 tiles."
+    },
+    {
+      "id": "director-toast",
+      "title": "The board's toast",
+      "text": "The board toasts the quarter: 5 shares to everyone."
+    },
+    {
+      "id": "pothole",
+      "title": "Rush hour",
+      "text": "It is rush hour: everyone goes back 1 tile."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Default",
+      "text": "You ran out of shares: your company goes bust. Back to the start, beginning again with 100 shares."
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { stickPackZip } from '../shared/stick-figure';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
@@ -58,7 +59,27 @@ test('the main menu leads to the lobby and to the credits, and back', async ({ p
   await page.locator('.mainmenu .tocredits').click();
   expect(await page.evaluate(() => window.game!.scene)).toBe('credits');
   await expect(page.locator('.creditspanel a.source')).toHaveAttribute('href', 'https://github.com/VFansss/open-oca');
-  await page.screenshot({ path: 'production/qa/evidence/credits-2026-12-06.png' });
+  // Two columns (playtest of 2026-12-14): the game on the left, the pack in use on the right.
+  const [game, packCol] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack'].map(async x => (await page.locator(x).boundingBox())!));
+  expect(packCol.x).toBeGreaterThan(game.x + game.width);
+  await expect(page.locator('.creditspanel section.game')).toContainText('Game version');
+  await expect(page.locator('.creditspanel section.pack .packname')).toContainText('The classic game of the goose');
+  await expect(page.locator('.creditspanel section.pack')).toContainText('By open-oca');
+  await expect(page.locator('.creditspanel section.pack')).toContainText('Licence: CC-BY-4.0');
+  // The soundtrack runs under both columns (2026-12-21): with nine tracks, Back stays on a 720 px screen.
+  await expect(page.locator('.creditspanel section.soundtrack ul.music li').first()).toBeVisible();
+  const music = (await page.locator('.creditspanel section.soundtrack').boundingBox())!;
+  expect(music.y).toBeGreaterThanOrEqual(game.y + game.height);
+  expect(music.width).toBeGreaterThan(game.width + packCol.width);
+  const back = (await page.locator('.creditspanel .back').boundingBox())!;
+  expect(back.y + back.height).toBeLessThanOrEqual(720);
+  await page.screenshot({ path: 'production/qa/evidence/credits-two-columns-2026-12-14.png' });
+  await page.setViewportSize({ width: 390, height: 664 });
+  const [g2, p2, m2] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack', '.creditspanel section.soundtrack'].map(async x => (await page.locator(x).boundingBox())!));
+  expect(p2.y).toBeGreaterThanOrEqual(g2.y + g2.height);
+  expect(m2.y).toBeGreaterThanOrEqual(p2.y + p2.height);
+  await page.screenshot({ path: 'production/qa/evidence/credits-phone-2026-12-14.png', fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
   // GDD 31 rule 1b: Enter opens the first step, Enter again the lobby; Back goes one step back each time.
@@ -120,7 +141,7 @@ test('a full match against one AI ends on the results screen with a ranking', as
   expect(state.scene).toBe('results');
   expect(state.match!.ranking).toHaveLength(2);
   expect(events).toBeGreaterThan(20);
-  await expect(page.locator('.results li')).toHaveCount(2);
+  await expect(page.locator('.results ol:not(.loglines) > li')).toHaveCount(2);
   // GDD 11, AC-07: Enter on the results goes back to the lobby.
   expect(await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); return g.scene; })).toBe('lobby');
   expect(errors).toEqual([]);
@@ -170,6 +191,332 @@ test('the human can roll only when the screen has caught up', async ({ page }) =
   expect(r.after).toBeGreaterThan(0);
 });
 
+// The playtest of 2026-12-14: whose turn it is was not clear. "You" beside this device's player,
+// "Now" beside the player whose turn it is: right of the rows on a wide screen, left on a phone.
+for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 664 }]] as const) {
+  test(`"You" marks this device's player and "Now" slides to the player whose turn it is (${label})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+    const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+    const centre = (b: { y: number; height: number }) => b.y + b.height / 2;
+    // The human's turn: "Now" sits on "You", beside the human's row.
+    await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      let n = 0;
+      while (!(g.state as { humanTurn: boolean }).humanTurn && n++ < 600) g.step(1, false);
+      g.step(30, true);
+    });
+    await expect(page.locator('.side .mark.you')).toHaveText('You');
+    await expect(page.locator('.side .mark.now')).toHaveText('Now');
+    await expect(page.locator('.side .mark.now')).toHaveClass(/onyou/);
+    const row = await box('.player.turn'), you = await box('.side .mark.you');
+    expect(Math.abs(centre(you) - centre(row))).toBeLessThan(4);
+    if (label === 'desktop') expect(you.x).toBeGreaterThan(row.x + row.width);
+    else expect(you.x + you.width).toBeLessThan(row.x);
+    // "Now" slides in real time (.35 s) and stops on "You", a little up and to the side.
+    await expect.poll(async () => Math.abs(centre(await box('.side .mark.now')) - centre(you) + 15)).toBeLessThan(4);
+    await page.screenshot({ path: `production/qa/evidence/marks-your-turn-${label}-2026-12-14.png` });
+    // The AI's turn: "Now" has slid to its row, "You" stays on the human's.
+    await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Space'); g.step(1, false);
+      let n = 0;
+      // Until the screen has caught up with the AI's turn: its row is the one on screen.
+      const s = () => g.state as { actor: string | null; controller: string | null };
+      while (!(s().actor === 'p1' && s().controller === 'caughtUp') && n++ < 3000) { g.press('Enter'); g.step(1, false); }
+      g.step(1, true);
+    });
+    await expect(page.locator('.side .mark.now')).not.toHaveClass(/onyou/);
+    const ai = await box('.player.turn');
+    // It slides in real time (.35 s): wait for it to get there.
+    await expect.poll(async () => Math.abs(centre(await box('.side .mark.now')) - centre(ai))).toBeLessThan(4);
+    expect(Math.abs(centre(await box('.side .mark.you')) - centre(ai))).toBeGreaterThan(10);
+    await page.screenshot({ path: `production/qa/evidence/marks-ai-turn-${label}-2026-12-14.png` });
+  });
+}
+
+// Request of 2026-12-21: Chrome on a phone drew its bars in the page's leftover colour. They take
+// the sky's, by day and by night, and the page behind the canvas has it too.
+test('the browser bars take the colour of the sky behind the table, light by day and dark by night', async ({ browser }) => {
+  const rgb = (hex: string) => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+  const lum = (hex: string) => [1, 3, 5].reduce((a, i) => a + parseInt(hex.slice(i, i + 2), 16), 0);
+  const bar = async (ui: 'light' | 'dark'): Promise<string> => {
+    const page = await browser.newPage();
+    await page.addInitScript(v => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: v })), ui);
+    await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+    const [meta, behind] = await page.evaluate(() => [document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content, getComputedStyle(document.documentElement).backgroundColor]);
+    expect(meta).toMatch(/^#[0-9a-f]{6}$/);
+    expect(behind).toBe(rgb(meta));
+    await page.close();
+    return meta;
+  };
+  const day = await bar('light'), night = await bar('dark');
+  expect(lum(night)).toBeLessThan(lum(day) - 60);
+});
+
+// Request of 2026-12-21: with a pack of figures the lobby took seconds on a phone, after a "Next"
+// that did nothing to show it. It says "Loading…" at once, then the lobby comes.
+test('"Next" in the Mode picker says "Loading…" as soon as it is pressed, then the lobby opens', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu&lang=en');
+  await page.locator('.mainmenu .newlocal').click();
+  const said = await page.evaluate(() => {
+    const next = document.querySelector<HTMLButtonElement>('.picker .next')!;
+    next.click();
+    return [next.textContent, next.disabled, document.querySelectorAll('.lobby .seat').length];
+  });
+  expect(said).toEqual(['Loading…', true, 0]); // the lobby is drawn after the next paint
+  await expect(page.locator('.lobby .seat').first()).toBeVisible();
+});
+
+// Request of 2026-12-21, on a phone: the players' list covered the hour, info and full screen
+// at the top; "Back to focus" covered the roll button at the bottom.
+test('on a narrow phone the players clear the top buttons and "Back to focus" clears the roll button', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3&lang=it');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    let n = 0;
+    while (!(g.state as { humanTurn: boolean }).humanTurn && n++ < 600) g.step(1, false);
+    g.step(30, true);
+    document.querySelector('.hud .focus')!.classList.remove('hidden');
+  });
+  await expect(page.locator('.actions .roll')).toBeVisible();
+  const apart = (r: { x: number; y: number; width: number; height: number }, a: { x: number; y: number; width: number; height: number }): boolean =>
+    r.x + r.width <= a.x || a.x + a.width <= r.x || r.y + r.height <= a.y || a.y + a.height <= r.y;
+  const side = (await page.locator('.side').boundingBox())!;
+  const tops = (await Promise.all((await page.locator('.pausebtn, .topinfo > *').all()).map(async t => [await t.boundingBox(), await t.evaluate(e => e.className)] as const))).filter(([b]) => b !== null);
+  expect(tops.length).toBeGreaterThan(2); // pause, info, full screen
+  for (const [b, name] of tops) expect(apart(side, b!), `the players cover ${name}`).toBe(true);
+  expect(apart((await page.locator('.hud .focus').boundingBox())!, (await page.locator('.actions .roll').boundingBox())!)).toBe(true);
+  await page.screenshot({ path: 'production/qa/evidence/phone-top-and-focus-2026-12-21.png' });
+  await ctx.close();
+});
+
+// GDD 21 rule 7b (playtest of 2026-12-14): on a wide screen the messages go to a log at the top
+// right, newest first, names bold in their colour, a change in green or red under its cause.
+test('the event log replaces the top messages on a wide screen, cycles four looks and resizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  // Play turns until the log holds a change of an attribute and a few lines.
+  const played = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000; n++) {
+      if (document.querySelector('.eventlog .loglines li.sub .delta') && document.querySelectorAll('.eventlog .loglines li').length >= 6) break;
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+    }
+    g.step(1, true);
+    return document.querySelectorAll('.eventlog .loglines li').length;
+  });
+  expect(played).toBeGreaterThanOrEqual(6);
+  const log = page.locator('.eventlog');
+  await expect(log).toHaveClass(/strong/);
+  await expect(log).toBeVisible();
+  // The toasts stay away while the log is on.
+  await expect(page.locator('.toast')).toBeHidden();
+  // Names bold in the seat's colour, a change marked good or bad.
+  const who = page.locator('.eventlog .loglines b.who').first();
+  expect(await who.getAttribute('style')).toMatch(/--pc:#[0-9a-f]{6}/i);
+  expect(await who.evaluate(b => getComputedStyle(b).fontWeight)).toBe('800');
+  await expect(page.locator('.eventlog .loglines li.sub .delta').first()).toHaveClass(/good|bad/);
+  // Newest first: after one more roll its line is on top, once the die has stopped (playtest of
+  // 2026-12-15: not while it tumbles). The die's border is the roller's colour.
+  const roll = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 3000; n++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.step(1, false); break; }
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+    }
+    g.step(1, true);
+    const top = (): string => document.querySelector('.eventlog .loglines li')!.textContent!;
+    const tumbling = top();
+    const edge = document.querySelector('.die svg rect')!.getAttribute('stroke');
+    g.step(60, true);
+    return { tumbling, stopped: top(), edge };
+  });
+  expect(roll.tumbling).not.toMatch(/rolls \d+/);
+  expect(roll.stopped).toMatch(/^You rolls \d+$/);
+  const youColor = await page.locator('.side .player').first().evaluate(r => getComputedStyle(r).getPropertyValue('--c').trim());
+  expect(roll.edge?.toLowerCase()).toBe(youColor.toLowerCase());
+  // The newest line fades in (in real time): wait it out for the picture.
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-strong-2026-12-14.png' });
+  // The switch cycles strong → light → faint → off; L does the same.
+  const toggle = page.locator('.eventlog .logtoggle');
+  await toggle.click();
+  await expect(log).toHaveClass(/light/);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-light-2026-12-14.png' });
+  await page.evaluate(() => { const g = window.game!; g.press('KeyL'); g.step(1, true); });
+  await expect(log).toHaveClass(/faint/);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-faint-2026-12-14.png' });
+  await toggle.click();
+  await expect(log).toHaveClass(/off/);
+  await expect(page.locator('.eventlog .loglines')).toBeHidden();
+  await expect(toggle).toBeVisible();
+  // Off: the next message is a toast again.
+  await expect.poll(() => page.evaluate(() => {
+    const g = window.game!;
+    for (let i = 0; i < 30; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
+    g.step(1, true);
+    return !document.querySelector('.toast')!.classList.contains('hidden');
+  }), { timeout: 20_000 }).toBe(true);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-off-2026-12-14.png' });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings')!) as { event_log: string; event_log_size: { w: number; h: number } | null });
+  expect((await saved()).event_log).toBe('off');
+  await toggle.click();
+  await expect(log).toHaveClass(/strong/);
+  // The bottom-left corner drags: left widens the panel, down makes it taller; the size is kept.
+  const before = (await log.boundingBox())!;
+  const grip = (await page.locator('.eventlog .loggrip').boundingBox())!;
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 120, grip.y + grip.height / 2 + 60, { steps: 5 });
+  await page.mouse.up();
+  const after = (await log.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width + 100);
+  expect(after.height).toBeGreaterThan(before.height + 40);
+  expect(Math.abs(after.x + after.width - (before.x + before.width))).toBeLessThan(2);
+  expect((await saved()).event_log_size).toEqual({ w: Math.round(after.width), h: Math.round(after.height) });
+  // The corner is square, so the grip shows whole (playtest of 2026-12-15).
+  expect(await log.evaluate(l => getComputedStyle(l).borderBottomLeftRadius)).toBe('0px');
+  // The handle at the top left moves the panel down only; the place is kept.
+  const handle = (await page.locator('.eventlog .logmove').boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 - 200, handle.y + handle.height / 2 + 120, { steps: 5 });
+  await page.mouse.up();
+  const moved = (await log.boundingBox())!;
+  expect(Math.abs(moved.y - after.y - 120)).toBeLessThan(2);
+  expect(Math.abs(moved.x - after.x)).toBeLessThan(2);
+  expect(await saved()).toMatchObject({ event_log_top: Math.round(moved.y) });
+  await page.screenshot({ path: 'production/qa/evidence/event-log-moved-2026-12-15.png' });
+});
+
+// GDD 21 rule 7c: out of debug mode the results show the ranking alone, with no way to the log.
+test('out of debug mode the results have no event log and no button for it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en');
+  const { state } = await playMatch(page);
+  expect(state.scene).toBe('results');
+  await expect(page.locator('.results .tolobby')).toBeVisible();
+  await expect(page.locator('.results .showlog')).toHaveCount(0);
+  await expect(page.locator('.results .matchlog')).toHaveCount(0);
+});
+
+// GDD 21 rule 7c (playtest of 2026-12-15): in debug mode "Event log", left of "Back to the lobby",
+// opens the match's log on the right of the ranking, to read again and copy.
+test('in debug mode the Event log button opens the match log beside the ranking, and Copy copies it as text', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { if (!localStorage.getItem('open-oca.settings')) localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, debug: true })); });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en');
+  const { state } = await playMatch(page);
+  expect(state.scene).toBe('results');
+  // Closed at first: the ranking stands alone, the button sits left of "Back to the lobby".
+  await expect(page.locator('.results .matchlog')).toBeHidden();
+  const show = page.locator('.results .startrow .showlog');
+  await expect(show).toHaveText('Event log');
+  const back = (await page.locator('.results .startrow .tolobby').boundingBox())!;
+  const showBox = (await show.boundingBox())!;
+  expect(showBox.x + showBox.width).toBeLessThanOrEqual(back.x);
+  // One row, each label on one line.
+  expect(Math.abs(showBox.y - back.y)).toBeLessThan(2);
+  expect(showBox.height).toBeLessThan(50);
+  await page.screenshot({ path: 'production/qa/evidence/results-log-closed-2026-12-15.png' });
+  await show.click();
+  await expect(show).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.results .matchlog')).toBeVisible();
+  const lines = page.locator('.results .matchlog ol.loglines > li');
+  expect(await lines.count()).toBeGreaterThan(20);
+  await expect(lines.first()).toContainText('Match over');
+  await expect(page.locator('.results .matchlog b.who').first()).toBeVisible();
+  // The log is right of the ranking.
+  const ranking = (await page.locator('.results ol:not(.loglines)').boundingBox())!;
+  const log = (await page.locator('.results .matchlog').boundingBox())!;
+  expect(log.x).toBeGreaterThan(ranking.x + ranking.width);
+  await page.screenshot({ path: 'production/qa/evidence/results-match-log-2026-12-15.png' });
+  await page.locator('.results .copylog').click();
+  await expect(page.locator('.copiednote')).toHaveText('Match log copied');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text.split('\n')[0]).toContain('Match over');
+  expect(text).toMatch(/\n {4}\S+: [+-]\d+ /);
+  expect(text.split('\n').length).toBe(await lines.count());
+  // Pressed again, it closes.
+  await show.click();
+  await expect(page.locator('.results .matchlog')).toBeHidden();
+  await ctx.close();
+});
+
+test('on a phone the event log is not shown and the messages stay on top, in their short form', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  // The messages shown while a few turns are played (playtest of 2026-12-15: short on a phone).
+  const said = await page.evaluate(() => {
+    const g = window.game!;
+    const seen = new Set<string>();
+    g.press('Enter'); g.step(1, false);
+    for (let i = 0; i < 4000 && ![...seen].some(t => t.includes('🎲')); i++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+      const toast = document.querySelector('.toast')!;
+      if (!toast.classList.contains('hidden') && toast.textContent) seen.add(toast.textContent);
+    }
+    g.step(1, true);
+    return [...seen];
+  });
+  expect(said.some(t => /^\S+ · 🎲 \d+$/.test(t))).toBe(true);
+  expect(said.filter(t => / rolls \d| moves (forward|back) /.test(t))).toEqual([]);
+  await expect(page.locator('.eventlog')).toBeHidden();
+});
+
+// Playtest of 2026-12-15: the plain button left of the log's switch turns its lines short and back.
+test('the short-lines button turns the log lines short and back, and the choice is kept', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let n = 0; n < 20000; n++) {
+      const texts = [...document.querySelectorAll('.eventlog .loglines li')].map(li => li.textContent ?? '');
+      if (document.querySelector('.eventlog .loglines li.sub .delta') && texts.some(t => / moves (forward|back) /.test(t)) && texts.some(t => / rolls \d/.test(t))) break;
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      if (document.querySelector('.actions .act.opt')) (document.querySelector('.actions .act.opt') as HTMLElement).click();
+      g.step(1, false);
+    }
+    g.step(1, true);
+  });
+  const lines = (): Promise<string[]> => page.locator('.eventlog .loglines li').allTextContents();
+  const full = await lines();
+  expect(full.some(t => / moves (forward|back) /.test(t))).toBe(true);
+  // A plain button, no ring, left of the switch.
+  const short = page.locator('.eventlog .loghead .logshort');
+  const [btn, toggle] = await Promise.all([short, page.locator('.eventlog .logtoggle')].map(async l => (await l.boundingBox())!));
+  expect(btn.x + btn.width).toBeLessThanOrEqual(toggle.x + 1);
+  expect(await short.evaluate(b => getComputedStyle(b).borderTopWidth)).toBe('0px');
+  await expect(short).toHaveAttribute('aria-pressed', 'false');
+  await short.click();
+  await expect(short).toHaveAttribute('aria-pressed', 'true');
+  const terse = await lines();
+  expect(terse).toHaveLength(full.length);
+  expect(terse.filter(t => / rolls \d| moves (forward|back) | — /.test(t))).toEqual([]);
+  expect(terse.some(t => /^\S+ · 🎲 \d+$/.test(t))).toBe(true);
+  expect(terse.some(t => / · → \d+ \([+-]\d+\)$/.test(t))).toBe(true);
+  await expect(page.locator('.eventlog .loglines li.sub .delta').first()).toHaveClass(/good|bad/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings')!).event_log_short)).toBe(true);
+  await page.screenshot({ path: 'production/qa/evidence/event-log-short-2026-12-15.png' });
+  // Pressed again, the full lines come back.
+  await short.click();
+  expect(await lines()).toEqual(full);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings')!).event_log_short)).toBe(false);
+});
+
 test('dragging the view shows "back to focus", and pressing it brings the camera back', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=5&ai=1');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
@@ -180,10 +527,66 @@ test('dragging the view shows "back to focus", and pressing it brings the camera
   await page.evaluate(() => window.game!.step(1, true));
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
   await expect(page.locator('button.focus')).toBeVisible();
+  // On a wide screen it sits just above the timeline, at its left end (playtest of 2026-12-14).
+  const [focus, timeline] = await Promise.all(['button.focus', '.timeline'].map(async x => (await page.locator(x).boundingBox())!));
+  expect(focus.y + focus.height).toBeLessThanOrEqual(timeline.y);
+  expect(timeline.y - (focus.y + focus.height)).toBeLessThan(20);
+  expect(Math.abs(focus.x - timeline.x)).toBeLessThan(20);
+  await page.screenshot({ path: 'production/qa/evidence/back-to-focus-desktop-2026-12-14.png' });
   await page.locator('button.focus').click();
   await page.evaluate(() => window.game!.step(60, true)); // GDD 18 AC-03: within 1 s
   expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(false);
   await expect(page.locator('button.focus')).toBeHidden();
+});
+
+// GDD 18 rule 8 (request of 2026-12-20): the wheel zooms the match, and "back to focus" undoes it.
+test('the wheel zooms the view out and in, and "back to focus" restores it', async ({ page }) => {
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
+  const zoom = (): Promise<number> => page.evaluate(() => (window.game!.state as { zoom: number }).zoom);
+  // Act: wheel down over the scene moves away...
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, 300);
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await zoom()).toBeGreaterThan(1.3);
+  // ...no farther than zoom_max, however far the wheel turns (2026-12-20: not too far out).
+  await page.mouse.wheel(0, 3000);
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await zoom()).toBeCloseTo(1.6, 2);
+  expect(await page.evaluate(() => (window.game!.state as { offFocus: boolean }).offFocus)).toBe(true);
+  await expect(page.locator('button.focus')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/zoom-out-desktop-2026-12-20.png' });
+  // ...wheel up comes closer, no nearer than zoom_min.
+  await page.mouse.wheel(0, -3000);
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(await zoom()).toBeCloseTo(0.4, 2);
+  await page.screenshot({ path: 'production/qa/evidence/zoom-in-desktop-2026-12-20.png' });
+  // "Back to focus" brings the zoom back to the configured view.
+  await page.locator('button.focus').click();
+  await page.evaluate(() => window.game!.step(60, true));
+  expect(await zoom()).toBe(1);
+  await expect(page.locator('button.focus')).toBeHidden();
+});
+
+test('a pinch zooms the view on a touch screen', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1');
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(30, true); });
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type: string, span: number) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195 - span, y: 420, id: 1 }, { x: 195 + span, y: 420, id: 2 }],
+  });
+  // Act: two fingers move together (a pinch in) → the camera moves away.
+  await touch('touchStart', 120);
+  for (const span of [100, 80, 60]) await touch('touchMove', span);
+  await touch('touchEnd', 0);
+  await page.evaluate(() => window.game!.step(1, true));
+  const zoom = await page.evaluate(() => (window.game!.state as { zoom: number }).zoom);
+  expect(zoom).toBeCloseTo(1.6, 2); // ln(120/60) would be twice as far: held at zoom_max
+  await expect(page.locator('button.focus')).toBeVisible();
+  await page.screenshot({ path: 'production/qa/evidence/zoom-pinch-phone-2026-12-20.png' });
+  await ctx.close();
 });
 
 test('the timeline shows the current loop and the roll button appears on the human turn', async ({ page }) => {
@@ -374,7 +777,7 @@ test('Back to the main menu leaves the match for the main menu', async ({ page }
   // GDD 22, AC-05: "Nuova partita locale" opens the lobby as it was.
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
-  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'AI', 'AI', 'AI', 'Empty', 'Empty']);
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Local', 'AI', 'AI', 'AI']);
 });
 
 // Regression (performance AC-09 flaked, 2026-12-12): the quit button keeps the focus while it
@@ -422,7 +825,9 @@ test('on an upright phone the message and "Back to focus" clear the answers of a
     toast.classList.remove('hidden');
     document.querySelector('.hud .focus')!.classList.remove('hidden');
   });
-  // Assert: neither overlaps a button of the action zone.
+  // Assert: the answers are not in the card on a phone (they took too much of the screen)...
+  expect(await page.locator('.card button').evaluateAll(bs => bs.filter(b => b.getClientRects().length > 0).length)).toBe(0);
+  // ...and neither the message nor "Back to focus" overlaps a button of the action zone.
   const answers = await Promise.all((await page.locator('.actions .act').all()).map(b => b.boundingBox()));
   expect(answers.length).toBeGreaterThan(1);
   for (const sel of ['.toast', '.hud .focus']) {
@@ -436,7 +841,7 @@ test('on an upright phone the message and "Back to focus" clear the answers of a
   await ctx.close();
 });
 
-test('the answers to a card are only in the action zone, the main one at the bottom', async ({ page }) => {
+test('on a wide screen the answers to a card are in the card and in the action zone, the main one at the bottom', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   // Arrange: play the human's turns until a card waits for the human's answer.
   const found = await page.evaluate(() => {
@@ -453,10 +858,12 @@ test('the answers to a card are only in the action zone, the main one at the bot
   expect(found).toBe(true);
   await page.evaluate(() => window.game!.step(1, true));
 
-  // Assert (2026-12-14): the answers are only in the zone, bottom right, not again in the card;
-  // the main answer is the lowest button of the zone.
-  await expect(page.locator('.card button')).toHaveCount(0);
-  expect((await page.locator('.actions .act').allInnerTexts()).length).toBeGreaterThan(0);
+  // Assert: on a wide screen every answer is in the card and in the zone, in the same order
+  // (2026-12-06; restored after the playtest of 2026-12-14, BUG-011); the main answer is the
+  // lowest button of the zone.
+  const inCard = await page.locator('.card .opts button').allInnerTexts();
+  expect(inCard.length).toBeGreaterThan(0);
+  expect(await page.locator('.actions .act').allInnerTexts()).toEqual(inCard);
   const main = await page.locator('.actions .act.main').boundingBox();
   for (const b of await page.locator('.actions .act').all()) {
     expect((await b.boundingBox())!.y).toBeLessThanOrEqual(main!.y);
@@ -475,7 +882,7 @@ test('an invalid pack shows its problems and the game version, and no match star
   const alert = page.locator('.fatal[role=alert]');
   await expect(alert).toBeVisible();
   await expect(alert).toContainText('missing');
-  await expect(alert).toContainText('Game version: 1.1.1');
+  await expect(alert).toContainText('Game version: 1.2.0');
   await expect(alert).toContainText('pack.json');
   expect(await page.evaluate(() => window.game?.scene)).toBe('error');
   await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
@@ -554,9 +961,9 @@ test('hyperturbo hides the cards of the turns no human plays, and the match ends
   expect(hyper.frames).toBeLessThan(turbo.frames);
 });
 
-// A card to read offers "Avanti" in the action zone only (request of 2026-12-14; it was in both
-// places since 2026-12-06); an AI's options are listed in the card and its pick is marked.
-test('a card to read has "Next" only in the action zone, and an AI pick is marked in the card', async ({ page }) => {
+// On a wide screen a card to read offers "Avanti" in the card and in the action zone (2026-12-06,
+// BUG-011); an AI's options are listed in the card and its pick is marked.
+test('a card to read has "Next" in both places on a wide screen, and an AI pick is marked in the card', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   await page.evaluate(() => {
     const g = window.game!;
@@ -567,7 +974,7 @@ test('a card to read has "Next" only in the action zone, and an AI pick is marke
     }
     g.step(1, true);
   });
-  await expect(page.locator('.card button')).toHaveCount(0);
+  await expect(page.locator('.card .opts .skip')).toBeVisible();
   await expect(page.locator('.actions .act.skip')).toBeVisible();
   // Pressing "Avanti" in the zone goes on: the card on screen changes or closes.
   const title = await page.locator('.card h3').innerText();
@@ -577,19 +984,20 @@ test('a card to read has "Next" only in the action zone, and an AI pick is marke
   expect(after.length === 0 || after[0] !== title || (await page.locator('.card .choices li.picked').count()) === 1).toBe(true);
 });
 
-// System 31, first cut (2026-12-06): the lobby sets the seats (human, AI, empty),
-// their names and turbo; two humans share the device and each rolls on their turn.
+// System 31, first cut (2026-12-06): the lobby sets the seats (local, AI; ✕ empties one, since
+// 2026-12-20), their names and turbo; two humans share the device and each rolls on their turn.
 test('the lobby sets two humans, a name and turbo, and each human rolls on their turn', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const kind = (i: number) => page.locator(`.lobby .seat .kind[data-i="${i}"]`);
+  const clear = (i: number) => page.locator(`.lobby .seat .clear[data-i="${i}"]`);
   // A local lobby has no online seats (GDD 31 rule 1b).
-  await kind(1).click(); await kind(1).click(); // AI → empty → human
-  await kind(2).click(); await kind(3).click(); // AI → empty
+  await kind(1).click(); // AI → local
+  await clear(3).click(); await clear(2).click(); // the ✕ empties a seat, and its row goes
   await page.locator('.lobby .seat .name[data-i="1"]').fill('Zia Carla');
   await page.locator('.lobby .seat .name[data-i="1"]').press('Tab');
   await page.locator('.lobby .turbo').click();
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
-  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Human', 'Human', 'Empty', 'Empty', 'Empty', 'Empty']);
+  await expect(page.locator('.lobby .seat .kind')).toHaveText(['Local', 'Local']);
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, true));
 
@@ -610,7 +1018,7 @@ test('the lobby sets two humans, a name and turbo, and each human rolls on their
 
 test('the lobby will not start without a second player', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
-  await page.locator('.lobby .seat .kind[data-i="1"]').click(); // AI → empty (a local lobby has no online seats)
+  await page.locator('.lobby .seat .clear[data-i="1"]').click(); // the ✕ empties the AI's seat
   await expect(page.locator('.lobby .start')).toBeDisabled();
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, true); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('lobby');
@@ -715,7 +1123,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await page.screenshot({ path: 'production/qa/evidence/lobby-speed-normal-2026-12-07.png' });
   await name0.fill('Zia Carla');
   await name0.press('Tab');
-  await page.locator('.lobby .seat .kind[data-i="2"]').click(); // empty → human
+  await page.locator('.lobby .addseat').click(); // seat 2: empty → AI
   await page.locator('.lobby .turbo').click();
 
   await page.reload();
@@ -723,7 +1131,7 @@ test('the lobby, the first name and turbo survive a reload; a fresh browser gets
   await expect(page.locator('.lobby .seat .name[data-i="0"]')).toHaveValue('Zia Carla');
   await expect(page.locator('.lobby .turbo')).toHaveAttribute('data-speed', 'turbo');
   await expect(page.locator('.lobby .turbo')).toHaveText('Turbo');
-  await expect(page.locator('.lobby .seat .kind').nth(2)).toHaveText('Human');
+  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('AI');
 });
 
 /** Every visible text on screen whose contrast with the background behind it is under 4.5:1 (WCAG AA). */
@@ -772,6 +1180,16 @@ for (const ui of ['light', 'dark'] as const) {
     await expect(page.locator('.lobby')).toBeVisible();
     await expect(page.locator('.lobby .ui')).toHaveCount(0); // the light is set in the menus now (GDD 32 rule 8)
     expect(await lowContrast(page)).toEqual([]);
+    // The lobby proper (the step above is the Mode picker), then its look panel: the figures'
+    // names were the browser's black on the dark surface (2026-12-21).
+    await page.locator('.picker .next').click();
+    await expect(page.locator('.lobby .seat').first()).toBeVisible();
+    expect(await lowContrast(page)).toEqual([]);
+    await page.locator('.lobby .seat .look[data-i="0"]').click();
+    await expect(page.locator('.lookpanel .fig').first()).toBeVisible();
+    expect(await lowContrast(page)).toEqual([]);
+    await page.locator('.lookpanel .lookcard').screenshot({ path: `production/qa/evidence/look-panel-${ui}-2026-12-21.png` });
+    await page.locator('.lookpanel .lookdone').click();
     await page.evaluate(() => { const g = window.game!; g.press('Enter'); for (let i = 0; i < 400; i++) g.step(1, false); g.step(1, true); });
     expect(await lowContrast(page)).toEqual([]);
     await page.screenshot({ path: `production/qa/evidence/ui-theme-${ui}-2026-12-06.png` });
@@ -791,21 +1209,23 @@ test('a 4-AI match draws in at most 200 calls and 150,000 triangles a frame (GDD
   expect(render.triangles).toBeLessThanOrEqual(150_000);
 });
 
-test('the main menu opens "Load a pack": two columns, file and link, both coming, and Back or Esc back to the menu (GDD 3 rule 1, decision 2026-12-12)', async ({ page }) => {
+test('the main menu opens "Load a pack": a file column with "Choose a zip", a link column coming, and Back or Esc back to the menu (GDD 22 rule 5b, AC-12)', async ({ page }) => {
   for (const [w, h, cols, shot] of [[1280, 800, 2, 'desktop'], [390, 844, 1, 'phone']] as const) {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
-    await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // loading from disk waits for the pack format
+    await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // the menu has no file input of its own
     await page.locator('.mainmenu .toloadpack').click();
     const panel = page.locator('.loadpackpanel');
     await expect(panel.locator('h2')).toHaveText('Load a pack');
-    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file (coming soon)');
+    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file');
+    await expect(panel.locator('.fromdisk .pickzip')).toHaveText('Choose a zip');
+    await expect(panel.locator('.fromdisk input[type=file]')).toHaveCount(1);
     await expect(panel.locator('.fromurl h3')).toHaveText('From a link (coming soon)');
     await expect(panel.locator('.fromurl code')).toContainText('?pack=https://');
-    await expect(panel.locator('input, a')).toHaveCount(0); // nothing to use yet
+    await expect(panel.locator('.fromurl input, .fromurl button, a')).toHaveCount(0); // the link way has nothing to use yet
     const tops = await panel.locator('.ways section').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(cols === 2 ? 1 : 2); // side by side on a wide screen, stacked on a phone
-    await page.screenshot({ path: `production/qa/evidence/load-pack-screen-${shot}-2026-12-12.png` });
+    await page.screenshot({ path: `production/qa/evidence/load-pack-screen-${shot}-2026-12-19.png` });
     await panel.locator('.back').click();
     await expect(page.locator('.mainmenu')).toBeVisible();
     await page.locator('.mainmenu .toloadpack').click();
@@ -814,24 +1234,27 @@ test('the main menu opens "Load a pack": two columns, file and link, both coming
   }
 });
 
-// Loading a pack from disk left the menu on 2026-12-12 until the pack format is settled (GDD 3
-// rule 1, milestone backlog "Schermata Carica un pack"). The loader itself is still covered by
-// the unit tests of tests/unit/game/pack; this check of its wiring comes back with the file input.
-test.skip('a pack zip loaded in the main menu: an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5)', async ({ page }) => {
+/** Loads zip bytes from "Load a pack" with its file input, as "Choose a zip" does. */
+async function loadZip(page: Page, name: string, bytes: Uint8Array): Promise<void> {
+  await page.locator('.mainmenu .toloadpack').click();
+  await page.locator('.loadpackpanel .fromdisk input[type=file]').setInputFiles({ name, mimeType: 'application/zip', buffer: Buffer.from(bytes) });
+  await expect(page.locator('.mainmenu')).toBeVisible();
+}
+
+test('a pack zip loaded from "Load a pack": an invalid one shows its problems and keeps openoca; a derived one is chosen, titles the menu and is played (GDD 3, AC-09; GDD 22 rule 5b, AC-10)', async ({ page }) => {
   const { zipSync, strToU8 } = await import('fflate');
   const json = (v: unknown) => strToU8(JSON.stringify(v));
   await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
-  const input = page.locator('.mainmenu .loadpack input');
 
   const broken = zipSync({ 'rotto/pack.json': strToU8('{ non json') });
-  await input.setInputFiles({ name: 'rotto.zip', mimeType: 'application/zip', buffer: Buffer.from(broken) });
+  await loadZip(page, 'rotto.zip', broken);
   await expect(page.locator('.mainmenu .packproblems')).toBeVisible();
-  await page.screenshot({ path: 'production/qa/evidence/menu-pack-problems-2026-12-07.png' });
+  await page.screenshot({ path: 'production/qa/evidence/menu-pack-problems-2026-12-19.png' });
   await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await expect(page.locator('.mainmenu .presents')).toHaveCount(0);
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
-  await expect(page.locator('.lobby .packrow b')).toHaveText("Il gioco dell'oca classico");
+  await expect(page.locator('.lobby .packrow b')).toHaveText('The classic game of the goose');
   await expect(page.locator('.lobby .loadpack')).toHaveCount(0); // the pack is chosen before the lobby
   await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
   expect(await page.evaluate(() => (window.game!.state as { scene: string }).scene)).toBe('play');
@@ -839,15 +1262,15 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   const derived = zipSync({
-    'corto/pack.json': json({ game_version: '0.1.0', id: 'corto', version: '1.0.0', name: 'Oca corta', license: 'CC-BY-4.0', default_language: 'it', base: { id: 'openoca', min_version: '1.0.0' } }),
+    'corto/pack.json': json({ game_version: '0.1.0', id: 'corto', version: '1.0.0', name: 'Oca corta', license: 'CC-BY-4.0', default_language: 'en', base: { id: 'openoca', min_version: '1.0.0' } }),
     'corto/rules.json': json({ max_chain: 5 }),
   });
-  await page.locator('.mainmenu .loadpack input').setInputFiles({ name: 'corto.zip', mimeType: 'application/zip', buffer: Buffer.from(derived) });
+  await loadZip(page, 'corto.zip', derived);
   await expect(page.locator('.mainmenu .pack')).toHaveValue('corto');
   await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
   await expect(page.locator('.mainmenu .presents')).toHaveText('Open Oca presents');
   await expect(page.locator('.mainmenu h1')).toHaveText('Oca corta');
-  await page.screenshot({ path: 'production/qa/evidence/menu-presents-2026-12-07.png' });
+  await page.screenshot({ path: 'production/qa/evidence/menu-presents-2026-12-19.png' });
   await page.locator('.mainmenu .pack').selectOption('openoca');
   await expect(page.locator('.mainmenu h1')).toHaveText('Open Oca');
   await page.locator('.mainmenu .pack').selectOption('corto');
@@ -862,7 +1285,199 @@ test.skip('a pack zip loaded in the main menu: an invalid one shows its problems
   expect(scene).toBe('play');
 });
 
-test('a player named <b>Ugo</b> reads as text in the message, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
+test('a pack with one stick figure: seat 0 wears it on a base of its colour, the other seat keeps its archetype (GDD 13, AC-08; GDD 3, AC-12)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'stick-figures.zip', stickPackZip(1));
+  await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
+  await expect(page.locator('.mainmenu h1')).toHaveText('Stick figures');
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  type Seen = { scene: string; pawns: string[] | null; figurePawns: string[] | null };
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as Seen).figurePawns?.length ?? 0; })).toBe(1);
+  const seen = await page.evaluate(() => window.game!.state as Seen);
+  expect(seen.scene).toBe('play');
+  expect(seen.pawns!.length).toBe(2);
+  expect(seen.figurePawns).toEqual(seen.pawns!.slice(0, 1));
+  // GDD 13 rule 7 (decision of 2026-12-20): the figure's photo is its 2D icon; the archetype keeps its drawing.
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await expect(page.locator('.player[data-id="p0"] svg.photo image')).toHaveCount(1);
+  await expect(page.locator('.player[data-id="p1"] svg.photo')).toHaveCount(0);
+  expect(await page.locator('.player[data-id="p0"] svg.photo image').getAttribute('href')).toMatch(/^data:image\/png;base64,/);
+  await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await page.screenshot({ path: 'production/qa/evidence/pawns-stick-figures-2026-12-19.png' });
+  expect(errors).toEqual([]);
+});
+
+test('by night every pawn has a light of its colour on the ground around its base (request of 2026-12-20)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'stick-figures.zip', stickPackZip(1));
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await page.locator('.lobby .clockkind').selectOption('fixed'); // 21:00, night
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as { figurePawns: string[] | null }).figurePawns?.length ?? 0; })).toBe(1);
+  await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  expect(await page.evaluate(() => (window.game!.state as { night: number }).night)).toBe(1);
+  await page.screenshot({ path: 'production/qa/evidence/pawns-night-glow-2026-12-20.png' });
+  expect(errors).toEqual([]);
+});
+
+/**
+ * A pack of two white stick men whose checker texture has its blue square (#5a8ce6) in the
+ * player's colour (GDD 2 rule 13), with the mask as npm run pack makes it.
+ */
+async function tintedStickZip(): Promise<Uint8Array> {
+  const { zipSync, strToU8 } = await import('fflate');
+  const { default: sharp } = await import('sharp');
+  const { parseHex, tintMask } = await import('../../src/game/pack/tint');
+  const { checkerPng, stickPackFiles } = await import('../shared/stick-figure');
+  // A white stick man whose texture is the checker; the blue square (#5a8ce6) takes the player's colour.
+  const files = stickPackFiles(2, { texture: 64, color: [1, 1, 1] });
+  // The mask as npm run pack makes it (tools/pack/build.ts): the game must not need the tool.
+  const texture = await sharp(checkerPng(64)).ensureAlpha().raw().toBuffer();
+  const mask = await sharp(tintMask(new Uint8Array(texture), parseHex('#5a8ce6')), { raw: { width: 64, height: 64, channels: 1 } }).toColourspace('b-w').png().toBuffer();
+  files.set('figures.json', strToU8(JSON.stringify([1, 2].map(n => ({
+    id: `stick-${n}`, name: `Stick ${n}`, model: `figures/stick-${n}.glb`, tint: '#5a8ce6', tint_mask: 'figures/stick.tint.png',
+  })))));
+  files.set('figures/stick.tint.png', new Uint8Array(mask));
+  return zipSync(Object.fromEntries(files));
+}
+
+test('a figure with a tint wears its seat colour where the mask is white: two stick figures, two colours (GDD 2 rule 13, decision of 2026-12-20)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'tinted.zip', await tintedStickZip());
+  await expect(page.locator('.mainmenu .packproblems')).toHaveCount(0);
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby')).toBeVisible();
+  const palette = await page.evaluate(() => (window.game!.state as { access: { palette: string[] } }).access.palette);
+  // The lobby's preview wears it too.
+  await page.locator('.lobby .seat .look[data-i="0"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('.lookpanel').screenshot({ path: 'production/qa/evidence/lobby-tinted-figure-2026-12-20.png' });
+  await page.locator('.lookpanel .lookdone').click();
+  await page.locator('.lobby .start').click();
+  type Seen = { pawns: string[] | null; figurePawns: string[] | null; tintedPawns: Record<string, string> | null };
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as Seen).figurePawns?.length ?? 0; })).toBe(2);
+  const seen = await page.evaluate(() => window.game!.state as Seen);
+  expect(seen.tintedPawns).toEqual({ [seen.pawns![0]]: palette[0], [seen.pawns![1]]: palette[1] });
+  await page.evaluate(() => { for (let i = 0; i < 90; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await page.screenshot({ path: 'production/qa/evidence/pawns-tinted-figures-2026-12-20.png' });
+  expect(errors).toEqual([]); // a shader that does not compile is a console error
+});
+
+test("an event card shows the face of the player it is for over its top edge, on a wide screen only (request of 2026-12-20)", async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'tinted.zip', await tintedStickZip());
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
+  await page.locator('.lobby .start').click();
+  // Arrange: play the human's turns until a card waits for the human's answer.
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 20000; n++) {
+      const s = g.state as { humanTurn: boolean; match: { phase: string } };
+      if (s.humanTurn && s.match.phase !== 'await_roll' && document.querySelector('.actions .act')) return true;
+      if (s.humanTurn && s.match.phase === 'await_roll') g.press('Space');
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  await page.evaluate(() => window.game!.step(1, true));
+  const face = page.locator('.card .face svg.photo image');
+  await expect(face).toHaveCount(1);
+  expect(await face.getAttribute('href')).toBe(await page.locator('.player[data-id="p0"] svg.photo image').getAttribute('href'));
+  const [f, c] = [(await page.locator('.card .face').boundingBox())!, (await page.locator('.card').boundingBox())!];
+  expect(f.y).toBeLessThan(c.y); // over the top edge
+  expect(Math.abs(f.x + f.width / 2 - (c.x + c.width / 2))).toBeLessThan(2); // centred
+  await page.screenshot({ path: 'production/qa/evidence/card-face-desktop-2026-12-20.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.card .face')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the lobby lists only the taken seats, pill and ✕ in the same places on every row; "Add a player" takes the first empty seat as an AI (GDD 31 rule 4, AC-29)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'tinted.zip', await tintedStickZip());
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .lookhint')).toHaveText("Click a player's icon to change their character or colour");
+  await expect(page.locator('.lobby .seat')).toHaveCount(2);
+  await page.locator('.lobby .addseat').click();
+  await expect(page.locator('.lobby .seat')).toHaveCount(3);
+  await expect(page.locator('.lobby .seat .kind[data-i="2"]')).toHaveText('AI'); // an added player is an AI, its level left of the pill
+  await expect(page.locator('.lobby .seat .level[data-i="2"]')).toBeVisible();
+  const xs = (sel: string) => page.locator(sel).evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)));
+  const pills = await xs('.lobby .seat .kind'), crosses = await xs('.lobby .seat .clear');
+  expect(pills).toEqual(pills.map(() => pills[0]));
+  expect(crosses).toEqual(crosses.map(() => crosses[0]));
+  await expect(page.locator('.lobby .seat .clear[data-i="0"]')).toHaveCount(0); // the device's own seat has no ✕, only its place
+  // The figure's photo wears the seat's colour (GDD 13 rule 7): another colour, another photo.
+  const photo = () => page.locator('.lobby .seat .look[data-i="0"] svg.photo image').getAttribute('href');
+  const before = await photo();
+  await page.locator('.lobby .seat .look[data-i="0"]').click();
+  await page.locator('.lookpanel .swatch[data-k="4"]').click();
+  await page.locator('.lookpanel .lookdone').click();
+  expect(await photo()).not.toBe(before);
+  await page.screenshot({ path: 'production/qa/evidence/lobby-seat-rows-desktop-2026-12-20.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'production/qa/evidence/lobby-seat-rows-phone-2026-12-20.png' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('.lobby .seat .clear[data-i="2"]').click();
+  await expect(page.locator('.lobby .seat')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('AC-27: the look panel greys out what another seat holds; seat 1 takes colour 6 and the King, and plays with them (GDD 31 rule 6b)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
+  await loadZip(page, 'stick-figures.zip', stickPackZip(1));
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .seat .look')).toHaveCount(2); // only the occupied seats open a panel
+  await page.locator('.lobby .seat .look[data-i="1"]').click();
+  const panel = page.locator('.lookpanel');
+  await expect(panel.locator('h3')).toContainText('Bruna');
+  await expect(panel.locator('.swatch')).toHaveCount(12);
+  await expect(panel.locator('.swatch[data-k="0"]')).toBeDisabled();
+  await expect(panel.locator('.swatch[data-k="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('.fig[data-ref="pack:stick-1"]')).toBeDisabled();
+  await expect(panel.locator('.fig[data-ref="arch:1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('.fig')).toHaveText([/Stick 1/, /Knight/, /Mage/, /Farmer/, /King/, /Explorer/, /Monk/]);
+  await expect(panel.locator('.fig[data-ref="pack:stick-1"] svg.photo')).toHaveCount(1); // the figure's photo, not a star
+  await expect(page.locator('.lobby .seat .look[data-i="0"] svg.photo')).toHaveCount(1);
+  // The preview turns, and a choice does not send it back to the start (playtest of 2026-12-20).
+  const angle = () => page.evaluate(() => (window.game!.state as { lookAngle: number | null }).lookAngle ?? 0);
+  await expect.poll(angle).toBeGreaterThan(1);
+  const before = await angle();
+  await panel.locator('.swatch[data-k="5"]').click();
+  expect(await angle()).toBeGreaterThanOrEqual(before);
+  await panel.locator('.fig[data-ref="arch:3"]').click();
+  await expect(page.locator('.lookpanel .swatch[data-k="5"]')).toHaveAttribute('aria-pressed', 'true'); // still open after the redraw
+  await expect(page.locator('.lookpanel .fig[data-ref="arch:3"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(300); // the preview turns a little
+  await page.screenshot({ path: 'production/qa/evidence/lobby-look-panel-2026-12-20.png' });
+  await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, false); });
+  await expect(page.locator('.lookpanel')).toHaveCount(0);
+  await expect(page.locator('.lobby')).toBeVisible(); // Esc closed the panel, not the lobby
+  // Seat 0 cannot take what seat 1 now holds.
+  await page.locator('.lobby .seat .look[data-i="0"]').click();
+  await expect(page.locator('.lookpanel .swatch[data-k="5"]')).toBeDisabled();
+  await expect(page.locator('.lookpanel .fig[data-ref="arch:3"]')).toBeDisabled();
+  await page.locator('.lookpanel .lookdone').click();
+  const palette = await page.evaluate(() => (window.game!.state as { access: { palette: string[] } }).access.palette);
+  await page.locator('.lobby .start').click(); // the focus is back on the seat's pawn: Enter would press it
+  expect(await page.evaluate(() => (window.game!.state as { scene: string }).scene)).toBe('play');
+  await expect.poll(() => page.evaluate(() => { window.game!.step(1, true); return (window.game!.state as { figurePawns: string[] | null }).figurePawns?.length ?? 0; })).toBe(1);
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) window.game!.step(1, false); window.game!.step(1, true); });
+  await expect(page.locator('.player[data-id="p1"]')).toHaveAttribute('style', new RegExp(`--c:${palette[5]}`));
+  expect(errors).toEqual([]);
+});
+
+test('a player named <b>Ugo</b> reads as text in the event log, the player row and the timeline (GDD 5, AC-07)', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const name0 = page.locator('.lobby .seat .name[data-i="0"]');
   await name0.fill('<b>Ugo</b>');
@@ -875,9 +1490,10 @@ test('a player named <b>Ugo</b> reads as text in the message, the player row and
     const g = window.game!;
     for (let i = 0; i < 20; i++) { if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space'); g.step(1, false); }
     g.step(1, true);
-    return document.querySelector('.toast')!.textContent;
+    // On a wide screen the messages go to the event log (GDD 21 rule 7b).
+    return document.querySelector('.eventlog .loglines')!.textContent;
   }), { timeout: 20_000 }).toContain('<b>Ugo</b> rolls');
-  const html = await page.evaluate(() => ['.toast', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
+  const html = await page.evaluate(() => ['.eventlog .loglines', '.side .players', '.timeline'].map(s => document.querySelector(s)!.innerHTML).join('\n'));
   expect(html).not.toContain('<b>Ugo</b>');
   expect(html).toContain('&lt;b&gt;Ugo&lt;/b&gt;');
 });
@@ -1126,6 +1742,7 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(hud).toHaveAttribute('data-ui', 'dark');
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click(); // GDD 31 rule 1b: the first step keeps the last choice
+  await expect(page.locator('.lobby .seat').first()).toBeVisible(); // drawn after "Loading…" is painted
   await expect(page.locator('.lobby .uitoggle')).toHaveCount(0);
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(5, true); });
   await page.locator('.pausebtn').click();
@@ -1134,13 +1751,13 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on Pastel diorama and offers the five other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
+test('the openoca lobby opens on Pastel diorama and offers the eight other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('openoca');
   // GDD 14 rule 17: each theme says how many events it brings, 25 with the director.
-  await expect(select.locator('option')).toHaveText(['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Dark fantasy', 'Rice paper', 'Deep space'].map(n => `${n} · 25 events`));
+  await expect(select.locator('option')).toHaveText(['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Deep space'].map(n => `${n} · 25 events`));
 });
 
 // GDD 14, AC-03 (rule 28): openoca has two Modes since 2026-12-13 (classic and the
@@ -1156,7 +1773,7 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'Sprint']);
+  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
   await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
   await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
@@ -1166,7 +1783,7 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await page.locator('.lobby .change').click();
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');
@@ -1181,9 +1798,10 @@ test.describe('in an Italian browser', () => {
     await open(page, 'manual=1&cheap=1&seed=7&ai=3');
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
     await expect(page.locator('.lobby h1')).toHaveText('Nuova partita locale');
-    await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
+    await expect(page.locator('.lobby .seat .kind')).toHaveText(['Locale', 'IA', 'IA', 'IA']);
+    await expect(page.locator('.lobby .addseat')).toHaveText('＋ Aggiungi giocatore');
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
-    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });
 });
@@ -1194,6 +1812,9 @@ const THEMES = [
   { id: 'japan', date: '2026-12-12', money: 'Ryō', group: 'Kami' },
   { id: 'christmas', date: '2026-12-12', money: 'Nougats', group: 'Surprise' },
   { id: 'space', date: '2026-12-12', money: 'Crystals', group: 'Anomaly' },
+  { id: 'marina', date: '2026-12-21', money: 'Shells', group: 'Sea breeze' },
+  { id: 'downtown', date: '2026-12-21', money: 'Shares', group: 'Deal' },
+  { id: 'mountain', date: '2026-12-21', money: 'Arrosticini', group: 'North wind' },
 ] as const;
 for (const th of THEMES) {
   test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {

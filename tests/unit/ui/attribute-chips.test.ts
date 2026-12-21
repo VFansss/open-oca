@@ -1,7 +1,7 @@
 // design/gdd/attributes.md, UI Requirements 1–5 and rule 8 (hidden attributes).
 import { describe, expect, it } from 'vitest';
 import type { Attribute, Text } from '../../../src/game/pack';
-import { attributeChips } from '../../../src/ui/attribute-chips';
+import { attributeChips, tokenSlots } from '../../../src/ui/attribute-chips';
 
 const defs: Attribute[] = [
   { id: 'money', label: 'Soldi', initial: 100, icon: 'coin' },
@@ -41,5 +41,25 @@ describe('attributeChips', () => {
     const r = attributeChips(defs, values, { own: false, compact: true, max: 2 }, read);
     expect(r.chips.map(c => c.id)).toEqual(['money', 'luck']);
     expect(r.more).toBe(1);
+  });
+});
+
+describe('the quiz tokens strip (GDD 34 rule 7)', () => {
+  const cats = [
+    { id: 'history', name: 'Storia', color: '#c8553d', attribute: 'money' },
+    { id: 'science', name: { it: 'Scienza', en: 'Science' }, color: '#4f6fd8', attribute: 'fame' },
+  ];
+  const read = (t: Text): string => (typeof t === 'string' ? t : t.it);
+
+  it('gives one slot per category, in order, held when its attribute is 1', () => {
+    expect(tokenSlots(cats, { money: 1, fame: 0 }, read)).toEqual([
+      { id: 'history', name: 'Storia', color: '#c8553d', held: true },
+      { id: 'science', name: 'Scienza', color: '#4f6fd8', held: false },
+    ]);
+  });
+
+  it('leaves the token attributes out of the chips: the strip shows them', () => {
+    const { chips } = attributeChips(defs, {}, { own: false, compact: false, max: 9 }, read, cats);
+    expect(chips.map(c => c.id)).toEqual(['luck']);
   });
 });

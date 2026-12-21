@@ -1,0 +1,38 @@
+[
+  {
+    "id": "history",
+    "name": "History",
+    "color": "#c8553d",
+    "attribute": "feather_history"
+  },
+  {
+    "id": "geography",
+    "name": "Geography",
+    "color": "#2a9d8f",
+    "attribute": "feather_geography"
+  },
+  {
+    "id": "science",
+    "name": "Science",
+    "color": "#4f6fd8",
+    "attribute": "feather_science"
+  },
+  {
+    "id": "nature",
+    "name": "Nature",
+    "color": "#5f9e3f",
+    "attribute": "feather_nature"
+  },
+  {
+    "id": "food",
+    "name": "Food and drink",
+    "color": "#d9922e",
+    "attribute": "feather_food"
+  },
+  {
+    "id": "games",
+    "name": "Sports and games",
+    "color": "#9b59b6",
+    "attribute": "feather_games"
+  }
+]

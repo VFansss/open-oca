@@ -17,6 +17,21 @@ export function attributeLabel(pack: Pack, id: string, read: ReadText): string {
   return def ? read(def.label) : id;
 }
 
+/** GDD 34: the category a question belongs to, by the question's id; null when the pack has no such question. */
+export function questionOf(pack: Pack, questionId: string): { readonly category: string; readonly text: Text } | null {
+  for (const [category, list] of pack.questions) {
+    const q = list.find(x => x.id === questionId);
+    if (q) return { category, text: q.text };
+  }
+  return null;
+}
+
+/** GDD 34 rule 7: a category's name in the player's language, its id when the pack lacks it. */
+export function categoryName(pack: Pack, id: string, read: ReadText): string {
+  const c = pack.categories.find(x => x.id === id);
+  return c ? read(c.name) : id;
+}
+
 /** "+50" or "-30". */
 export function signed(n: number): string {
   return n > 0 ? `+${n}` : String(n);
@@ -40,10 +55,13 @@ export function causeLabel(cause: string, pack: Pack, read: ReadText): string | 
 
 /**
  * The line shown for an event, or null when the event shows nothing by itself
- * (bookkeeping events, or ones another part of the screen already shows).
+ * (bookkeeping events, or ones another part of the screen already shows). `short` gives the
+ * game's short form (playtest of 2026-12-15): the player, the cause, the effect, without the
+ * pack's prose ("Bruna · Reindeer · → 49 (+4)"); a line with no short form keeps its full one.
  */
-export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText): string | null {
-  const t = tr.t.bind(tr);
+export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, short = false): string | null {
+  const t = (key: string, vars: Readonly<Record<string, string | number>> = {}): string =>
+    tr.t(short && tr.has(`${key}_short`) ? `${key}_short` : key, vars);
   switch (e.type) {
     case 'rolled': return t('event_rolled', { name: name(e.playerId), total: e.total });
     case 'moved': {
@@ -52,7 +70,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       const why = causeLabel(e.cause, pack, read);
       if (!why || e.to === e.from) return null;
       const n = Math.abs(e.to - e.from);
-      return t(e.to > e.from ? 'event_moved_forward' : 'event_moved_back', { why, name: name(e.playerId), n, to: e.to });
+      return t(e.to > e.from ? 'event_moved_forward' : 'event_moved_back', { why, name: name(e.playerId), n, to: e.to, delta: signed(e.to - e.from) });
     }
     case 'landed': {
       const tile = pack.board.tiles.get(e.index);
@@ -74,13 +92,25 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
     case 'directorPresence': return e.fired ? t('event_director_plans') : null;
     case 'attribute':
-      return e.applied === 0 ? null : t('event_attribute', {
+      // A hidden attribute (the quiz's laps, GDD 34 rule 4) has no line of its own.
+      return e.applied === 0 || pack.attributes.get(e.attribute)?.visible === false ? null : t('event_attribute', {
         name: name(e.entity), delta: signed(e.applied), label: attributeLabel(pack, e.attribute, read).toLowerCase(),
       });
     case 'trapReleased': return t(e.reason === 'effect' ? 'event_released_effect' : 'event_released_alone', { name: name(e.playerId) });
     case 'kicked': return t('event_kicked', { name: name(e.playerId) });
     case 'joined': return t('event_joined', { name: e.name });
-    case 'finished': return t('event_finished', { name: name(e.playerId), rank: e.rank });
+    case 'finished': return pack.rules.win.type === 'collect'
+      ? t('event_finished_collect', { name: name(e.playerId) })
+      : t('event_finished', { name: name(e.playerId), rank: e.rank });
+    // GDD 34 (AC-14): each answer has its line; the token, its attribute line under it.
+    case 'answered': {
+      const q = questionOf(pack, e.questionId);
+      const category = q ? categoryName(pack, q.category, read) : '';
+      const key = e.correct ? 'event_answered_right' : e.index === null ? 'event_answered_timeout' : 'event_answered_wrong';
+      return t(key, { name: name(e.playerId), category });
+    }
+    case 'lapped': return t('event_lapped', { name: name(e.playerId), laps: e.laps });
+    case 'deckReshuffled': return t('event_deck_reshuffled', { category: categoryName(pack, e.category, read) });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
     case 'matchOver': return t('event_match_over', { name: name(e.ranking[0]) });
     case 'roundStarted': return t('event_round', { round: e.round });

@@ -103,10 +103,10 @@ describe('JSON and texts', () => {
 });
 
 describe('effects, tiles, board, events, attributes', () => {
-  it('AC-12: an unknown effect type lists all nine known effects', () => {
+  it('AC-12: an unknown effect type lists all ten known effects', () => {
     const r = check(edit<Json>(fixture(), 'tile_types.json', t => { t.goose.effects = [{ type: 'teleport' }]; }));
     expect(codes(errors(r))).toEqual(['bad_effect_type']);
-    expect(EFFECT_TYPES).toHaveLength(9);
+    expect(EFFECT_TYPES).toHaveLength(10);
     const listed = String(errors(r)[0].params.allowed).split(', ');
     expect(listed).toEqual([...EFFECT_TYPES]);
     for (const e of EFFECT_TYPES) expect(errors(r)[0].message).toContain(e);
@@ -116,7 +116,7 @@ describe('effects, tiles, board, events, attributes', () => {
     const samples: Record<string, object> = {
       attribute: { type: 'attribute', attribute: 'money', delta: 1 }, move: { type: 'move', by: 2 }, move_to: { type: 'move_to', to: 3 },
       move_again: { type: 'move_again' }, skip: { type: 'skip', turns: 1 }, trap: { type: 'trap' }, release: { type: 'release' },
-      reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' },
+      reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' }, question: { type: 'question', category: 'history' },
     };
     expect(Object.keys(samples).sort()).toEqual([...EFFECT_TYPES].sort());
     for (const [type, sample] of Object.entries(samples)) expect(EffectSchema.safeParse(sample).success, type).toBe(true);
@@ -237,15 +237,15 @@ describe('theme colours', () => {
     const players = OPENOCA_PLAYERS.map(p => p.color);
     const distances = players.flatMap((a, i) => players.slice(i + 1).map(b => deltaE(a, b)));
     expect(Math.abs(Math.min(...distances) - 20.9)).toBeLessThanOrEqual(0.1);
-    const r = check(theme(c => { c.players[1] = { color: '#9a78d0', symbol: 'diamond' }; }));
+    const r = check(theme(c => { c.players[1] = { color: '#9a78d0' }; }));
     const close = errors(r).filter(p => p.code === 'color_too_close');
     expect(close).toHaveLength(1);
-    expect(close[0].params).toMatchObject({ a: 'diamond', b: 'moon' });
+    expect(close[0].params).toMatchObject({ a: '#9a78d0', b: '#9470d4' });
   });
 
   it('AC-25: a player at L* 40, the director at C* 12 and a sky at Y 0.40 give three errors with value and limit', () => {
     const r = check(theme(c => {
-      c.players[0] = { color: '#b0303f', symbol: 'heart' };
+      c.players[0] = { color: '#b0303f' };
       c.director = '#5c6080';
       c.forced_dark_sky = '#a0acb4';
     }));
@@ -275,9 +275,9 @@ describe('theme colours', () => {
     expect(warnings(r).map(p => [p.path, p.code])).toEqual([['event_groups.ghosts', 'event_group_unknown']]);
   });
 
-  it('AC-26: 11 colours, a repeated symbol and #abc each give an error', () => {
+  it('AC-26: 11 colours, a symbol (removed 2026-12-19) and #abc each give an error', () => {
     expect(codes(errors(check(theme(c => { c.players.pop(); }))))).toEqual(['theme_players_count']);
-    expect(codes(errors(check(theme(c => { c.players[1].symbol = 'heart'; }))))).toEqual(['theme_symbol_duplicate']);
+    expect(codes(errors(check(theme(c => { (c.players[1] as Record<string, string>).symbol = 'heart'; }))))).toEqual(['unknown_key']);
     expect(codes(errors(check(theme(c => { c.background = '#abc'; }))))).toEqual(['bad_format']);
   });
 });

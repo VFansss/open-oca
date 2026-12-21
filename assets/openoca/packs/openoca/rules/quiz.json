@@ -1,0 +1,17 @@
+{
+  "dice": {
+    "count": 1,
+    "faces": 6
+  },
+  "win": {
+    "type": "collect"
+  },
+  "max_rounds": null,
+  "exact_finish": false,
+  "max_chain": 8,
+  "min_lead_loops": 1,
+  "triggers": [],
+  "answer_think_seconds": 4,
+  "final_question": false,
+  "correct_answer_rolls_again": false
+}

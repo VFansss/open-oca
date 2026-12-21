@@ -7,7 +7,7 @@ import type { Pack } from '../game/pack';
 import { makeRng } from '../game/rng';
 
 /** The AI tuning of the check: fixed, so a config change never moves the pinned hash. */
-const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 } as const;
+const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const } as const;
 /** The seed of the AIs' own choices. */
 const AI_SEED = 99;
 

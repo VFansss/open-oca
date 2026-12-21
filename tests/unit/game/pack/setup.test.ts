@@ -11,7 +11,7 @@ import { bundledPackFiles } from '../../../../src/play/bundled-pack';
 import { seats } from '../fixtures';
 
 const OPTS = { gameVersion: '0.1.0', language: 'it' };
-const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 
 function openoca(edit?: (files: Map<string, Uint8Array>) => void): Pack {
   const files = bundledPackFiles('openoca');
@@ -35,11 +35,11 @@ function play(pack: Pack, ruleset: string, theme: string, seed: number): Directo
 }
 
 describe('openoca in the library format (GDD 14 rule 29)', () => {
-  it('has the Modes classic and sprint (the second map, 2026-12-13) and their Rulesets, director the default', () => {
+  it('has the Modes classic, quiz (GDD 34, 2026-12-19) and sprint (the second map, 2026-12-13) and their Rulesets, director the default', () => {
     const pack = openoca();
-    expect([...pack.modes.keys()]).toEqual(['classic', 'sprint']);
+    expect([...pack.modes.keys()]).toEqual(['classic', 'quiz', 'sprint']);
     expect(pack.defaultRuleset).toBe('director');
-    expect([...pack.rulesets.keys()].sort()).toEqual(['director', 'night-run', 'original', 'sprint']);
+    expect([...pack.rulesets.keys()].sort()).toEqual(['director', 'night-run', 'original', 'quiz', 'sprint']);
     expect([...pack.playlists.keys()]).toEqual(['grand-tour', 'quick-mix']);
     expect(pack.rulesets.get('original')!.rules.director).toBeUndefined();
   });
@@ -86,7 +86,7 @@ describe('the setup code (GDD 14 rule 27)', () => {
       expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: rs.mode, fingerprint: s.fingerprint });
       n++;
     }
-    expect(n).toBe(4 * 6 * 5);
+    expect(n).toBe(5 * 9 * 5); // 5 Rulesets × 9 themes (three more on 2026-12-21) × 2–6 players
   });
 
   it('anything else is not a setup code', () => {

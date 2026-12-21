@@ -4,16 +4,19 @@
 import { describe, expect, it } from 'vitest';
 import { aiAction, standInAction, type AiTuning } from '../../../../src/game/ai';
 import { Director, replay, type MatchRecord, type PlayerSetup } from '../../../../src/game/director';
-import { GuestSession, HostSession, PROTOCOL_VERSION, type GuestMessage, type HostMessage, type RoomHooks, type RoomSeat } from '../../../../src/game/net';
+import { GuestSession, HostSession, PROTOCOL_VERSION, type GuestMessage, type HostMessage, type RoomHooks, type RoomLook, type RoomPack, type RoomSeat, type RoomSetup } from '../../../../src/game/net';
 import { makeRng } from '../../../../src/game/rng';
 import { classicPack } from '../fixtures';
 
 const GAME = '0.1.0';
-const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 const pack = classicPack();
 
 /** A seat of the fake lobby the room reads (the page keeps the real one, GDD 31). */
-interface FakeSeat { id: string; name: string; kind: RoomSeat['kind']; guest: string | null; playing: boolean }
+interface FakeSeat { id: string; name: string; kind: RoomSeat['kind']; guest: string | null; playing: boolean; look: RoomLook | null }
+
+/** The pack the fake room plays (protocol 5). */
+const PACK: RoomPack = { id: 'openoca', version: '1.0.0', hash: '0123456789abcdef', name: 'Open Oca' };
 
 /**
  * A host and its guests joined by in-memory queues: nothing arrives until `deliver()`. The
@@ -22,21 +25,23 @@ interface FakeSeat { id: string; name: string; kind: RoomSeat['kind']; guest: st
  */
 function room(linkIds: string[]) {
   const seats: FakeSeat[] = [
-    { id: 'a', name: 'Host', kind: 'local', guest: null, playing: false },
-    { id: 'b', name: 'Seat 2', kind: 'empty', guest: null, playing: false },
-    { id: 'c', name: 'Seat 3', kind: 'empty', guest: null, playing: false },
-    { id: 'd', name: 'Bot', kind: 'ai', guest: null, playing: false },
+    { id: 'a', name: 'Host', kind: 'local', guest: null, playing: false, look: { color: 0, figure: 'arch:0' } },
+    { id: 'b', name: 'Seat 2', kind: 'empty', guest: null, playing: false, look: null },
+    { id: 'c', name: 'Seat 3', kind: 'empty', guest: null, playing: false, look: null },
+    { id: 'd', name: 'Bot', kind: 'ai', guest: null, playing: false, look: { color: 3, figure: 'arch:3' } },
   ];
   const toGuest = new Map<string, unknown[]>(linkIds.map(id => [id, []]));
   const toHost: { from: string; msg: unknown }[] = [];
   let host!: HostSession;
+  /** The lobby's choice the room tells the guests (protocol 4). */
+  const choice: { setup: RoomSetup | null } = { setup: null };
   const away = (guest: string | null): boolean => guest !== null && host.guests.find(g => g.id === guest)?.state === 'away';
   const hooks: RoomHooks = {
     seats: () => seats.map(x => ({ ...x, away: away(x.guest), wins: 0, open: x.kind === 'empty' || (x.playing && away(x.guest)) })),
     sit: (guest, seat) => {
       const to = seats.find(x => x.id === seat);
       if (!to || !(to.kind === 'empty' || away(to.guest))) return false;
-      for (const x of seats) if (x.guest === guest) Object.assign(x, { kind: 'empty', guest: null });
+      for (const x of seats) if (x.guest === guest) Object.assign(x, { kind: 'empty', guest: null, look: null });
       const name = host.guests.find(g => g.id === guest)!.name;
       // Mid-match a free seat is a late join (GDD 1 rule 18): the page adds the player first.
       const d = host.match;
@@ -44,13 +49,29 @@ function room(linkIds: string[]) {
         if (!d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: to.id, name, controller: 'human' } } })) return false;
         to.playing = true;
       }
-      Object.assign(to, { kind: 'guest', guest, name });
+      // A guest's seat gets the first colour no other seat holds, as the lobby does (GDD 31 rule 6b).
+      const held = seats.filter(x => x !== to && x.look).map(x => x.look!.color);
+      const c = [0, 1, 2, 3, 4, 5].find(n => !held.includes(n))!;
+      Object.assign(to, { kind: 'guest', guest, name, look: to.look ?? { color: c, figure: `arch:${c}` } });
       return true;
     },
-    stand: guest => { for (const x of seats) if (x.guest === guest && !x.playing) Object.assign(x, { kind: 'empty', guest: null }); },
-    release: seat => { const x = seats.find(y => y.id === seat); if (x) Object.assign(x, { kind: 'empty', guest: null, playing: false }); },
+    stand: guest => { for (const x of seats) if (x.guest === guest && !x.playing) Object.assign(x, { kind: 'empty', guest: null, look: null }); },
+    release: seat => { const x = seats.find(y => y.id === seat); if (x) Object.assign(x, { kind: 'empty', guest: null, playing: false, look: null }); },
     wins: () => 0,
     defaultName: n => `Guest ${n}`,
+    setup: () => choice.setup,
+    pack: () => PACK,
+    // As the page's setLook: only the guest's own seat, never another seat's colour or figure.
+    look: (guest, change) => {
+      const mine = seats.find(x => x.guest === guest);
+      if (!mine?.look) return false;
+      const others = seats.filter(x => x !== mine && x.look).map(x => x.look!);
+      const next = { color: change.color ?? mine.look.color, figure: change.figure ?? mine.look.figure };
+      if (others.some(l => l.color === next.color || l.figure === next.figure)) return false;
+      if (next.color === mine.look.color && next.figure === mine.look.figure) return false;
+      mine.look = next;
+      return true;
+    },
   };
   // JSON both ways, as on the wire.
   host = new HostSession(GAME, { send: (to, msg: HostMessage) => toGuest.get(to)!.push(JSON.parse(JSON.stringify(msg))) }, hooks);
@@ -82,7 +103,7 @@ function room(linkIds: string[]) {
     deliver();
     return director;
   };
-  return { host, guests, link, deliver, toHost, toGuest, seats, start };
+  return { host, guests, link, deliver, toHost, toGuest, seats, start, choice };
 }
 
 type Room = ReturnType<typeof room> & { director: Director };
@@ -295,6 +316,100 @@ describe('HostSession and GuestSession', () => {
     r.host.endMatch();
     r.deliver();
     expect([...r.guests.values()].map(g => [g.state, g.roomSeat?.id])).toEqual([['room', 'b'], ['room', 'c']]);
+  });
+
+  // The playtest of 2026-12-14: a guest saw the host's Mode and Ruleset only when the match
+  // started (BUG-010), had no countdown, and could press seats while the host was still on the
+  // results of the last match, with nothing happening (BUG-009).
+  it("the room tells the guests the lobby's choice as it changes (protocol 4, BUG-010)", () => {
+    const r = room(['g1']);
+    const g = r.guests.get('g1')!;
+    r.choice.setup = { pack: 'openoca', ruleset: 'classic', theme: 'diorama', playlist: null };
+    g.hello('Bea');
+    r.deliver();
+    expect(g.setup).toEqual({ pack: 'openoca', ruleset: 'classic', theme: 'diorama', playlist: null });
+    r.choice.setup = { pack: 'openoca', ruleset: 'sprint', theme: 'diorama', playlist: null };
+    r.host.roomChanged();
+    r.deliver();
+    expect(g.setup?.ruleset).toBe('sprint');
+  });
+
+  it('the room tells the guests its pack and every seat its look (protocol 5)', () => {
+    const r = room(['g1']);
+    const g = r.guests.get('g1')!;
+    g.hello('Bea');
+    r.deliver();
+    expect(g.pack).toEqual(PACK);
+    expect(g.seats.map(s => s.look)).toEqual([{ color: 0, figure: 'arch:0' }, null, null, { color: 3, figure: 'arch:3' }]);
+  });
+
+  it('a seated guest changes its own look in the room; every guest sees it', () => {
+    const r = room(['g1', 'g2']);
+    const [bea, carlo] = [r.guests.get('g1')!, r.guests.get('g2')!];
+    bea.hello('Bea'); carlo.hello('Carlo');
+    r.deliver();
+    bea.sit('b');
+    r.deliver();
+    bea.look({ color: 5, figure: 'arch:5' });
+    r.deliver();
+    expect(carlo.seats.find(s => s.id === 'b')!.look).toEqual({ color: 5, figure: 'arch:5' });
+    expect(bea.seats.find(s => s.id === 'b')!.look).toEqual({ color: 5, figure: 'arch:5' });
+  });
+
+  it("a look another seat holds is refused, and a guest without a seat changes nothing", () => {
+    const r = room(['g1', 'g2']);
+    const [bea, carlo] = [r.guests.get('g1')!, r.guests.get('g2')!];
+    bea.hello('Bea'); carlo.hello('Carlo');
+    r.deliver();
+    bea.sit('b');
+    r.deliver();
+    const before = r.seats.map(x => x.look);
+    bea.look({ color: 0 }); // the host's colour
+    r.host.receive('g2', { t: 'look', color: 4 }); // Carlo has no seat
+    r.deliver();
+    expect(r.seats.map(x => x.look)).toEqual(before);
+    expect(bea.state).toBe('room');
+  });
+
+  it('mid-match a look message changes nothing: the table keeps the looks it started with', () => {
+    const r = startedRoom();
+    const before = r.seats.map(x => x.look);
+    r.host.receive('g1', { t: 'look', color: 5 });
+    r.deliver();
+    expect(r.seats.map(x => x.look)).toEqual(before);
+  });
+
+  it('a look out of range or naming no figure is a malformed message', () => {
+    const r = room(['g1']);
+    const g = r.guests.get('g1')!;
+    g.hello('Bea');
+    r.deliver();
+    r.host.receive('g1', { t: 'look', figure: '../x' });
+    r.deliver();
+    expect(g).toMatchObject({ state: 'refused', reason: 'bad_message' });
+  });
+
+  it("the host's countdown reaches every guest, and its end too", () => {
+    const r = room(['g1']);
+    const g = r.guests.get('g1')!;
+    g.hello('Bea');
+    r.deliver();
+    expect(g.starting).toBe(null);
+    r.host.countdown(7);
+    r.deliver();
+    expect(g.starting).toBe(7);
+    r.host.countdown(null);
+    r.deliver();
+    expect(g.starting).toBe(null);
+  });
+
+  it('a guest knows the host is still on the last match until it goes back to the lobby (BUG-009)', () => {
+    const r = startedRoom();
+    const g = r.guests.get('g1')!;
+    expect(g.hostInMatch).toBe(true);
+    r.host.endMatch();
+    r.deliver();
+    expect([g.hostInMatch, g.state]).toEqual([false, 'room']);
   });
 
   it('a guest sends one input at a time and none out of turn', () => {

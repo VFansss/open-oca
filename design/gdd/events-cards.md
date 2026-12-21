@@ -82,6 +82,17 @@ lingua (GDD 5), sempre mostrati come testo semplice, senza segnaposto. Una
 regole di innesco, GDD 10) e il loro aspetto in timeline, che il core dà per
 ogni gruppo e il tema può cambiare (GDD 20 regola 5, GDD 32 regola 2b).
 
+**11. Da 2 a 4 opzioni (GDD 34, 2026-12-19).** La regola 6 si allarga: un
+evento con `options` ne ha **da 2 a 4**; i tasti sono `1`–`4`. La probabilità
+dell'IA `normal` di scegliere la migliore diventa `(1 − m) + m / k` con `k`
+opzioni (GDD 12).
+
+**12. Domande (GDD 34).** La modalità quiz aggiunge l'effetto `question`: un
+loop domanda con 2–4 risposte, una giusta (la prima nel pack, mescolata alla
+pesca), da un mazzo per categoria **senza reimmissione** che si rimescola
+quando finisce. Gli eventi restano con la pesca della regola 3 (con
+reimmissione).
+
 ### States and Transitions
 
 Un loop evento passa per: **in timeline (gruppo) → iniziato (pesca) → aspetta
@@ -196,6 +207,12 @@ senza cambiare nulla (`optionThresholds`): contano solo i cambi fissi
 intervallo casuale non si prevede. Vale per le card da scegliere e per quelle
 da leggere di un altro giocatore. È generico: il pack non dichiara nulla.
 
+**La faccia del giocatore** (richiesta dell'utente del 2026-12-20). Una card per
+un giocatore mostra la sua icona (GDD 13 regola 7: la foto della figura del pack
+nel suo colore, o il disegno dell'archetipo) in un cerchio a cavallo del bordo
+alto, centrata. Su un telefono o uno schermo basso (gli stessi limiti che tolgono
+i pulsanti dalla card, GDD 22 regola 5) non c'è. Una card per tutti non ha faccia.
+
 ## Cross-References
 
 | Questo documento | Riferimento | Cosa si usa |
@@ -234,6 +251,11 @@ da leggere di un altro giocatore. È generico: il pack non dichiara nulla.
   **GIVEN** 0 soldi, **THEN** nessuna etichetta (non c'è più niente da
   attraversare) (test unitario del regista; e2e
   `production/qa/evidence/card-bankruptcy-warning-2026-12-06.png`).
+- **AC-10** *(2026-12-20)* — **GIVEN** una card che aspetta la risposta del
+  giocatore 0 con una figura del pack, su uno schermo da 1280 × 720, **THEN** la
+  card ha in alto al centro, sopra il bordo, la stessa foto della sua riga nel
+  pannello giocatori; **WHEN** lo schermo diventa 390 × 844, **THEN** la faccia non
+  si vede (e2e con screenshot `card-face-desktop`).
 
 ## Open Questions
 

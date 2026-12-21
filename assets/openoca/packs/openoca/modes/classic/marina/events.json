@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "The fountain on the quay",
+      "text": "Tourists throw coins into the fountain on the quay. Do you throw a shell?",
+      "options": [
+        "Throw a shell (-10, forward 2)",
+        "Keep going"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "The chart seller",
+      "text": "An old sailor offers you a chart of the shoals for 40 shells.",
+      "options": [
+        "Buy the chart (-40, forward 4)",
+        "No, thanks"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "The squall",
+      "text": "A squall comes in from the sea: you stay in harbour and skip a turn."
+    },
+    {
+      "id": "lost-purse",
+      "title": "The bottle",
+      "text": "The tide brings a bottle to the quay. Inside there are 30 shells!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "The fisherman's bet",
+      "text": "A fisherman bets 20 shells you won't roll another die right away.",
+      "options": [
+        "Accept (-20, roll again)",
+        "Refuse"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "The broken gangway",
+      "text": "The gangway gives way under your feet: you go back 3 tiles."
+    },
+    {
+      "id": "village-feast",
+      "title": "The regatta",
+      "text": "The harbour celebrates the regatta: every player gets 20 shells."
+    },
+    {
+      "id": "goose-tax",
+      "title": "The harbour dues",
+      "text": "The port authority raises the dues: every player pays 15 shells."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "The channel between the rocks",
+      "text": "A channel between the rocks saves you the long way round, but the pilot wants paying.",
+      "options": [
+        "Take the channel (-25, forward 5)",
+        "Go round"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "The gust",
+      "text": "A gust blows your cap into the water and you fish it out: roll the die again."
+    },
+    {
+      "id": "guard-dog",
+      "title": "The boatyard dog",
+      "text": "A dog barks at the boatyard gate.",
+      "options": [
+        "Run away (back 2)",
+        "Pay the keeper (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "The weather forecast",
+      "text": "An old salt offers to read the clouds for you for 10 shells.",
+      "options": [
+        "Listen to him (-10, roll again)",
+        "Ignore him"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "The chest on the seabed",
+      "text": "You dive and find a chest on the seabed: 50 shells!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "The tangled rope",
+      "text": "Your propeller gets caught in a rope: you wait for the diver and skip a turn."
+    },
+    {
+      "id": "passing-cart",
+      "title": "The water taxi",
+      "text": "A water taxi offers you a ride for 10 shells.",
+      "options": [
+        "Go aboard (-10, forward 3)",
+        "Walk"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "The customs officer",
+      "text": "The customs officer checks your boat: 25 shells of duty."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "The shoal of fish",
+      "text": "A shoal of fish fills every net: 20 shells to everyone."
+    },
+    {
+      "id": "headwind",
+      "title": "The mistral",
+      "text": "The mistral pushes everyone back 2 tiles."
+    },
+    {
+      "id": "market-day",
+      "title": "The boat show",
+      "text": "The boat show brings 10 shells to everyone."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "The fish festival",
+      "text": "The fish festival rewards everyone: 15 shells each."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "The seagulls",
+      "text": "The seagulls raid the boats: 20 shells less each."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "The fair wind",
+      "text": "A fair wind carries everyone forward 2 tiles."
+    },
+    {
+      "id": "director-toast",
+      "title": "The harbour master's toast",
+      "text": "The harbour master toasts the match: 5 shells to everyone."
+    },
+    {
+      "id": "pothole",
+      "title": "Low tide",
+      "text": "Low tide: everyone goes back 1 tile."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Shipwreck",
+      "text": "You ran out of shells: your boat is sold at auction. Back to the start, beginning again with 100 shells."
+    }
+  ]
+}

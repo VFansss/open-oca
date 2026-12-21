@@ -5,9 +5,11 @@
 
 import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
+import type { LookPickerView } from './hud';
 import { copyText, pageCopyWays } from './clipboard';
-import { pawnSvg } from './icons';
+import { pawnIcon } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
+import { setupExplain, type SetupInfo } from './setup-explain';
 
 /** The host's room on the server, as its bar shows it (GDD 6 rules 3 and 4). */
 export interface RoomCard {
@@ -44,6 +46,8 @@ export interface RoomSeatView {
   readonly color: string;
   readonly dark: string;
   readonly styleIndex: number;
+  /** The photo of its pack figure, when it has one (GDD 13 rule 7). */
+  readonly photo?: string;
   /** `local`, `ai`, `guest` or `empty`, and for a guest whether it left. */
   readonly kind: RoomSeat['kind'];
   readonly away: boolean;
@@ -74,12 +78,20 @@ export interface JoinView {
   readonly code: string;
   /** The room's link, to pass on to a friend. */
   readonly link: string;
-  /** The match's Mode · Ruleset, once the host's match is known; null before. */
-  readonly chosen: { readonly title: string; readonly detail: string; readonly playlist: boolean } | null;
+  /**
+   * The host's choice explained (playlist, Mode and Ruleset with their descriptions), live as the
+   * host changes it (GDD 6 rule 4c); null while it is not known.
+   */
+  readonly info: SetupInfo | null;
+  /**
+   * True when the host is still on the last match (its results) and this guest is already back in
+   * the room: seats cannot be taken or given back until the host comes back (BUG-009).
+   */
+  readonly waitHost: boolean;
   /** The name the player set, or empty: the host then gives one. */
   readonly name: string;
   /** The room: its seats (with their colours) and the guests without a seat. */
-  readonly seats: readonly (RoomSeat & { readonly color: string; readonly dark: string; readonly styleIndex: number })[];
+  readonly seats: readonly (RoomSeat & { readonly color: string; readonly dark: string; readonly styleIndex: number; readonly photo?: string })[];
   readonly present: readonly RoomGuest[];
   /** This guest's id in the room. */
   readonly you: string | null;
@@ -89,6 +101,13 @@ export interface JoinView {
   readonly inMatch: boolean;
   /** The connection's diary, in the debug mode only (GDD 6 rule 12). */
   readonly log: string | null;
+  /** The look panel's grids, indexed like `seats` (protocol 5); null where the guest cannot choose. */
+  readonly lookPicker?: LookPickerView | null;
+  /**
+   * In state `error`: the room plays a pack this page does not have (protocol 5, GDD 6 rule 3d).
+   * `differs`: this page has a pack with the same id and version, but other files.
+   */
+  readonly missingPack?: { readonly name: string; readonly version: string; readonly differs: boolean } | null;
 }
 
 export interface JoinHandlers {
@@ -98,19 +117,60 @@ export interface JoinHandlers {
   onSit(seat: string): void;
   onStand(): void;
   onBack(): void;
+  /** A colour or figure the guest chose for its seat (GDD 31 rule 6b). */
+  onLook?(change: { color?: number; figure?: string }): void;
+  /** Draws the guest's pawn turning on `canvas`; the function returned stops it and gives its angle. */
+  onLookPreview?(canvas: HTMLCanvasElement, angle?: number): () => number;
+  /** "Load a pack", for a room whose pack this page does not have. */
+  onLoadPack?(): void;
 }
+
+/** A note at the top of the screen for a few seconds: what was just copied. */
+export function copiedNote(text: string): void {
+  document.querySelector('.copiednote')?.remove();
+  const note = document.createElement('div');
+  note.className = 'copiednote';
+  note.setAttribute('role', 'status');
+  note.textContent = text;
+  // Inside the HUD, so it has the theme's colours and font.
+  (document.querySelector('.hud') ?? document.body).append(note);
+  setTimeout(() => note.remove(), COPIED_NOTE_MS);
+}
+/** How long the "copied" note stays. */
+const COPIED_NOTE_MS = 3500;
 
 /** Copies `text` and selects it in `field`, so a browser without the clipboard API still lets the player copy it. */
 function copy(field: HTMLInputElement | HTMLTextAreaElement | null, text: string, button?: Element | null): void {
   field?.select();
   void copyText(text, pageCopyWays()).then(ok => {
-    // The button says it for a moment: "Copied ✓".
-    if (!ok || !(button instanceof HTMLElement) || !button.dataset.done) return;
-    const was = button.textContent;
-    button.textContent = button.dataset.done;
-    setTimeout(() => { button.textContent = was; }, 1500);
+    if (ok && button instanceof HTMLElement && button.dataset.toast) copiedNote(button.dataset.toast);
+    if (!ok || !(button instanceof HTMLElement)) return;
+    // An icon button shows a tick for a moment; a button with words says "Copied ✓".
+    if (button.classList.contains('iconbtn')) {
+      button.classList.add('done');
+      setTimeout(() => button.classList.remove('done'), 1500);
+      return;
+    }
+    if (!button.dataset.done) return;
+    // A button with an icon changes only its words.
+    const words = button.querySelector<HTMLElement>('.lbl') ?? button;
+    const was = words.textContent;
+    words.textContent = button.dataset.done;
+    setTimeout(() => { words.textContent = was; }, 1500);
     field?.select();
   });
+}
+
+/** Three dots joined by two lines: "share", as on a phone. */
+const SHARE_ICON = html`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/></svg>`;
+/** Two chain links: the direct link's mark in its pill on a phone. */
+const LINK_ICON = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>`;
+/** A tick: shown on a copy button for a moment after it copied. */
+const TICK_ICON = html`<svg class="tick" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+
+/** The phone's share sheet, where the browser has one (`navigator.share`). */
+function canShare(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 }
 
 /** Two sheets, one over the other: "copy". */
@@ -142,44 +202,52 @@ function chosenRow(chosen: { title: string; detail: string; playlist: boolean },
   return html`<div class="chosenrow"><div><small>${t(chosen.playlist ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${chosen.title}</b>${chosen.detail ? html` <span>${chosen.detail}</span>` : ''}</div></div>`;
 }
 
-/** The room's code, its link with "Copy", or what keeps it from being there (GDD 6 rules 3, 4, 12). */
-function roomCard(room: RoomCard, t: Translator['t']): SafeHtml {
+/**
+ * How friends come in (GDD 6 rule 4, playtest of 2026-12-15): side by side, "Public" (the host's,
+ * once the room is open), the room's code with a copy icon, the direct link with copy and, where
+ * the browser has a share sheet, share. Or what keeps the room from being there (rules 3, 12).
+ */
+function shareCard(room: RoomCard, isPublic: boolean | undefined, t: Translator['t']): SafeHtml {
   if (room.status === 'error') {
-    return html`<div class="roomcard"><p class="bad" role="alert">${t(room.error ?? 'online_error')}</p>
-      <button class="entry retry">${t('room_retry')}</button></div>`;
+    return html`<div class="roombar share"><p class="bad" role="alert">${t(room.error ?? 'online_error')}</p>
+      <button class="entry retry">${t('room_retry')}</button>${netLog(room.log, t)}</div>`;
   }
-  if (room.status === 'creating' || !room.code || !room.link) return html`<div class="roomcard"><p class="status">${t('room_creating')}</p></div>`;
-  return html`<div class="roomcard">
-      <p class="status">${t('room_share')}</p>
-      <div class="ways">
-        <div class="coderow"><span class="label">${t('room_code')}</span><b class="code" aria-label="${t('room_code')}">${room.code}</b>
-          <button class="entry copycode" data-done="${t('room_copied')}">${t('room_copy_code')}</button></div>
-        <div class="invite"><span class="label">${t('room_link')}</span>
-          <span class="linkfield"><input class="link" readonly value="${room.link}" aria-label="${t('room_link')}"><button class="copyicon" title="${t('room_copy')}" aria-label="${t('room_copy')}">${COPY_ICON}</button></span>
-          <button class="entry copy" data-done="${t('room_copied')}">${t('room_copy')}</button></div>
-      </div>
-    </div>`;
+  if (room.status === 'creating' || !room.code || !room.link) {
+    return html`<div class="roombar share"><p class="status">${t('room_creating')}</p>${netLog(room.log, t)}</div>`;
+  }
+  const pub = isPublic === undefined ? '' : html`<label class="slot publicslot"><span class="label">${t('room_slot_public')}</span>
+      <span class="slotrow"><input type="checkbox" class="public"${isPublic ? html` checked` : ''}><span class="hint">${t('room_public_hint')}</span></span></label>`;
+  // The link is long and says nothing to read: it is copied or shared, not shown; a note at the top
+  // says what was copied (playtest of 2026-12-14). The field stays, hidden, for the page's copy.
+  const share = canShare()
+    ? html`<button class="iconbtn share" aria-label="${t('room_share_link')}" title="${t('room_share_link')}" data-text="${t('room_share_text', { code: room.code })}">${SHARE_ICON}</button>` : '';
+  return html`<div class="roombar share"><p class="sharetitle">${t('room_share')}</p>
+      <div class="shareslots">${pub}
+        <div class="slot codeslot"><span class="label">${t('room_code')}</span>
+          <span class="slotrow"><b class="code" aria-label="${t('room_code')}">${room.code}</b>
+          <button class="iconbtn copycode" aria-label="${t('room_copy_code')}" title="${t('room_copy_code')}" data-toast="${t('room_code_copied', { code: room.code })}">${COPY_ICON}${TICK_ICON}</button></span>
+          <span class="hint">${t('room_code_hint')}</span></div>
+        <div class="slot linkslot"><span class="label">${t('room_direct_link')}</span><span class="linkicon" aria-hidden="true">${LINK_ICON}</span>
+          <input class="link" type="hidden" value="${room.link}">
+          <span class="slotrow"><button class="iconbtn copy" aria-label="${t('room_copy')}" title="${t('room_copy')}" data-toast="${t('room_link_copied', { link: room.link })}">${COPY_ICON}${TICK_ICON}</button>${share}</span>
+          <span class="hint">${t('room_link_hint')}</span></div>
+      </div>${netLog(room.log, t)}</div>`;
 }
 
 /**
- * The host's bar (GDD 6 rule 4b): the guests in the room without a seat, and the room's code
- * and link to give friends.
+ * The host's bar (GDD 6 rule 4b): how friends come in. Who is in the room without a seat is
+ * `presentRow`, over the list of players (playtest of 2026-12-15).
  */
 export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
-  const present = view.present.length
-    ? view.present.map(g => html`<li class="guest" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
-    : html`<li class="none">${t('room_nobody')}</li>`;
-  return html`<div class="roombar">
-      <div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present}</ul></div>
-      ${view.room ? roomCard(view.room, t) : ''}${publicBox(view, t)}${netLog(view.room?.log ?? null, t)}
-    </div>`;
+  return view.room ? shareCard(view.room, view.room.status === 'open' ? view.public : undefined, t) : html``;
 }
 
-/** The host's "Public" box, once the room is open (GDD 6 rule 3c): private unless ticked. */
-function publicBox(view: RoomBarView, t: Translator['t']): SafeHtml | '' {
-  if (view.public === undefined || view.room?.status !== 'open') return '';
-  return html`<label class="publicrow"><input type="checkbox" class="public"${view.public ? html` checked` : ''}>
-    <span><b>${t('room_public')}</b> ${t('room_public_desc')}</span></label>`;
+/** "In the room": the guests without a seat, over the list of players (GDD 6 rule 4b); `you` marks this guest. */
+export function presentRow(present: readonly RoomGuest[], t: Translator['t'], you: string | null = null): SafeHtml {
+  const items = present.length
+    ? present.map(g => html`<li class="guest${g.id === you ? ' mine' : ''}" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
+    : html`<li class="none">${t('room_nobody')}</li>`;
+  return html`<div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${items}</ul></div>`;
 }
 
 /** Wires the bar drawn by `roomBar` inside `root`. */
@@ -187,12 +255,15 @@ export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
   wireNetLogs(root);
   const link = root.querySelector<HTMLInputElement>('.roombar .link');
   const copyLink = root.querySelector('.roombar .copy');
-  copyLink?.addEventListener('click', () => { if (link) copy(link, link.value, copyLink); });
-  root.querySelector('.roombar .copyicon')?.addEventListener('click', () => { if (link) copy(link, link.value, copyLink); });
-  // A tap in the link selects it whole.
-  link?.addEventListener('focus', () => link.select());
+  copyLink?.addEventListener('click', () => { if (link) copy(null, link.value, copyLink); });
   const copyCode = root.querySelector('.roombar .copycode');
   copyCode?.addEventListener('click', () => copy(null, root.querySelector('.roombar .code')?.textContent ?? '', copyCode));
+  // The phone's share sheet: closing it without sharing is no error.
+  const share = root.querySelector<HTMLElement>('.roombar .share');
+  share?.addEventListener('click', () => {
+    if (!link || !canShare()) return;
+    navigator.share({ title: 'Open Oca', text: share.dataset.text ?? '', url: link.value }).catch(() => {});
+  });
   root.querySelector('.roombar .retry')?.addEventListener('click', () => on.onRetry());
   const pub = root.querySelector<HTMLInputElement>('.roombar .public');
   pub?.addEventListener('change', () => on.onPublic?.(pub.checked));
@@ -207,19 +278,26 @@ export interface PublicRoomView {
   readonly players: number;
   readonly free: number;
   readonly inMatch: boolean;
+  /** The room's pack, "Name 1.0.0", shown when the list has every pack; null for an older host's room. */
+  readonly pack: string | null;
 }
 
-/** What "Public rooms" shows: reading, the rooms read at a time, or why not. */
-export type PublicRoomsView =
+/**
+ * What "Public rooms" shows: reading, the rooms read at a time, or why not. `mine`: the list has
+ * only the rooms of this page's packs (protocol 5), the default.
+ */
+export type PublicRoomsView = { readonly mine: boolean } & (
   | { readonly state: 'reading' }
   | { readonly state: 'ok'; readonly rooms: readonly PublicRoomView[]; readonly readAt: string }
-  | { readonly state: 'error'; readonly error: string };
+  | { readonly state: 'error'; readonly error: string });
 
 /** What "Public rooms" asks for. */
 export interface PublicRoomsHandlers {
   onJoin(code: string): void;
   onRefresh(): void;
   onBack(): void;
+  /** "Only my packs" ticked or not. */
+  onMine(on: boolean): void;
 }
 
 /**
@@ -233,7 +311,7 @@ export function showPublicRooms(screen: HTMLElement, tr: Translator, view: Publi
   else if (view.state === 'error') body = html`<p class="bad" role="alert">${t(view.error)}</p>`;
   else if (!view.rooms.length) body = html`<p class="sub empty">${t('lobbies_empty')}</p>`;
   else body = html`<ul class="rooms">${view.rooms.map(r => html`<li class="pubroom" data-code="${r.code}">
-      <div class="what"><b class="host">${r.host}</b><span class="title">${r.title}</span></div>
+      <div class="what"><b class="host">${r.host}</b><span class="title">${r.title}</span>${view.mine ? '' : html`<span class="pack">${r.pack ?? t('lobbies_pack_unknown')}</span>`}</div>
       <span class="state${r.inMatch ? ' on' : ''}">${t(r.inMatch ? 'lobbies_in_match' : 'lobbies_waiting')}</span>
       <span class="seats">${t('lobbies_seats', { players: r.players, free: r.free })}</span>
       <button class="entry go" data-code="${r.code}">${t('lobbies_join')}</button></li>`)}</ul>`;
@@ -242,13 +320,16 @@ export function showPublicRooms(screen: HTMLElement, tr: Translator, view: Publi
     <div class="panel publicrooms">
       <h2>${t('lobbies_title')}</h2>
       <div class="manual" role="note"><p>${t('lobbies_manual')}</p>
-        <div class="refreshrow"><button class="primary refresh"${view.state === 'reading' ? html` disabled` : ''}>⟳ ${t('lobbies_refresh')}</button>${readAt}</div></div>
+        <div class="refreshrow"><button class="primary refresh"${view.state === 'reading' ? html` disabled` : ''}>⟳ ${t('lobbies_refresh')}</button>${readAt}</div>
+        <label class="mine"><input type="checkbox" class="minebox"${view.mine ? html` checked` : ''}> ${t('lobbies_mine')}</label></div>
       ${body}
       <button class="entry back">${t('back')}</button>
     </div>`);
   screen.querySelectorAll<HTMLButtonElement>('.publicrooms .go').forEach(b => b.addEventListener('click', () => on.onJoin(b.dataset.code!)));
   screen.querySelector('.publicrooms .refresh')!.addEventListener('click', () => on.onRefresh());
   screen.querySelector('.publicrooms .back')!.addEventListener('click', () => on.onBack());
+  const mine = screen.querySelector<HTMLInputElement>('.publicrooms .minebox')!;
+  mine.addEventListener('change', () => on.onMine(mine.checked));
   screen.classList.remove('hidden');
 }
 
@@ -269,7 +350,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       ? html`<button class="entry standin" data-seat="${s.id}" data-on="${s.standIn ? '' : '1'}">${t(s.standIn ? 'room_standin_stop' : 'room_standin')}</button>` : '';
     const kick = guestInPlay ? html`<button class="entry kick" data-seat="${s.id}">${t('room_kick')}</button>` : '';
     const tools = standIn || kick ? html`<span class="seattools">${standIn}${kick}</span>` : '';
-    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
+    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
   });
   setHtml(screen, html`
     <div class="panel lobby room overmatch">
@@ -277,6 +358,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       ${roomBar(bar, t)}
       ${chosenRow(chosen, t)}
       <p class="sub">${t('room_in_match')}</p>
+      ${presentRow(bar.present, t)}
       <ul class="seats">${rows}</ul>
       <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
     </div>`);
@@ -299,24 +381,33 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
 export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on: JoinHandlers): void {
   const t = tr.t.bind(tr);
   let body: SafeHtml;
-  if (view.state === 'error') body = html`<p class="bad">${t(view.error ?? 'join_lost')}</p>`;
+  const missing = view.state === 'error' ? view.missingPack : null;
+  if (missing) {
+    const params = { name: missing.name, version: missing.version };
+    body = html`<p class="bad missingpack" role="alert">${t(missing.differs ? 'join_pack_differs' : 'join_pack_missing', params)}</p>
+      <button class="primary loadpack">${t('menu_load_pack')}</button>`;
+  } else if (view.state === 'error') body = html`<p class="bad">${t(view.error ?? 'join_lost')}</p>`;
   else if (view.state === 'connecting') body = html`<p class="sub">${t('join_connecting', { code: view.code })}</p>`;
   else if (view.state === 'room') {
     const mine = view.seats.find(s => s.guest === view.you && view.you !== null);
-    const rows = view.seats.map(s => {
+    const rows = view.seats.map((s, i) => {
       const me = s === mine;
+      // The guest's own pawn opens the look panel of its seat (protocol 5, GDD 31 rule 6b).
+      const pawn = me && view.lookPicker && !view.inMatch && !view.waitHost
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: s.name })}" title="${t('look_open', { name: s.name })}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</button>`
+        : pawnIcon(s.styleIndex, s.color, s.dark, s.photo);
       const what = s.standIn ? t('room_state_standin') : s.away ? t('room_state_away') : s.kind === 'empty' ? t('room_free') : s.kind === 'guest' ? (me ? t('room_you') : t('room_kind_guest')) : t(`room_kind_${s.kind}`);
       // The host says which seats can be taken now (in the room a free one; mid-match one its guest left, or a late join).
-      const action = s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
+      const action = view.waitHost ? '' : s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
-      return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
+      return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawn}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
-    const present = view.present.map(g => html`<li class="guest${g.id === view.you ? ' mine' : ''}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`);
     // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
-    body = html`<div class="roombar"><div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${present.length ? present : html`<li class="none">${t('room_nobody')}</li>`}</ul></div>
-      ${roomCard({ status: 'open', code: view.code, link: view.link, error: null, log: null }, t)}</div>
-      ${view.chosen ? chosenRow(view.chosen, t) : ''}
-      <p class="sub">${t(view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
+    body = html`${roomBar({ present: [], room: { status: 'open', code: view.code, link: view.link, error: null, log: null } }, t)}
+      ${view.info ? setupExplain(view.info, t) : ''}
+      <p class="sub${view.waitHost ? ' waithost' : ''}">${t(view.waitHost ? 'join_wait_host' : view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
+      ${presentRow(view.present, t, view.you)}
+      ${mine && view.lookPicker && !view.inMatch ? html`<p class="lookhint">${t('join_look_hint')}</p>` : ''}
       <ul class="seats">${rows}</ul>`;
   } else {
     body = html`<p class="sub">${t('join_ask', { code: view.code })}</p>
@@ -337,6 +428,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
   name?.addEventListener('keydown', e => { if (e.key === 'Enter') { on.onName(name.value); on.onGo(); } });
   screen.querySelectorAll<HTMLElement>('.join .sit').forEach(b => b.addEventListener('click', () => on.onSit(b.dataset.seat!)));
   screen.querySelector('.join .stand')?.addEventListener('click', () => on.onStand());
+  screen.querySelector('.join .loadpack')?.addEventListener('click', () => on.onLoadPack?.());
   screen.querySelector('.join .back')!.addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
 }
@@ -344,29 +436,56 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
 /** The screens' own styles, added to the HUD's. */
 export const ONLINE_CSS = `
 .roombar { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 8px 10px; margin-bottom: 10px; text-align: left; }
-.roombar .presentrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.roombar .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-.roombar .present { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; flex: 1; }
-.roombar .present li { border: 2px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
-.roombar .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
-.roombar .present li.mine { border-color: var(--accent-edge); }
-.roombar .roomcard { border-top: 1px dashed var(--line2); margin-top: 8px; padding-top: 8px; }
-.roombar .roomcard > .status { font-size: 15px; font-weight: 600; color: var(--ink); }
-.roombar .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 6px; }
-.roombar .coderow, .roombar .invite { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-.roombar .linkfield { position: relative; width: 100%; display: block; }
-.roombar .invite .link { width: 100%; box-sizing: border-box; flex: none; min-height: 36px; padding-right: 40px; }
-.roombar .copyicon { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 32px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--ink2); cursor: pointer; pointer-events: auto; }
-.roombar .copyicon:hover, .roombar .copyicon:focus-visible { background: var(--surface); color: var(--ink); }
-@media (max-width: 560px) { .roombar .ways { grid-template-columns: 1fr; } }
+.roombar .label, .presentrow .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+/* "In the room", over the list of players (playtest of 2026-12-15). */
+.presentrow { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin: 0 0 8px; text-align: left; }
+.presentrow .present { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; flex: 1; }
+.presentrow .present li { border: 2px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--surface); }
+.presentrow .present li.none { border: 0; background: none; color: var(--muted); font-style: italic; padding: 2px 0; }
+.presentrow .present li.mine { border-color: var(--accent-edge); }
+/* How friends come in: three slots side by side; on a phone, three pills on a row (2026-12-15). */
+.roombar.share .sharetitle { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.roombar .shareslots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; scrollbar-width: thin; }
+.roombar .slot { scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 2px solid var(--line2); border-radius: 12px; background: var(--surface); min-width: 0; }
+.roombar .slotrow { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.roombar .slot .hint { font-size: 13px; line-height: 1.3; color: var(--ink2); }
+.roombar .publicslot { cursor: pointer; pointer-events: auto; }
+.roombar .slot .code { font-size: 24px; letter-spacing: 2px; }
+.roombar .publicslot .slotrow { align-items: flex-start; }
+.roombar .publicslot input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; accent-color: var(--accent-edge); }
+.roombar .iconbtn { width: 40px; height: 40px; flex: none; display: inline-grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink2); cursor: pointer; }
+.roombar .iconbtn:hover { border-color: var(--line2); color: var(--ink); }
+.roombar .iconbtn .tick { display: none; }
+.roombar .iconbtn.done svg { display: none; }
+.roombar .iconbtn.done .tick { display: block; color: var(--accent-edge); }
+.roombar .linkicon { display: none; }
+/* On a phone the three ways in are pills on one row (playtest of 2026-12-15): each one's
+   content in a line, no explanations; the code is its own label, the link has its icon. */
+@media (max-width: 700px) {
+  .roombar.share { padding: 8px 6px; }
+  .roombar.share .sharetitle { margin: 0 4px 6px; }
+  .roombar .shareslots { display: flex; gap: 4px; justify-content: space-between; scroll-snap-type: none; }
+  .roombar .slot { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 4px; padding: 3px 3px 3px 8px; border-radius: 999px; }
+  .roombar .slot .hint, .roombar .codeslot > .label, .roombar .linkslot > .label { display: none; }
+  .roombar .slotrow { min-height: 0; gap: 3px; }
+  .roombar .publicslot { padding-right: 9px; }
+  .roombar .publicslot .slotrow { order: -1; align-items: center; }
+  .roombar .publicslot input { margin: 0; width: 18px; height: 18px; }
+  .roombar .publicslot > .label { font-size: 11px; letter-spacing: 0; }
+  .roombar .slot .code { font-size: 14px; letter-spacing: .5px; }
+  .roombar .linkicon { display: block; color: var(--ink2); }
+  .roombar .linkicon svg { display: block; width: 16px; height: 16px; }
+  .roombar .iconbtn { width: 30px; height: 30px; border-radius: 50%; }
+  .roombar .iconbtn svg { width: 15px; height: 15px; }
+}
+/* Two columns (playtest of 2026-12-14): the room and "Public" in a box on the left, the ways in on the right. */
+.copiednote { position: fixed; top: 12px; left: 0; right: 0; margin: 0 auto; width: fit-content; z-index: 60; max-width: min(92vw, 640px); box-sizing: border-box; padding: 8px 16px; border-radius: 12px;
+  background: var(--panel); color: var(--ink); border: 2px solid var(--accent-edge); box-shadow: 0 6px 18px rgba(70,55,60,.25); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; }
 .roombar .code { font: 700 26px ui-monospace, monospace; letter-spacing: 3px; color: var(--ink); user-select: all; }
 .wins { font-size: 13px; font-weight: 700; color: var(--ink2); margin-left: 6px; white-space: nowrap; }
 .room .seat .who, .join .seat .who { flex: 1; text-align: left; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
-.roombar .publicrow { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); text-align: left; font-size: 14px; color: var(--ink2); cursor: pointer; pointer-events: auto; }
-.roombar .publicrow input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent-edge); flex: none; }
-.roombar .publicrow b { color: var(--ink); }
 .publicrooms { width: min(640px, 94vw); }
 .publicrooms .manual { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; text-align: left; }
 .publicrooms .manual p { margin: 0 0 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
@@ -378,6 +497,9 @@ export const ONLINE_CSS = `
 .publicrooms .what { grid-area: what; display: flex; flex-direction: column; min-width: 0; }
 .publicrooms .what .host { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .publicrooms .what .title { font-size: 13px; color: var(--ink2); }
+.publicrooms .what .pack { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.publicrooms .mine { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink); cursor: pointer; pointer-events: auto; }
+.publicrooms .mine input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-edge); }
 .publicrooms .state { grid-area: state; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: right; }
 .publicrooms .state.on { color: var(--accent-edge); }
 .publicrooms .seats { grid-area: seats; font-size: 13px; color: var(--ink2); text-align: right; white-space: nowrap; }
@@ -388,7 +510,6 @@ export const ONLINE_CSS = `
 .room .entry.standin, .room .entry.kick { font-size: 13px; padding: 4px 10px; min-height: 34px; }
 .room .entry.kick.sure { border-color: #b23a48; color: #b23a48; font-weight: 700; }
 .roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
-.roombar .entry.copy, .roombar .entry.copycode, .roombar .entry.retry, .join .entry.sit, .join .entry.stand, .lobby .entry.free { font-size: 14px; padding: 4px 12px; min-height: 36px; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }
 .join .go { margin-top: 10px; }
 .join .name { font: 600 16px system-ui, sans-serif; }

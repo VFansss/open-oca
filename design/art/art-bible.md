@@ -285,7 +285,10 @@ senza tutorial).*
 sul telefono. Proporzioni: altezza circa 1,6 volte il diametro del basamento;
 corpo tozzo e tondo, da pedina di legno (regola del tema openoca).
 
-**La forma come segnale di supporto al colore.**
+**La forma come segnale di supporto al colore.** *Superata il 2026-12-19
+(decisione dell'utente: "solo colore"): i simboli dei giocatori sono stati tolti
+dal gioco, l'identità è solo il colore (GDD 13, regola 6) con la pedana colorata
+sotto la figura (GDD 13, regola 7). Il testo qui sotto resta come storia.*
 - 12 colori non possono essere tutti distinguibili per chi è daltonico. Per
   questo **ogni colore della tavolozza è legato a un simbolo fisso**: colore e
   simbolo sono un'unica identità e il giocatore li sceglie insieme (tabella in
@@ -650,8 +653,8 @@ esistono nell'interfaccia (grigio, ciak, corona). Gli spettatori non compaiono i
 
 ### Identità e personaggio sono due cose distinte
 
-- **L'identità** è la coppia **colore + simbolo** (Sezione 4c): unica in
-  partita, dice *chi* è il giocatore.
+- **L'identità** è il **colore** (Sezione 4c; il simbolo è stato tolto il
+  2026-12-19): unico in partita, dice *chi* è il giocatore.
 - **Il personaggio** è l'archetipo della pedina: dice *chi interpreta*. Due
   giocatori possono scegliere lo stesso archetipo; li distinguono colore e
   simbolo.

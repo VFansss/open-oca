@@ -27,8 +27,9 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   await page.locator('.mainmenu .newlocal').click();
   expect((await state(page)).scene).toBe('pick');
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'Sprint']);
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
+  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['The wise goose']);
+  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
   // The saved choice (the pack's default) is chosen: both boxes show it.
   await expect(picker.locator('.pill.chosen')).toHaveText(['Classic', 'With the director']);
@@ -86,7 +87,7 @@ test('the local lobby has no online seats; the keyboard goes menu → first step
   expect((await state(page)).scene).toBe('pick');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
   expect((await state(page)).scene).toBe('lobby');
-  // Seat 2 cycles AI → empty → human → AI, never online.
+  // Seat 2 switches AI ↔ local, never online (GDD 31 rule 3).
   const kinds: string[] = [];
   for (let i = 0; i < 3; i++) {
     await page.locator('.seat .kind[data-i="1"]').click();
@@ -147,8 +148,12 @@ for (const [label, size] of [['desktop', { width: 1280, height: 720 }], ['phone'
     await page.locator('.topinfo .infobtn').click();
     const info = page.locator('.matchinfo');
     await expect(info).toBeVisible();
-    await expect(info.locator('dt')).toContainText(['Pack', 'Mode', 'Theme', 'Time of day', 'Players']);
-    await expect(info).toContainText('Classic');
+    // The Mode and the Ruleset explained (playtest of 2026-12-14), then how long it has lasted and the rest.
+    await expect(info.locator('.explain .mode b')).toHaveText('Classic');
+    await expect(info.locator('.explain .mode p')).toContainText('63 tiles');
+    await expect(info.locator('.explain .ruleset b')).not.toBeEmpty();
+    await expect(info.locator('dt')).toContainText(['Played for', 'Pack', 'Theme', 'Time of day', 'Players']);
+    await expect(info.locator('.elapsed')).toHaveText(/^0:0\d$/);
     await expect(info).not.toContainText('Room');
     // Nothing to change here: no field, no select.
     await expect(info.locator('input, select')).toHaveCount(0);

@@ -1,0 +1,193 @@
+// The quiz mode, "The wise goose" (design/gdd/quiz-mode.md, GDD 34): picked from the first
+// step, a question on screen with its countdown, the answer revealed, the tokens, the results.
+// Evidence for AC-01, AC-06, AC-13, AC-15.
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+const DAY = '2026-12-19';
+const shot = (page: Page, name: string): Promise<Buffer> => page.screenshot({ path: `production/qa/evidence/quiz-${name}-${DAY}.png` });
+
+async function open(page: Page, query: string): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(build(query));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  return errors;
+}
+
+/** From the main menu to a quiz match: Local match, the Mode, Next, the theme, then Start in the lobby. */
+async function startQuiz(page: Page, theme?: string): Promise<void> {
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await page.locator('.picker .next').click();
+  if (theme) await page.locator('.lobby select.theme').selectOption(theme);
+  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
+}
+
+/** Steps until a question waits for this screen's human; false if none came. */
+function untilOwnQuestion(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 40000 && g.scene === 'play'; n++) {
+      const s = g.state as { humanTurn: boolean };
+      if (s.humanTurn && document.querySelector('.card.question:not(.hidden) .opts button:not([disabled])')) { g.step(1); return true; }
+      if (s.humanTurn && !document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  });
+}
+
+test('the wise goose is a Mode of the first step, under the classic (GDD 34 AC-01)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
+  await page.locator('.mainmenu .newlocal').click();
+  await expect(page.locator('.picker .pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
+  await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await expect(page.locator('.picker .about-mode h3')).toContainText('The wise goose');
+  await shot(page, 'pick-mode');
+  expect(errors).toEqual([]);
+});
+
+test('a question: its answers and countdown, a key answers, the reveal, the token in the row (GDD 34 AC-06, AC-15)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  expect(await untilOwnQuestion(page)).toBe(true);
+  const card = page.locator('.card.question');
+  await expect(card.locator('.opts button')).toHaveCount(4);
+  await expect(card.locator('.bar.timer')).toBeVisible();
+  await expect(card.locator('.secs')).toHaveText(/^\d+$/);
+  await page.evaluate(() => window.game!.step(60));
+  await shot(page, 'question-desktop');
+
+  // Key 2 answers with the second answer shown; the card stays and reveals.
+  await page.evaluate(() => { const g = window.game!; g.press('Digit2'); g.step(3); });
+  await expect(card).toHaveClass(/revealed/);
+  await expect(card.locator('.opts button.right')).toHaveCount(1);
+  const wrong = await card.locator('.opts button.wrong').count();
+  await shot(page, wrong ? 'reveal-wrong' : 'reveal-right');
+  const answered = await page.evaluate(() => (window.game!.events as { type: string; index?: number | null }[]).filter(e => e.type === 'answered').at(-1));
+  expect(answered).toMatchObject({ index: 1 });
+
+  // The rows show a feather per category.
+  await expect(page.locator('.players .player').first().locator('.tokens .feather')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});
+
+test('a question that nobody answers runs out: a wrong answer (GDD 34 AC-07)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=1');
+  await startQuiz(page);
+  expect(await untilOwnQuestion(page)).toBe(true);
+  const timeout = await page.evaluate(() => {
+    const g = window.game!;
+    const events = g.events as { type: string; index?: number | null }[];
+    const before = events.filter(e => e.type === 'answered').length;
+    for (let n = 0; n < 60 * 30; n++) { g.step(1, false); if (events.filter(e => e.type === 'answered').length > before) break; }
+    return events.filter(e => e.type === 'answered').at(-1);
+  });
+  expect(timeout).toMatchObject({ index: null, correct: false });
+  expect(errors).toEqual([]);
+});
+
+test('on a phone the answers are in the card, one under the other (GDD 34 Edge Cases)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  expect(await untilOwnQuestion(page)).toBe(true);
+  const buttons = page.locator('.card.question .opts button');
+  await expect(buttons).toHaveCount(4);
+  await expect(buttons.first()).toBeVisible();
+  await expect(page.locator('.actions .act')).toHaveCount(0);
+  await shot(page, 'question-phone');
+  expect(errors).toEqual([]);
+});
+
+test('the results rank by tokens and show them (GDD 34 AC-13)', async ({ page }) => {
+  // Five feathers of six from the start: the first right answer on the sixth wins.
+  await page.addInitScript(() => {
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files);
+      const path = 'attributes/quiz.json';
+      const list = JSON.parse(new TextDecoder().decode(out.get(path)!)) as { id: string; initial?: number }[];
+      for (const a of list) if (a.id.startsWith('feather_') && a.id !== 'feather_games') a.initial = 1;
+      out.set(path, new TextEncoder().encode(JSON.stringify(list)));
+      return out;
+    };
+  });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=3');
+  await startQuiz(page);
+  // The human lets its questions run out; an AI wins at its first right answer on games.
+  const over = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 400000 && g.scene === 'play'; n++) {
+      const s = g.state as { humanTurn: boolean };
+      if (s.humanTurn && !document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    g.step(1);
+    return g.scene;
+  });
+  expect(over).toBe('results');
+  await expect(page.locator('.results li').first().locator('.tokens .feather.held')).toHaveCount(6);
+  await shot(page, 'results');
+  expect(errors).toEqual([]);
+});
+
+test('the board wraps: question tiles in their category colours, the arrow after the last tile (GDD 34 rule 5, AC-15)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=3');
+  await startQuiz(page);
+  expect(await page.evaluate(() => (window.game!.state as { board: number }).board)).toBe(42);
+  // Play (the human's questions run out, its chance cards take the first option) until a pawn's move past tile 42 is on screen.
+  const lapped = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 400000 && g.scene === 'play'; n++) {
+      const s = g.state as { humanTurn: boolean; hold: { type: string; seq: number } | null };
+      if (s.humanTurn && !document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+      const h = (g.state as typeof s).hold;
+      if (h?.type === 'moved') {
+        const e = (g.events as { seq: number; type: string; path?: number[] }[]).find(x => x.seq === h.seq);
+        if (e?.path?.includes(42) && e.path.includes(1)) { g.step(12); return true; }
+      }
+    }
+    return false;
+  });
+  expect(lapped).toBe(true);
+  await shot(page, 'wrap-arrow');
+  expect(errors).toEqual([]);
+});
+
+test('in a dark theme the question tiles keep their category colours (GDD 34 rule 7, playtest of 2026-12-20)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page, 'cyberpunk');
+  expect(await page.evaluate(() => (window.game!.state as { theme: string }).theme)).toBe('cyberpunk');
+  await page.evaluate(() => window.game!.step(30));
+  await shot(page, 'board-cyberpunk');
+  expect(errors).toEqual([]);
+});
+
+test('a right answer turns green, gives the feather and its line in the log (GDD 34 rules 15–16, AC-14, AC-15)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  expect(await untilOwnQuestion(page)).toBe(true);
+  // The right answer's place on screen, from the log: `order` says where each answer is shown.
+  const right = await page.evaluate(() => {
+    const drawn = (window.game!.events as { type: string; order?: number[] }[]).filter(e => e.type === 'questionDrawn').at(-1)!;
+    return drawn.order!.indexOf(0);
+  });
+  await page.evaluate(k => { const g = window.game!; g.press(`Digit${k + 1}`); g.step(3); }, right);
+  const card = page.locator('.card.question');
+  await expect(card).toHaveClass(/revealed/);
+  await expect(card.locator('.opts button').nth(right)).toHaveClass(/right/);
+  await expect(card.locator('.opts button.wrong')).toHaveCount(0);
+  await expect(card.locator('.who')).toContainText('right answer');
+  await shot(page, 'reveal-right');
+  // After the reveal, the feather is held in the row.
+  await page.evaluate(() => window.game!.step(180));
+  await expect(page.locator('.players .player').first().locator('.tokens .feather.held')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

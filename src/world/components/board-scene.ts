@@ -10,19 +10,33 @@ import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
-import { makeMarker, makePawn, mat, sharedMaterials, tileColor } from './figures';
+import { makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
+import { dressedColor, dressFigure, freeDressed, isPackFigure } from './pack-figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
+import { zoomBy } from './zoom';
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
-/** A seat on the table: its pawn's shape and colours (the pack theme's, GDD 2 rule 9). */
-export interface SeatView { id: string; styleIndex: number; color: string; dark: string }
+/**
+ * A seat on the table: its colours (the pack theme's, GDD 2 rule 9), its archetype, and the
+ * pack figure it wears instead when it has one (GDD 31 rule 6b).
+ */
+export interface SeatView {
+  id: string; styleIndex: number; color: string; dark: string;
+  /** The id of the pack figure on its base; absent, the archetype `styleIndex`. */
+  figure?: string;
+  /** Its colour's index: a hair of height that keeps overlapping bases from flickering. */
+  lift?: number;
+}
 
 interface Hop { from: THREE.Vector3; to: THREE.Vector3; t: number; seconds: number; height: number }
 
 interface Pawn {
   readonly group: THREE.Group;
+  readonly seat: SeatView;
+  /** The light of its colour on the ground around the base, by night (request of 2026-12-20). */
+  readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   tile: number;
   hops: Hop[];
 }
@@ -37,12 +51,17 @@ export interface SceneOptions {
   theme?: Theme;
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
+  /** The pack's figures by id, fitted to a base (pack-figures.ts); null for one that did not load. */
+  figures?: ReadonlyMap<string, THREE.Object3D | null>;
+  /** Told the sky's colour (`#rrggbb`) when it is set and each time day and night move it. */
+  onSky?: (hex: string) => void;
 }
 
 /** The 3D view of a match. */
 export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
+  private readonly onSky?: (hex: string) => void;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly spots: TileSpot[];
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
@@ -67,6 +86,10 @@ export class BoardScene {
   private focusId: string | null = null;
   private baseYaw = 0;
   private userYaw = 0;
+  /** The player's zoom, a logarithm of the distance factor: 0 is the configured view (GDD 18 rule 8). */
+  private userZoom = 0;
+  /** True when the view changed since the last frame drawn (a wheel step), so the next frame is drawn. */
+  private viewChanged = false;
   private returning = false;
   private pulse: { tile: number; t: number } | null = null;
   private readonly radius: number;
@@ -75,6 +98,10 @@ export class BoardScene {
   private sun!: THREE.DirectionalLight;
   /** A check's cheap table: its pixel ratio is the check's, not the performance mode's. */
   private readonly cheap: boolean;
+  /** The pack's figures by id: a seat that chose one wears it on its base (GDD 31 rule 6b). */
+  private figures: ReadonlyMap<string, THREE.Object3D | null>;
+  /** The soft round light under the pawns at night, shared by them all. */
+  private glowMap: THREE.Texture | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -86,18 +113,22 @@ export class BoardScene {
     const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.cheap = opts.cheap;
+    this.figures = opts.figures ?? new Map();
     const theme = opts.theme;
     this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
     this.look = theme?.scene ?? {};
     this.lights = sceneLights(theme);
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
+    this.onSky = opts.onSky;
+    this.onSky?.(`#${this.scene.background.getHexString()}`);
 
-    this.spots = spiralLayout(pack.board.length + 1, cfg.layout);
+    // A board that wraps has one more spot after the last tile: the arrow back to the start (GDD 34 rule 5).
+    this.spots = spiralLayout(pack.board.length + 1 + (pack.board.wrap ? 1 : 0), cfg.layout);
     const radius = layoutRadius(this.spots);
     this.radius = radius;
     this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
-    this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8);
+    this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8 * Math.max(1, cfg.camera.zoomMax));
 
     this.addLights(radius, shadows, opts.performance ?? false);
     // Everything that never moves, baked into one mesh and the tile numbers into another.
@@ -141,7 +172,16 @@ export class BoardScene {
   movePawn(id: string, path: number[], hopSeconds: number, cause: string): void {
     const p = this.pawns.get(id)!;
     let from = p.group.position.clone();
+    const len = this.pack.board.length;
+    let prev = p.tile;
     for (const tile of path) {
+      // Past the last tile of a board that wraps: over the arrow, then an arc to tile 1 (GDD 34 rule 5).
+      if (this.pack.board.wrap && prev === len && tile === 1) {
+        const over = this.tileCenter(len + 1);
+        p.hops.push({ from, to: over, t: 0, seconds: hopSeconds, height: 0.35 });
+        from = over;
+      }
+      prev = tile;
       const to = this.tileCenter(tile);
       const far = from.distanceTo(to) > this.cfg.layout.spacing * 1.6; // a jump: one tall, slow arc
       const hop = { from, to, t: 0, seconds: hopSeconds * (far ? Math.max(1, path.length === 1 ? 3 : 1) : 1), height: far ? 1.6 : 0.35 };
@@ -176,9 +216,11 @@ export class BoardScene {
 
   /** The pill for a move, over the tile it arrives on: "−3 [tile]" (design/gdd/attributes.md, rule 7). */
   movePill(from: number, to: number): void {
+    // On a board that wraps, from 40 to 3 is +5, not −37 (GDD 34 rule 2).
     const len = this.pack.board.length;
-    const tile = this.pack.board.tiles.get(to);
-    this.pill(this.tileCenter(to), pillLook(to - from), { kind: 'tile', color: tileColor(tile, to, len, this.tilePlain, this.look.tiles), label: String(to) });
+    let delta = to - from;
+    if (this.pack.board.wrap && Math.abs(delta) > len / 2) delta -= Math.sign(delta) * len;
+    this.pill(this.tileCenter(to), pillLook(delta), { kind: 'tile', color: this.tint(to), label: String(to) });
   }
 
   private pill(at: THREE.Vector3, look: PillLook | null, icon: PillIcon): void {
@@ -206,6 +248,7 @@ export class BoardScene {
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
+      if (isPackFigure(o)) { freeDressed(o); return; } // the pack's figures are shared with the next table (pack-figures.ts)
       o.geometry.dispose();
       for (const m of ([] as THREE.Material[]).concat(o.material)) {
         if (shared.has(m)) continue;
@@ -219,7 +262,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
+    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
       || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -236,7 +279,24 @@ export class BoardScene {
   }
 
   /** True when the player has turned the camera away from the focus. */
-  get offFocus(): boolean { return Math.abs(this.userYaw) > this.cfg.camera.offFocus && !this.returning; }
+  get offFocus(): boolean {
+    const c = this.cfg.camera;
+    return (Math.abs(this.userYaw) > c.offFocus || Math.abs(this.userZoom) > c.offZoom) && !this.returning;
+  }
+
+  /** The player's zoom as a distance factor (1 = the configured view). */
+  get zoom(): number { return Math.exp(this.userZoom); }
+
+  /**
+   * Zooms the view by `delta` (a logarithm: positive moves away, negative comes closer),
+   * between `zoom_min` and `zoom_max` (GDD 18 rule 8). Stops a return to the focus.
+   */
+  zoomBy(delta: number): void {
+    if (delta === 0) return;
+    this.returning = false;
+    this.userZoom = zoomBy(this.userZoom, delta, { min: this.cfg.camera.zoomMin, max: this.cfg.camera.zoomMax });
+    this.viewChanged = true;
+  }
 
   /** Turns the camera by a drag of `dx` pixels. */
   drag(dx: number): void {
@@ -294,13 +354,14 @@ export class BoardScene {
     }
     if (this.returning) {
       this.userYaw *= Math.exp(-6 * dt);
-      if (Math.abs(this.userYaw) < 0.005) { this.userYaw = 0; this.returning = false; }
+      this.userZoom *= Math.exp(-6 * dt);
+      if (Math.abs(this.userYaw) < 0.005 && Math.abs(this.userZoom) < 0.005) { this.userYaw = 0; this.userZoom = 0; this.returning = false; }
     }
     this.placeCamera(dt);
   }
 
   /** Draws a frame. */
-  render(): void { this.renderer.render(this.scene, this.camera); this.lightChanged = false; }
+  render(): void { this.renderer.render(this.scene, this.camera); this.lightChanged = false; this.viewChanged = false; }
 
   // ── Building ─────────────────────────────────────────────────────────────────────
 
@@ -337,6 +398,15 @@ export class BoardScene {
     still.add(table);
   }
 
+  /** The finish's index: the last tile, or none (−1) on a board that wraps (GDD 34 rule 2). */
+  private get finish(): number { return this.pack.board.wrap ? -1 : this.pack.board.length; }
+
+  /** A tile's colour: the theme's, its category's on a question tile (GDD 34 rule 7), its look's. */
+  private tint(i: number): string {
+    const cats = new Map(this.pack.categories.map(c => [c.id, c.color]));
+    return tileColor(this.pack.board.tiles.get(i), i, this.finish, this.tilePlain, this.look.tiles, cats);
+  }
+
   /** The tiles and their markers into `still`; returns where each tile's number lies. */
   private addTiles(still: THREE.Group): LabelSpot[] {
     const len = this.pack.board.length;
@@ -344,7 +414,8 @@ export class BoardScene {
     const labels: LabelSpot[] = [];
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);
-      const tile = new THREE.Mesh(geo, mat(tileColor(def, i, len, this.tilePlain, this.look.tiles)));
+      const arrow = this.pack.board.wrap && i === len + 1;
+      const tile = new THREE.Mesh(geo, mat(arrow ? this.tilePlain : this.tint(i)));
       tile.position.set(s.x, 0, s.z);
       tile.userData.tileId = i;
       still.add(tile);
@@ -353,13 +424,21 @@ export class BoardScene {
       const label = new THREE.Object3D();
       label.rotation.set(-Math.PI / 2, outward, 0, 'YXZ');
       label.position.set(s.x, 0.065, s.z);
-      if (def || i === len) {
+      if (def || i === this.finish) {
         label.scale.setScalar(0.55);
         label.position.set(s.x + Math.sin(outward) * 0.3, 0.065, s.z + Math.cos(outward) * 0.3); // the outer edge, nearest the camera
       }
       label.updateMatrix();
+      if (arrow) {
+        // No number, nobody stops here: an arrow turned towards tile 1 (GDD 34 rule 5).
+        const a = wrapArrowMarker();
+        const one = this.spots[1];
+        a.rotation.y = Math.atan2(one.x - s.x, one.z - s.z);
+        tile.add(a);
+        return;
+      }
       labels.push({ matrix: label.matrix.clone(), tile: i });
-      const marker = makeMarker(def, i, len);
+      const marker = makeMarker(def, i, this.finish);
       if (marker) {
         marker.position.set(-Math.sin(outward) * 0.08, 0.06, -Math.cos(outward) * 0.08);
         marker.rotation.y = s.heading + (marker.userData.alongPath === -1 ? Math.PI : 0);
@@ -378,7 +457,7 @@ export class BoardScene {
     const perRow = Math.ceil(Math.sqrt(this.spots.length));
     const numbers = new THREE.Mesh(
       bakeLabels(labels, 0.62, perRow),
-      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(tileColor(this.pack.board.tiles.get(n), n, this.pack.board.length, this.tilePlain, this.look.tiles))), transparent: true }), this.lift),
+      withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(this.tint(n))), transparent: true }), this.lift),
     );
     this.scene.add(numbers);
     still.traverse(o => { if (o instanceof THREE.Mesh && o.geometry !== body.geometry) o.geometry.dispose(); });
@@ -453,9 +532,11 @@ export class BoardScene {
   /** Sets sky, fog, lights and neon between day and night (`nightNow`). */
   private applyNight(): void {
     this.lightChanged = true;
+    this.applyPawnGlow();
     const k = this.nightNow, d = this.lights.day, n = this.lights.night;
     const mix = (a: string, b: string): THREE.Color => new THREE.Color(a).lerp(new THREE.Color(b), k);
     (this.scene.background as THREE.Color).copy(mix(d.sky, n.sky));
+    this.onSky?.(`#${(this.scene.background as THREE.Color).getHexString()}`);
     (this.scene.fog as THREE.Fog).color.copy(mix(d.sky, n.sky));
     this.hemi.color.copy(mix(d.hemi_sky, n.hemi_sky));
     this.hemi.groundColor.copy(mix(d.hemi_ground, n.hemi_ground));
@@ -467,6 +548,11 @@ export class BoardScene {
     const pulse = 0.85 + 0.15 * Math.sin(this.neonClock * 2.2);
     (this.halos.material as THREE.PointsMaterial).opacity = (neon.day + (neon.night - neon.day) * k) * pulse;
     this.neonLights.forEach((l, i) => { l.intensity = (0.6 + 5.4 * k) * (0.85 + 0.15 * Math.sin(this.neonClock * 1.7 + i)); });
+  }
+
+  /** The pawns' glow follows the night: none by day, so it costs no draw call then. */
+  private applyPawnGlow(): void {
+    for (const p of this.pawns.values()) setGlow(p.glow, this.nightNow);
   }
 
   /** A pawn for a player who came in mid-match (GDD 1 rule 18), on the start tile; nothing if it has one. */
@@ -489,10 +575,66 @@ export class BoardScene {
   /** The players with a pawn on the table, for the checks. */
   get pawnIds(): string[] { return [...this.pawns.keys()]; }
 
+  /** The players whose pawn wears a pack figure (GDD 13 rule 7), for the checks. */
+  get figurePawnIds(): string[] {
+    return [...this.pawns].filter(([, p]) => {
+      const f = p.group.getObjectByName('body')?.getObjectByName('figure');
+      return f !== undefined && isPackFigure(f);
+    }).map(([id]) => id);
+  }
+
+  /** The colour each pawn's figure wears where it takes the player's (GDD 2 rule 13), by player: for the checks. */
+  get tintedPawns(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [id, p] of this.pawns) {
+      const c = dressedColor(p.group);
+      if (c !== null) out[id] = c;
+    }
+    return out;
+  }
+
   private addPawn(seat: SeatView): void {
-    const g = makePawn(seat.styleIndex, seat.color, seat.dark);
+    const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat), seat.lift);
+    // By night a light of the pawn's colour on the ground around its base, so it is found at a
+    // glance on the board (request of 2026-12-20). It travels with the pawn.
+    this.glowMap ??= haloTexture();
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(PAWN_GLOW_SIZE, PAWN_GLOW_SIZE), new THREE.MeshBasicMaterial({
+      map: this.glowMap, color: seat.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.01;
+    glow.renderOrder = 1;
+    g.add(glow);
+    setGlow(glow, this.nightNow);
     this.scene.add(g);
-    this.pawns.set(seat.id, { group: g, tile: 0, hops: [] });
+    this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [] });
+  }
+
+  /**
+   * A copy of the pack figure this seat wears, in the seat's colour where the figure takes it
+   * (GDD 2 rule 13), or null for its archetype (also when the figure did not load).
+   */
+  private figureFor(seat: SeatView): THREE.Object3D | null {
+    const f = seat.figure ? this.figures.get(seat.figure) : null;
+    return f ? dressFigure(f, seat.color) : null;
+  }
+
+  /**
+   * The pack's figures arrived (they decode after the table is built): each pawn puts on its
+   * figure, or its archetype again for a seat with none.
+   */
+  setFigures(figures: ReadonlyMap<string, THREE.Object3D | null>): void {
+    this.figures = figures;
+    for (const p of this.pawns.values()) {
+      const body = p.group.getObjectByName('body');
+      const old = body?.getObjectByName('figure');
+      if (!body || !old) continue;
+      body.remove(old);
+      old.traverse(o => { if (!(o instanceof THREE.Mesh)) return; if (isPackFigure(o)) freeDressed(o); else o.geometry.dispose(); });
+      const next = this.figureFor(p.seat) ?? makeArchetype(p.seat.styleIndex, p.seat.color, p.seat.dark);
+      next.name = 'figure';
+      body.add(next);
+    }
   }
 
   // ── Animation and camera ─────────────────────────────────────────────────────────
@@ -513,7 +655,7 @@ export class BoardScene {
       const c = this.tileCenter(tile);
       list.forEach((p, k) => {
         const a = (k / list.length) * Math.PI * 2;
-        const r = list.length > 1 ? 0.24 : 0;
+        const r = list.length > 1 ? 0.3 : 0; // a base's radius is 0.35: two side by side barely overlap
         p.group.position.set(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
       });
     }
@@ -552,10 +694,12 @@ export class BoardScene {
     want = this.baseYaw + this.userYaw;
     // A tall, narrow screen (a phone held upright) sees less across: step back and look more from above.
     const portrait = Math.max(1, 1 / this.camera.aspect);
-    const dist = c.distance * Math.sqrt(portrait), height = c.height * portrait;
+    // The player's zoom scales distance and height together: the angle stays, the view grows (rule 8).
+    const zoom = Math.exp(this.userZoom);
+    const dist = c.distance * Math.sqrt(portrait) * zoom, height = c.height * portrait * zoom;
     this.camera.position.set(this.focus.x + Math.sin(want) * dist, height, this.focus.z + Math.cos(want) * dist);
     // Upright, look a little past the pawn so it sits lower on screen, with more board above it.
-    const ahead = (portrait - 1) * 1.6;
+    const ahead = (portrait - 1) * 1.6 * zoom;
     this.camera.lookAt(this.focus.x - Math.sin(want) * ahead, 0.3, this.focus.z - Math.cos(want) * ahead);
     const fog = this.scene.fog as THREE.Fog, range = Math.hypot(dist, height);
     fog.near = range * 1.1 + this.radius * 0.8;
@@ -593,4 +737,15 @@ export function sceneLights(theme: Theme | undefined): { day: SceneLight; night:
     sky: theme?.colors.forced_dark_sky ?? '#90a0a9', hemi_sky: '#9aa6c8', hemi_ground: '#3a4050', hemi: 0.7, sun: '#b8c4e8', sun_intensity: 0.7,
   };
   return { day, night };
+}
+
+/** The side of the square that carries a pawn's night glow: a little more than a tile. */
+const PAWN_GLOW_SIZE = 1.5;
+/** How bright the glow is at full night (0–1). */
+const PAWN_GLOW_NIGHT = 0.75;
+
+/** Sets a pawn's glow for `night` (0 day, 1 night); hidden by day. */
+function setGlow(glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>, night: number): void {
+  glow.material.opacity = PAWN_GLOW_NIGHT * night;
+  glow.visible = night > 0.02;
 }

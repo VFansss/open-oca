@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita", 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -39,7 +39,7 @@ qualunque altro.
 | Sorgente | Fase | Come si sceglie |
 |---|---|---|
 | **Inclusa** nella build (`assets/openoca/packs/<id>/`) | MVP | menu principale, oppure `?pack=<id>` nel link |
-| **File locale**: uno zip o una cartella scelti dal giocatore (selettore o trascinamento) | dopo l'MVP (decisione 2026-12-12) | colonna "Da un file" della schermata "Carica un pack" (GDD 22, regola 5b), oggi "(in arrivo)" |
+| **File locale**: uno zip scelto dal giocatore (selettore o trascinamento); la cartella resta per dopo | Vertical Slice (decisione 2026-12-19) | colonna "Da un file" della schermata "Carica un pack" (GDD 22, regola 5b) |
 | **URL**: uno zip scaricato da un indirizzo `https://` | Vertical Slice | `?pack=https://…` nel link; la colonna "Da un link" della schermata "Carica un pack" lo spiega, oggi "(in arrivo)" |
 
 I pack inclusi sono fidati (passano dai test del repository); file e URL no.
@@ -49,6 +49,11 @@ dall'MVP finché il formato del pack non è definito sul serio (GDD 14, temi ed
 eventi). La schermata "Carica un pack" c'è e mostra le due strade come "(in
 arrivo)"; il codice che apre lo zip, lo fonde con il base e lo valida (regole
 2–4, 12) resta, con i suoi test unitari, pronto per la colonna "Da un file".
+
+**Decisione 2026-12-19.** Con le figure nei pack (GDD 2, regola 13) la colonna
+"Da un file" diventa attiva: lo zip si apre, si fonde con il base e si valida
+con il codice delle regole 2–4 e 12. Un pack valido si aggiunge ai pack del
+menu principale e diventa quello scelto. "Da un link" resta "(in arrivo)".
 
 **2. Dallo zip alla mappa dei file.** Lo zip si apre nel browser con una
 libreria JavaScript scelta nell'ADR-0005 (candidata: `fflate`, piccola e senza
@@ -63,11 +68,11 @@ test):
 
 | Limite | Valore | Errore |
 |---|---|---|
-| Zip scaricato o aperto | 16 MB | `pack_too_big` |
+| Zip scaricato o aperto | 64 MB | `pack_too_big` |
 | File nello zip | 500 | `too_many_files` |
 | Un file decompresso | 8 MB | `file_too_big` |
 | Un file JSON decompresso | 1 MB | `file_too_big` |
-| Pack decompresso in tutto | 32 MB | `pack_too_big` |
+| Pack decompresso in tutto | 128 MB | `pack_too_big` |
 | Rapporto di compressione di un file | 100:1 | `suspicious_compression` |
 | `preview.png` | 512×512 px, 300 KB | `preview_too_big` (avviso: l'anteprima si ignora) |
 
@@ -100,6 +105,7 @@ Regole per file:
 | `tile_types.json` | chiave del tipo | stessa chiave: si fondono i campi (`effects` si sostituisce intero); nuova: si aggiunge |
 | `board.json` | `length`; `tiles` per indice | `length` si sostituisce; una casella con lo stesso indice si sostituisce intera |
 | `events.json` | gruppo, poi `id` dell'evento | stesso gruppo e `id`: l'evento si sostituisce intero; nuovo: si aggiunge in fondo al gruppo |
+| `figures.json` | `id` | stesso `id`: si fondono i campi; `id` nuovo: si aggiunge in fondo; i `.glb` seguono la riga degli altri asset |
 | `themes/<tema>/…` | percorso | un file con lo stesso percorso si sostituisce; nuovi file e temi si aggiungono |
 | altri asset | percorso | come i temi |
 
@@ -120,13 +126,15 @@ del GDD 2.
 `version` del pack giocato, gli `id` e le `version` della catena dei base e
 l'hash del pack fuso (`Pack.hash`). Un replay o un giocatore in rete con un pack
 diverso (hash diverso) è rifiutato con un messaggio che nomina le due versioni.
+In rete il controllo si fa quando l'ospite entra nella stanza, prima della
+partita (GDD 6, regola 3d).
 
 **10. Nessuna richiesta di rete dal pack.** Nessun dato di un pack può far
 scaricare qualcosa: gli asset sono solo percorsi interni (GDD 2), gli SVG non
 hanno riferimenti esterni, e il base si cerca solo tra i pack già disponibili,
 mai a un indirizzo scritto nel pack.
 
-**11. URL** (Vertical Slice). Solo `https://`; il download si interrompe a 16 MB o
+**11. URL** (Vertical Slice). Solo `https://`; il download si interrompe a 64 MB o
 dopo 15 s; il tipo dichiarato dal server si ignora (conta la firma dello zip); il
 server deve permettere CORS, altrimenti errore `url_blocked` con una frase che
 spiega cosa fare. Prima di giocare un pack da URL il menu principale mostra il dominio
@@ -142,7 +150,9 @@ pack incluso di default, se non è valido, ferma il gioco sulla schermata
 d'errore (AC-20 del GDD 2, già in gioco).
 
 **13. Memoria della visita.** I pack caricati da file o URL restano disponibili
-fino alla chiusura della pagina; non si salvano sul dispositivo nell'MVP.
+fino alla chiusura della pagina; non si salvano sul dispositivo (decisione
+dell'utente del 2026-12-19: più avanti, Open Questions). Chi ricarica la pagina,
+o apre il link di una stanza in una pagina nuova, carica di nuovo lo zip.
 
 ### States and Transitions
 
@@ -163,7 +173,7 @@ Questi stati precedono quelli del GDD 2 ("Ricevuto" e successivi).
 | 2 Formato dei pack | la mappa dei file, il pack fuso, i limiti di dimensione, `remove` | validatore, schema, stati da "Ricevuto" in poi |
 | 1 Regista / ADR-0001 | id, versioni e hash del pack (regola 9) | il record della partita |
 | 5 Localizzazione | la fusione dei Testi per lingua (regola 7) | — |
-| 6 Rete | il pack e il suo hash da mandare ai peer | — |
+| 6 Rete | id, versione, nome e hash del pack della stanza (GDD 6, regola 3d); il pack non viaggia in rete | — |
 | 26 Pipeline asset | — | i pack inclusi, già controllati |
 | 22 Schermate (menu principale) | l'elenco dei pack disponibili, i problemi di un pack | la scelta del giocatore, il pulsante "Carica un pack" |
 | 31 Lobby | il pack scelto e i suoi temi | — |
@@ -267,7 +277,7 @@ conferma prima di giocare.
   **THEN** errore `base_chain`.
 - **AC-08** — **GIVEN** un pack completo con un `remove`, **WHEN** si valida,
   **THEN** errore `remove_in_full_pack`.
-- **AC-09** *(sospeso il 2026-12-12: nessuna schermata carica un file; l'e2e è in `test.skip`)* — **GIVEN** il menu principale con `openoca` scelto, **WHEN** il giocatore carica
+- **AC-09** *(sospeso il 2026-12-12, ripreso il 2026-12-19 con la colonna "Da un file")* — **GIVEN** il menu principale con `openoca` scelto, **WHEN** il giocatore carica
   uno zip non valido, **THEN** il menu mostra i problemi e resta su `openoca`;
   "Gioca" avvia `openoca`.
 - **AC-10** — **GIVEN** una partita registrata con un derivato, **WHEN** si fa il
@@ -276,11 +286,16 @@ conferma prima di giocare.
 - **AC-11** *(Full Vision: spostato dal Vertical Slice dall'utente il 2026-12-14, con i pack della community)* — **GIVEN** `?pack=https://esempio.it/p.zip`, **WHEN**
   si apre il link, **THEN** il menu principale mostra "Pack da esempio.it" e chiede conferma
   prima di giocare.
+- **AC-12** *(2026-12-19)* — **GIVEN** la schermata "Carica un pack", **WHEN** si
+  trascina sulla schermata lo zip di un derivato di `openoca` con delle figure,
+  **THEN** si torna al menu principale con quel pack scelto, e il pack ha le
+  figure del derivato; lo stesso zip scelto con "Scegli uno zip" dà lo stesso
+  `Pack.hash`.
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
 | ADR-0005: libreria zip (fflate o altra), versione esatta e licenza | technical-director | prima della prima storia del GDD 3 |
-| Salvare i pack caricati sul dispositivo (IndexedDB) per ritrovarli alla visita dopo? | utente | dopo l'MVP |
+| Salvare i pack caricati sul dispositivo (IndexedDB) per ritrovarli alla visita dopo? | utente (2026-12-19: "più avanti") | dopo le figure nei pack |
 | Elenco di pack consigliati da un indice online? | utente | Full Vision |

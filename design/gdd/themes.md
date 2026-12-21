@@ -2,14 +2,14 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-19
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
 
 ## Summary
 
-Un tema è l'aspetto di un pack: colori dei giocatori e dei loro simboli, colori
+Un tema è l'aspetto di un pack: colori dei giocatori, colori
 del tavolo, del tabellone, dell'interfaccia e del regista, e più avanti modelli,
 materiali e luci. Sta in `themes/<id>/theme.json` dentro il pack; un pack ne ha
 almeno uno, la lobby sceglie quale. Le regole non cambiano mai con il tema. Il
@@ -43,7 +43,7 @@ non cambia il default).
 
 | Chiave | Che cosa colora | openoca |
 |---|---|---|
-| `players` | 12 `{ color, symbol }`, uno per posto (GDD 13) | art bible §4c |
+| `players` | 12 `{ color }`, uno per posto (GDD 13) | art bible §4c |
 | `variant_ink` | l'inchiostro della variante scura di ogni colore | `#2b2433` |
 | `table_frame` | il tavolo-cornice del diorama | `#2d1c12` |
 | `tile_plain` | tabellone e casella semplice | `#f3e7cf` |
@@ -84,17 +84,18 @@ contrasto del tavolo con tabellone e sfondo, il grigio del regista, la
 luminosità delle caselle (chiare ≥ 75 o scure ≤ 30), il tetto del cielo. Un
 tema che non passa è un errore del pack.
 
-**4. Simboli.** `symbol` è uno dei simboli di `PLAYER_SYMBOLS` (cuore, rombo,
-stella, …). La pedina e la sua icona 2D hanno la stessa sagoma (art bible §5).
+**4. Simboli.** Tolti (decisione dell'utente del 2026-12-19: "solo colore"): un giocatore si riconosce solo dal colore. Una
+chiave `symbol` in `players` è un errore di chiave sconosciuta (GDD 2, regola 3).
 
 **4b. Le pedine di openoca sono sempre le stesse** (decisione dell'utente
-2026-12-07). Nel pack `openoca` ogni tema ha i 12 colori, i 12 simboli e
+2026-12-07). Nel pack `openoca` ogni tema ha i 12 colori e
 `variant_ink` del Diorama pastello, nello stesso ordine: Tu è sempre rossa
 col cuore, Bruna blu, Ottavio oliva, Gemma verde, e così via. Un personaggio
 si riconosce da una partita all'altra qualunque sia il tema. Il formato lo
-permette ancora a un pack custom (un tema può dare altri colori); quando i pack
-porteranno personaggi propri, il giocatore potrà scegliere il proprio colore
-(Open Questions). In un tema scuro (`dark: true`) il colore di ogni pedina si
+permette ancora a un pack custom (un tema può dare altri colori). Dal
+2026-12-19 un pack può portare figure proprie (GDD 2, regola 13; GDD 13,
+regola 7); la scelta del proprio colore arriverà con la nuova scelta dei
+personaggi (Open Questions). In un tema scuro (`dark: true`) il colore di ogni pedina si
 misura contro le caselle scure (`tile_plain`, ≥ 3:1), su cui la pedina sta; la
 cornice chiara e la variante scura contro le caselle si misurano solo nei temi
 chiari (GDD 2, D2).
@@ -107,7 +108,7 @@ chiari (GDD 2, D2).
 tavolo e le caselle, le luci di giorno e di notte, i bagliori (regola 10),
 l'interfaccia (regola 11) e le parole del gioco: eventi, caselle, valuta, nomi
 dei gruppi di eventi (regola 12, regola 2b). Non cambia le sagome delle pedine
-(GDD 13) né le regole. Senza `scene`, `ui` e `texts` un tema è il diorama
+né le figure di un pack (GDD 13, regola 7), né le regole. Senza `scene`, `ui` e `texts` un tema è il diorama
 pastello dell'art bible con i suoi colori dei giocatori.
 
 **7. Cambio di tema.** In lobby cambia subito il tavolo e l'interfaccia; i
@@ -138,7 +139,15 @@ timeline, il budget di prestazioni (GDD 27).
 catalogo del motore (`meadow` prato, `city` città al neon, `deadwood` bosco
 morto, `sakura` ciliegi e lanterne, `asteroids` campo di asteroidi con stelle e
 pianeta, `christmas` abeti innevati con le lucine e la stella in cima, regali e
-pupazzi di neve, 2026-12-12), mai modelli del pack; `decor_colors`: tre colori (principale,
+pupazzi di neve, 2026-12-12; dal 2026-12-21 `marina` il mare con pontili, barche a vela e
+yacht, salvagenti, boe e un faro, `downtown` una città d'affari con la circonvallazione,
+semafori, lampioni, parcheggi con le auto e grattacieli sempre più alti verso l'esterno,
+`mountains` una città d'inverno senza neve, con palazzi signorili di pietra e tetti di
+coppi, la strada con le rotonde, pini e alberi spogli e le montagne che chiudono
+l'orizzonte), mai modelli del pack. La telecamera sta circa 8,5 fuori dal bordo del tavolo
+e guarda verso il centro: ciò che sta tra lei e il tavolo resta basso, ciò che è alto
+(grattacieli, montagne, il faro) sta più in là e si vede di là dal tavolo o allontanando
+la vista; `decor_colors`: tre colori (principale,
 secondo, accento); `ground` e `table`; `tiles`: colori delle caselle per
 `start`, `finish`, aspetto (`goose`, `well`, …), `aspetto_rilievo` o rilievo;
 `day` e `night`: cielo (anche nebbia), luce del cielo e del suolo con
@@ -190,7 +199,7 @@ Nessuno: il tema è dati, scelto in lobby e fisso per la partita.
 |---|---|---|
 | 2 Formato | — | schema e controlli dei colori |
 | 3 Caricamento | — | i temi del pack e dei pack derivati |
-| 13 Giocatori | — | colore e simbolo per posto |
+| 13 Giocatori | — | colore per posto |
 | 17 Rendering | — | colori, più avanti modelli e luci |
 | 20, 21 Timeline e HUD | — | colori dei giocatori e del regista |
 | 25 Impostazioni | — | `ui_theme` |
@@ -219,7 +228,7 @@ I controlli numerici sono del GDD 2 (D2–D6) con le soglie di `COLOR_RULES` in
 
 - **Se un pack non ha temi**: errore del pack (un tema è obbligatorio).
 - **Se un tema ha 11 colori di giocatori**: errore (servono esattamente 12).
-- **Se due colori sono troppo vicini** (ΔE < 20): errore con i due simboli
+- **Se due colori sono troppo vicini** (ΔE < 20): errore con i due colori
   nominati.
 - **Se un pack derivato aggiunge un tema**: compare in lobby accanto a quelli
   del pack base (GDD 3, unione).
@@ -262,7 +271,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 |---|---|---|
 | Regola 2 | [pack-format.md](pack-format.md), regola 9 | chiavi colore |
 | Regola 3, Formulas | [pack-format.md](pack-format.md), D2–D6 | controlli |
-| Regole 4, 5 | art bible §4c, §5 | simboli, variante scura |
+| Regola 5 | art bible §4c, §5 | variante scura |
 | Regola 8 | [settings.md](settings.md), `ui_theme`; art bible §2 | chiaro e scuro |
 | Regola 9 | art bible §1 "Cosa può cambiare un tema" | limiti |
 
@@ -271,7 +280,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 - **AC-01** — **GIVEN** il pack openoca, **WHEN** si valida, **THEN** il tema
   `openoca` passa tutti i controlli D2–D6.
 - **AC-02** — **GIVEN** un tema con due colori a ΔE 10, **WHEN** si valida,
-  **THEN** c'è un errore che nomina i due simboli.
+  **THEN** c'è un errore che nomina i due colori.
 - **AC-03** — **GIVEN** un pack con due temi, **WHEN** si sceglie il secondo in
   lobby, **THEN** i colori dei posti sono quelli del secondo tema.
 - **AC-04** — **GIVEN** il tema scelto, **WHEN** parte la partita, **THEN** le
@@ -284,7 +293,10 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 - **AC-07** — **GIVEN** il pack openoca, **WHEN** si apre la lobby, **THEN** il
   tema scelto è "Diorama pastello" (id `openoca`) e il menu offre anche
   `cyberpunk`, `fantasy`, `japan`, `christmas` ("Natale sulla neve", 2026-12-12),
-  `space`, tutti validi D2–D6; su un tema
+  `space`, e dal 2026-12-21 `marina` ("Marina": un porticciolo), `downtown`
+  ("Downtown": il centro d'affari di una grande città) e `mountain` ("Città di
+  montagna": una città d'inverno tra i monti, fredda ma senza neve), tutti validi
+  D2–D6, ognuno con la sua traccia (GDD 23); su un tema
   `dark` i numeri delle caselle sono chiari.
 - **AC-08** — **GIVEN** il menu principale o la pausa, **WHEN** si preme il
   sole/luna, **THEN** l'interfaccia passa all'altra luce, la scena va alla notte
@@ -295,14 +307,14 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   (`tests/unit/game/pack/theme-rich.test.ts`; e2e per ogni tema).
 - **AC-10** — **GIVEN** una palette `ui` con `muted` sotto 4,5:1 su `panel`,
   **WHEN** si valida, **THEN** errore `color_contrast` su `ui.<modo>.muted`; con
-  ognuno dei cinque temi, di giorno e di notte, ogni testo a schermo ha
+  ognuno dei temi, di giorno e di notte, ogni testo a schermo ha
   contrasto ≥ 4,5:1 (e2e).
 - **AC-11** — **GIVEN** un tema che rinomina un evento che il pack non ha, o dà
   una scelta in meno, **WHEN** si valida, **THEN** errore `theme_text_unknown` o
   `theme_text_options`. Screenshot di giorno e di notte:
-  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`christmas`, `japan`, `space`: 2026-12-12, after the ids moved to English).
+  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`christmas`, `japan`, `space`: 2026-12-12, after the ids moved to English; `marina`, `downtown`, `mountain`: 2026-12-21).
 - **AC-12** — **GIVEN** il pack `openoca`, **WHEN** si confrontano i suoi temi,
-  **THEN** ognuno ha i colori, i simboli e `variant_ink` del Diorama pastello
+  **THEN** ognuno ha i colori e `variant_ink` del Diorama pastello
   nello stesso ordine; **GIVEN** un tema scuro con caselle `#3a3446`, **WHEN** si
   valida, **THEN** errore `color_contrast` di ogni pedina troppo scura contro
   `tile_plain` (`tests/unit/game/pack/theme-rich.test.ts`).
@@ -311,7 +323,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Scelta del proprio colore quando un pack porta personaggi propri (regola 4b) | utente | con i personaggi custom nei pack |
+| Scelta del proprio colore quando un pack porta personaggi propri (regola 4b) | utente | con la nuova scelta dei personaggi (lavoro a parte, 2026-12-19; GDD 13) |
 | Portare tavolo, caselle, sfondo e interfaccia sui colori del tema (oggi sono nel codice di `board-scene.ts`) | technical-artist | prima storia di questo sistema |
 | Chiavi per modelli (tabellone, dado), materiali, luci e ambiente | technical-artist, art-director | con il GDD 17 e il GDD 19 |
 | Interfaccia scura (`ui_theme`) non ancora fatta | ui-programmer | MVP, con il GDD 25 |

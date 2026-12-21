@@ -21,6 +21,9 @@ export const HUD_CSS = `
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
+/* A button's text is the interface's ink, light or dark, not the browser's black: any rule that
+   gives a button its own colour still wins (:where adds no weight). */
+.hud :where(button) { color: var(--ink); }
 .hud kbd { font: 11px/1 var(--font); background: var(--kbd); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-right: 6px; color: var(--kbd-ink); }
 .hud svg.pawn, .hud .ic svg { width: 28px; height: 28px; flex: none; }
 
@@ -76,12 +79,21 @@ export const HUD_CSS = `
 .turbo .bolts { display: inline-flex; gap: 1px; color: var(--strong); }
 .turbo .bolt { width: 11px; height: 15px; }
 .side .turbo.on, .lobby .turbo.on { border-color: var(--strong); }
-.side .turbo.hyper, .lobby .turbo.hyper { background: var(--strong); color: #fff; }
-.turbo.hyper .bolts { color: #fff; }
+/* Hyperturbo reads like turbo, a second bolt more (playtest 2026-12-14: the white one did not read). */
 .side .turbo kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .7; }
 .player { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 12px; padding: 5px 10px 5px 6px;
   border-left: 5px solid var(--c); box-shadow: 0 2px 6px rgba(70,55,60,.15); min-width: 190px; transition: transform .2s; }
-.player.turn { transform: translateX(6px); box-shadow: 0 0 0 2px var(--c), 0 3px 10px rgba(70,55,60,.25); }
+.player.turn { transform: translateX(6px); box-shadow: 0 0 0 3px var(--d), 0 3px 10px rgba(70,55,60,.3); }
+/* "YOU" and "NOW" beside the rows (playtest of 2026-12-14): strong contrast in every theme. NOW
+   slides from row to row; on your row it sits over YOU. */
+.mark { position: absolute; top: 0; left: 0; z-index: 1; padding: 2px 8px; border-radius: 999px; font: 800 12px/18px var(--font); letter-spacing: 1px;
+  text-transform: uppercase; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(40,35,50,.3); }
+.mark.hidden { display: none; }
+.mark.you { background: var(--panel); color: var(--ink); border: 2px solid var(--ink); }
+.mark.now { background: var(--ink); color: var(--panel); border: 2px solid var(--panel); transition: transform .35s ease; z-index: 2; }
+.mark.now.onyou { margin: -15px 0 0 30px; }
+/* On a phone the marks are left of the rows: NOW goes up and to the left, off the row. */
+@media (max-width: 700px) { .mark.now.onyou { margin: -15px 0 0 -30px; } }
 .player .who { display: flex; flex-direction: column; flex: 1; }
 /* Players the panel has no room for (GDD 21, rule 2b): a quiet marker between the leader and the next in turn. */
 .playersgap { align-self: center; padding: 0 10px; border-radius: 999px; background: var(--glass); color: var(--muted); font-size: 12px; font-weight: 700; line-height: 18px; }
@@ -92,6 +104,12 @@ export const HUD_CSS = `
 .player .attrs .attr { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .player .attrs b { font-size: 16px; color: var(--ink); }
 .player .attrs .aicon { width: 18px; height: 18px; }
+/* The quiz's tokens (GDD 34 rule 7): one feather per category, coloured when held. */
+.tokens { display: inline-flex; gap: 1px; align-items: center; }
+.tokens .aicon { width: 16px; height: 16px; }
+.tokens .feather:not(.held) { opacity: .35; }
+.results em .tokens { vertical-align: middle; }
+.results em .tokens .aicon { width: 20px; height: 20px; }
 .player .attrs .more { pointer-events: auto; border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 14px system-ui, sans-serif;
   min-width: 32px; min-height: 28px; padding: 0 8px; cursor: pointer; }
 
@@ -149,7 +167,19 @@ export const HUD_CSS = `
   background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
-.card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
+.card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.card .opts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.card .opts .skip { border: 0; border-radius: 999px; padding: 0 16px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
+.card .opt { text-align: left; border: 2px solid var(--c); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
+.card .opt:hover { background: var(--hover); }
+/* The face of the player the card is for, over its top edge (request of 2026-12-20); not on a phone. */
+.card .face { position: absolute; left: 50%; top: -10px; transform: translate(-50%, -58%); width: 76px; height: 76px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: var(--panel); box-shadow: 0 4px 12px rgba(40,35,50,.3); line-height: 0; }
+.card .face svg { width: 100%; height: 100%; }
+.card.withface { padding-top: 38px; }
+@media (max-width: 700px), (max-height: 480px) { .card .face { display: none; } .card.withface { padding-top: 18px; } }
+/* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
+@media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
+.card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--muted); }
 .card .choices li.picked { border: 3px solid var(--c); color: var(--ink); font-weight: 700; background: var(--surface); }
@@ -157,6 +187,20 @@ export const HUD_CSS = `
 .card .who { font-style: italic; color: var(--muted); margin: 0; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
+/* The quiz's question (GDD 34 rules 13–16): the answers in the card, one under the other, full width, also on a
+   phone; the countdown drains; the right answer green, a wrong pick red. */
+.card.question { max-height: calc(100vh - 32px); overflow-y: auto; }
+.card.question h3 { display: flex; align-items: center; gap: 10px; color: var(--c); }
+.card.question .secs { margin-left: auto; min-width: 2ch; text-align: right; font: 700 18px system-ui, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card.question.hurry .secs { color: #c0392b; }
+.card.question p { font-size: 18px; font-weight: 600; }
+.card.question .opts { display: flex; align-items: stretch; }
+.card.question .opts button { width: 100%; }
+.card.question .bar.timer { position: sticky; bottom: -18px; }
+.card .opt.right, .card .choices li.right { border: 3px solid #2e8b57; background: #e3f4ea; color: #1d5e3a; font-weight: 700; }
+.card .opt.wrong, .card .choices li.wrong { border: 3px solid #c0392b; background: #fbe4e1; color: #8e2a1f; font-weight: 700; }
+.card .opt:disabled { cursor: default; }
+.card .opt:disabled:not(.right):not(.wrong) { opacity: .6; }
 
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
   border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(100vw - 260px)); text-align: center; }
@@ -165,7 +209,8 @@ export const HUD_CSS = `
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
 .perfhint .on { min-height: 40px; border: 0; border-radius: 10px; background: var(--ink2); color: var(--panel); font-weight: 700; padding: 0 14px; }
 .perfhint .no { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
-.focus { position: absolute; right: 18px; top: 14px; border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
+/* Above the timeline, at its left end (playtest of 2026-12-14: top right was out of the way). */
+.focus { position: absolute; left: max(12px, calc(50% - 490px)); bottom: calc(12px + var(--tlh, 98px) + 10px); border: 0; border-radius: 12px; background: var(--strong); color: var(--panel); padding: 10px 14px;
   box-shadow: 0 4px 12px rgba(70,55,60,.3); }
 
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--veil); pointer-events: auto; }
@@ -203,6 +248,8 @@ export const HUD_CSS = `
 .panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
 .panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
 @media (max-width: 480px) { .mainmenu:has(> .fsbtn.corner) .logo { margin-top: 46px; } }
+/* The online room's title clears the corner's buttons on a narrow screen (playtest of 2026-12-15). */
+@media (max-width: 640px) { .panel.lobby:has(> .uitoggle) > h1 { margin-top: 46px; } }
 /* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
 @media (max-width: 520px) { .panel { box-sizing: border-box; } }
 .fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
@@ -215,7 +262,23 @@ export const HUD_CSS = `
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.creditspanel { text-align: left; width: min(520px, calc(100vw - 32px)); }
+.creditspanel { text-align: left; width: min(820px, calc(100vw - 32px)); }
+.creditspanel .creditcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: start; }
+.creditspanel section { min-width: 0; }
+.creditspanel section h3 { margin: 4px 0 6px; font-size: 18px; color: var(--ink); }
+.creditspanel section.pack { border-left: 1px dashed var(--line2); padding-left: 24px; }
+.creditspanel .packname small, .creditspanel .license, .creditspanel .authors { color: var(--ink2); font-size: 14px; }
+.creditspanel .about { line-height: 1.5; color: var(--ink); }
+.creditspanel h4 { margin: 12px 0 4px; font-size: 15px; }
+.creditspanel section.soundtrack { grid-column: 1 / -1; border-top: 1px dashed var(--line2); }
+.creditspanel section.soundtrack h4 { margin-top: 8px; }
+.creditspanel section.soundtrack ul.music { columns: 2; column-gap: 32px; }
+.creditspanel section.soundtrack li { break-inside: avoid; margin-bottom: 3px; }
+@media (max-width: 700px) {
+  .creditspanel .creditcols { grid-template-columns: 1fr; }
+  .creditspanel section.soundtrack ul.music { columns: 1; }
+  .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line2); padding-top: 10px; }
+}
 .creditspanel h2 { text-align: center; }
 .creditspanel .readme { line-height: 1.5; color: var(--ink); }
 .creditspanel a.source { font-weight: 700; color: #7a55c8; font-size: 17px; }
@@ -230,6 +293,30 @@ export const HUD_CSS = `
 .loadpackpanel p { line-height: 1.45; color: var(--ink2); margin: 0 0 8px; }
 .loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
 .loadpackpanel .back { display: block; margin: 4px auto 0; }
+/* GDD 31 rule 6b: the seat's pawn opens the look panel; colours and figures another seat holds are greyed out. */
+.lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
+.lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
+.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
+.lookcard h3 { margin: 0 0 8px; }
+.lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
+.lookbody { display: flex; gap: 14px; align-items: flex-start; }
+.lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }
+.lookgrids { flex: 1; min-width: 0; }
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.swatch { aspect-ratio: 1; min-width: 28px; border-radius: 50%; border: 3px solid var(--d); background: var(--c); cursor: pointer; padding: 0; }
+.swatch.on { box-shadow: 0 0 0 3px var(--panel, #fff), 0 0 0 6px var(--ink); }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+.fig { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); cursor: pointer; font-size: 12px; }
+.fig svg { width: 30px; height: 30px; }
+.fig .packfig { font-size: 22px; line-height: 30px; color: var(--ink); }
+.fig.on { border-color: var(--ink); font-weight: 700; }
+.swatch[disabled], .fig[disabled] { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
+.lookdone { margin-top: 12px; }
+@media (max-width: 600px) { .lookbody { flex-direction: column; align-items: center; } .lookpreview { width: 140px; height: 140px; } }
+.loadpackpanel .fromdisk.over { outline: 3px dashed var(--accent, #c9806a); outline-offset: 2px; }
+.loadpackpanel .fromdisk input[type=file] { display: none; }
+.loadpackpanel .opening { font-weight: 600; color: var(--ink); }
 @media (max-width: 600px) { .loadpackpanel .ways { grid-template-columns: 1fr; } }
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }
@@ -237,11 +324,29 @@ export const HUD_CSS = `
 .lobby h2 { font-size: 16px; text-align: left; margin: 0 0 6px; }
 .lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lobby .seat { display: flex; align-items: center; gap: 8px; border-left: 5px solid var(--c); background: var(--surface); border-radius: 12px; padding: 4px 8px; }
-.lobby .seat.k-empty { opacity: .55; border-left-color: var(--line); }
 .lobby .seat svg.pawn { width: 28px; height: 28px; flex: none; }
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
-.lobby .seat .kind { min-height: 36px; min-width: 76px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
+.lobby .seat .kind { flex: none; min-height: 36px; width: 84px; padding: 0 6px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
+.lobby .seat .kind.online { display: inline-flex; align-items: center; justify-content: center; }
+/* GDD 31 rule 3 (2026-12-20): every row keeps the same places: the level's slot, the pill, the ✕. */
+.lobby .seat .levelslot { flex: none; width: 7.2em; display: flex; justify-content: flex-end; }
+.lobby .seat .levelslot .level { width: 100%; }
+.lobby .seat .clear { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--ink2); font-size: 15px; cursor: pointer; padding: 0; }
+.lobby .seat button.clear:hover, .lobby .seat button.clear:focus-visible { border-color: var(--line2); background: var(--field); color: var(--ink); }
+/* On a phone the name keeps room: a narrower pill and level, and no empty level slot (the pill and ✕ stay right). */
+@media (max-width: 600px) {
+  .lobby .seat { gap: 5px; padding: 4px 6px; }
+  .lobby .seat .kind { width: 58px; font-size: 14px; }
+  .lobby .seat .levelslot { width: 5.4em; }
+  .lobby .seat .levelslot:empty { width: 0; margin-left: -5px; }
+  .lobby .seat .level { font-size: 14px; }
+  .lobby .seat .name { min-width: 64px; }
+}
+.lobby .lookhint { margin: -2px 0 8px; font-size: 12px; color: var(--ink2); text-align: left; }
+.lobby .addrow { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+.lobby .addrow .addseat { flex: 1; border-style: dashed; }
+.lobby .addrow .assign { flex: 1; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack, .lobby .playlist, .lobby .clockkind { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
@@ -263,7 +368,9 @@ export const HUD_CSS = `
   .pausebtn { top: 6px; left: 6px; }
   .topinfo { top: 14px; left: 58px; }
   .pausebtn kbd, .menu .help { display: none; }
-  .side { top: 6px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
+  /* Under the pause button's row: at the top the players' "NOW" and "YOU" covered the hour, info
+     and full screen on a narrow phone (request of 2026-12-21). */
+  .side { top: 56px; left: auto; right: 6px; align-items: flex-end; gap: 4px; }
   .players { gap: 3px; }
   .side .turbo kbd { display: none; }
   .player { min-width: 0; padding: 3px 8px 3px 4px; }
@@ -283,7 +390,8 @@ export const HUD_CSS = `
   .actions { right: 10px; bottom: 14px; }
   .roll { padding: 0 16px; font-size: 17px; }
   .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
-  .focus { top: auto; bottom: 14px; right: auto; left: 56px; }
+  /* At the left edge, under the timeline: further right it met the roll button (request of 2026-12-21). */
+  .focus { bottom: 14px; left: 6px; }
   /* Two answers or more fill the bottom right, often the whole width: the message and
      "Back to focus" go above them (GDD 22 rule 5, request of 2026-12-14). */
   .hud:has(.actions .act + .act) .focus { bottom: calc(14px + var(--zone, 108px) + 10px); }
@@ -364,12 +472,11 @@ export const HUD_CSS = `
    under the pause button on a phone; small, never in the way of a tap. */
 .fps { position: absolute; right: 10px; top: 10px; z-index: 7; pointer-events: none; padding: 3px 8px; border-radius: 8px;
   background: rgba(20,16,26,.72); color: #f4f0fa; font: 600 12px/1.3 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.creditspanel h3 { margin: 12px 0 4px; font-size: 15px; }
 .creditspanel ul.music { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .creditspanel ul.music a { color: inherit; }
 
 @media (max-width: 700px) {
-  .trackbanner { left: auto; right: 0; bottom: auto; top: 160px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
+  .trackbanner { left: auto; right: 0; bottom: auto; top: 210px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
     max-width: calc(100vw - 72px); transform: translateX(calc(100% + 24px)); }
   .trackbanner .tb-badge { width: 36px; height: 36px; border-width: 3px; }
   .trackbanner .tb-badge svg { width: 18px; height: 18px; }

@@ -146,7 +146,8 @@ margine → 4,83 s a × 1, 9,67 s a × 2.
 
 ## Open Questions
 
-1. Un simbolo per giocatore sui pedoni (i temi hanno già `symbol`), per non
-   affidarsi al solo colore anche senza la tavolozza per daltonici.
+1. ~~Un simbolo per giocatore sui pedoni.~~ Chiusa il 2026-12-19: i simboli sono
+   stati tolti e l'identità è solo il colore (decisione dell'utente del 2026-12-19: "solo colore"); per i daltonici resta la
+   tavolozza dell'accessibilità.
 2. Rimappatura dei tasti e dei pulsanti del gamepad.
 3. Verifica manuale con NVDA/VoiceOver e con un gamepad vero (Xbox, DualSense).

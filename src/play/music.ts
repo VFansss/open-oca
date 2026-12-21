@@ -67,6 +67,12 @@ export class MusicPlayer {
     this.sync();
   }
 
+  /**
+   * A new gesture: a track the browser refused to start (no gesture it accepted yet) is tried
+   * again. Some browsers refuse the first one (BUG-007); without this the music never came.
+   */
+  resume(): void { this.sync(); }
+
   /** The music's volume, 0–1 (rule 6); 0 is music off: the track pauses where it is. */
   setVolume(v: number): void {
     this.volume = v;

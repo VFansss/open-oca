@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-13 (regola 1b: il primo passo, Modalità e Regolamento, richiesta dell'utente del 2026-12-13)
+> **Last Updated**: 2026-12-20 (regola 6b: colore e figura di ogni posto)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -68,14 +68,55 @@ sostituisce), gli altri vuoti; livello `normal`; il primo tema del pack; turbo
 spento. Con le impostazioni (GDD 25) la lobby salvata e il turbo salvato
 prendono il posto di questi default.
 
-**4. Cambiare tipo.** Il pulsante del posto passa al tipo successivo: umano → IA
-→ vuoto → umano. Il posto 0 salta "vuoto" (umano ↔ IA).
+**4. Righe dei posti** *(decisione dell'utente del 2026-12-20; prima il pulsante
+girava umano → IA → vuoto)*. La lista mostra solo i posti occupati. Sotto
+"Giocatori" una riga piccola dice "Clicca sull'icona di un giocatore per cambiare
+personaggio o colore" (dove il pannello c'è, regola 6b). Ogni riga ha, da destra,
+sempre negli stessi punti:
+- una **✕** che svuota il posto (il posto 0, quello del dispositivo, non ce l'ha:
+  resta lo spazio);
+- la **pillola** del tipo, che passa da *Locale* (un giocatore su questo
+  dispositivo) a *IA* e ritorno;
+- per un posto IA, alla sinistra della pillola, il **livello**; per gli altri lo
+  spazio resta vuoto, così pillole e ✕ stanno in colonna. Sul telefono lo
+  spazio vuoto si chiude e il nome si allarga.
+
+Sotto la lista **"＋ Aggiungi giocatore"** occupa il primo posto vuoto con
+un'**IA** (richiesta dell'utente del 2026-12-20: un secondo giocatore locale è il
+caso raro, e la pillola lo rende locale), col suo nome di default, il livello e
+l'aspetto; non c'è quando i
+posti sono tutti occupati o il Ruleset non ne vuole altri (`total`, GDD 14 regola
+28).
 
 **5. Nome.** Trim, al massimo 16 caratteri; vuoto torna al nome di default del
-posto (GDD 13, regola 4). Un posto vuoto ha il campo nome disattivato.
+posto (GDD 13, regola 4).
 
-**6. Livello IA.** Un menu "Facile / Normale / Difficile" accanto a ogni posto
-IA (GDD 12).
+**6. Livello IA.** Un menu "Facile / Normale / Difficile" alla sinistra della
+pillola di ogni posto IA (GDD 12).
+
+**6b. Colore e figura** *(decisioni dell'utente del 2026-12-20)*. Ogni posto ha un
+`look`: un colore (uno dei 12 del tema, GDD 13 regola 6) e una figura (una figura
+del pack, per id, oppure uno dei 6 archetipi, GDD 13 regola 7).
+- **Default:** il posto `i` ha il colore `i`, la figura `i` del pack se c'è,
+  altrimenti l'archetipo `i mod 6`.
+- **Come si sceglie:** nella riga del posto c'è la sua pedina; cliccarla (o
+  Invio/Spazio col focus) apre un pannello con un'**anteprima 3D** della pedina che
+  gira, la griglia dei **colori** e quella delle **figure** (le figure del pack,
+  poi gli archetipi, ognuna col suo nome). La scelta si vede subito
+  nell'anteprima e nella riga. "Fatto", Esc o un clic fuori chiudono il pannello.
+- **Niente doppioni:** un colore o una figura che un altro posto occupato sta
+  usando è **ingrigito** e non si può scegliere. Un posto vuoto non tiene niente:
+  quando torna occupato, se il suo colore o la sua figura sono stati presi,
+  prende il primo colore e la prima figura liberi, nell'ordine della griglia.
+- Il `look` fa parte di `MatchSetup` (regola 1), si salva con la lobby (GDD 25)
+  e torna con "Torna alla lobby". Cambiando pack, una figura che il pack nuovo
+  non ha torna al default del posto.
+- **In rete** ognuno sceglie il proprio: chi ospita per sé e per le IA, ogni ospite
+  per il suo posto (GDD 6). La stanza porta il `look` di ogni posto (protocollo 5,
+  2026-12-20), così tutti gli schermi mostrano le stesse pedine; l'ospite seduto
+  apre il pannello dalla sua pedina, solo nella stanza, e chi ospita lo applica
+  come qui sopra. Il `look` non entra nel regista né nel record della partita: è solo
+  presentazione.
 
 **7. Tema.** Se il pack ha più temi, un menu; se ne ha uno, il suo nome. Cambiare
 tema cambia subito i colori dei posti nella lobby (GDD 32).
@@ -186,8 +227,10 @@ tema: [modes-rulesets.md](modes-rulesets.md) regola 28), 25 Impostazioni, 32 Tem
 Alpha).
 
 **Rete (6), 2026-12-13:** un posto può essere **Online** (un amico su un
-altro dispositivo): il ciclo è Umano → IA → Online → Vuoto, il primo posto solo
-Umano ↔ IA; con un posto online "Gioca" apre la stanza ([network.md](network.md)).
+altro dispositivo), quando un ospite lo prende. Dal 2026-12-20 la sua pillola dice
+*Online* e non cambia; la sua ✕ lo libera e l'ospite torna nella barra. Chi ospita
+fa sedere un ospite della barra con "Fai sedere un ospite…" accanto ad "Aggiungi
+giocatore": va sul primo posto vuoto ([network.md](network.md) regola 4b).
 
 ## Visual/Audio Requirements
 
@@ -274,6 +317,24 @@ scorre dentro il pannello (GDD 22).
 - **AC-26** — **GIVEN** un giocatore entrato a partita in corso (GDD 6 regola
   8b), **THEN** la sua riga e la classifica dicono "Entrato in corsa"; **WHEN** si
   gioca la partita dopo, **THEN** l'etichetta non c'è (e2e `online.spec.ts`).
+- **AC-27** *(2026-12-20)* — **GIVEN** la lobby con un pack di 1 figura e 2 posti
+  occupati, **THEN** il posto 0 ha il colore 0 e la figura del pack, il posto 1 il
+  colore 1 e l'archetipo 1; **WHEN** si apre il pannello del posto 1, **THEN** il
+  colore 0 e la figura del pack sono ingrigiti e non si scelgono; **WHEN** il posto 1
+  sceglie il colore 5 e l'archetipo 3 e parte la partita, **THEN** la sua pedina è
+  l'archetipo 3 su una pedana del colore 5 (test unitario di `MatchSetup`, e2e con
+  screenshot `lobby-look-panel`).
+- **AC-28** *(2026-12-20)* — **GIVEN** il posto 2 vuoto col colore 2, **WHEN** il
+  posto 1 sceglie il colore 2 e poi il posto 2 torna occupato, **THEN** il posto 2
+  prende il primo colore libero (test unitario).
+- **AC-29** *(2026-12-20)* — **GIVEN** la lobby locale con 2 posti occupati,
+  **THEN** ci sono 2 righe e "Aggiungi giocatore"; **WHEN** lo si preme, **THEN**
+  c'è una terza riga *IA* sul primo posto vuoto, col livello a sinistra della
+  pillola, e pillole e ✕ di tutte le
+  righe hanno la stessa x; il posto 0 non ha ✕; **WHEN** si preme la ✕ della terza
+  riga, **THEN** le righe tornano 2. Con un Ruleset da al massimo 2 giocatori
+  "Aggiungi giocatore" non c'è (test unitari di `MatchSetup`, e2e con screenshot
+  `lobby-seat-rows` desktop e telefono).
 
 ## Open Questions
 
