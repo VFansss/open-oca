@@ -25,7 +25,10 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * for seeds 1–20 on every Ruleset and theme of the classic and sprint Modes); re-pinned 2026-12-20 for the quiz board's
  * empty tiles (pack content only: the classic log entries without their hashes are identical for seeds 1–20); re-pinned
  * 2026-12-20 for the 240 quiz questions (pack content only: the classic log entries without their hashes are identical
- * for seeds 1–20). A change of the engine's rules changes it: update it
+ * for seeds 1–20); re-pinned 2026-12-21 for the themes marina, downtown and mountain (pack content only: without
+ * their folders the old hash 9499f69cb894e54a comes back, and the log entries without their hashes are identical for
+ * seeds 1–20); re-pinned 2026-12-21 for their three soundtracks (pack content only: without the three music files
+ * and theme.json music keys the hash 67f987908d3852ea comes back). A change of the engine's rules changes it: update it
  * only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '9499f69cb894e54a';
+export const PINNED_SEED7_HASH = 'b7a2d6d4077efb2a';

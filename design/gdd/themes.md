@@ -138,7 +138,15 @@ timeline, il budget di prestazioni (GDD 27).
 catalogo del motore (`meadow` prato, `city` città al neon, `deadwood` bosco
 morto, `sakura` ciliegi e lanterne, `asteroids` campo di asteroidi con stelle e
 pianeta, `christmas` abeti innevati con le lucine e la stella in cima, regali e
-pupazzi di neve, 2026-12-12), mai modelli del pack; `decor_colors`: tre colori (principale,
+pupazzi di neve, 2026-12-12; dal 2026-12-21 `marina` il mare con pontili, barche a vela e
+yacht, salvagenti, boe e un faro, `downtown` una città d'affari con la circonvallazione,
+semafori, lampioni, parcheggi con le auto e grattacieli sempre più alti verso l'esterno,
+`mountains` una città d'inverno senza neve, con palazzi signorili di pietra e tetti di
+coppi, la strada con le rotonde, pini e alberi spogli e le montagne che chiudono
+l'orizzonte), mai modelli del pack. La telecamera sta circa 8,5 fuori dal bordo del tavolo
+e guarda verso il centro: ciò che sta tra lei e il tavolo resta basso, ciò che è alto
+(grattacieli, montagne, il faro) sta più in là e si vede di là dal tavolo o allontanando
+la vista; `decor_colors`: tre colori (principale,
 secondo, accento); `ground` e `table`; `tiles`: colori delle caselle per
 `start`, `finish`, aspetto (`goose`, `well`, …), `aspetto_rilievo` o rilievo;
 `day` e `night`: cielo (anche nebbia), luce del cielo e del suolo con
@@ -284,7 +292,10 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
 - **AC-07** — **GIVEN** il pack openoca, **WHEN** si apre la lobby, **THEN** il
   tema scelto è "Diorama pastello" (id `openoca`) e il menu offre anche
   `cyberpunk`, `fantasy`, `japan`, `christmas` ("Natale sulla neve", 2026-12-12),
-  `space`, tutti validi D2–D6; su un tema
+  `space`, e dal 2026-12-21 `marina` ("Marina": un porticciolo), `downtown`
+  ("Downtown": il centro d'affari di una grande città) e `mountain` ("Città di
+  montagna": una città d'inverno tra i monti, fredda ma senza neve), tutti validi
+  D2–D6, ognuno con la sua traccia (GDD 23); su un tema
   `dark` i numeri delle caselle sono chiari.
 - **AC-08** — **GIVEN** il menu principale o la pausa, **WHEN** si preme il
   sole/luna, **THEN** l'interfaccia passa all'altra luce, la scena va alla notte
@@ -295,12 +306,12 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   (`tests/unit/game/pack/theme-rich.test.ts`; e2e per ogni tema).
 - **AC-10** — **GIVEN** una palette `ui` con `muted` sotto 4,5:1 su `panel`,
   **WHEN** si valida, **THEN** errore `color_contrast` su `ui.<modo>.muted`; con
-  ognuno dei cinque temi, di giorno e di notte, ogni testo a schermo ha
+  ognuno dei temi, di giorno e di notte, ogni testo a schermo ha
   contrasto ≥ 4,5:1 (e2e).
 - **AC-11** — **GIVEN** un tema che rinomina un evento che il pack non ha, o dà
   una scelta in meno, **WHEN** si valida, **THEN** errore `theme_text_unknown` o
   `theme_text_options`. Screenshot di giorno e di notte:
-  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`christmas`, `japan`, `space`: 2026-12-12, after the ids moved to English).
+  `production/qa/evidence/theme-<id>-{day,night}-2026-12-07.png` (`christmas`, `japan`, `space`: 2026-12-12, after the ids moved to English; `marina`, `downtown`, `mountain`: 2026-12-21).
 - **AC-12** — **GIVEN** il pack `openoca`, **WHEN** si confrontano i suoi temi,
   **THEN** ognuno ha i colori, i simboli e `variant_ink` del Diorama pastello
   nello stesso ordine; **GIVEN** un tema scuro con caselle `#3a3446`, **WHEN** si

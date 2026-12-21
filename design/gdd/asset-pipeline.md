@@ -63,9 +63,10 @@ lista del validatore insieme.
 **4. Licenze ammesse in `assets/openoca/`.** Identificativi SPDX:
 `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`. Il `license` del `pack.json` di un pack in
 `openoca/` deve essere uno di questi, e ogni file binario del pack deve avere una
-licenza compatibile: un pack `CC-BY-4.0` può contenere file `CC0-1.0` e
-`CC-BY-4.0`; un pack `CC-BY-SA-4.0` anche file `CC-BY-SA-4.0`; un pack `CC0-1.0`
-solo file `CC0-1.0`. Fuori da `openoca/` qualunque licenza è ammessa, compresa
+licenza compatibile: un pack `CC-BY-4.0` può contenere file `CC0-1.0`,
+`CC-BY-3.0` e `CC-BY-4.0`; un pack `CC-BY-SA-4.0` anche file `CC-BY-SA-4.0`; un
+pack `CC0-1.0` solo file `CC0-1.0`. `CC-BY-3.0` vale solo per un file, non per un
+pack: chiede solo l'attribuzione, come la 4.0 (traccia di Marina, 2026-12-21). Fuori da `openoca/` qualunque licenza è ammessa, compresa
 `proprietary` (GDD 2).
 
 **5. Provenienza.** Ogni file non JSON sotto `assets/openoca/` ha una voce in

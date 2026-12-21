@@ -731,7 +731,8 @@ export class Hud {
       return html`<li>${line}${link}</li>`;
     });
     // Two columns (playtest of 2026-12-14): the game on the left, the pack on the right; one
-    // under the other on a phone.
+    // under the other on a phone. The pack's soundtrack runs under both, in two columns of its
+    // own: with nine tracks (2026-12-21) the panel would not fit a 720 px screen otherwise.
     setHtml(this.screen, html`
       <div class="panel creditspanel">
         <h2>${t('credits_title')}</h2>
@@ -747,8 +748,8 @@ export class Hud {
             ${pack.authors.length ? html`<p class="authors">${t('credits_authors', { names: pack.authors.join(', ') })}</p>` : ''}
             ${pack.description ? html`<p class="about">${pack.description}</p>` : ''}
             <p class="license">${t('credits_license', { license: pack.license })}</p>
-            ${tracks.length ? html`<h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul>` : ''}
           </section>
+          ${tracks.length ? html`<section class="soundtrack"><h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul></section>` : ''}
         </div>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>

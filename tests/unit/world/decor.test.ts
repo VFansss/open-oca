@@ -15,7 +15,7 @@ function spots(kind: DecorKind, seed: number): string[] {
 }
 
 describe('the landscape (GDD 17 AC-06)', () => {
-  it.each<DecorKind>(['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas'])('%s: the same seed puts every part in the same place; another seed moves them', kind => {
+  it.each<DecorKind>(['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas', 'marina', 'downtown', 'mountains'])('%s: the same seed puts every part in the same place; another seed moves them', kind => {
     const first = spots(kind, 7);
     expect(first.length).toBeGreaterThan(5);
     expect(spots(kind, 7)).toEqual(first);

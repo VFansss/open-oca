@@ -65,11 +65,18 @@ test('the main menu leads to the lobby and to the credits, and back', async ({ p
   await expect(page.locator('.creditspanel section.pack .packname')).toContainText('The classic game of the goose');
   await expect(page.locator('.creditspanel section.pack')).toContainText('By open-oca');
   await expect(page.locator('.creditspanel section.pack')).toContainText('Licence: CC-BY-4.0');
-  await expect(page.locator('.creditspanel section.pack ul.music li').first()).toBeVisible();
+  // The soundtrack runs under both columns (2026-12-21): with nine tracks, Back stays on a 720 px screen.
+  await expect(page.locator('.creditspanel section.soundtrack ul.music li').first()).toBeVisible();
+  const music = (await page.locator('.creditspanel section.soundtrack').boundingBox())!;
+  expect(music.y).toBeGreaterThanOrEqual(game.y + game.height);
+  expect(music.width).toBeGreaterThan(game.width + packCol.width);
+  const back = (await page.locator('.creditspanel .back').boundingBox())!;
+  expect(back.y + back.height).toBeLessThanOrEqual(720);
   await page.screenshot({ path: 'production/qa/evidence/credits-two-columns-2026-12-14.png' });
   await page.setViewportSize({ width: 390, height: 664 });
-  const [g2, p2] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack'].map(async x => (await page.locator(x).boundingBox())!));
+  const [g2, p2, m2] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack', '.creditspanel section.soundtrack'].map(async x => (await page.locator(x).boundingBox())!));
   expect(p2.y).toBeGreaterThanOrEqual(g2.y + g2.height);
+  expect(m2.y).toBeGreaterThanOrEqual(p2.y + p2.height);
   await page.screenshot({ path: 'production/qa/evidence/credits-phone-2026-12-14.png', fullPage: true });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });
@@ -1524,7 +1531,7 @@ test.describe('in an Italian browser', () => {
     await expect(page.locator('.lobby h1')).toHaveText('Nuova partita locale');
     await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
-    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });
 });
@@ -1535,6 +1542,9 @@ const THEMES = [
   { id: 'japan', date: '2026-12-12', money: 'Ryō', group: 'Kami' },
   { id: 'christmas', date: '2026-12-12', money: 'Nougats', group: 'Surprise' },
   { id: 'space', date: '2026-12-12', money: 'Crystals', group: 'Anomaly' },
+  { id: 'marina', date: '2026-12-21', money: 'Shells', group: 'Sea breeze' },
+  { id: 'downtown', date: '2026-12-21', money: 'Shares', group: 'Deal' },
+  { id: 'mountain', date: '2026-12-21', money: 'Arrosticini', group: 'North wind' },
 ] as const;
 for (const th of THEMES) {
   test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {

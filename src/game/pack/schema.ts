@@ -310,7 +310,7 @@ export type PlaylistDef = z.infer<typeof PlaylistDef>;
 const hex = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
 
 /** The landscapes the engine can build around the table (GDD 32 rule 10): names, never models. */
-export const DECOR_KINDS = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas'] as const;
+export const DECOR_KINDS = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas', 'marina', 'downtown', 'mountains'] as const;
 /** The interface fonts a theme can pick (GDD 32 rule 11): system font stacks, nothing downloaded. */
 export const UI_FONTS = ['rounded', 'serif', 'mincho', 'mono', 'condensed'] as const;
 

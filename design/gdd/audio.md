@@ -53,7 +53,9 @@ c'è è un errore `theme_music_missing`; un file che non è `.mp3`/`.ogg`,
 **2. Tutto in un file** (decisione dell'utente 2026-12-07). Le tracce del pack
 openoca sono dentro la build a file unico. Il peso sale a circa 12 MB gzip e il
 budget del GDD 27 passa a 15 MB (10 MB il 2026-12-07, 15 MB il 2026-12-12 per il
-tema di Natale): un limite accettato per l'MVP. Dopo l'MVP un
+tema di Natale): un limite accettato per l'MVP. Le tracce di Marina, Downtown e
+Città di montagna (2026-12-21) sono ricodificate in Ogg Vorbis a circa 64 kbit/s
+(circa 2,9 MB in tutto) per restare nei 15 MB. Dopo l'MVP un
 sistema "multipack" caricherà le parti facoltative (musica, temi) a richiesta o
 in modo asincrono (Open Questions).
 
@@ -191,7 +193,9 @@ della pausa (`pause-music-2026-12-07.png`, `main-menu-music-2026-12-07.png`).
   nuovo torna al 40%. Salvata a 0, lo riaccende al 60% predefinito (e2e
   `music.spec.ts`; `music-mute-2026-12-13.png`).
 - **AC-08** — **GIVEN** "Crediti & Readme", **WHEN** si apre, **THEN** elenca le
-  6 tracce con artista, licenza e link (`credits-music-2026-12-07.png`).
+  9 tracce con artista, licenza e link; le CC-BY nominano l'autore, Market on
+  the Sea come chiede la sua licenza: "Jonathan Shaw (www.jshaw.co.uk)"
+  (`credits-music-2026-12-07.png`).
 
 ## Open Questions
 

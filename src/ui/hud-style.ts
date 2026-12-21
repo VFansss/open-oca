@@ -262,8 +262,13 @@ export const HUD_CSS = `
 .creditspanel .packname small, .creditspanel .license, .creditspanel .authors { color: var(--ink2); font-size: 14px; }
 .creditspanel .about { line-height: 1.5; color: var(--ink); }
 .creditspanel h4 { margin: 12px 0 4px; font-size: 15px; }
+.creditspanel section.soundtrack { grid-column: 1 / -1; border-top: 1px dashed var(--line2); }
+.creditspanel section.soundtrack h4 { margin-top: 8px; }
+.creditspanel section.soundtrack ul.music { columns: 2; column-gap: 32px; }
+.creditspanel section.soundtrack li { break-inside: avoid; margin-bottom: 3px; }
 @media (max-width: 700px) {
   .creditspanel .creditcols { grid-template-columns: 1fr; }
+  .creditspanel section.soundtrack ul.music { columns: 1; }
   .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line2); padding-top: 10px; }
 }
 .creditspanel h2 { text-align: center; }

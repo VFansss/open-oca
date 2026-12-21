@@ -1,0 +1,261 @@
+{
+  "name": "Marina",
+  "colors": {
+    "players": [
+      {
+        "color": "#e06070",
+        "symbol": "heart"
+      },
+      {
+        "color": "#5a8ad8",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#b0a010",
+        "symbol": "star"
+      },
+      {
+        "color": "#5cb874",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#9470d4",
+        "symbol": "moon"
+      },
+      {
+        "color": "#f09050",
+        "symbol": "circle"
+      },
+      {
+        "color": "#009cc4",
+        "symbol": "drop"
+      },
+      {
+        "color": "#e080b0",
+        "symbol": "flower"
+      },
+      {
+        "color": "#7fa83a",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#b07a50",
+        "symbol": "square"
+      },
+      {
+        "color": "#b04c70",
+        "symbol": "bell"
+      },
+      {
+        "color": "#3fa88a",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#2b2433",
+    "table_frame": "#101c2c",
+    "tile_plain": "#f6f2e8",
+    "panel_light": "#f7fbfc",
+    "background": "#cfe6f0",
+    "director": "#5f5f63",
+    "forced_dark_sky": "#7a8ea0"
+  },
+  "event_groups": {
+    "events": {
+      "label": "Sea breeze"
+    },
+    "director": {
+      "label": "Harbour master"
+    },
+    "bankruptcy": {
+      "label": "Shipwreck"
+    }
+  },
+  "scene": {
+    "decor": "marina",
+    "decor_colors": [
+      "#2f6f9a",
+      "#f2f0ea",
+      "#d8433a"
+    ],
+    "ground": "#4f9cb8",
+    "table": "#9c7a54",
+    "tiles": {
+      "start": "#e0eef2",
+      "finish": "#f0c860",
+      "neutral": "#f4efe4",
+      "bonus": "#d4ecdc",
+      "malus": "#f4cfc8",
+      "blocking": "#cfe0ee",
+      "goose": "#fbfaf6",
+      "chance": "#dcd8f0"
+    },
+    "day": {
+      "sky": "#cfe6f0",
+      "hemi_sky": "#f4fbff",
+      "hemi_ground": "#7fb4c4",
+      "hemi": 1.5,
+      "sun": "#fff4e0",
+      "sun_intensity": 2.1
+    },
+    "night": {
+      "sky": "#0c1a2c",
+      "hemi_sky": "#5a78a8",
+      "hemi_ground": "#203040",
+      "hemi": 0.55,
+      "sun": "#c8d8ff",
+      "sun_intensity": 0.55
+    },
+    "neon": {
+      "colors": [
+        "#ffd27a",
+        "#fff2c0",
+        "#ffb860"
+      ],
+      "day": 0.1,
+      "night": 0.85,
+      "lights": 3
+    }
+  },
+  "ui": {
+    "font": "rounded",
+    "light": {
+      "panel": "#f7fbfc",
+      "surface": "#ffffff",
+      "ink": "#102030",
+      "muted": "#3e5060",
+      "line": "#c9dbe2",
+      "accent": "#1f4f7a",
+      "accent_ink": "#ffffff",
+      "roll": "#b8382a",
+      "roll_ink": "#ffffff",
+      "veil": "#e4f0f4"
+    },
+    "dark": {
+      "panel": "#0f1c28",
+      "surface": "#172734",
+      "ink": "#eef6fa",
+      "muted": "#b8c8d4",
+      "line": "#2e4458",
+      "accent": "#6ab4e8",
+      "accent_ink": "#061420",
+      "roll": "#f2c45a",
+      "roll_ink": "#1a1206",
+      "veil": "#04080e"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Seagull",
+        "text": "The seagull carries you forward again by the same number."
+      },
+      "lucky_die": {
+        "name": "Lucky die",
+        "text": "Roll the die again."
+      },
+      "chance": {
+        "name": "Sea breeze"
+      },
+      "jump": {
+        "name": "Ferry"
+      },
+      "windfall": {
+        "name": "Catch"
+      },
+      "expense": {
+        "name": "Expense"
+      },
+      "push_forward": {
+        "name": "Current"
+      },
+      "push_back": {
+        "name": "Swell"
+      },
+      "rest": {
+        "name": "Rest"
+      },
+      "well": {
+        "name": "The dry dock",
+        "text": "Your boat ends up in the dry dock: you get out with an even number, or when another player comes in and frees you."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "The ferry",
+        "text": "The ferry takes you across to tile 12."
+      },
+      "8": {
+        "name": "The fish market",
+        "text": "You sell the catch at the fish market: +50 shells."
+      },
+      "11": {
+        "name": "The slipway",
+        "text": "You slide down the slipway: forward 3."
+      },
+      "16": {
+        "name": "The seaweed",
+        "text": "You slip on the seaweed on the quay: back 3."
+      },
+      "19": {
+        "name": "The beach bar",
+        "text": "You stop for an ice cream at the beach bar: skip a turn."
+      },
+      "22": {
+        "name": "The mooring fee",
+        "text": "You pay for a night at the mooring: -30 shells."
+      },
+      "34": {
+        "name": "The tip",
+        "text": "A yacht owner leaves you 20 shells for help with the ropes."
+      },
+      "38": {
+        "name": "The swell",
+        "text": "The swell pushes you back 1-4 tiles."
+      },
+      "42": {
+        "name": "The fog",
+        "text": "You get lost in the harbour fog and go back to tile 39."
+      },
+      "47": {
+        "name": "The sea breeze",
+        "text": "The breeze fills your sail: forward 1-3 tiles."
+      },
+      "49": {
+        "name": "The broken engine",
+        "text": "The mechanic fixes your engine: -40 shells."
+      },
+      "52": {
+        "name": "The coast guard",
+        "text": "The coast guard checks your papers: skip a turn."
+      },
+      "58": {
+        "name": "The shipwreck",
+        "text": "Your boat sinks: back to the start."
+      }
+    },
+    "boards": {
+      "sprint-40": {}
+    },
+    "attributes": {
+      "money": {
+        "label": "Shells"
+      },
+      "position": {
+        "label": "Berth"
+      }
+    }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/market-on-the-sea.ogg",
+        "title": "Market on the Sea",
+        "artist": "Jonathan Shaw (www.jshaw.co.uk)",
+        "album": "RPG Orchestral Essentials",
+        "license": "CC-BY 3.0",
+        "source": "https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music"
+      }
+    ]
+  }
+}

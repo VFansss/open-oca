@@ -1,0 +1,113 @@
+{
+  "name": "Downtown",
+  "event_groups": {
+    "events": {
+      "label": "Affare"
+    },
+    "director": {
+      "label": "Il CdA"
+    },
+    "bankruptcy": {
+      "label": "Crac"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Piccione",
+        "text": "Il piccione ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Affare"
+      },
+      "jump": {
+        "name": "Metro"
+      },
+      "windfall": {
+        "name": "Premio"
+      },
+      "expense": {
+        "name": "Spesa"
+      },
+      "push_forward": {
+        "name": "Onda verde"
+      },
+      "push_back": {
+        "name": "Traffico"
+      },
+      "rest": {
+        "name": "Pausa"
+      },
+      "well": {
+        "name": "Il parcheggio sotterraneo",
+        "text": "Non trovi l'uscita del parcheggio: esci con un numero pari, o quando un altro giocatore ci entra e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "La metro",
+        "text": "Prendi la metro fino alla casella 12."
+      },
+      "8": {
+        "name": "L'affare",
+        "text": "Chiudi un affare in sala riunioni: +50 azioni."
+      },
+      "11": {
+        "name": "L'onda verde",
+        "text": "Tutti i semafori diventano verdi: avanti di 3."
+      },
+      "16": {
+        "name": "Il traffico",
+        "text": "Resti bloccato nel traffico: indietro di 3."
+      },
+      "19": {
+        "name": "L'aperitivo",
+        "text": "Ti fermi per l'aperitivo: salti un turno."
+      },
+      "22": {
+        "name": "L'Area C",
+        "text": "Paghi l'ingresso in centro: -30 azioni."
+      },
+      "34": {
+        "name": "Il premio",
+        "text": "Il capo ti dà un premio di 20 azioni."
+      },
+      "38": {
+        "name": "I cantieri",
+        "text": "I cantieri ti rimandano indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "I sensi unici",
+        "text": "Ti perdi tra i sensi unici e torni alla casella 39."
+      },
+      "47": {
+        "name": "La ciclabile",
+        "text": "Sfrecci sulla ciclabile: avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "La multa",
+        "text": "Il vigile ti fa la multa: -40 azioni."
+      },
+      "52": {
+        "name": "La riunione",
+        "text": "Una riunione che non finisce mai: salti un turno."
+      },
+      "58": {
+        "name": "Il crollo",
+        "text": "La borsa crolla: torni alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Azioni"
+      },
+      "position": {
+        "label": "Isolato"
+      }
+    }
+  }
+}

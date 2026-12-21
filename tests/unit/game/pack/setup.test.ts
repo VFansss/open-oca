@@ -86,7 +86,7 @@ describe('the setup code (GDD 14 rule 27)', () => {
       expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: rs.mode, fingerprint: s.fingerprint });
       n++;
     }
-    expect(n).toBe(5 * 6 * 5);
+    expect(n).toBe(5 * 9 * 5); // 5 Rulesets × 9 themes (three more on 2026-12-21) × 2–6 players
   });
 
   it('anything else is not a setup code', () => {

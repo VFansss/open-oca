@@ -42,7 +42,7 @@ Open <https://vfansss.github.io/open-oca/>. It runs on a desktop, a phone or a h
 ## What's in it
 
 - **Modes and Rulesets**: Classic and Sprint, the Original rules, *With the director* and *Night run*; playlists such as *Grand tour* and *Quick mix*.
-- **Six themes**: Pastel diorama, Neon cyberpunk, Dark fantasy, Rice paper, Christmas in the snow and Deep space, each with its landscape, interface, words and soundtrack, by day and by night.
+- **Nine themes**: Pastel diorama, Neon cyberpunk, Dark fantasy, Rice paper, Christmas in the snow, Deep space, Marina, Downtown and Mountain city, each with its landscape, interface, words and soundtrack, by day and by night.
 - **Accessibility**: text size, reading time, reduced motion, colour-blind colours, high contrast, light and dark interface.
 - **Packs**: the board, rules, events and themes are data, checked against a schema. Loading your own pack from a file or a link is coming.
 
@@ -67,7 +67,7 @@ A menu builds the game, serves it on your network and runs the room server. Prer
 ## Acknowledgements
 
 - **[three.js](https://threejs.org)** (MIT) for the 3D table, **[Vite](https://vite.dev)** (MIT) for the build, **[Zod](https://zod.dev)** (MIT) for the pack schemas, **[fflate](https://github.com/101arrowz/fflate)** (MIT) for zipped packs.
-- The soundtrack is by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow** and **YD**, from [OpenGameArt](https://opengameart.org); see [`CREDITS.md`](CREDITS.md).
+- The soundtrack is by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow**, **YD**, **Jonathan Shaw** ([www.jshaw.co.uk](https://www.jshaw.co.uk)), **MintoDog** and **tcarisland**, from [OpenGameArt](https://opengameart.org); see [`CREDITS.md`](CREDITS.md).
 - The project started from the **[Claude Code Game Studios](Donchitos-Claude-Code-Game-Studios-README.md)** template ([license](Donchitos-Claude-Code-Game-Studios-LICENSE)).
 
 ### AI-assisted development
