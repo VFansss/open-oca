@@ -6,11 +6,14 @@
 /** One entry of assets/provenance.yaml, as parsed. */
 export type ProvenanceEntry = Record<string, string | boolean | Record<string, string>>;
 
-/** The free licences of rule 4, and the file licences each pack licence admits. */
+/**
+ * The free licences of rule 4, and the file licences each pack licence admits. CC-BY-3.0 is a
+ * file licence only (the Marina track, 2026-12-21): attribution only, like CC-BY-4.0.
+ */
 export const PACK_LICENCES: Readonly<Record<string, readonly string[]>> = {
   'CC0-1.0': ['CC0-1.0'],
-  'CC-BY-4.0': ['CC0-1.0', 'CC-BY-4.0'],
-  'CC-BY-SA-4.0': ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'],
+  'CC-BY-4.0': ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0'],
+  'CC-BY-SA-4.0': ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'],
 };
 
 const PUBLIC = 'assets/openoca/';

@@ -18,6 +18,7 @@ const requiredOf = (s: ZodLike): string[] => Object.entries(s.def.shape ?? {}).f
 function itemObjects(name: string, json: Json): { zod: ZodLike; json: Json }[] {
   const zod = FILE_SCHEMAS[name as keyof typeof FILE_SCHEMAS] as unknown as ZodLike;
   if (zod.def.type === 'object') return [{ zod, json }];
+  if (zod.def.type === 'array' && zod.def.element!.def.type === 'object') return [{ zod: zod.def.element!, json: json.items as Json }];
   if (zod.def.type === 'array') {
     const options = zod.def.element!.def.options!;
     const any = (json.items as Json).anyOf as Json[];

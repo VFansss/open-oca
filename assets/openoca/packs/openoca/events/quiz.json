@@ -1,0 +1,63 @@
+{
+  "quiz_chance": [
+    {
+      "id": "tailwind",
+      "title": "Tailwind",
+      "text": "A gust of wind pushes you along: forward 3.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "move",
+          "by": 3
+        }
+      ]
+    },
+    {
+      "id": "shortcut",
+      "title": "A shortcut",
+      "text": "A goose shows you a shortcut: forward 2.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "move",
+          "by": 2
+        }
+      ]
+    },
+    {
+      "id": "wrong-turn",
+      "title": "Wrong turn",
+      "text": "You took the wrong path: back 2.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "move",
+          "by": -2
+        }
+      ]
+    },
+    {
+      "id": "downpour",
+      "title": "Downpour",
+      "text": "You shelter from the rain: skip a turn.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "skip",
+          "turns": 1
+        }
+      ]
+    },
+    {
+      "id": "lucky-feather",
+      "title": "A lucky feather",
+      "text": "You find a feather on the ground: roll again.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "reroll"
+        }
+      ]
+    }
+  ]
+}

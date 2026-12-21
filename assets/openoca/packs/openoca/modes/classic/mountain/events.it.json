@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "La fontana",
+      "text": "Dalla vecchia fontana di pietra l'acqua scorre ancora. Lanci un arrosticino per buona sorte?",
+      "options": [
+        "Lancialo (-10, avanti di 2)",
+        "Tira dritto"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "Il pastore",
+      "text": "Un pastore ti offre di mostrarti la mulattiera per 40 arrosticini.",
+      "options": [
+        "Seguilo (-40, avanti di 4)",
+        "No, grazie"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "La nebbia gelata",
+      "text": "Scende una nebbia gelata dai monti: resti vicino alla stufa e salti un turno."
+    },
+    {
+      "id": "lost-purse",
+      "title": "Il guanto per terra",
+      "text": "Raccogli un guanto dal marciapiede. Dentro ci sono 30 arrosticini!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "La scommessa del barista",
+      "text": "Il barista scommette 20 arrosticini che non tiri subito un altro dado.",
+      "options": [
+        "Accetta (-20, tira ancora)",
+        "Rifiuta"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "Le impalcature",
+      "text": "Le impalcature chiudono la via davanti a te: torni indietro di 3 caselle."
+    },
+    {
+      "id": "village-feast",
+      "title": "La Perdonanza",
+      "text": "Tutta la città festeggia la Perdonanza: ogni giocatore riceve 20 arrosticini."
+    },
+    {
+      "id": "goose-tax",
+      "title": "La tassa sulle stufe",
+      "text": "Il comune tassa le stufe: ogni giocatore paga 15 arrosticini."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "Il sentiero nella pineta",
+      "text": "Un sentiero nella pineta ti evita una lunga salita, ma la guardia forestale vuole il biglietto.",
+      "options": [
+        "Prendi il sentiero (-25, avanti di 5)",
+        "Resta sulla strada"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "La tramontana",
+      "text": "La tramontana ti porta via la sciarpa e le corri dietro: tira ancora il dado."
+    },
+    {
+      "id": "guard-dog",
+      "title": "Il cane da pastore",
+      "text": "Un cane bianco da pastore fa la guardia al gregge in mezzo alla strada.",
+      "options": [
+        "Fai il giro (indietro di 2)",
+        "Paga il pastore (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "Il lunario",
+      "text": "Un vecchio ti vende il lunario con il tempo dell'inverno per 10 arrosticini.",
+      "options": [
+        "Compralo (-10, tira ancora)",
+        "Lascialo"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "La cantina",
+      "text": "Nella cantina del nonno trovi una scorta dimenticata: 50 arrosticini!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "L'auto gelata",
+      "text": "Con il freddo l'auto non parte: aspetti il meccanico e salti un turno."
+    },
+    {
+      "id": "passing-cart",
+      "title": "L'autobus",
+      "text": "Passa l'autobus per il centro: il biglietto costa 10 arrosticini.",
+      "options": [
+        "Sali (-10, avanti di 3)",
+        "Vai a piedi"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "Il casello",
+      "text": "Il casello dell'autostrada: 25 arrosticini."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "La brace",
+      "text": "Qualcuno accende la brace in piazza: 20 arrosticini a tutti."
+    },
+    {
+      "id": "headwind",
+      "title": "La gelata",
+      "text": "Una gelata notturna: tutti tornano indietro di 2 caselle."
+    },
+    {
+      "id": "market-day",
+      "title": "Il mercato sotto il castello",
+      "text": "Il mercato sotto il castello porta 10 arrosticini a tutti."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "La lotteria",
+      "text": "La lotteria cittadina premia tutti: 15 arrosticini a testa."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "L'ondata di gelo",
+      "text": "Un'ondata di gelo svuota le dispense: 20 arrosticini in meno a testa."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "La navetta",
+      "text": "La navetta porta tutti avanti di 2 caselle."
+    },
+    {
+      "id": "director-toast",
+      "title": "Il brindisi del sindaco",
+      "text": "Il sindaco brinda alla partita con il vin brulé: 5 arrosticini a tutti."
+    },
+    {
+      "id": "pothole",
+      "title": "Le buche",
+      "text": "Il gelo ha spaccato la strada: tutti tornano indietro di 1 casella."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Al gelo",
+      "text": "Hai finito gli arrosticini: resti al gelo. Torni alla partenza e ricominci con 100 arrosticini."
+    }
+  ]
+}

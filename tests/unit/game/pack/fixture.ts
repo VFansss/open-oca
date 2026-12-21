@@ -1,12 +1,11 @@
 // The minimal valid pack every validator test starts from (design/gdd/pack-format.md,
 // Acceptance Criteria: "una fixture … a cui ogni test cambia una cosa sola").
 
-/** The openoca palette (art bible, Section 4): colour and symbol of the 12 players. */
+/** The openoca palette (art bible, Section 4): the colours of the 12 players. */
 export const OPENOCA_PLAYERS = [
-  ['#e06070', 'heart'], ['#5a8ad8', 'diamond'], ['#b0a010', 'star'], ['#5cb874', 'triangle'],
-  ['#9470d4', 'moon'], ['#f09050', 'circle'], ['#009cc4', 'drop'], ['#e080b0', 'flower'],
-  ['#7fa83a', 'mushroom'], ['#b07a50', 'square'], ['#b04c70', 'bell'], ['#3fa88a', 'cloud'],
-].map(([color, symbol]) => ({ color, symbol }));
+  '#e06070', '#5a8ad8', '#b0a010', '#5cb874', '#9470d4', '#f09050',
+  '#009cc4', '#e080b0', '#7fa83a', '#b07a50', '#b04c70', '#3fa88a',
+].map(color => ({ color }));
 
 /** A pack as editable objects: path → parsed JSON. */
 export type FixtureDocs = Record<string, unknown>;

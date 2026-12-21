@@ -2,7 +2,7 @@
 
 > **Status**: Approved
 > **Created**: 2026-12-05
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-19
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -22,8 +22,9 @@ ogni versione* (2, 4, 10). Il prototipo (commit `3488a93`) copre in forma grezza
 quasi tutti i sistemi MVP: il lavoro MVP è soprattutto formalizzare e
 rinforzare, non ripartire da zero.
 
-**Conteggio**: 33 sistemi — Core 8, Gameplay 13, Economy 1, Persistence 1, UI 6,
-Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
+**Conteggio**: 34 sistemi — Core 8, Gameplay 14, Economy 1, Persistence 1, UI 6,
+Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1, da
+decidere 1.
 
 ### I sistemi in breve
 
@@ -118,6 +119,9 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
     il log sigillato da un hash a catena; altri la caricano e la sfidano offline.
     Formato già garantito dall'ADR-0001; regole della sfida da progettare
     dopo la 0.1.0 (decisione 2026-12-05).
+34. **Modalità quiz** *(in openoca "L'oca sapiente", 2026-12-20)* — Una seconda modalità
+    del pack openoca: tabellone che gira, domande a 4 risposte sulle caselle di
+    categoria, uno spicchio per categoria, vince chi li ha tutti.
 
 ---
 
@@ -158,6 +162,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
+| 34 | Modalità quiz (L'oca sapiente) | Gameplay | Da decidere (dopo il gate M2) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
 
 ---
 
@@ -166,7 +171,7 @@ Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1.
 | Category | Description | Systems here |
 |----------|-------------|--------------|
 | **Core** | Fondamenta da cui dipende tutto: motore, dati, rete, scena | 1, 2, 3, 5, 6, 17, 18, 19 |
-| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33 |
+| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33, 34 |
 | **Economy** | Risorse create e consumate | 4 |
 | **Persistence** | Stato salvato e continuità | 25 |
 | **UI** | Informazioni mostrate al giocatore e ritmo con cui arrivano | 20, 21, 22, 30, 31, 32 |
@@ -230,6 +235,7 @@ già strutturato come dati.
 12. 28 Ruoli e amministrazione della stanza — depends on: 6, 13
 13. 29 Lancio di eventi dell'oca master — depends on: 1, 10, 28
 14. 33 Ghost: partite registrate e sfide offline — depends on: 1, 2, 11
+15. 34 Modalità quiz — depends on: 4, 7, 9, 10, 11, 12, 14, 15
 
 ### Presentation Layer (depends on features)
 
@@ -252,7 +258,7 @@ già strutturato come dati.
   11, 12, 14, 6, 20, 21, 23, 29, 30, 33), 2 Formato pack, 4 Attributi, 13
   Giocatori, 17 Rendering, 30 Ritmo, 32 Temi.
 - **Foglie** (si progettano tardi a basso rischio): 15 Endless, 16 Spettatore,
-  24 Accessibilità, 29 Lancio eventi, 33 Ghost.
+  24 Accessibilità, 29 Lancio eventi, 33 Ghost, 34 Quiz.
 
 ### Regola trasversale: l'ora del giorno è stato di partita
 

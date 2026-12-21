@@ -103,6 +103,13 @@ arriva (esatto o con rimbalzo) è del GDD 8 (`exact_finish`).
 (pozzo 31). Sono contenuto del pack, non regole del motore: un altro pack può
 avere 30 caselle e nessuna oca.
 
+**10. Tabellone che gira (`wrap`, GDD 34, 2026-12-19).** Un tabellone con
+`"wrap": true` non ha arrivo: dopo `length` si va all'1, prima dell'1 si va a
+`length`; la partenza (0) serve solo all'inizio. Le regole 1–7 valgono uguali.
+Su un tabellone `wrap` una trappola **senza** `escape` è un errore del
+validatore (`trap_needs_escape_on_wrap`): l'apertura "nessuno è dietro" della
+regola 6 su un giro non ha senso. Dettagli: GDD 34, regole 1–6 e 18.
+
 ### States and Transitions
 
 Lo stato di una pedina rispetto al tabellone:

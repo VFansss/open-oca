@@ -1,0 +1,6 @@
+{
+  "id": "quiz",
+  "name": "The wise goose",
+  "description": "Six categories, six feathers; the turn ends after every answer.",
+  "mode": "quiz"
+}

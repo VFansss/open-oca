@@ -26,6 +26,16 @@ export function pawnSvg(index: number, color: string, dark: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" class="pawn" aria-hidden="true">${base}${body}</svg>`;
 }
 
+/**
+ * A player's icon: the drawn archetype `index`, or with `photo` (a pack figure's, GDD 13
+ * rule 7) that photo on a disc of the player's colour, ringed in the dark one. Same box and
+ * class as `pawnSvg`, so it sits wherever that does.
+ */
+export function pawnIcon(index: number, color: string, dark: string, photo?: string): SafeHtml {
+  if (!photo) return pawnSvg(index, color, dark);
+  return html`<svg viewBox="0 0 32 32" class="pawn photo" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="${color}" stroke="${dark}" stroke-width="2"/><image href="${photo}" x="2" y="1" width="28" height="28"/></svg>`;
+}
+
 /** The director's icon: a clapper-like star. */
 export function starSvg(color: string): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L19.5 12 L29 12.5 L21.5 18.5 L24 28 L16 22.5 L8 28 L10.5 18.5 L3 12.5 L12.5 12Z"
@@ -104,12 +114,23 @@ export function noEntrySvg(color: string): SafeHtml {
 
 /** An attribute's icon by name (`coin` for any name the engine does not draw). */
 export function attributeSvg(name: string): SafeHtml {
+  if (name === 'feather') return featherSvg('#e9e2d0', true);
   if (name === 'heart') {
     return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 27 C4 18 5 8 11 7 C14 6.5 15.5 8.5 16 10 C16.5 8.5 18 6.5 21 7 C27 8 28 18 16 27Z"
       fill="#e0606e" stroke="#4a4458" stroke-width="1.5"/></svg>`;
   }
   return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#f2c94c" stroke="#b08a2e" stroke-width="2.5"/>
     <circle cx="16" cy="16" r="7.5" fill="none" stroke="#d9ad3c" stroke-width="2"/></svg>`;
+}
+
+/**
+ * A feather (the quiz's token in openoca, GDD 34 rule 7): filled with `color` when held, a
+ * dashed outline when `held` is false.
+ */
+export function featherSvg(color: string, held: boolean): SafeHtml {
+  return html`<svg viewBox="0 0 32 32" class="aicon feather${held ? ' held' : ''}" aria-hidden="true">
+    <path d="M25 4 C14 6 7 14 8 25 C17 25 25 17 25 4Z" fill="${held ? color : 'none'}" stroke="${held ? '#4a4458' : color}" stroke-width="${held ? 1.5 : 2}"${held ? '' : ' stroke-dasharray="3 2"'}/>
+    <path d="M24 5 L6 27" stroke="${held ? '#4a4458' : color}" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
 }
 
 /** A die face with `face` pips (1-6); `edge` colours its border (the roller's colour, GDD 21 rule 4). */

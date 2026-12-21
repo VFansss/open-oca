@@ -12,6 +12,11 @@ subcommand:
   py build.py setup                        npm install for the game and for server/
   py build.py info                         tools, versions, and the addresses to open
 
+local-packs.txt (git-ignored, one path per line, # for comments) lists packs of this machine,
+zips or pack folders: dev and serve load them into the game at start, the last one chosen. A
+folder is built first with `npm run pack` into .local-packs/. They are served under
+/local-packs/ and never copied into dist/.
+
 --lan listens on every network of this machine (home network, Tailscale), not only on this
 machine: the other devices open the printed address and join a room with its code. The game
 finds the room server on the same host at port 8787 (src/play/relay.ts, relayBase).
@@ -37,6 +42,9 @@ from typing import Callable, Sequence
 ROOT = pathlib.Path(__file__).resolve().parent
 SERVER = ROOT / "server"
 DIST = ROOT / "dist"
+LOCAL_PACKS = ROOT / "local-packs.txt"
+LOCAL_BUILT = ROOT / ".local-packs"
+LOCAL_INDEX = LOCAL_BUILT / "index.json"
 
 RELAY_PORT = 8787  # LOCAL_RELAY_PORT in src/play/relay.ts
 DEV_PORT = 5173
@@ -122,10 +130,73 @@ def page_urls(port: int, lan: bool) -> list[str]:
     return [f"http://{h}:{port}/" for h in hosts]
 
 
-def game_env(cloud: bool) -> dict[str, str]:
+def game_env(cloud: bool, local_packs: bool = False) -> dict[str, str]:
     """The game's build settings: rooms on this machine's server, or with --cloud on the one in
-    data/config.json (network.relay_url, the Cloudflare Worker)."""
-    return {} if cloud else {"VITE_ROOM_SERVER": "local"}
+    data/config.json (network.relay_url, the Cloudflare Worker); with local packs, the game
+    asks /local-packs/ for them at start."""
+    env = {} if cloud else {"VITE_ROOM_SERVER": "local"}
+    if local_packs:
+        env["VITE_LOCAL_PACKS"] = "1"
+    return env
+
+
+# ---- local packs ---------------------------------------------------------------------------
+
+def read_local_list(text: str, base: pathlib.Path = ROOT) -> list[pathlib.Path]:
+    """The paths of local-packs.txt: one a line, blank lines and # comments skipped, quotes
+    taken off, relative paths from the repository root."""
+    paths: list[pathlib.Path] = []
+    for line in text.splitlines():
+        line = line.strip().strip('"').strip("'")
+        if not line or line.startswith("#"):
+            continue
+        p = pathlib.Path(os.path.expandvars(os.path.expanduser(line)))
+        paths.append(p if p.is_absolute() else base / p)
+    return paths
+
+
+def prepare_local_packs() -> bool:
+    """Reads local-packs.txt, builds each pack folder into .local-packs/ with `npm run pack`,
+    and writes .local-packs/index.json: the name each zip is served by and where it is.
+    True when there is at least one pack to load. A path that is missing or a folder that does
+    not build is said and skipped; the others still load."""
+    if LOCAL_INDEX.exists():
+        LOCAL_INDEX.unlink()
+    if not LOCAL_PACKS.is_file():
+        return False
+    entries: list[dict[str, str]] = []
+    for path in read_local_list(LOCAL_PACKS.read_text(encoding="utf-8")):
+        name = f"{len(entries) + 1:02d}-{path.stem if path.suffix.lower() == '.zip' else path.name}.zip"
+        if path.is_file() and path.suffix.lower() == ".zip":
+            entries.append({"name": name, "path": str(path)})
+        elif path.is_dir():
+            LOCAL_BUILT.mkdir(exist_ok=True)
+            out = LOCAL_BUILT / name
+            try:
+                run([tool("npm"), "run", "pack", "--", str(path), "--out", str(out)])
+                entries.append({"name": name, "path": str(out)})
+            except ToolError as e:
+                say(f"[build.py] local pack skipped, it does not build: {path} ({e})")
+        else:
+            say(f"[build.py] local pack skipped, not a zip nor a folder: {path}")
+    if not entries:
+        return False
+    LOCAL_BUILT.mkdir(exist_ok=True)
+    LOCAL_INDEX.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+    say(f"[build.py] local packs to load ({len(entries)}): " + ", ".join(e["name"] for e in entries))
+    return True
+
+
+def local_pack_file(name: str) -> pathlib.Path | None:
+    """The zip served as /local-packs/<name>, when .local-packs/index.json lists it."""
+    try:
+        entries = json.loads(LOCAL_INDEX.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    for e in entries:
+        if e.get("name") == name:
+            return pathlib.Path(e["path"])
+    return None
 
 
 def print_urls(port: int, lan: bool, cloud: bool = False) -> None:
@@ -261,6 +332,27 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    def do_GET(self) -> None:
+        """/local-packs/index.json and its zips come from .local-packs/index.json, not from dist/."""
+        path = self.path.split("?", 1)[0]
+        if not path.startswith("/local-packs/"):
+            return super().do_GET()
+        name = path[len("/local-packs/"):]
+        if name == "index.json":
+            body = json.dumps([e["name"] for e in json.loads(LOCAL_INDEX.read_text(encoding="utf-8"))]).encode() \
+                if LOCAL_INDEX.is_file() else b"[]"
+            kind = "application/json"
+        else:
+            file = local_pack_file(name)
+            if file is None or not file.is_file():
+                return self.send_error(404)
+            body, kind = file.read_bytes(), "application/zip"
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
         if str(code).startswith(("4", "5")):
             super().log_request(code, size)
@@ -278,6 +370,7 @@ def serve_dist(port: int, lan: bool) -> http.server.ThreadingHTTPServer:
 
 def cmd_dev(args: argparse.Namespace) -> int:
     need_ports(*([DEV_PORT] if args.cloud else [RELAY_PORT, DEV_PORT]))
+    local = prepare_local_packs()
     group = Group()
     if not args.cloud:
         start_relay(group, args.lan, watch=True)
@@ -289,16 +382,17 @@ def cmd_dev(args: argparse.Namespace) -> int:
             threading.Timer(0.3, print_urls, (DEV_PORT, args.lan, args.cloud)).start()
         return True
 
-    group.start("vite", vite, env=game_env(args.cloud), on_line=on_vite)
+    group.start("vite", vite, env=game_env(args.cloud, local), on_line=on_vite)
     return group.wait()
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
     need_ports(*([args.port] if args.cloud else [RELAY_PORT, args.port]))
+    local = prepare_local_packs()
     if args.watch:
         run([tool("npm"), "run", "typecheck"])  # the watch builds; the types are checked once here
     elif not args.no_build:
-        run([tool("npm"), "run", "build"], env=game_env(args.cloud))
+        run([tool("npm"), "run", "build"], env=game_env(args.cloud, local))
     if not args.watch and not (DIST / "index.html").is_file():
         raise ToolError("dist/index.html not found: run 'py build.py build' first")
     group = Group()
@@ -319,7 +413,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
                     threading.Timer(0.3, say, (f"[build.py] rebuilt: reload the page ({short})",)).start()
             return True
 
-        group.start("vite build --watch", [tool("npx"), "vite", "build", "--watch"], env=game_env(args.cloud), on_line=on_build)
+        group.start("vite build --watch", [tool("npx"), "vite", "build", "--watch"], env=game_env(args.cloud, local), on_line=on_build)
     else:
         threading.Timer(1.0, print_urls, (args.port, args.lan, args.cloud)).start()
     try:

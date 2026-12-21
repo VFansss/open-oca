@@ -53,7 +53,11 @@
     "tile_worth": { "value": 10, "min": 0, "max": 50, "step": 1 },
     "skip_cost": { "value": 30, "min": 0, "max": 100, "step": 5 },
     "reroll_worth": { "value": 25, "min": 0, "max": 100, "step": 5 },
-    "normal_mistake": { "value": 0.2, "min": 0, "max": 1, "step": 0.05 }
+    "normal_mistake": { "value": 0.2, "min": 0, "max": 1, "step": 0.05 },
+    "quiz_normal_min": { "value": 40, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: lowest precision (percent) of a normal AI on a question." },
+    "quiz_normal_max": { "value": 75, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: highest precision of a normal AI." },
+    "quiz_hard_min": { "value": 70, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: lowest precision of a hard AI." },
+    "quiz_hard_max": { "value": 95, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: highest precision of a hard AI." }
   },
   "layout": {
     "spacing": { "value": 1.25, "min": 0.8, "max": 2, "step": 0.05 },
@@ -66,7 +70,11 @@
     "height": { "value": 7.5, "min": 2, "max": 20, "step": 0.5 },
     "follow": { "value": 3.5, "min": 0.5, "max": 10, "step": 0.5 },
     "drag_speed": { "value": 0.008, "min": 0.001, "max": 0.03, "step": 0.001 },
-    "off_focus": { "value": 0.08, "min": 0.01, "max": 0.5, "step": 0.01 }
+    "off_focus": { "value": 0.08, "min": 0.01, "max": 0.5, "step": 0.01 },
+    "zoom_min": { "value": 0.4, "min": 0.2, "max": 1, "step": 0.05, "note": "GDD 18 rule 8: nearest the player's zoom comes, as a factor of the distance." },
+    "zoom_max": { "value": 1.6, "min": 1, "max": 4, "step": 0.1, "note": "GDD 18 rule 8: farthest the player's zoom goes, as a factor of the distance." },
+    "wheel_zoom": { "value": 0.0015, "min": 0.0002, "max": 0.01, "step": 0.0001, "note": "GDD 18 rule 8: zoom (logarithm) per pixel of wheel." },
+    "off_zoom": { "value": 0.08, "min": 0.01, "max": 0.5, "step": 0.01, "note": "GDD 18 rule 5: zoom (logarithm) beyond which Back to focus shows." }
   },
   "hud": {
     "attributes_shown": { "value": 3, "min": 1, "max": 8, "step": 1 },
@@ -83,11 +91,11 @@
     "ink_color": "#4a4458"
   },
   "pack_limits": {
-    "zip_mb": 16,
+    "zip_mb": 64,
     "files": 500,
     "file_mb": 8,
     "json_mb": 1,
-    "total_mb": 32,
+    "total_mb": 128,
     "compression_ratio": 100,
     "ratio_from_kb": 1024
   },

@@ -91,6 +91,13 @@ o un cammino di una sola casella più lontana di 1 è un arco alto che dura tre 
 (`hopCount`). Il dado rotola per `roll_seconds`, anche in turbo (richiesta 15). I
 tempi sono in `data/config_timing.json`.
 
+**13. Cammino che gira (GDD 34, 2026-12-19).** Su un tabellone `wrap` la
+regola 3 ("non si scende sotto la partenza") e la regola 4 (arrivo e rimbalzo)
+non valgono: avanti da `length` si va all'1, indietro dall'1 si va a `length`.
+Ogni passaggio in avanti da `length` all'1 scrive `lapped` nel log e dà `+1`
+all'attributo dei giri del Mode (`laps_attribute`), se c'è. La presentazione
+del passaggio è un arco sopra la casella-freccia (GDD 34, regola 5).
+
 ### States and Transitions
 
 Il movimento non ha stati propri: è un passo dentro il turno del regista (GDD 1):

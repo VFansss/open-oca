@@ -1,0 +1,248 @@
+{
+  "name": "Downtown",
+  "colors": {
+    "players": [
+      {
+        "color": "#e06070"
+      },
+      {
+        "color": "#5a8ad8"
+      },
+      {
+        "color": "#b0a010"
+      },
+      {
+        "color": "#5cb874"
+      },
+      {
+        "color": "#9470d4"
+      },
+      {
+        "color": "#f09050"
+      },
+      {
+        "color": "#009cc4"
+      },
+      {
+        "color": "#e080b0"
+      },
+      {
+        "color": "#7fa83a"
+      },
+      {
+        "color": "#b07a50"
+      },
+      {
+        "color": "#b04c70"
+      },
+      {
+        "color": "#3fa88a"
+      }
+    ],
+    "variant_ink": "#2b2433",
+    "table_frame": "#141619",
+    "tile_plain": "#f2f2f0",
+    "panel_light": "#f7f7f8",
+    "background": "#d6dde4",
+    "director": "#5f5f63",
+    "forced_dark_sky": "#76808c"
+  },
+  "event_groups": {
+    "events": {
+      "label": "Deal"
+    },
+    "director": {
+      "label": "The board"
+    },
+    "bankruptcy": {
+      "label": "Default"
+    }
+  },
+  "scene": {
+    "decor": "downtown",
+    "decor_colors": [
+      "#7f98b0",
+      "#c8c4bc",
+      "#e8b23a"
+    ],
+    "ground": "#8a8d90",
+    "table": "#3a3f46",
+    "tiles": {
+      "start": "#e4e8ec",
+      "finish": "#f0c860",
+      "neutral": "#f2f0ec",
+      "bonus": "#d6e8d8",
+      "malus": "#f2d0cc",
+      "blocking": "#d0dcea",
+      "goose": "#fafafa",
+      "chance": "#e2d8ee"
+    },
+    "day": {
+      "sky": "#d6dfe8",
+      "hemi_sky": "#f4f8ff",
+      "hemi_ground": "#9a9ea2",
+      "hemi": 1.45,
+      "sun": "#fff6e8",
+      "sun_intensity": 2.0
+    },
+    "night": {
+      "sky": "#0c1018",
+      "hemi_sky": "#56607c",
+      "hemi_ground": "#24282e",
+      "hemi": 0.5,
+      "sun": "#c8d0ff",
+      "sun_intensity": 0.5
+    },
+    "neon": {
+      "colors": [
+        "#ffe2a0",
+        "#fff6d8",
+        "#a8d8ff"
+      ],
+      "day": 0.08,
+      "night": 0.9,
+      "lights": 3
+    }
+  },
+  "ui": {
+    "font": "condensed",
+    "light": {
+      "panel": "#f7f7f8",
+      "surface": "#ffffff",
+      "ink": "#16181c",
+      "muted": "#464c54",
+      "line": "#d4d8de",
+      "accent": "#1f4e8c",
+      "accent_ink": "#ffffff",
+      "roll": "#16181c",
+      "roll_ink": "#f8f8f8",
+      "veil": "#e8ecf0"
+    },
+    "dark": {
+      "panel": "#14171c",
+      "surface": "#1c2027",
+      "ink": "#f2f4f6",
+      "muted": "#bcc2ca",
+      "line": "#353c46",
+      "accent": "#7fb0f0",
+      "accent_ink": "#08121e",
+      "roll": "#f0c040",
+      "roll_ink": "#1a1400",
+      "veil": "#05070a"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Pigeon",
+        "text": "The pigeon carries you forward again by the same number."
+      },
+      "lucky_die": {
+        "name": "Lucky die",
+        "text": "Roll the die again."
+      },
+      "chance": {
+        "name": "Deal"
+      },
+      "jump": {
+        "name": "Metro"
+      },
+      "windfall": {
+        "name": "Bonus"
+      },
+      "expense": {
+        "name": "Expense"
+      },
+      "push_forward": {
+        "name": "Green wave"
+      },
+      "push_back": {
+        "name": "Traffic"
+      },
+      "rest": {
+        "name": "Break"
+      },
+      "well": {
+        "name": "The underground car park",
+        "text": "You cannot find the way out of the car park: you get out with an even number, or when another player comes in and frees you."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "The metro",
+        "text": "You take the metro to tile 12."
+      },
+      "8": {
+        "name": "The deal",
+        "text": "You close a deal in the meeting room: +50 shares."
+      },
+      "11": {
+        "name": "The green wave",
+        "text": "Every light turns green: forward 3."
+      },
+      "16": {
+        "name": "The traffic jam",
+        "text": "You are stuck in traffic: back 3."
+      },
+      "19": {
+        "name": "The aperitivo",
+        "text": "You stop for an aperitivo: skip a turn."
+      },
+      "22": {
+        "name": "The congestion charge",
+        "text": "You pay to drive into the centre: -30 shares."
+      },
+      "34": {
+        "name": "The bonus",
+        "text": "Your boss gives you a bonus of 20 shares."
+      },
+      "38": {
+        "name": "The roadworks",
+        "text": "The roadworks send you back 1-4 tiles."
+      },
+      "42": {
+        "name": "The one-way streets",
+        "text": "You get lost among the one-way streets and go back to tile 39."
+      },
+      "47": {
+        "name": "The bike lane",
+        "text": "You speed along the bike lane: forward 1-3 tiles."
+      },
+      "49": {
+        "name": "The parking fine",
+        "text": "The traffic warden gives you a fine: -40 shares."
+      },
+      "52": {
+        "name": "The meeting",
+        "text": "A meeting that never ends: skip a turn."
+      },
+      "58": {
+        "name": "The crash",
+        "text": "The stock market crashes: back to the start."
+      }
+    },
+    "boards": {
+      "sprint-40": {}
+    },
+    "attributes": {
+      "money": {
+        "label": "Shares"
+      },
+      "position": {
+        "label": "Block"
+      }
+    }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/urban-theme.ogg",
+        "title": "Urban Theme",
+        "artist": "MintoDog",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/urban-theme"
+      }
+    ]
+  }
+}

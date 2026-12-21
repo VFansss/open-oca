@@ -22,7 +22,7 @@
 // adds its player to the match with a `join` command before the welcome goes out.
 
 import type { Action, Director } from '../director';
-import { cleanName, parseGuestMessage, PROTOCOL_VERSION, type HostMessage, type RefuseReason, type RoomGuest, type RoomSeat, type RoomSetup } from './protocol';
+import { cleanName, parseGuestMessage, PROTOCOL_VERSION, type HostMessage, type RefuseReason, type RoomGuest, type RoomLook, type RoomPack, type RoomSeat, type RoomSetup } from './protocol';
 
 /** Where the host's messages go: the transport, or a test's loopback. */
 export interface HostOutbox {
@@ -48,6 +48,13 @@ export interface RoomHooks {
   defaultName(n: number): string;
   /** The lobby's choice, told to the guests with the room (rule 4c); left out, none is told. */
   setup?(): RoomSetup | null;
+  /** The pack the room plays (rule 3d), told with every room. */
+  pack(): RoomPack;
+  /**
+   * Changes the look of `guest`'s seat (GDD 31 rule 6b): refused (false) when it has no seat or
+   * the colour or figure is another seat's or not offered. Left out, looks are not chosen online.
+   */
+  look?(guest: string, change: Partial<RoomLook>): boolean;
 }
 
 /** A guest of the room as the host knows it. */
@@ -140,6 +147,8 @@ export class HostSession {
       case 'bye': this.left(guest); return;
       case 'sit': this.sit(g, msg.seat); return;
       case 'stand': if (!this.director) { this.hooks.stand(g.id); this.roomChanged(); } return;
+      // A look changes in the room only: the match on the table keeps the one it started with.
+      case 'look': if (!this.director && this.hooks.look?.(g.id, { color: msg.color, figure: msg.figure })) this.roomChanged(); return;
       case 'act': this.act(g, msg.action); return;
     }
   }
@@ -203,8 +212,8 @@ export class HostSession {
   /** Tells every guest the room as it is now: call it after any change of the seats or the lobby's choice. */
   roomChanged(): void {
     const seats = this.seats(), present = this.present(), inMatch = this.director !== null;
-    const setup = this.hooks.setup?.() ?? null, starting = this.starting;
-    for (const g of this.guests) if (g.state === 'connected') this.out.send(g.id, { t: 'room', you: g.id, seats, present, inMatch, setup, starting });
+    const setup = this.hooks.setup?.() ?? null, starting = this.starting, pack = this.hooks.pack();
+    for (const g of this.guests) if (g.state === 'connected') this.out.send(g.id, { t: 'room', you: g.id, seats, present, inMatch, pack, setup, starting });
   }
 
   /** Closes the room: every guest is told, nothing more is sent. */

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { aiAction, bestOption, scoreEffects, standInAction, type AiTuning } from '../../../../src/game/ai';
+import { aiAction, answerQuestion, bestOption, scoreEffects, standInAction, type AiTuning } from '../../../../src/game/ai';
 import { Director } from '../../../../src/game/director';
 import type { EventDef } from '../../../../src/game/pack';
 import { makeRng } from '../../../../src/game/rng';
 import { choiceEvent, classicPack, die, makePack, scriptedRng, textEvent } from '../fixtures';
+import { quizPack } from '../quiz-fixture';
 
-const T: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+const T: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 
 describe('scoreEffects', () => {
   it('values money, tiles, skips and rerolls with the tuning', () => {
@@ -162,5 +163,46 @@ describe('standInAction (the host moves a stalled online seat on, GDD 6 rule 8c)
   it('does nothing when no seat waits', () => {
     const d = new Director({ pack: makePack(), seed: 1, matchId: 'm', rng: scriptedRng([]), players: [{ id: 'h', name: 'H', controller: 'human' }] });
     expect(standInAction(d, T)).toBeNull();
+  });
+});
+
+describe('answers to questions (GDD 34 rule 25, Q3)', () => {
+  const share = (level: 'easy' | 'normal' | 'hard'): number => {
+    const rng = makeRng(2026);
+    let right = 0;
+    for (let i = 0; i < 10_000; i++) if (answerQuestion(level, 4, i % 4, rng, T) === i % 4) right++;
+    return right / 10_000;
+  };
+
+  it('easy answers right about one time in four, normal 57.5%, hard 82.5%', () => {
+    expect(Math.abs(share('easy') - 0.25)).toBeLessThan(0.02);
+    expect(Math.abs(share('normal') - 0.575)).toBeLessThan(0.02);
+    expect(Math.abs(share('hard') - 0.825)).toBeLessThan(0.02);
+  });
+
+  it('a wrong answer is never the right one, and always one of the answers', () => {
+    const rng = makeRng(5);
+    for (let i = 0; i < 500; i++) {
+      const a = answerQuestion('normal', 3, 1, rng, { ...T, quizNormal: [0, 0] });
+      expect([0, 2]).toContain(a);
+    }
+  });
+});
+
+describe('an AI seat on a question (GDD 34 rule 25)', () => {
+  const quiz = (level: 'easy' | 'normal' | 'hard'): Director => {
+    const d = new Director({ pack: quizPack(), players: [{ id: 'ai', name: 'IA', controller: 'ai', aiLevel: level }], seed: 1, matchId: 'm', rng: scriptedRng([0.999, die(1), 0.999, 0.999, 0.999]) });
+    d.start();
+    d.act({ type: 'roll', by: 'ai' });
+    return d;
+  };
+
+  it('a hard AI with a sure window answers right', () => {
+    const d = quiz('hard');
+    expect(aiAction(d, makeRng(1), { ...T, quizHard: [100, 100] })).toEqual({ type: 'choose', by: 'ai', option: d.pendingQuestion!.right });
+  });
+
+  it('the host never answers for a player who keeps the match waiting: the time runs out', () => {
+    expect(standInAction(quiz('normal'), T)).toEqual({ type: 'timeout' });
   });
 });

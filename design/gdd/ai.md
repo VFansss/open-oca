@@ -78,6 +78,13 @@ il prossimo dado né il prossimo evento.
 **9. Valori.** I pesi stanno in `data/config.json`, blocco `ai` (Formulas). Sono
 del motore, non del pack: un pack non cambia il modo di giocare dell'IA.
 
+**10. Domande (GDD 34, 2026-12-19).** Su una domanda `easy` risponde a caso;
+`normal` e `hard` tirano una precisione `p` nella finestra `quiz_normal` (40–75)
+o `quiz_hard` (70–95) di `config.json` con il generatore dell'IA, e con
+probabilità `p` rispondono giusto, altrimenti scelgono una sbagliata a caso.
+Prima di rispondere aspettano `ai_answer_seconds`. Formule: GDD 34, Q3. Con
+eventi a `k` opzioni (GDD 9, regola 11) la scelta a caso è tra `k`.
+
 ### States and Transitions
 
 L'IA non ha stati: a ogni passo legge la fase del regista (`await_roll`,

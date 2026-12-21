@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BunProcess } from '../../server/tests/adapters/bun-process';
+import { stickPackZip } from '../shared/stick-figure';
 import { startRelay } from './relay-server';
 
 let server: BunProcess;
@@ -138,7 +139,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await expect(host.locator('.presentrow .present .guest')).toHaveCount(0);
   await guest.locator('.join .stand').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('empty');
-  await host.locator('.seat .assign[data-i="3"]').selectOption({ label: 'Bea' });
+  await host.locator('.addrow .assign[data-i="3"]').selectOption({ label: 'Bea' });
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
   await expect(guest.locator('.join .seat.mine')).toBeVisible();
   if (shots) {
@@ -431,6 +432,115 @@ test('a public room is in the list "Play online" read at once; the list reads ag
   await ctx.close();
 });
 
+/** A seat's look as the room tells it (protocol 5). */
+const looksOf = async (p: Page): Promise<unknown[]> => ((await state(p)).online?.seats ?? []).map(s => (s as RoomSeat & { look: unknown }).look);
+
+test('a guest without the room pack loads it and goes back in by itself, chooses its look, and the public list shows only the rooms of its packs (protocol 5)', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const zip = Buffer.from(stickPackZip(2));
+  const day = '2026-12-20';
+  // The host plays the stick pack, loaded from "Load a pack", in a public room.
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('manual=1&cheap=1&seed=5&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await host.locator('.mainmenu .toloadpack').click();
+  await host.locator('.loadpackpanel .fromdisk input[type=file]').setInputFiles({ name: 'stick-figures.zip', mimeType: 'application/zip', buffer: zip });
+  await expect(host.locator('.mainmenu')).toBeVisible();
+  await host.locator('.mainmenu .toonline').click();
+  await host.locator('.online-entry .myname').fill('Sticky');
+  await host.locator('.online-entry .create-room').click();
+  await host.locator('.picker .next').click();
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .roombar .public').check();
+  await host.evaluate(() => window.game!.step(1, true));
+
+  // The guest has only the bundled pack: it leaves the room and says which pack to load.
+  const guestCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await guestCtx.newPage();
+  const guestErrors = errorsOf(guest);
+  await guest.goto(link);
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  await guest.locator('.join .name').fill('Bea');
+  await guest.locator('.join .go').click();
+  const missing = guest.locator('.join .missingpack');
+  await expect(missing).toHaveText('This room plays “Stick figures” 1.0.0: load it from “Load a pack” and come back in.', { timeout: 20_000 });
+  await expect(host.locator('.presentrow .present .guest')).toHaveCount(0, { timeout: 10_000 });
+  await guest.screenshot({ path: shot('online-pack-missing').replace(DAY, day) });
+
+  // "Load a pack", the zip: straight back into the room, with the room's pack on screen.
+  await guest.locator('.join .loadpack').click();
+  await guest.locator('.loadpackpanel .fromdisk input[type=file]').setInputFiles({ name: 'stick-figures.zip', mimeType: 'application/zip', buffer: zip });
+  await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
+  await expect(host.locator('.presentrow .present .guest')).toHaveText('Bea');
+
+  // Seated, the guest's own pawn opens the look panel; its colour reaches the host and back.
+  await guest.locator('.join .sit').first().click();
+  await expect(guest.locator('.join .seat.mine .look')).toBeVisible({ timeout: 10_000 });
+  await expect(guest.locator('.join .lookhint')).toBeVisible();
+  await expect(guest.locator('.join .seat:not(.mine) .look')).toHaveCount(0); // only its own seat
+  await guest.locator('.join .seat.mine .look').click();
+  const panel = guest.locator('.lookpanel');
+  await expect(panel.locator('.fig[data-ref="pack:stick-1"], .fig[data-ref="pack:stick-2"]')).toHaveCount(2);
+  const free = panel.locator('.swatch:not([disabled]):not(.on)').last();
+  const k = Number(await free.getAttribute('data-k'));
+  await free.click();
+  await expect(guest.locator('.lookpanel .swatch.on')).toHaveAttribute('data-k', String(k)); // still open after the redraw
+  await host.evaluate(() => window.game!.step(1, true));
+  const mineId = (await state(guest)).online?.seat ?? (await state(guest)).online?.seats?.find(s => s.guest !== null)?.id;
+  await expect.poll(async () => ((await state(host)).online?.seats?.find(s => s.id === mineId) as { look?: { color: number } } | undefined)?.look?.color, { timeout: 10_000 }).toBe(k);
+  await expect.poll(async () => JSON.stringify(await looksOf(guest))).toBe(JSON.stringify(await looksOf(host)));
+  await guest.screenshot({ path: shot('online-guest-look').replace(DAY, day) });
+  await panel.locator('.lookdone').click();
+
+  // The public rooms: a page without the stick pack does not list the room until "Only my packs" is off.
+  await host.waitForTimeout(2500);
+  await host.evaluate(() => window.game!.step(1, true));
+  const otherCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const other = await otherCtx.newPage();
+  const otherErrors = errorsOf(other);
+  await other.goto(build('manual=1&lang=en'));
+  await expect.poll(() => other.evaluate(() => typeof window.game?.step)).toBe('function');
+  await other.locator('.mainmenu .toonline').click();
+  await other.locator('.online-entry .open-lobbies').click();
+  const list = other.locator('.publicrooms');
+  await expect(list.locator('.minebox')).toBeChecked();
+  await expect(list.locator('.refresh')).toBeEnabled();
+  await expect(list.locator('.pubroom', { hasText: 'Sticky' })).toHaveCount(0);
+  await list.locator('.minebox').uncheck();
+  const room = list.locator('.pubroom', { hasText: 'Sticky' });
+  await expect(room.locator('.pack')).toHaveText('Stick figures 1.0.0');
+  await other.screenshot({ path: shot('online-public-all-packs').replace(DAY, day) });
+
+  // A pack with the same id and version but other files is another pack: "differs".
+  await other.locator('.publicrooms .back').click();
+  await other.locator('.online-entry .back').click();
+  await other.locator('.mainmenu .toloadpack').click();
+  await other.locator('.loadpackpanel .fromdisk input[type=file]').setInputFiles({ name: 'stick-figures.zip', mimeType: 'application/zip', buffer: Buffer.from(stickPackZip(1)) });
+  await expect(other.locator('.mainmenu')).toBeVisible();
+  await other.locator('.mainmenu .toonline').click();
+  await other.locator('.online-entry .invite').fill(link.split('#room=')[1]);
+  await other.locator('.online-entry .join-room').click();
+  await other.locator('.join .go').click();
+  await expect(other.locator('.join .missingpack')).toHaveText("Your “Stick figures” 1.0.0 is not the same as this room's: ask the host for their file.", { timeout: 20_000 });
+
+  // The match: the same hash and the same pawns on both screens.
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  const [hp, gp] = await Promise.all([state(host), state(guest)]);
+  expect(gp.pawns).toEqual(hp.pawns);
+  const figures = (x: State): unknown => (x as State & { figurePawns: unknown }).figurePawns;
+  expect(figures(hp)).toBeTruthy();
+  expect(figures(gp)).toEqual(figures(hp));
+  await playOut(host, guest);
+
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  expect(otherErrors).toEqual([]);
+  await Promise.all([hostCtx.close(), guestCtx.close(), otherCtx.close()]);
+});
+
 test('"Play online" says when the online services do not answer, and the list says why', async ({ page }) => {
   await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?manual=1&lang=en&relay=${encodeURIComponent('http://127.0.0.1:9')}`);
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
@@ -694,4 +804,69 @@ test('an old invite link, a room that does not exist and an unreachable server e
   await expect(page.locator('.lobby .roombar .bad')).toHaveText(/cannot be reached/, { timeout: 20_000 });
   await expect(page.locator('.lobby .roombar .retry')).toBeVisible();
   await page.screenshot({ path: shot('online-host-unreachable') });
+});
+
+// The quiz online (design/gdd/quiz-mode.md, GDD 34 rule 14, AC-04): host and guest draw the same
+// questions with their answers in the same order; the guest sees the countdown, but only the host
+// sends the timeout of a question its guest lets run out; both end on one chain hash.
+test('the wise goose online: the same questions on both screens, the guest\'s countdown, the host\'s timeout', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=11&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .change').click();
+  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .next').click();
+  await expect(host.locator('.lobby .chosenrow')).toContainText('The wise goose');
+
+  const guest = await joinRoom(browser, link, 'Bea');
+  const guestErrors = errorsOf(guest);
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+
+  // The host answers its questions with the first answer shown; the guest never answers one.
+  const guestPlays = (p: Page): Promise<void> => p.evaluate(() => {
+    const g = window.game!;
+    if ((g.state as { scene: string }).scene === 'results') return;
+    if (!document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); g.press('Enter'); }
+    g.step(20, false);
+  });
+  let countdownSeen = false;
+  for (let i = 0; i < 12_000; i++) {
+    const [h, g] = await Promise.all([state(host), state(guest)]);
+    if (h.scene === 'results' && g.scene === 'results') break;
+    expect(g.online?.state).not.toBe('desync');
+    if (!countdownSeen && await guest.locator('.card.question:not(.hidden) .opts button:not([disabled])').count() > 0) {
+      // The guest's own question: its answers to press and its countdown running.
+      await expect(guest.locator('.card.question .bar.timer')).toBeVisible();
+      await expect(guest.locator('.card.question .secs')).toHaveText(/^\d+$/);
+      await guest.screenshot({ path: 'production/qa/evidence/quiz-online-guest-question-2026-12-20.png' });
+      countdownSeen = true;
+    }
+    await Promise.all([play(host), guestPlays(guest)]);
+  }
+  const [h, g] = await Promise.all([state(host), state(guest)]);
+  expect([h.scene, g.scene]).toEqual(['results', 'results']);
+  expect(g.hash).toBe(h.hash); // ADR-0001: one log on both peers
+  expect(countdownSeen).toBe(true);
+
+  type Ev = { type: string; playerId?: string; questionId?: string; order?: number[]; index?: number | null; action?: { type: string } };
+  const events = (p: Page): Promise<Ev[]> => p.evaluate(() => window.game!.events as Ev[]);
+  const [he, ge] = await Promise.all([events(host), events(guest)]);
+  const drawn = (list: Ev[]) => list.filter(e => e.type === 'questionDrawn').map(e => `${e.questionId}:${e.order!.join('')}`);
+  expect(drawn(ge)).toEqual(drawn(he));
+  expect(drawn(he).length).toBeGreaterThan(10);
+  // Every answer of the guest's seat is a timeout, sent by the host's clock (rule 14).
+  const guestAnswers = he.filter(e => e.type === 'answered' && e.playerId === 'p3');
+  expect(guestAnswers.length).toBeGreaterThan(0);
+  expect(guestAnswers.every(e => e.index === null)).toBe(true);
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
 });

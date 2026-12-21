@@ -7,11 +7,21 @@ in gioco, in "Crediti & Readme", e per ogni file in
 ## Colonna sonora
 
 Quasi tutte le tracce sono in pubblico dominio (CC0 1.0): si possono usare senza
-obblighi, e le accreditiamo lo stesso, perché è giusto. Deck the Halls di Dizzy
-Crow è sotto [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): chi
-ridistribuisce il pack deve citare l'autore, come facciamo qui e in gioco. I file sono nel pack
-`openoca` così come gli autori li hanno pubblicati, tranne Town Theme RPG:
-abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più forte delle altre.
+obblighi, e le accreditiamo lo stesso, perché è giusto. Tre chiedono di citare
+l'autore, come facciamo qui e in gioco, anche a chi ridistribuisce il pack:
+Deck the Halls di Dizzy Crow e Mountain Peak di tcarisland sono sotto
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Market on the Sea di
+Jonathan Shaw sotto [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) e
+la licenza della sua raccolta (vedi le note sotto).
+
+I file sono nel pack `openoca` così come gli autori li hanno pubblicati, tranne:
+
+- Town Theme RPG: abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più
+  forte delle altre.
+- Market on the Sea, Urban Theme e Mountain Peak: ricodificate in Ogg Vorbis
+  (qualità 0, circa 64 kbit/s) per stare nel peso massimo del gioco; Urban Theme
+  abbassata di 4 dB e Mountain Peak di 5,2 dB, per suonare a -16 LUFS come le
+  altre. Note, tempi e arrangiamento sono quelli originali.
 
 | Tema | Traccia | Artista | Album | Licenza | Pagina | Download originale |
 |---|---|---|---|---|---|---|
@@ -21,6 +31,9 @@ abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più forte delle altre
 | Carta di riso | Orient Peace Valley | Tozan | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/orient-peace-valley](https://opengameart.org/content/orient-peace-valley) | [orien1_0.ogg](https://opengameart.org/sites/default/files/orien1_0.ogg) |
 | Natale sulla neve | Deck the Halls (Christmas Song) | Dizzy Crow | — | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [opengameart.org/content/deck-the-halls-christmas-song-203](https://opengameart.org/content/deck-the-halls-christmas-song-203) | [Deck the Halls_0.ogg](https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg) |
 | Spazio profondo | Weltherrscher Theme 1 | YD | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/weltherrscher](https://opengameart.org/content/weltherrscher) | [WeltHerrschererTheme1.zip](https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip) |
+| Marina | Market on the Sea | Jonathan Shaw (InspectorJ) | RPG Orchestral Essentials | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music](https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music) | [market_on_the_sea_mp3.zip](https://opengameart.org/sites/default/files/market_on_the_sea_mp3.zip) |
+| Downtown | Urban Theme | MintoDog | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/urban-theme](https://opengameart.org/content/urban-theme) | [urban_theme_bpm115.ogg](https://opengameart.org/sites/default/files/urban_theme_bpm115_0.ogg) |
+| Città di montagna | Mountain Peak | tcarisland | The Nine Lives of Er The Cat | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [opengameart.org/content/mountain-peak](https://opengameart.org/content/mountain-peak) | [mountain_peak.mp3](https://opengameart.org/sites/default/files/mountain_peak_0.mp3) |
 
 Note degli autori:
 
@@ -31,6 +44,13 @@ Note degli autori:
 - **Thomas Bruno** chiede di lasciare intatti i tag ID3: il file è quello originale.
 - **Tozan**: "Credit optional". Lo diamo comunque.
 - **YD**: dallo zip originale è usato solo `WeltHerrschererTheme1.ogg` (il progetto LMMS `.mmpz` resta fuori).
+- **Jonathan Shaw** chiede, nella pagina e nella licenza della raccolta
+  (EULA del 2 maggio 2019, nello zip originale), questa attribuzione:
+  "Market on the Sea" Composed by Jonathan Shaw ([www.jshaw.co.uk](https://www.jshaw.co.uk)).
+  In gioco la traccia è accreditata a "Jonathan Shaw (www.jshaw.co.uk)".
+  Raccolta: [jshaw.co.uk/rpg-orchestral-essentials](https://www.jshaw.co.uk/rpg-orchestral-essentials).
+- **MintoDog**: CC0, "This music is loopable".
+- **tcarisland**: "Use it for whatever you like"; licenza CC BY 4.0, quindi lo citiamo.
 
 ## Software
 

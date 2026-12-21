@@ -152,6 +152,24 @@ di openoca riscrivono già i testi degli eventi comuni nel loro `theme.json`
 (`texts.events`): con questo formato quei testi passano in
 `themes/<id>/events.json`.
 
+## Contenuto per modalità (decisione 2026-12-19, GDD 34)
+
+19. **Il contenuto sta sotto la modalità.** Cambia la regola 12: eventi e
+    domande di un tema non stanno più in `themes/<t>/`, ma in
+    `modes/<mode>/<t>/` (per esempio `modes/classic/japan/events.json`,
+    `modes/quiz/japan/questions.json`). `themes/<t>/` tiene aspetto e musica,
+    comuni a tutte le modalità. Le regole 12–18 valgono uguali, lette con il
+    nuovo percorso.
+20. **Ritocchi del tema per una modalità.** `modes/<mode>/<t>/` può avere un
+    `theme.json` parziale e una cartella `music/`, che si fondono sopra
+    `themes/<t>/` solo in quella modalità (fusione della decisione 4): musiche
+    esclusive di una modalità o di un tema senza copiare il resto.
+21. **Un tema senza contenuto** per una modalità non si propone in quella
+    modalità (regola 14).
+22. **Migrazione.** Gli eventi di openoca passano da `themes/<t>/events.json` a
+    `modes/classic/<t>/events.json`: primo passo dell'implementazione del GDD
+    34, con i test verdi prima e dopo. ADR-0004 aggiornato.
+
 ## Player Fantasy
 
 Chi gioca sceglie **che gioco** fare e **con quali regole** in due tocchi, e sa

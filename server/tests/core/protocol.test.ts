@@ -37,6 +37,16 @@ describe("the host's listing (GDD 6 rule 3c)", () => {
       expect(parseHostFrame(JSON.stringify({ r: 'list', listing: bad }))).toBeNull();
     }
   });
+  const pack = { id: 'openoca', version: '1.0.0', hash: '0123456789abcdef', name: 'Open Oca' };
+  it("reads the room's pack (protocol 5), and a listing without one from an older host", () => {
+    expect(parseHostFrame(JSON.stringify({ r: 'list', listing: { ...good, pack } }))).toEqual({ r: 'list', listing: { ...good, pack } });
+    expect(parseHostFrame(JSON.stringify({ r: 'list', listing: good }))).toEqual({ r: 'list', listing: good });
+  });
+  it('refuses a pack with a bad hash, long texts or extra fields', () => {
+    for (const bad of [{ ...pack, hash: 'XYZ' }, { ...pack, hash: '' }, { ...pack, name: 'x'.repeat(81) }, { ...pack, id: '' }, { ...pack, version: 'v'.repeat(21) }, { ...pack, extra: 1 }, 'openoca', null]) {
+      expect(parseHostFrame(JSON.stringify({ r: 'list', listing: { ...good, pack: bad } }))).toBeNull();
+    }
+  });
 });
 
 describe('guest frames', () => {

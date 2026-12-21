@@ -1,0 +1,63 @@
+[
+  {
+    "id": "position",
+    "label": "Tile",
+    "icon": "pawn"
+  },
+  {
+    "id": "laps",
+    "label": "Laps",
+    "initial": 0,
+    "min": 0,
+    "icon": "laps",
+    "visible": false
+  },
+  {
+    "id": "feather_history",
+    "label": "History feather",
+    "initial": 0,
+    "min": 0,
+    "max": 1,
+    "icon": "feather"
+  },
+  {
+    "id": "feather_geography",
+    "label": "Geography feather",
+    "initial": 0,
+    "min": 0,
+    "max": 1,
+    "icon": "feather"
+  },
+  {
+    "id": "feather_science",
+    "label": "Science feather",
+    "initial": 0,
+    "min": 0,
+    "max": 1,
+    "icon": "feather"
+  },
+  {
+    "id": "feather_nature",
+    "label": "Nature feather",
+    "initial": 0,
+    "min": 0,
+    "max": 1,
+    "icon": "feather"
+  },
+  {
+    "id": "feather_food",
+    "label": "Food and drink feather",
+    "initial": 0,
+    "min": 0,
+    "max": 1,
+    "icon": "feather"
+  },
+  {
+    "id": "feather_games",
+    "label": "Sports and games feather",
+    "initial": 0,
+    "min": 0,
+    "max": 1,
+    "icon": "feather"
+  }
+]

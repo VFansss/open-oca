@@ -436,7 +436,7 @@ describe('formulas and determinism', () => {
     const d = new Director({ pack: classicPack(), players, seed, matchId: 'm7' });
     const ai = makeRng(99);
     d.start();
-    const tuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2 };
+    const tuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
     for (let i = 0; i < 5000 && d.phase !== 'over' && d.log.length < stopAt; i++) {
       const a = aiAction(d, ai, tuning);
       if (!a || !d.act(a)) throw new Error(`stuck in ${d.phase}`);

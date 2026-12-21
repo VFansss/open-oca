@@ -43,11 +43,45 @@ const SKIN = '#f3d3b8';
 export const PAWN_NAMES = ['Cavaliere', 'Maga', 'Contadina', 'Re', 'Esploratore', 'Monaco'] as const;
 
 /**
- * A pawn for seat `index`, about 0.9 units tall, in the seat's colours.
+ * The base every pawn stands on (GDD 13 rule 7, "ben visibile"): a full disc of the player's
+ * colour, wider than any figure's feet, ringed by the dark colour; its top face is at 0.08.
+ * Each seat sits a hair higher than the one before, so two bases that overlap on a tile
+ * never flicker.
+ */
+export function makeBase(index: number, color: string, dark: string): THREE.Group {
+  const base = group(
+    mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.07, 20), dark, 0, 0.035, 0),
+    mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 20), color, 0, 0.04, 0));
+  base.name = 'base';
+  return base;
+}
+
+/**
+ * A pawn about 0.9 units tall: the base in the player's colours and on it `figure` (a pack's,
+ * GDD 13 rule 7) or else the archetype `archetype`. `lift` (the colour's index, unique on a
+ * table) raises it a hair, so two bases that overlap on a tile never flicker.
+ */
+export function makePawn(archetype: number, color: string, dark: string, figure?: THREE.Object3D | null, lift = archetype): THREE.Group {
+  const fig = figure ?? makeArchetype(archetype, color, dark);
+  fig.name = 'figure';
+  const body = group(makeBase(archetype, color, dark), fig);
+  body.position.y = (lift % 12) * 0.002;
+  body.name = 'body';
+  return group(body);
+}
+
+/**
+ * The archetype of seat `index`, standing on a base's top face, in the seat's colours.
  * Each seat has its own silhouette, never one shape recoloured.
  */
-export function makePawn(index: number, color: string, dark: string): THREE.Group {
-  const base = mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.08, 10), dark, 0, 0.04, 0);
+export function makeArchetype(index: number, color: string, dark: string): THREE.Group {
+  const g = archetypeBody(index, color, dark);
+  g.name = 'figure'; // the bodies were drawn standing at 0.08, on the old base
+  return g;
+}
+
+function archetypeBody(index: number, color: string, dark: string): THREE.Group {
+  const base = new THREE.Group(); // the old base's place: the new one is makeBase's
   switch (index % PAWN_NAMES.length) {
     case 0: // Cavaliere: armoured body, helmet with a crest
       return group(base,
@@ -97,12 +131,18 @@ const RELIEF_COLOR: Readonly<Record<PackTile['relief'], string>> = {
 };
 
 /** The tile's top colour: by its look (the openoca placeholders), else by its relief. */
-export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf', theme?: Readonly<Record<string, string>>): string {
+export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf', theme?: Readonly<Record<string, string>>, categories?: ReadonlyMap<string, string>): string {
+  // A question tile wears its category's colour, a little softened to sit with the others (GDD 34 rule 7):
+  // over the theme's colour for its relief, so every theme shows where each feather is (playtest of
+  // 2026-12-20). Only a theme's colour for the tile's own look (`q_history`) comes first.
+  const question = tile?.effects.find(e => e.type === 'question');
+  const cat = question?.type === 'question' ? categories?.get(question.category) : undefined;
   if (theme) { // GDD 32 rule 10: the theme's tile colours by start/finish, look, then relief
     const key = index === 0 ? 'start' : index === length ? 'finish' : null;
-    const own = key ? theme[key] : tile ? theme[`${tile.look}_${tile.relief}`] ?? theme[tile.look] ?? theme[tile.relief] : undefined;
+    const own = key ? theme[key] : tile ? theme[`${tile.look}_${tile.relief}`] ?? theme[tile.look] ?? (cat ? undefined : theme[tile.relief]) : undefined;
     if (own) return own;
   }
+  if (cat) return mixHex(cat, plain, QUESTION_TINT);
   if (index === 0) return '#e9d9b5';
   if (index === length) return '#f1cf6b';
   if (!tile) return plain;
@@ -120,6 +160,29 @@ export function tileColor(tile: PackTile | undefined, index: number, length: num
     case 'chance': return '#cfbfec';
     default: return RELIEF_COLOR[tile.relief];
   }
+}
+
+/** How much of the category's own colour a question tile keeps, the rest the plain tile's (GDD 34 rule 7). */
+const QUESTION_TINT = 0.7;
+
+/** `a` mixed with `b`: `k` of `a`, 1 − `k` of `b`; both `#rrggbb`. */
+export function mixHex(a: string, b: string, k: number): string {
+  const ch = (h: string, i: number): number => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return `#${[0, 1, 2].map(i => Math.round(ch(a, i) * k + ch(b, i) * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The tile after the last on a board that wraps (GDD 34 rule 5): a drawing only, an arrow that
+ * says "back to the start". It points to +z: the caller turns it towards tile 1.
+ */
+export function wrapArrowMarker(): THREE.Group {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.08, -0.3); shape.lineTo(0.08, -0.3); shape.lineTo(0.08, 0.02); shape.lineTo(0.22, 0.02);
+  shape.lineTo(0, 0.32); shape.lineTo(-0.22, 0.02); shape.lineTo(-0.08, 0.02); shape.closePath();
+  const arrow = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false }), mat('#5b8f4e'));
+  arrow.rotation.x = Math.PI / 2; // the shape's tip (+y) to +z, its thickness downwards
+  arrow.position.y = 0.08;
+  return group(arrow);
 }
 
 /** The small figure standing on a special tile, or null for a plain one. */

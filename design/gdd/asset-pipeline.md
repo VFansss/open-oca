@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-20 (regola 13: `npm run chibi`)
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -63,9 +63,10 @@ lista del validatore insieme.
 **4. Licenze ammesse in `assets/openoca/`.** Identificativi SPDX:
 `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`. Il `license` del `pack.json` di un pack in
 `openoca/` deve essere uno di questi, e ogni file binario del pack deve avere una
-licenza compatibile: un pack `CC-BY-4.0` può contenere file `CC0-1.0` e
-`CC-BY-4.0`; un pack `CC-BY-SA-4.0` anche file `CC-BY-SA-4.0`; un pack `CC0-1.0`
-solo file `CC0-1.0`. Fuori da `openoca/` qualunque licenza è ammessa, compresa
+licenza compatibile: un pack `CC-BY-4.0` può contenere file `CC0-1.0`,
+`CC-BY-3.0` e `CC-BY-4.0`; un pack `CC-BY-SA-4.0` anche file `CC-BY-SA-4.0`; un
+pack `CC0-1.0` solo file `CC0-1.0`. `CC-BY-3.0` vale solo per un file, non per un
+pack: chiede solo l'attribuzione, come la 4.0 (traccia di Marina, 2026-12-21). Fuori da `openoca/` qualunque licenza è ammessa, compresa
 `proprietary` (GDD 2).
 
 **5. Provenienza.** Ogni file non JSON sotto `assets/openoca/` ha una voce in
@@ -118,6 +119,65 @@ tempo di build (`src/play/bundled-pack.ts`, `import.meta.glob`): oggi `.json` e
 `.svg` come testo; i binari si aggiungono con la stessa funzione come byte. Nella
 build in un solo file (`npm run build:single`) diventano dati incorporati, quindi
 il loro peso pesa sulla pagina: il budget è del GDD 27.
+
+**11. Costruire un pack da distribuire** (`npm run pack`, 2026-12-19). Un pack
+che non è incluso nel gioco, per esempio uno con figure proprie, si costruisce
+con `npm run pack -- <cartella> --out <file.zip>`:
+1. legge la cartella del pack, ovunque sia sul disco;
+2. prepara le figure (GDD 2, regola 13): di ogni `.glb` tiene solo la texture
+   del colore, ridotta a 1024 px per lato se è più grande, e toglie le altre
+   (normali, metallo, rugosità); la media della texture metallo-rugosità passa
+   nei fattori del materiale, che senza di lei farebbero di una stoffa un
+   metallo (2026-12-20). Una PNG o una JPEG restano nel loro formato. Non
+   semplifica la mesh: una figura oltre i
+   3.000 triangoli è un errore, da ridurre alla fonte;
+   - a una figura con `tint` e senza `tint_mask` fa la maschera dalla
+     texture (GDD 2, regola 13): bianca dove il colore è vicino a `tint`
+     entro `tint_tolerance`, contando la tinta più della luminosità, così la
+     stessa stoffa in luce e in ombra entra tutta; la mette nello zip come
+     `figures/<id>.tint.png` e la scrive in `figures.json`. Con
+     `--masks <cartella>` scrive lì anche le maschere fatte, da ritoccare: una
+     maschera ritoccata torna nella cartella del pack, nominata da
+     `tint_mask`, e il comando la usa così com'è (decisione del 2026-12-20);
+3. valida il risultato con il validatore del gioco (GDD 2), fuso con il suo base
+   tra i pack inclusi (GDD 3);
+4. scrive lo zip, entro i limiti del GDD 3 (regola 3), e stampa id, versione e
+   hash del pack (GDD 6, regola 3d: lo stesso hash vuol dire lo stesso pack).
+
+Con un errore lo zip non si scrive. Il comando non modifica la cartella di
+partenza e non scrive niente nel repository: solo il file di `--out`, dove lo
+chiede chi lo usa. La libreria che ridimensiona le immagini si sceglie quando
+si costruisce il comando, con l'approvazione dell'utente.
+
+**12. Test e prove di QA usano solo la figura di prova** (2026-12-19). La
+figura dei test è un **omino stilizzato nero** (stick figure: testa, busto,
+braccia e gambe da forme semplici), sotto i 3.000 triangoli. Nel repository c'è
+solo lo **script che lo genera** (in `tests/`): il `.glb` e gli zip dei pack di
+prova si creano quando servono, in una cartella temporanea, e non si salvano mai
+nel repository (richiesta dell'utente). Per provare i controlli sulle immagini
+lo script sa aggiungere una texture generata. Nessun altro modello, e nessun
+pack caricato da file o costruito fuori dal repository, compare nei test o
+negli screenshot di `production/qa/evidence/`.
+
+**13. La testa grande, modello per modello** (`npm run chibi`, 2026-12-20).
+Le figure fatte da foto hanno proporzioni realistiche; il gioco ha uno stile
+*chibi*. Il comando `npm run chibi -- <in.glb> <out.glb> [--head 1.5]
+[--neck 0.85] [--blend 0.02]` scrive una **copia** della figura con la testa
+più grande, senza rifare il modello (richiesta dell'utente del 2026-12-20).
+- È una scelta **per quel modello**, non una regola del gioco: il gioco e il
+  formato dei pack non cambiano, e il pack usa la copia come qualsiasi figura.
+  Il comando non sovrascrive mai il file che legge.
+- Tutto ciò che sta sopra il collo (`--neck`, frazione dell'altezza dai piedi:
+  il punto più stretto sopra le spalle, circa 0,85 per una persona) cresce di
+  `--head` attorno alla base della testa, quindi la testa cresce verso l'alto e
+  verso i lati e il corpo resta com'è. Sotto il collo una fascia alta `--blend`
+  si allarga per gradi, così il collo non si strappa.
+- Ogni vertice tiene le sue coordinate di texture: la texture, e la maschera
+  del colore (regola 13 del GDD 2) fatta da essa, restano giuste.
+- Rifiuta un modello con lo scheletro (le ossa resterebbero dov'erano) o con
+  morph target, e valori fuori dai limiti (testa 1–3, collo 0,3–0,98, fascia
+  0–0,3). Il gioco adatta poi la copia alla pedana come ogni figura: la testa
+  diventa una parte più grande della pedina.
 
 ### States and Transitions
 
@@ -205,11 +265,33 @@ formato di `assets/provenance.yaml`.
 - **AC-07** — **GIVEN** `git status` dopo aver copiato un file in
   `assets/meshy/prova.glb`, **WHEN** si guarda l'elenco dei file nuovi, **THEN**
   il file non compare (ignorato).
+- **AC-08** *(2026-12-19)* — **GIVEN** una cartella fuori dal repository con un
+  derivato di `openoca` e una figura con tre texture da 2048 px, **WHEN** si
+  esegue `npm run pack`, **THEN** lo zip ha la figura con una sola texture da
+  1024 px, il gioco lo carica come valido con lo stesso hash stampato dal
+  comando, la cartella di partenza non cambia e `git status` non mostra file
+  nuovi.
+- **AC-09** *(2026-12-19)* — **GIVEN** la stessa cartella con una figura da
+  3.001 triangoli, **WHEN** si esegue `npm run pack`, **THEN** il comando dice
+  l'errore con il percorso del `.glb` e lo zip non c'è.
+- **AC-10** *(2026-12-20)* — **GIVEN** una figura con `tint` uguale al quadrato
+  blu della sua texture e senza `tint_mask`, **WHEN** si esegue
+  `npm run pack`, **THEN** lo zip ha `figures/<id>.tint.png`, in scala di
+  grigi, bianco sul quadrato blu e nero sugli altri, e `figures.json` lo
+  nomina; con una `tint_mask` già indicata il comando non ne fa un'altra.
+- **AC-11** *(2026-12-20, regola 13)* — **GIVEN** l'omino di prova, **WHEN** si
+  esegue `npm run chibi` con testa 1,5 e collo 0,8, **THEN** la parte sopra il
+  collo è alta e larga 1,5 volte, i vertici sotto la fascia non si muovono e le
+  coordinate di texture sono identiche (`tests/unit/tools/chibi.test.ts`).
+- **AC-12** *(2026-12-20, regola 13)* — **GIVEN** la copia chibi, **WHEN** il
+  gioco la carica, **THEN** sta sulla pedana alta come ogni figura; valori fuori
+  dai limiti, un file che non è un modello o la stessa strada per ingresso e
+  uscita sono rifiutati senza scrivere niente.
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
 | La licenza di Meshy Pro permette di pubblicare i modelli come CC-BY-4.0? (game concept, Rischi) | utente | prima del primo modello in `openoca/` |
-| Serve uno script di import (pulizia automatica: scala, origine, materiale unico) o basta la checklist della regola 7? | technical-artist | al primo lotto di modelli |
-| Quale loader glTF (non coperto da `docs/engine-reference/web/`): va verificato prima dell'uso | engine-programmer | prima dei modelli Meshy |
+| Serve uno script di import (pulizia automatica: scala, origine, materiale unico) o basta la checklist della regola 7? Per le figure dei pack fa il lavoro `npm run pack` (regola 11) | technical-artist | al primo lotto di modelli |
+| Quale loader glTF (non coperto da `docs/engine-reference/web/`): va verificato prima dell'uso | engine-programmer | prima delle figure nei pack |

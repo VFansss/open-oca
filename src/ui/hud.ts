@@ -13,13 +13,13 @@ import type { MatchSetup, Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
 import { keepPlace } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
-import { attributeChips } from './attribute-chips';
+import { attributeChips, tokenSlots } from './attribute-chips';
 import { attributeLabel } from './describe';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -36,6 +36,12 @@ import type { EventLogLook, EventLogSize } from '../play/settings';
 /** A seat as the HUD shows it. */
 export interface SeatInfo {
   id: string; name: string; color: string; dark: string; styleIndex: number; human: boolean;
+  /** The pack figure on its base, by id (GDD 31 rule 6b); absent, the archetype `styleIndex`. */
+  figure?: string;
+  /** That figure's photo, its 2D icon (GDD 13 rule 7); absent, the drawn archetype. */
+  photo?: string;
+  /** Its colour's index, unique on a table: a hair of height for its base. */
+  lift?: number;
   /** Came in mid-match (GDD 1 rule 18): the panel and the ranking say "Late join"; the next match has no label. */
   late?: boolean;
 }
@@ -51,12 +57,20 @@ export interface HudCallbacks {
   onReturnFocus(): void;
   /** Starts the match with the lobby's setup. */
   onStart(): void;
-  /** Lobby: the seat's next kind (human, AI, empty). */
+  /** Lobby: the seat's pill, a player on this device ↔ the AI (GDD 31 rule 3). */
   onSeatKind(seat: number): void;
+  /** Lobby: the seat's ✕, which empties it. */
+  onSeatClear(seat: number): void;
+  /** Lobby: "Add a player", the first empty seat. */
+  onSeatAdd(): void;
   /** Lobby: a seat's new name. */
   onSeatName(seat: number, name: string): void;
   /** Lobby: an AI seat's level. */
   onSeatLevel(seat: number, level: AiLevel): void;
+  /** A seat chose a colour (its index) or a figure (its reference) in the look panel (GDD 31 rule 6b). */
+  onSeatLook(seat: number, change: { color?: number; figure?: string }): void;
+  /** Draws seat `seat`'s pawn turning on `canvas`; the function returned stops and frees it. */
+  onLookPreview(canvas: HTMLCanvasElement, seat: number, angle?: number): () => number;
   /** Lobby: the chosen theme. */
   onTheme(id: string): void;
   /** Lobby: "Change", back to the first step, Mode and Ruleset (GDD 31 rule 1b). */
@@ -184,8 +198,13 @@ export interface LobbyView {
   readonly online: boolean;
   /** The themes the Ruleset allows, each with its events (GDD 14 rule 17, F1). */
   readonly themes: readonly { readonly id: string; readonly name: string; readonly events: number }[];
-  readonly colors: readonly { readonly color: string; readonly dark: string }[];
+  /** Each seat's pawn in its row: colours and the archetype its icon draws (GDD 31 rule 6b). */
+  readonly looks: readonly { readonly color: string; readonly dark: string; readonly styleIndex: number; readonly photo?: string }[];
+  /** What the look panel offers; null where looks are not chosen here (an online room, for now). */
+  readonly lookPicker: LookPickerView | null;
   readonly canStart: boolean;
+  /** True when "Add a player" shows: a seat is empty and the Ruleset has room (GDD 31 rule 3). */
+  readonly canAdd: boolean;
   readonly minPlayers: number;
   /** The pack in play: chosen in the main menu, only shown here. */
   readonly packName: string;
@@ -197,6 +216,31 @@ export interface LobbyView {
   readonly wins: readonly number[];
   /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
   readonly room: LobbyRoom | null;
+}
+
+/** The look panel of the lobby (GDD 31 rule 6b): the grids, and per seat what it has and what is taken. */
+export interface LookPickerView {
+  /** The theme's colours, in grid order (their index is the look's colour). */
+  readonly colors: readonly { readonly color: string; readonly dark: string }[];
+  /** The figures, pack ones first: their reference, name, and the archetype that draws their icon (null: a pack figure). */
+  readonly figures: readonly { readonly ref: string; readonly name: string; readonly styleIndex: number | null }[];
+  /**
+   * Per seat: its colour index and figure, those another occupied seat holds (greyed out), and
+   * the photo of a pack figure in the seat's colour, by reference (GDD 13 rule 7): taken when
+   * the panel opens, not when the lobby is drawn, since a photo is a render.
+   */
+  readonly seats: readonly {
+    readonly color: number; readonly figure: string; readonly takenColors: readonly number[]; readonly takenFigures: readonly string[];
+    photo(ref: string): string | undefined;
+  }[];
+}
+
+/** What the look panel works on (GDD 31 rule 6b): seat names, the grids, what a choice does, and the turning pawn. */
+interface LookTarget {
+  readonly names: readonly string[];
+  readonly picker: LookPickerView;
+  pick(seat: number, change: { color?: number; figure?: string }): void;
+  preview(canvas: HTMLCanvasElement, seat: number, angle?: number): () => number;
 }
 
 /** What an online room's lobby adds: the bar at the top, and what the host does with a guest. */
@@ -321,6 +365,13 @@ export class Hud {
   private musicRestore = 0;
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
+  /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
+  private lookSeat: number | null = null;
+  private stopPreview: (() => number) | null = null;
+  /** How far the preview had turned when a choice redrew the panel: the new one goes on from there. */
+  private previewAngle: number | undefined;
+  /** What the look panel works on: the lobby's seats, or the guest's own seat in its room. */
+  private lookState: LookTarget | null = null;
 
   constructor(
     host: HTMLElement,
@@ -694,28 +745,51 @@ export class Hud {
   }
 
   /**
-   * "Carica un pack" (GDD 3, rule 1): the two ways a pack will come in, side by side, a file
-   * from disk and a link in the page's address. Both wait for the pack format to be settled
-   * (decision 2026-12-12), so each column says what it will do and that it is coming.
+   * "Carica un pack" (GDD 22 rule 5b): two ways a pack comes in, side by side. "Da un file"
+   * works: the "Choose a zip" button or a zip dropped on the screen goes to `onLoadPack`,
+   * and the column says "Opening…" meanwhile. "Da un link" is still coming.
    */
   showLoadPack(): void {
     const t = this.tr.t.bind(this.tr);
-    const column = (cls: string, title: string, body: string, example = '') => html`
-      <section class="${cls}">
-        <h3>${title} <span class="soon">${t('loadpack_soon')}</span></h3>
-        <p>${body}</p>${example ? html`<code>${example}</code>` : ''}
-      </section>`;
     setHtml(this.screen, html`
       <div class="panel loadpackpanel">
         <h2>${t('loadpack_title')}</h2>
         <p class="sub">${t('loadpack_intro')}</p>
         <div class="ways">
-          ${column('fromdisk', t('loadpack_disk_title'), t('loadpack_disk_body'))}
-          ${column('fromurl', t('loadpack_url_title'), t('loadpack_url_body'), t('loadpack_url_example'))}
+          <section class="fromdisk">
+            <h3>${t('loadpack_disk_title')}</h3>
+            <p>${t('loadpack_disk_body')}</p>
+            <button class="primary pickzip">${t('loadpack_disk_pick')}</button>
+            <input type="file" accept=".zip,application/zip" aria-label="${t('loadpack_disk_pick')}">
+          </section>
+          <section class="fromurl">
+            <h3>${t('loadpack_url_title')} <span class="soon">${t('loadpack_soon')}</span></h3>
+            <p>${t('loadpack_url_body')}</p><code>${t('loadpack_url_example')}</code>
+          </section>
         </div>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
       </div>`);
+    const column = this.screen.querySelector<HTMLElement>('.fromdisk')!;
+    const input = column.querySelector<HTMLInputElement>('input[type=file]')!;
+    const take = (file: File | undefined): void => {
+      if (!file) return;
+      const busy = document.createElement('p');
+      busy.className = 'opening';
+      busy.setAttribute('role', 'status');
+      busy.textContent = t('loadpack_disk_opening');
+      column.querySelector('.pickzip')!.replaceWith(busy);
+      this.cb.onLoadPack(file);
+    };
+    column.querySelector('.pickzip')!.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => take(input.files?.[0]));
+    // Dropping a zip anywhere on the screen does the same; the column lights up while it is over
+    // it. Set as properties, so showing this screen again replaces them; once the column is gone
+    // they only keep the browser from opening a dropped file in place of the game.
+    const scr = this.screen;
+    scr.ondragover = e => { e.preventDefault(); if (column.isConnected) column.classList.add('over'); };
+    scr.ondragleave = e => { if (!scr.contains(e.relatedTarget as Node | null)) column.classList.remove('over'); };
+    scr.ondrop = e => { e.preventDefault(); column.classList.remove('over'); if (column.isConnected && column.querySelector('.pickzip')) take(e.dataTransfer?.files[0]); };
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
   }
@@ -731,7 +805,8 @@ export class Hud {
       return html`<li>${line}${link}</li>`;
     });
     // Two columns (playtest of 2026-12-14): the game on the left, the pack on the right; one
-    // under the other on a phone.
+    // under the other on a phone. The pack's soundtrack runs under both, in two columns of its
+    // own: with nine tracks (2026-12-21) the panel would not fit a 720 px screen otherwise.
     setHtml(this.screen, html`
       <div class="panel creditspanel">
         <h2>${t('credits_title')}</h2>
@@ -747,8 +822,8 @@ export class Hud {
             ${pack.authors.length ? html`<p class="authors">${t('credits_authors', { names: pack.authors.join(', ') })}</p>` : ''}
             ${pack.description ? html`<p class="about">${pack.description}</p>` : ''}
             <p class="license">${t('credits_license', { license: pack.license })}</p>
-            ${tracks.length ? html`<h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul>` : ''}
           </section>
+          ${tracks.length ? html`<section class="soundtrack"><h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul></section>` : ''}
         </div>
         <button class="entry back">${t('back')}</button>
         <p class="help">${t('credits_help')}</p>
@@ -765,24 +840,39 @@ export class Hud {
   showLobby(setup: MatchSetup, view: LobbyView): void {
     const t = this.tr.t.bind(this.tr);
     const levels: AiLevel[] = ['easy', 'normal', 'hard'];
-    const rows = setup.seats.map((x, i) => {
-      const c = view.colors[i % view.colors.length];
+    // GDD 31 rule 3 (decision of 2026-12-20): only the taken seats show, each row with the same
+    // places from the right: ✕ to empty it, the pill (on this device ↔ AI), the AI's level left of it.
+    const rows = setup.seats.flatMap((x, i) => {
+      if (x.kind === 'empty') return [];
+      const c = view.looks[i];
       const level = x.kind === 'ai'
         ? html`<select class="level" data-i="${i}" aria-label="${t('lobby_level')}">${levels.map(l => html`<option value="${l}"${l === x.aiLevel ? ' selected' : ''}>${t(`ai_${l}`)}</option>`)}</select>`
         : '';
-      // A guest's seat (GDD 6 rule 4b): its name is the guest's; the host frees it, or seats a guest of the bar on an empty one.
-      const present = view.room?.bar.present ?? [];
-      const assign = view.room && x.kind === 'empty' && present.length
-        ? html`<select class="assign" data-i="${i}" aria-label="${t('room_assign')}"><option value="">${t('room_assign')}</option>${present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
-        : '';
+      // A guest's seat (GDD 6 rule 4b): its name is the guest's; its ✕ frees it, the guest goes back to the bar.
       const kind = x.kind === 'online'
-        ? html`<button class="kind free" data-i="${i}" aria-label="${t('room_free_seat')}">${t('seat_online')} ✕</button>`
+        ? html`<span class="kind online">${t('seat_online')}</span>`
         : html`<button class="kind" data-i="${i}">${t(`seat_${x.kind}`)}</button>`;
-      return html`<li class="seat k-${x.kind}" style="--c:${c.color}">
-        ${pawnSvg(i, c.color, c.dark)}
-        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'empty' || x.kind === 'online' ? ' disabled' : ''}>
-        ${winsBadge(view.wins[i] ?? 0, t)}${kind}${level}${assign}</li>`;
+      const clear = i === 0
+        ? html`<span class="clear" aria-hidden="true"></span>`
+        : html`<button class="clear${x.kind === 'online' ? ' free' : ''}" data-i="${i}" aria-label="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}" title="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}">✕</button>`;
+      // GDD 31 rule 6b: the pawn opens the look panel of its seat; a guest's seat is the guest's to choose.
+      const pawn = view.lookPicker && x.kind !== 'online'
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
+        : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
+      return [html`<li class="seat k-${x.kind}" style="--c:${c.color}">
+        ${pawn}
+        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'online' ? ' disabled' : ''}>
+        ${winsBadge(view.wins[i] ?? 0, t)}<span class="levelslot">${level}</span>${kind}${clear}</li>`];
     });
+    // Under the list: "Add a player" takes the first empty seat; online, the host can seat a guest of the bar there (GDD 6 rule 4b).
+    const free = setup.seats.findIndex(x => x.kind === 'empty');
+    const present = view.room?.bar.present ?? [];
+    const assign = view.room && free >= 0 && present.length
+      ? html`<select class="assign" data-i="${free}" aria-label="${t('room_assign')}"><option value="">${t('room_assign')}</option>${present.map(g => html`<option value="${g.id}">${g.name}</option>`)}</select>`
+      : '';
+    const addRow = view.canAdd || assign
+      ? html`<div class="addrow">${view.canAdd ? html`<button class="entry addseat">＋ ${t('lobby_add_seat')}</button>` : ''}${assign}</div>`
+      : '';
     // GDD 14 rule 17: the theme says how many events it brings ("Carta di riso · 25 eventi").
     const named = (th: LobbyView['themes'][number]): string => `${th.name} · ${t(th.events === 1 ? 'lobby_events_one' : 'lobby_events', { n: th.events })}`;
     const themes = view.themes.length > 1
@@ -806,8 +896,10 @@ export class Hud {
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
+            ${view.lookPicker ? html`<p class="lookhint">${t('lobby_look_hint')}</p>` : ''}
             ${view.room ? presentRow(view.room.bar.present, t) : ''}
             <ul class="seats">${rows}</ul>
+            ${addRow}
             ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>
           <section class="col options-col">
@@ -829,15 +921,27 @@ export class Hud {
     if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.lobby')!);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
-    each<HTMLButtonElement>('.seat .kind:not(.free)', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLButtonElement>('.seat button.kind', 'click', (_, i) => this.cb.onSeatKind(i));
+    each<HTMLButtonElement>('.seat .clear:not(.free)', 'click', (_, i) => this.cb.onSeatClear(i));
+    this.screen.querySelector('.addseat')?.addEventListener('click', () => this.cb.onSeatAdd());
     const room = view.room;
     if (room) {
       wireRoomBar(this.screen, room.on);
       each<HTMLButtonElement>('.seat .free', 'click', (_, i) => room.on.onFree(i));
-      each<HTMLSelectElement>('.seat .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
+      each<HTMLSelectElement>('.addrow .assign', 'change', (e, i) => { if (e.value) room.on.onAssign(i, e.value); });
     }
     each<HTMLInputElement>('.seat .name', 'change', (e, i) => this.cb.onSeatName(i, e.value));
     each<HTMLSelectElement>('.seat .level', 'change', (e, i) => this.cb.onSeatLevel(i, e.value as AiLevel));
+    each<HTMLButtonElement>('.seat .look', 'click', (_, i) => this.openLook(i));
+    // The panel stays open across the redraws a choice makes, while its seat is occupied;
+    // coming to the lobby from another screen it is closed.
+    const open = wasLobby ? this.lookSeat : null;
+    this.closeLook(false);
+    this.lookSeat = null;
+    this.lookState = view.lookPicker
+      ? { names: setup.seats.map(x => x.name), picker: view.lookPicker, pick: (i, change) => this.cb.onSeatLook(i, change), preview: (canvas, i, angle) => this.cb.onLookPreview(canvas, i, angle) }
+      : null;
+    if (open !== null && setup.seats[open] && setup.seats[open].kind !== 'empty' && setup.seats[open].kind !== 'online') this.openLook(open);
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
@@ -845,6 +949,73 @@ export class Hud {
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onLobbyBack());
     this.screen.classList.remove('hidden');
+  }
+
+  /** True while the lobby's look panel is open: Esc closes it, not the lobby. */
+  get lookOpen(): boolean { return this.lookSeat !== null; }
+
+  /**
+   * The look panel of seat `i` (GDD 31 rule 6b): the pawn turning, the grid of colours and the
+   * grid of figures. What another occupied seat holds is greyed out and cannot be chosen; a
+   * choice redraws the lobby, which opens the panel again on the same seat.
+   */
+  openLook(i: number): void {
+    const target = this.lookState, picker = target?.picker, seat = picker?.seats[i], lobby = this.screen.querySelector<HTMLElement>('.panel.lobby');
+    if (!target || !picker || !seat || !lobby) return;
+    this.closeLook(false);
+    const t = this.tr.t.bind(this.tr);
+    const name = target.names[i] ?? '';
+    const colors = picker.colors.map((c, k) => {
+      const taken = seat.takenColors.includes(k), on = k === seat.color;
+      return html`<button class="swatch${on ? ' on' : ''}" data-k="${k}" style="--c:${c.color};--d:${c.dark}" aria-pressed="${String(on)}" aria-label="${t('look_color', { n: k + 1 })}"${taken ? ` disabled title="${t('look_taken')}"` : ''}></button>`;
+    });
+    const figures = picker.figures.map(f => {
+      const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
+      const c = picker.colors[seat.color];
+      const icon = f.styleIndex === null
+        ? ((photo => (photo ? pawnIcon(0, c.color, c.dark, photo) : html`<span class="packfig" aria-hidden="true">★</span>`))(seat.photo(f.ref)))
+        : pawnSvg(f.styleIndex, c.color, c.dark);
+      return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
+    });
+    const box = document.createElement('div');
+    box.className = 'lookpanel';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', t('look_title', { name }));
+    setHtml(box, html`
+      <div class="lookcard">
+        <h3>${t('look_title', { name })}</h3>
+        <div class="lookbody">
+          <canvas class="lookpreview" width="180" height="180"></canvas>
+          <div class="lookgrids">
+            <h4>${t('look_colors')}</h4><div class="swatches">${colors}</div>
+            <h4>${t('look_figures')}</h4><div class="figs">${figures}</div>
+          </div>
+        </div>
+        <button class="primary lookdone">${t('look_done')}</button>
+      </div>`);
+    lobby.append(box);
+    this.lookSeat = i;
+    this.stopPreview = target.preview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i, this.previewAngle);
+    box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { color: Number(b.dataset.k) })));
+    box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { figure: b.dataset.ref! })));
+    box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
+    box.addEventListener('click', e => { if (e.target === box) this.closeLook(); }); // a click outside the card
+    box.querySelector<HTMLButtonElement>('.swatch.on, .lookdone')?.focus({ preventScroll: true });
+  }
+
+  /** Closes the look panel; `forget` false keeps which seat it was on, for the redraw that reopens it. */
+  closeLook(forget = true): void {
+    const angle = this.stopPreview?.();
+    this.stopPreview = null;
+    // A redraw keeps the turn (playtest of 2026-12-20); closing the panel starts the next one afresh.
+    if (forget) this.previewAngle = undefined;
+    else if (angle !== undefined) this.previewAngle = angle;
+    this.screen.querySelector('.lookpanel')?.remove();
+    if (forget) {
+      const seat = this.lookSeat;
+      this.lookSeat = null;
+      if (seat !== null) this.screen.querySelector<HTMLButtonElement>(`.seat .look[data-i="${seat}"]`)?.focus({ preventScroll: true });
+    }
   }
 
   /** The first step of a new match: Mode and Ruleset, or a playlist (GDD 31 rule 1b). */
@@ -875,9 +1046,22 @@ export class Hud {
     showHostRoom(this.screen, this.tr, seats, bar, { ...chosen, playlist }, on);
   }
 
-  /** The guest's join screen (GDD 6). */
+  /**
+   * The guest's join screen (GDD 6). In the room the guest's pawn opens the look panel of its
+   * seat (protocol 5); the panel stays open across the redraws each room message makes.
+   */
   showJoin(view: JoinView, on: JoinHandlers): void {
+    const wasRoom = !this.screen.classList.contains('hidden') && this.screen.querySelector('.panel.join') !== null;
+    const open = wasRoom ? this.lookSeat : null;
+    this.closeLook(false);
+    this.lookSeat = null;
     showJoin(this.screen, this.tr, view, on);
+    const mine = view.lookPicker ? view.seats.findIndex(s => s.guest === view.you && view.you !== null) : -1;
+    this.lookState = mine >= 0 && view.lookPicker && on.onLook && on.onLookPreview
+      ? { names: view.seats.map(s => s.name), picker: view.lookPicker, pick: (_, change) => on.onLook!(change), preview: (canvas, _, angle) => on.onLookPreview!(canvas, angle) }
+      : null;
+    this.screen.querySelectorAll<HTMLButtonElement>('.join .seat .look').forEach(b => b.addEventListener('click', () => this.openLook(Number(b.dataset.i))));
+    if (open !== null && open === mine) this.openLook(open);
     // The room before the match has the menu's corner too; over the match the pause menu has it.
     if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.join')!);
   }
@@ -949,14 +1133,29 @@ export class Hud {
     b.setAttribute('aria-pressed', String(this.dark));
   }
 
+  /**
+   * A quiz's tokens in a row or the results (GDD 34 rules 7 and 24): a feather per category,
+   * coloured when held; nothing outside the quiz.
+   */
+  private tokensStrip(values: Readonly<Record<string, number>>): SafeHtml | '' {
+    const slots = tokenSlots(this.pack.categories, values, this.read);
+    if (slots.length === 0) return '';
+    const held = slots.filter(x => x.held).length;
+    const label = this.tr.t('tokens_count', { n: held, total: slots.length });
+    return html`<span class="tokens" role="img" aria-label="${label}" title="${label}">${slots.map(x => html`<span title="${x.name}">${featherSvg(x.color, x.held)}</span>`)}</span>`;
+  }
+
   /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
   showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false): void {
     const t = this.tr.t.bind(this.tr);
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
+    // In the quiz the tokens take the first attribute's place (GDD 34 rule 24).
+    const quiz = this.pack.categories.length > 0;
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnSvg(s.styleIndex, s.color, s.dark)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
-        <em>${attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : ''} · ${t('tile_label', { pos: r.pos })}</em></li>`;
+      const score = quiz ? this.tokensStrip(r.attrs) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
+      return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
+        <em>${score} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
     // In debug mode only, the match's log opens on the right of the ranking, to read again and
     // copy (GDD 21 rule 7c, playtest of 2026-12-15): closed until "Event log" is pressed.
@@ -1092,12 +1291,12 @@ export class Hud {
     setHtml(this.players, html`${shown.map((r, k) => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
-      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read);
-      const attrs = html`${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
+      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
+      const attrs = html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
-        ${pawnSvg(s.styleIndex, s.color, s.dark)}
+        ${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}
         <div class="who"><b>${s.name}</b>${s.human && humans === 1 ? html` <i>(${t('you')})</i>` : ''}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}<small>${t('tile_label', { pos: r.pos })}${status ? ` · ${status}` : ''}</small></div>
         <div class="attrs">${attrs}</div></div>${k === pick.gapAfter ? gap : ''}`;
     })}`);
@@ -1223,7 +1422,12 @@ export class Hud {
    * also in the action zone, bottom right, with the same key: one place to look,
    * either place to press (consistency request, 2026-12-06).
    */
-  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = []): void {
+  /**
+   * Shows an event card in `color`; `subject`, the player it is for, has their face over the
+   * card's top edge on a screen with room (request of 2026-12-20): the pack figure's photo or
+   * the archetype's drawing. An event for everyone has none. A `question` (GDD 34) has its countdown.
+   */
+  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null, question = false): void {
     const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
@@ -1239,7 +1443,7 @@ export class Hud {
       // Another device's player answers it: nothing to press here.
       : mode.kind === 'wait' ? []
       // Online, a card to OK closes by itself for everyone at once: nothing to press (2026-12-14).
-      : mode.timed ? []
+      : mode.timed || question ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
       : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
@@ -1247,14 +1451,22 @@ export class Hud {
       ? html`<ol class="choices">${card.options.map((o, k) => html`<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`)}</ol>` : '';
     const who = mode.kind === 'read' ? html`<p class="who">${mode.who}</p>`
       : mode.kind === 'wait' ? html`<p class="who waiting">${t('card_waiting', { name: mode.who })}</p>` : '';
-    const bar = mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
-    setHtml(this.card, html`<h3>${read(card.title)}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    // A question has its countdown, whoever answers it (GDD 34 rule 14); another card to read, its reading bar.
+    const bar = question ? html`<div class="bar timer"><span></span></div>`
+      : mode.kind === 'read' ? html`<div class="bar"><span></span></div>` : '';
+    const secs = question ? html`<span class="secs" aria-hidden="true"></span>` : '';
+    const s = subject ? this.seats.find(x => x.id === subject) : undefined;
+    const face = s ? html`<div class="face">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</div>` : '';
+    this.card.classList.toggle('withface', s !== undefined);
+    setHtml(this.card, html`${face}<h3>${read(card.title)}${secs}</h3><p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}`);
+    this.card.classList.toggle('question', question);
     this.clearAnswers();
     // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or
     // short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).
     const inCard = this.card.querySelector<HTMLElement>('.opts')!;
     actions.forEach((a, k) => {
-      for (const host of [inCard, this.actions]) {
+      // A question's answers stay in the card only, one under the other, also on a phone (GDD 34 Edge Cases).
+      for (const host of question ? [inCard] : [inCard, this.actions]) {
         const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
         b.style.setProperty('--c', color);
         setHtml(b, a.html);
@@ -1269,6 +1481,44 @@ export class Hud {
     const who = this.card.querySelector('.who');
     if (who) who.textContent = label;
     this.card.querySelectorAll<HTMLElement>('.choices li').forEach(li => li.classList.toggle('picked', Number(li.dataset.k) === option));
+  }
+
+  /**
+   * The question's countdown (GDD 34 rule 14): the bar empties as `left` of `total` seconds
+   * run out, and the seconds show beside the title. Nothing without a question on screen.
+   */
+  setAnswerTimer(left: number, total: number): void {
+    const fill = this.card.querySelector<HTMLElement>('.bar.timer span');
+    if (!fill) return;
+    fill.style.width = `${Math.round(Math.min(1, Math.max(0, total > 0 ? left / total : 0)) * 100)}%`;
+    const secs = this.card.querySelector<HTMLElement>('.secs');
+    const text = String(Math.ceil(left));
+    if (secs && secs.textContent !== text) secs.textContent = text;
+    this.card.classList.toggle('hurry', left <= 3);
+  }
+
+  /** A question answered on this device: its buttons stop working, until the reveal comes. */
+  lockAnswers(): void {
+    this.card.querySelectorAll<HTMLButtonElement>('.opts button').forEach(b => { b.disabled = true; });
+  }
+
+  /**
+   * The answer revealed (GDD 34 rule 16): the right one green, a wrong pick red, the timer gone;
+   * `label` says who answered what.
+   */
+  revealAnswer(right: number, chosen: number | null, label: string): void {
+    this.card.classList.add('revealed');
+    this.card.classList.remove('hurry');
+    const mark = (node: HTMLElement, k: number): void => {
+      node.classList.toggle('right', k === right);
+      node.classList.toggle('wrong', k === chosen && k !== right);
+    };
+    this.card.querySelectorAll<HTMLButtonElement>('.opts button').forEach((b, k) => { b.disabled = true; mark(b, k); });
+    this.card.querySelectorAll<HTMLElement>('.choices li').forEach(li => mark(li, Number(li.dataset.k)));
+    const who = this.card.querySelector('.who') ?? el('p', 'who', this.card.querySelector('.opts')!.parentElement!);
+    who.textContent = label;
+    this.card.querySelector('.bar.timer')?.remove();
+    this.card.querySelector('.secs')?.remove();
   }
 
   /** Fills the card's progress bar to `fraction` (0–1); null leaves it empty. */
@@ -1295,13 +1545,13 @@ export class Hud {
   }
 
   /** True when the card on screen is one to read, which advances on its own: its bar fills. */
-  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.bar') !== null; }
+  get readingCard(): boolean { return this.cardShown && this.card.querySelector('.bar:not(.timer)') !== null; }
 
   /** True when the card on screen has "Next": a card to read that the player may skip. */
   get skippableCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
   /** Hides the card and its answers. */
-  hideCard(): void { this.card.classList.add('hidden'); this.clearAnswers(); }
+  hideCard(): void { this.card.classList.add('hidden'); this.card.classList.remove('question', 'revealed', 'hurry'); this.clearAnswers(); }
 
   private clearAnswers(): void {
     this.actions.querySelectorAll('.act').forEach(b => b.remove());
@@ -1441,10 +1691,13 @@ export class Hud {
         const g = this.groupInfo(it.group);
         return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: the html tag escapes it
       }
+      // A question shows its category: its colour, a feather, its name (GDD 34 rule 7).
+      const cat = it.category !== undefined ? this.pack.categories.find(c => c.id === it.category) : undefined;
+      if (cat) return { color: cat.color, icon: featherSvg(cat.color, true), label: this.read(cat.name) };
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);
-    return { color: s.color, icon: pawnSvg(s.styleIndex, s.color, s.dark), label: s.name };
+    return { color: s.color, icon: pawnIcon(s.styleIndex, s.color, s.dark, s.photo), label: s.name };
   }
 
   /** An event group's name as the player reads it ("Bankruptcy", or the theme's own). */

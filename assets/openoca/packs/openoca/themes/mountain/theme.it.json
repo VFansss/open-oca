@@ -1,0 +1,113 @@
+{
+  "name": "Città di montagna",
+  "event_groups": {
+    "events": {
+      "label": "Tramontana"
+    },
+    "director": {
+      "label": "Il sindaco"
+    },
+    "bankruptcy": {
+      "label": "Al gelo"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Aquila",
+        "text": "L'aquila ti porta avanti di nuovo dello stesso numero."
+      },
+      "lucky_die": {
+        "name": "Dado fortunato",
+        "text": "Tira ancora il dado."
+      },
+      "chance": {
+        "name": "Tramontana"
+      },
+      "jump": {
+        "name": "Funivia"
+      },
+      "windfall": {
+        "name": "Dono"
+      },
+      "expense": {
+        "name": "Spesa"
+      },
+      "push_forward": {
+        "name": "Discesa"
+      },
+      "push_back": {
+        "name": "Salita"
+      },
+      "rest": {
+        "name": "Sosta"
+      },
+      "well": {
+        "name": "La fontana delle 99 cannelle",
+        "text": "Ti fermi a contare le cannelle della fontana: esci con un numero pari, o quando un altro giocatore ci entra e ti libera."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "La funivia",
+        "text": "La funivia ti porta su fino alla casella 12."
+      },
+      "8": {
+        "name": "La fiera dello zafferano",
+        "text": "Vendi lo zafferano alla fiera: +50 arrosticini."
+      },
+      "11": {
+        "name": "La strada del castello",
+        "text": "La strada scende dal castello: avanti di 3."
+      },
+      "16": {
+        "name": "Il ghiaccio",
+        "text": "Scivoli su una lastra di ghiaccio: indietro di 3."
+      },
+      "19": {
+        "name": "Il caffè sotto i portici",
+        "text": "Ti scaldi con un caffè sotto i portici: salti un turno."
+      },
+      "22": {
+        "name": "La legna",
+        "text": "Compri la legna per la stufa: -30 arrosticini."
+      },
+      "34": {
+        "name": "La nonna",
+        "text": "La nonna ti allunga 20 arrosticini."
+      },
+      "38": {
+        "name": "Il vento dai monti",
+        "text": "Una raffica gelata dai monti ti spinge indietro di 1-4 caselle."
+      },
+      "42": {
+        "name": "Le rotonde",
+        "text": "Una rotonda di troppo: torni alla casella 39."
+      },
+      "47": {
+        "name": "La via in discesa",
+        "text": "La via in discesa ti manda avanti di 1-3 caselle."
+      },
+      "49": {
+        "name": "La bolletta",
+        "text": "Arriva la bolletta del riscaldamento: -40 arrosticini."
+      },
+      "52": {
+        "name": "I tubi gelati",
+        "text": "Si gelano i tubi: aspetti l'idraulico e salti un turno."
+      },
+      "58": {
+        "name": "Il valico chiuso",
+        "text": "La strada del valico è chiusa: torni alla partenza."
+      }
+    },
+    "attributes": {
+      "money": {
+        "label": "Arrosticini"
+      },
+      "position": {
+        "label": "Quarto"
+      }
+    }
+  }
+}

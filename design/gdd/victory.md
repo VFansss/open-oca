@@ -78,6 +78,15 @@ dall'utente il 2026-12-06, cross-review C-1).
 il primo attributo **visibile** e la casella; un pulsante "Nuova partita"
 (anche con Invio) torna alla lobby (GDD 22). La vittoria ha una piccola fanfara.
 
+**11. Raccogliere (`win: collect`, GDD 34, 2026-12-19).** Un giocatore ha
+completato quando tutti gli attributi spicchio delle categorie del Mode valgono
+1; il controllo è quello della regola 1, alla fine di ogni loop, in ordine di
+posto. Con `rules.final_question: true` serve poi una domanda giusta. In
+questa modalità la classifica della regola 9 è per spicchi, poi giri, poi
+casella, poi posto, e gli attributi **contano**. Su un tabellone `wrap`
+`win: first` e `percent` sono un errore (`wrap_without_finish`). Dettagli: GDD
+34, regole 21–24.
+
 ### States and Transitions
 
 | Stato della partita | Entra | Esce |

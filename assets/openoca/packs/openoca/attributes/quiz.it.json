@@ -1,0 +1,34 @@
+[
+  {
+    "id": "position",
+    "label": "Casella"
+  },
+  {
+    "id": "laps",
+    "label": "Giri"
+  },
+  {
+    "id": "feather_history",
+    "label": "Piuma: Storia"
+  },
+  {
+    "id": "feather_geography",
+    "label": "Piuma: Geografia"
+  },
+  {
+    "id": "feather_science",
+    "label": "Piuma: Scienza"
+  },
+  {
+    "id": "feather_nature",
+    "label": "Piuma: Natura"
+  },
+  {
+    "id": "feather_food",
+    "label": "Piuma: Cibo e bevande"
+  },
+  {
+    "id": "feather_games",
+    "label": "Piuma: Sport e giochi"
+  }
+]

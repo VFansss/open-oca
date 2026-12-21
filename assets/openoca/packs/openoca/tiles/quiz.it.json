@@ -1,0 +1,34 @@
+{
+  "q_history": {
+    "name": "Storia",
+    "text": "Una domanda di storia."
+  },
+  "q_geography": {
+    "name": "Geografia",
+    "text": "Una domanda di geografia."
+  },
+  "q_science": {
+    "name": "Scienza",
+    "text": "Una domanda di scienza."
+  },
+  "q_nature": {
+    "name": "Natura",
+    "text": "Una domanda di natura."
+  },
+  "q_food": {
+    "name": "Cibo e bevande",
+    "text": "Una domanda di cibo e bevande."
+  },
+  "q_games": {
+    "name": "Sport e giochi",
+    "text": "Una domanda di sport e giochi."
+  },
+  "well": {
+    "name": "Pozzo",
+    "text": "Cadi nel pozzo: tira un numero pari per uscire."
+  },
+  "chance": {
+    "name": "Imprevisto",
+    "text": "Lungo la strada succede qualcosa."
+  }
+}

@@ -36,6 +36,19 @@ describe('loadPack: derived packs', () => {
     expect(r.bases).toEqual([{ id: 'fixture', version: '1.0.0' }]);
   });
 
+  it("a derived pack without default_language is written in its master's language", () => {
+    const pack = files({ 'pack.json': { game_version: '0.1.0', id: 'derivato', version: '1.0.0', name: 'Derivato', license: 'CC-BY-4.0', base: { id: 'fixture', min_version: '1.0.0' } } });
+    const r = loadPack(pack, { ...OPTS, bases: available(base) });
+    expect(codes(r)).toEqual([]);
+    if (r.ok) expect(r.pack.manifest.default_language).toBe('it');
+  });
+
+  it("a derived pack that names another language than its master's is refused (decision of 2026-12-20)", () => {
+    const pack = files({ 'pack.json': { game_version: '0.1.0', id: 'derivato', version: '1.0.0', name: 'Derived', license: 'CC-BY-4.0', default_language: 'en', base: { id: 'fixture', min_version: '1.0.0' } } });
+    const r = loadPack(pack, { ...OPTS, bases: available(base) });
+    expect(codes(r)).toEqual(['derived_language']);
+  });
+
   it('AC-05: an event with remove: true is gone, the others stay', () => {
     const extra = fixture();
     (extra['events.json'] as { events: unknown[] }).events.push({ id: 'peddler', title: 'Ambulante', text: 'Vende.', target: 'current', effects: [{ type: 'attribute', attribute: 'money', delta: -5 }] });

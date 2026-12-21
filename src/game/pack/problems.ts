@@ -22,7 +22,7 @@ export interface Problem {
 export const PROBLEM_CAP = 1000;
 
 /** Pack strings copied into params are cut to this length. */
-export const PARAM_TEXT_LIMIT = 80;
+export const PARAM_TEXT_LIMIT = 120;
 
 /** One table per language (data/pack_problems_<lang>.json); English is the base (GDD 5, rule 1). */
 const MESSAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = { en: english, it: italian };

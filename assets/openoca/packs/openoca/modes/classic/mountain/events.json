@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "The fountain",
+      "text": "Water still flows from the old stone fountain. Do you throw an arrosticino in for luck?",
+      "options": [
+        "Throw one (-10, forward 2)",
+        "Keep going"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "The shepherd",
+      "text": "A shepherd offers to show you the mule track for 40 arrosticini.",
+      "options": [
+        "Follow him (-40, forward 4)",
+        "No, thanks"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "The freezing fog",
+      "text": "A freezing fog comes down from the mountains: you stay by the stove and skip a turn."
+    },
+    {
+      "id": "lost-purse",
+      "title": "The glove on the ground",
+      "text": "You pick up a glove from the pavement. Inside there are 30 arrosticini!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "The barman's bet",
+      "text": "The barman bets 20 arrosticini you won't roll another die right away.",
+      "options": [
+        "Accept (-20, roll again)",
+        "Refuse"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "The scaffolding",
+      "text": "Scaffolding closes the street ahead: you go back 3 tiles."
+    },
+    {
+      "id": "village-feast",
+      "title": "The pardon festival",
+      "text": "The whole city celebrates the pardon: every player gets 20 arrosticini."
+    },
+    {
+      "id": "goose-tax",
+      "title": "The heating tax",
+      "text": "The council taxes the stoves: every player pays 15 arrosticini."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "The path through the pines",
+      "text": "A path through the pine wood saves you a long climb, but the forest ranger wants a ticket.",
+      "options": [
+        "Take the path (-25, forward 5)",
+        "Keep to the road"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "The north wind",
+      "text": "The north wind blows your scarf away and you run after it: roll the die again."
+    },
+    {
+      "id": "guard-dog",
+      "title": "The sheepdog",
+      "text": "A white sheepdog guards the flock across the road.",
+      "options": [
+        "Go round (back 2)",
+        "Pay the shepherd (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "The almanac",
+      "text": "An old man sells you the almanac with the weather for the winter for 10 arrosticini.",
+      "options": [
+        "Buy it (-10, roll again)",
+        "Leave it"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "The cellar",
+      "text": "In grandpa's cellar you find a forgotten stash: 50 arrosticini!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "The frozen car",
+      "text": "Your car will not start in the cold: you wait for the mechanic and skip a turn."
+    },
+    {
+      "id": "passing-cart",
+      "title": "The bus",
+      "text": "The bus to the centre is passing: a ticket costs 10 arrosticini.",
+      "options": [
+        "Get on (-10, forward 3)",
+        "Walk"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "The motorway toll",
+      "text": "The motorway toll booth: 25 arrosticini."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "The grill",
+      "text": "Someone lights the grill in the square: 20 arrosticini to everyone."
+    },
+    {
+      "id": "headwind",
+      "title": "The frost",
+      "text": "A night frost: everyone goes back 2 tiles."
+    },
+    {
+      "id": "market-day",
+      "title": "The market under the castle",
+      "text": "The market under the castle brings 10 arrosticini to everyone."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "The lottery",
+      "text": "The city lottery rewards everyone: 15 arrosticini each."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "The cold snap",
+      "text": "A cold snap empties the larders: 20 arrosticini less each."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "The shuttle",
+      "text": "The shuttle carries everyone forward 2 tiles."
+    },
+    {
+      "id": "director-toast",
+      "title": "The mayor's toast",
+      "text": "The mayor toasts the match with mulled wine: 5 arrosticini to everyone."
+    },
+    {
+      "id": "pothole",
+      "title": "The potholes",
+      "text": "The frost has cracked the road: everyone goes back 1 tile."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Frozen out",
+      "text": "You ran out of arrosticini: you are left out in the cold. Back to the start, beginning again with 100 arrosticini."
+    }
+  ]
+}

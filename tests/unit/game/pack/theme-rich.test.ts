@@ -107,10 +107,10 @@ describe('themedPack (GDD 32 rule 12)', () => {
 });
 
 describe('the pawns are the same in every openoca theme (GDD 32 rule 4b)', () => {
-  it('each openoca theme has the Diorama pastello colours, symbols and dark ink, in the same order', () => {
+  it('each openoca theme has the Diorama pastello colours and dark ink, in the same order', () => {
     const themes = classicPack().themes;
     const diorama = themes.get('openoca')!.colors;
-    const look = (c: typeof diorama) => ({ players: c.players.map(p => [p.color, p.symbol]), ink: c.variant_ink });
+    const look = (c: typeof diorama) => ({ players: c.players.map(p => p.color), ink: c.variant_ink });
     expect(themes.size).toBeGreaterThan(1);
     for (const [id, t] of themes) expect([id, look(t.colors)]).toEqual([id, look(diorama)]);
   });

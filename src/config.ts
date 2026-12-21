@@ -22,6 +22,8 @@ export interface SeatStyle { name?: string; color: string; dark: string }
 /** Camera tuning. */
 export interface CameraTuning {
   fov: number; distance: number; height: number; follow: number; dragSpeed: number; offFocus: number;
+  /** The player's zoom (GDD 18 rule 8): bounds as distance factors, wheel speed, and the off-focus threshold (logarithms). */
+  zoomMin: number; zoomMax: number; wheelZoom: number; offZoom: number;
 }
 
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
@@ -184,6 +186,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     ai: {
       tileWorth: r.ai.tile_worth.value, skipCost: r.ai.skip_cost.value,
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,
+      quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
+      quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,
@@ -193,6 +197,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
       turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
       tileWordsPerSecond: t.tile_words_per_second.value, tileMaxSeconds: t.tile_max_seconds.value,
+      questionWordsPerSecond: t.question_words_per_second.value, answerRevealSeconds: t.answer_reveal_seconds.value,
+      aiAnswerSeconds: t.ai_answer_seconds.value,
     },
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
@@ -204,6 +210,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,
+      zoomMin: c.zoom_min.value, zoomMax: c.zoom_max.value, wheelZoom: c.wheel_zoom.value, offZoom: c.off_zoom.value,
     },
     hud: {
       attributesShown: r.hud.attributes_shown.value,

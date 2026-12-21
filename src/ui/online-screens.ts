@@ -5,8 +5,9 @@
 
 import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
+import type { LookPickerView } from './hud';
 import { copyText, pageCopyWays } from './clipboard';
-import { pawnSvg } from './icons';
+import { pawnIcon } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { setupExplain, type SetupInfo } from './setup-explain';
 
@@ -45,6 +46,8 @@ export interface RoomSeatView {
   readonly color: string;
   readonly dark: string;
   readonly styleIndex: number;
+  /** The photo of its pack figure, when it has one (GDD 13 rule 7). */
+  readonly photo?: string;
   /** `local`, `ai`, `guest` or `empty`, and for a guest whether it left. */
   readonly kind: RoomSeat['kind'];
   readonly away: boolean;
@@ -88,7 +91,7 @@ export interface JoinView {
   /** The name the player set, or empty: the host then gives one. */
   readonly name: string;
   /** The room: its seats (with their colours) and the guests without a seat. */
-  readonly seats: readonly (RoomSeat & { readonly color: string; readonly dark: string; readonly styleIndex: number })[];
+  readonly seats: readonly (RoomSeat & { readonly color: string; readonly dark: string; readonly styleIndex: number; readonly photo?: string })[];
   readonly present: readonly RoomGuest[];
   /** This guest's id in the room. */
   readonly you: string | null;
@@ -98,6 +101,13 @@ export interface JoinView {
   readonly inMatch: boolean;
   /** The connection's diary, in the debug mode only (GDD 6 rule 12). */
   readonly log: string | null;
+  /** The look panel's grids, indexed like `seats` (protocol 5); null where the guest cannot choose. */
+  readonly lookPicker?: LookPickerView | null;
+  /**
+   * In state `error`: the room plays a pack this page does not have (protocol 5, GDD 6 rule 3d).
+   * `differs`: this page has a pack with the same id and version, but other files.
+   */
+  readonly missingPack?: { readonly name: string; readonly version: string; readonly differs: boolean } | null;
 }
 
 export interface JoinHandlers {
@@ -107,6 +117,12 @@ export interface JoinHandlers {
   onSit(seat: string): void;
   onStand(): void;
   onBack(): void;
+  /** A colour or figure the guest chose for its seat (GDD 31 rule 6b). */
+  onLook?(change: { color?: number; figure?: string }): void;
+  /** Draws the guest's pawn turning on `canvas`; the function returned stops it and gives its angle. */
+  onLookPreview?(canvas: HTMLCanvasElement, angle?: number): () => number;
+  /** "Load a pack", for a room whose pack this page does not have. */
+  onLoadPack?(): void;
 }
 
 /** A note at the top of the screen for a few seconds: what was just copied. */
@@ -262,19 +278,26 @@ export interface PublicRoomView {
   readonly players: number;
   readonly free: number;
   readonly inMatch: boolean;
+  /** The room's pack, "Name 1.0.0", shown when the list has every pack; null for an older host's room. */
+  readonly pack: string | null;
 }
 
-/** What "Public rooms" shows: reading, the rooms read at a time, or why not. */
-export type PublicRoomsView =
+/**
+ * What "Public rooms" shows: reading, the rooms read at a time, or why not. `mine`: the list has
+ * only the rooms of this page's packs (protocol 5), the default.
+ */
+export type PublicRoomsView = { readonly mine: boolean } & (
   | { readonly state: 'reading' }
   | { readonly state: 'ok'; readonly rooms: readonly PublicRoomView[]; readonly readAt: string }
-  | { readonly state: 'error'; readonly error: string };
+  | { readonly state: 'error'; readonly error: string });
 
 /** What "Public rooms" asks for. */
 export interface PublicRoomsHandlers {
   onJoin(code: string): void;
   onRefresh(): void;
   onBack(): void;
+  /** "Only my packs" ticked or not. */
+  onMine(on: boolean): void;
 }
 
 /**
@@ -288,7 +311,7 @@ export function showPublicRooms(screen: HTMLElement, tr: Translator, view: Publi
   else if (view.state === 'error') body = html`<p class="bad" role="alert">${t(view.error)}</p>`;
   else if (!view.rooms.length) body = html`<p class="sub empty">${t('lobbies_empty')}</p>`;
   else body = html`<ul class="rooms">${view.rooms.map(r => html`<li class="pubroom" data-code="${r.code}">
-      <div class="what"><b class="host">${r.host}</b><span class="title">${r.title}</span></div>
+      <div class="what"><b class="host">${r.host}</b><span class="title">${r.title}</span>${view.mine ? '' : html`<span class="pack">${r.pack ?? t('lobbies_pack_unknown')}</span>`}</div>
       <span class="state${r.inMatch ? ' on' : ''}">${t(r.inMatch ? 'lobbies_in_match' : 'lobbies_waiting')}</span>
       <span class="seats">${t('lobbies_seats', { players: r.players, free: r.free })}</span>
       <button class="entry go" data-code="${r.code}">${t('lobbies_join')}</button></li>`)}</ul>`;
@@ -297,13 +320,16 @@ export function showPublicRooms(screen: HTMLElement, tr: Translator, view: Publi
     <div class="panel publicrooms">
       <h2>${t('lobbies_title')}</h2>
       <div class="manual" role="note"><p>${t('lobbies_manual')}</p>
-        <div class="refreshrow"><button class="primary refresh"${view.state === 'reading' ? html` disabled` : ''}>⟳ ${t('lobbies_refresh')}</button>${readAt}</div></div>
+        <div class="refreshrow"><button class="primary refresh"${view.state === 'reading' ? html` disabled` : ''}>⟳ ${t('lobbies_refresh')}</button>${readAt}</div>
+        <label class="mine"><input type="checkbox" class="minebox"${view.mine ? html` checked` : ''}> ${t('lobbies_mine')}</label></div>
       ${body}
       <button class="entry back">${t('back')}</button>
     </div>`);
   screen.querySelectorAll<HTMLButtonElement>('.publicrooms .go').forEach(b => b.addEventListener('click', () => on.onJoin(b.dataset.code!)));
   screen.querySelector('.publicrooms .refresh')!.addEventListener('click', () => on.onRefresh());
   screen.querySelector('.publicrooms .back')!.addEventListener('click', () => on.onBack());
+  const mine = screen.querySelector<HTMLInputElement>('.publicrooms .minebox')!;
+  mine.addEventListener('change', () => on.onMine(mine.checked));
   screen.classList.remove('hidden');
 }
 
@@ -324,7 +350,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       ? html`<button class="entry standin" data-seat="${s.id}" data-on="${s.standIn ? '' : '1'}">${t(s.standIn ? 'room_standin_stop' : 'room_standin')}</button>` : '';
     const kick = guestInPlay ? html`<button class="entry kick" data-seat="${s.id}">${t('room_kick')}</button>` : '';
     const tools = standIn || kick ? html`<span class="seattools">${standIn}${kick}</span>` : '';
-    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
+    return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
   });
   setHtml(screen, html`
     <div class="panel lobby room overmatch">
@@ -355,23 +381,33 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
 export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on: JoinHandlers): void {
   const t = tr.t.bind(tr);
   let body: SafeHtml;
-  if (view.state === 'error') body = html`<p class="bad">${t(view.error ?? 'join_lost')}</p>`;
+  const missing = view.state === 'error' ? view.missingPack : null;
+  if (missing) {
+    const params = { name: missing.name, version: missing.version };
+    body = html`<p class="bad missingpack" role="alert">${t(missing.differs ? 'join_pack_differs' : 'join_pack_missing', params)}</p>
+      <button class="primary loadpack">${t('menu_load_pack')}</button>`;
+  } else if (view.state === 'error') body = html`<p class="bad">${t(view.error ?? 'join_lost')}</p>`;
   else if (view.state === 'connecting') body = html`<p class="sub">${t('join_connecting', { code: view.code })}</p>`;
   else if (view.state === 'room') {
     const mine = view.seats.find(s => s.guest === view.you && view.you !== null);
-    const rows = view.seats.map(s => {
+    const rows = view.seats.map((s, i) => {
       const me = s === mine;
+      // The guest's own pawn opens the look panel of its seat (protocol 5, GDD 31 rule 6b).
+      const pawn = me && view.lookPicker && !view.inMatch && !view.waitHost
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: s.name })}" title="${t('look_open', { name: s.name })}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</button>`
+        : pawnIcon(s.styleIndex, s.color, s.dark, s.photo);
       const what = s.standIn ? t('room_state_standin') : s.away ? t('room_state_away') : s.kind === 'empty' ? t('room_free') : s.kind === 'guest' ? (me ? t('room_you') : t('room_kind_guest')) : t(`room_kind_${s.kind}`);
       // The host says which seats can be taken now (in the room a free one; mid-match one its guest left, or a late join).
       const action = view.waitHost ? '' : s.open ? html`<button class="entry sit" data-seat="${s.id}">${t('room_sit')}</button>`
         : me ? html`<button class="entry stand">${t('room_stand')}</button>` : '';
-      return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawnSvg(s.styleIndex, s.color, s.dark)}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
+      return html`<li class="seat k-${s.kind}${me ? ' mine' : ''}" style="--c:${s.color}">${pawn}<b class="who">${s.kind === 'empty' ? '' : s.name}</b>${winsBadge(s.wins, t)}<span class="status">${what}</span>${action}</li>`;
     });
     // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
     body = html`${roomBar({ present: [], room: { status: 'open', code: view.code, link: view.link, error: null, log: null } }, t)}
       ${view.info ? setupExplain(view.info, t) : ''}
       <p class="sub${view.waitHost ? ' waithost' : ''}">${t(view.waitHost ? 'join_wait_host' : view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
       ${presentRow(view.present, t, view.you)}
+      ${mine && view.lookPicker && !view.inMatch ? html`<p class="lookhint">${t('join_look_hint')}</p>` : ''}
       <ul class="seats">${rows}</ul>`;
   } else {
     body = html`<p class="sub">${t('join_ask', { code: view.code })}</p>
@@ -392,6 +428,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
   name?.addEventListener('keydown', e => { if (e.key === 'Enter') { on.onName(name.value); on.onGo(); } });
   screen.querySelectorAll<HTMLElement>('.join .sit').forEach(b => b.addEventListener('click', () => on.onSit(b.dataset.seat!)));
   screen.querySelector('.join .stand')?.addEventListener('click', () => on.onStand());
+  screen.querySelector('.join .loadpack')?.addEventListener('click', () => on.onLoadPack?.());
   screen.querySelector('.join .back')!.addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
 }
@@ -460,6 +497,9 @@ export const ONLINE_CSS = `
 .publicrooms .what { grid-area: what; display: flex; flex-direction: column; min-width: 0; }
 .publicrooms .what .host { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .publicrooms .what .title { font-size: 13px; color: var(--ink2); }
+.publicrooms .what .pack { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.publicrooms .mine { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink); cursor: pointer; pointer-events: auto; }
+.publicrooms .mine input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-edge); }
 .publicrooms .state { grid-area: state; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: right; }
 .publicrooms .state.on { color: var(--accent-edge); }
 .publicrooms .seats { grid-area: seats; font-size: 13px; color: var(--ink2); text-align: right; white-space: nowrap; }

@@ -108,6 +108,15 @@ impulso di una casella (`tile_pulse_seconds`), scorrimento della timeline
 italiano. Sono del motore, non del pack (richiesta 18): un pack non cambia il
 ritmo. `prefers-reduced-motion` toglie gli scorrimenti (timeline), non le attese.
 
+**Domande (GDD 34, 2026-12-19).** La card di una domanda ha un conto alla
+rovescia `T = parole / question_words_per_second + answer_think_seconds`
+(GDD 34, Q2) che **non** si accorcia col turbo e vale anche nelle partite
+locali, dove i timer delle card sono spenti: è una regola della modalità, non
+una difesa dall'AFK. Dopo la risposta la card resta `answer_reveal_seconds`
+con la risposta giusta in verde e quella scelta, se sbagliata, in rosso. Valori
+nuovi in `config_timing.json`: `question_words_per_second` (3),
+`answer_reveal_seconds` (1,5), `ai_answer_seconds` (3).
+
 ### States and Transitions
 
 | Da | A | Quando |

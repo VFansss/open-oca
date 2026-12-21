@@ -1,0 +1,96 @@
+{
+  "length": 42,
+  "wrap": true,
+  "tiles": {
+    "1": {
+      "type": "q_history"
+    },
+    "2": {
+      "type": "q_geography"
+    },
+    "4": {
+      "type": "chance"
+    },
+    "5": {
+      "type": "q_science"
+    },
+    "6": {
+      "type": "q_nature"
+    },
+    "8": {
+      "type": "q_food"
+    },
+    "9": {
+      "type": "q_games"
+    },
+    "10": {
+      "type": "well"
+    },
+    "12": {
+      "type": "q_history"
+    },
+    "13": {
+      "type": "q_geography"
+    },
+    "15": {
+      "type": "chance"
+    },
+    "16": {
+      "type": "q_science"
+    },
+    "17": {
+      "type": "q_nature"
+    },
+    "19": {
+      "type": "q_food"
+    },
+    "20": {
+      "type": "q_games"
+    },
+    "22": {
+      "type": "q_history"
+    },
+    "23": {
+      "type": "q_geography"
+    },
+    "25": {
+      "type": "q_science"
+    },
+    "26": {
+      "type": "chance"
+    },
+    "27": {
+      "type": "q_nature"
+    },
+    "29": {
+      "type": "q_food"
+    },
+    "30": {
+      "type": "q_games"
+    },
+    "31": {
+      "type": "well"
+    },
+    "33": {
+      "type": "q_history"
+    },
+    "34": {
+      "type": "q_geography"
+    },
+    "36": {
+      "type": "q_science"
+    },
+    "37": {
+      "type": "chance"
+    },
+    "38": {
+      "type": "q_nature"
+    },
+    "40": {
+      "type": "q_food"
+    },
+    "41": {
+      "type": "q_games"
+    }
+  }
+}
