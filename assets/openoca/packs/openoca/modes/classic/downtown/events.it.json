@@ -1,0 +1,161 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": "La fontana in piazza",
+      "text": "La fontana davanti al duomo brilla di monetine. Ne lanci una?",
+      "options": [
+        "Lancia una monetina (-10, avanti di 2)",
+        "Tira dritto"
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": "Il consulente",
+      "text": "Un consulente ti vende un piano per battere il traffico per 40 azioni.",
+      "options": [
+        "Compra il piano (-40, avanti di 4)",
+        "No, grazie"
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": "Il temporale",
+      "text": "Un temporale allaga il sottopasso: aspetti in un bar e salti un turno."
+    },
+    {
+      "id": "lost-purse",
+      "title": "Il portafoglio",
+      "text": "Trovi un portafoglio su una panchina. Dentro ci sono 30 azioni!"
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": "La scommessa del broker",
+      "text": "Un broker scommette 20 azioni che non tiri subito un altro dado.",
+      "options": [
+        "Accetta (-20, tira ancora)",
+        "Rifiuta"
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": "La stazione chiusa",
+      "text": "La stazione della metro è chiusa: torni indietro di 3 caselle."
+    },
+    {
+      "id": "village-feast",
+      "title": "La settimana del design",
+      "text": "Tutta la città festeggia la settimana del design: ogni giocatore riceve 20 azioni."
+    },
+    {
+      "id": "goose-tax",
+      "title": "La nuova tassa",
+      "text": "Il comune introduce una nuova tassa: ogni giocatore paga 15 azioni."
+    },
+    {
+      "id": "forest-shortcut",
+      "title": "Il passaggio privato",
+      "text": "Un passaggio privato taglia tra gli isolati, ma il portinaio chiede una mancia.",
+      "options": [
+        "Prendi il passaggio (-25, avanti di 5)",
+        "Resta sulla strada"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": "Il verde",
+      "text": "Prendi il semaforo appena scatta il verde: tira ancora il dado."
+    },
+    {
+      "id": "guard-dog",
+      "title": "La vigilanza",
+      "text": "Una guardia ti ferma all'ingresso del grattacielo.",
+      "options": [
+        "Fai il giro (indietro di 2)",
+        "Paga il pass (-20)"
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": "L'analista",
+      "text": "Un'analista ti offre una previsione di mercato per 10 azioni.",
+      "options": [
+        "Ascoltala (-10, tira ancora)",
+        "Lasciala stare"
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": "Il conto dimenticato",
+      "text": "Ritrovi un conto che avevi dimenticato: 50 azioni!"
+    },
+    {
+      "id": "worn-shoes",
+      "title": "La gomma bucata",
+      "text": "La bici ha una gomma bucata: ti fermi dal ciclista e salti un turno."
+    },
+    {
+      "id": "passing-cart",
+      "title": "Il taxi",
+      "text": "Un taxi ti offre un passaggio per 10 azioni.",
+      "options": [
+        "Sali (-10, avanti di 3)",
+        "Vai a piedi"
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": "Il controllore",
+      "text": "Il controllore ti trova senza biglietto: 25 azioni di multa."
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": "I dividendi",
+      "text": "Le aziende staccano i dividendi: 20 azioni a tutti."
+    },
+    {
+      "id": "headwind",
+      "title": "Lo sciopero",
+      "text": "Sciopero dei mezzi: tutti tornano indietro di 2 caselle."
+    },
+    {
+      "id": "market-day",
+      "title": "La fiera",
+      "text": "La fiera porta 10 azioni a tutti."
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": "Il rialzo",
+      "text": "La borsa sale per tutti: 15 azioni a testa."
+    },
+    {
+      "id": "chicken-thief",
+      "title": "Lo spread",
+      "text": "Lo spread sale: 20 azioni in meno a testa."
+    },
+    {
+      "id": "carriage-ride",
+      "title": "La nuova linea",
+      "text": "La nuova linea della metro porta tutti avanti di 2 caselle."
+    },
+    {
+      "id": "director-toast",
+      "title": "Il brindisi del CdA",
+      "text": "Il CdA brinda al trimestre: 5 azioni a tutti."
+    },
+    {
+      "id": "pothole",
+      "title": "L'ora di punta",
+      "text": "È l'ora di punta: tutti tornano indietro di 1 casella."
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": "Crac",
+      "text": "Hai finito le azioni: la tua azienda fallisce. Torni alla partenza e ricominci con 100 azioni."
+    }
+  ]
+}

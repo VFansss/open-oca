@@ -1524,7 +1524,7 @@ test.describe('in an Italian browser', () => {
     await expect(page.locator('.lobby h1')).toHaveText('Nuova partita locale');
     await expect(page.locator('.lobby .seat .kind')).toHaveText(['Umano', 'IA', 'IA', 'IA', 'Vuoto', 'Vuoto']);
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
-    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Fantasy oscuro', 'Carta di riso', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });
 });
@@ -1535,6 +1535,9 @@ const THEMES = [
   { id: 'japan', date: '2026-12-12', money: 'Ryō', group: 'Kami' },
   { id: 'christmas', date: '2026-12-12', money: 'Nougats', group: 'Surprise' },
   { id: 'space', date: '2026-12-12', money: 'Crystals', group: 'Anomaly' },
+  { id: 'marina', date: '2026-12-21', money: 'Shells', group: 'Sea breeze' },
+  { id: 'downtown', date: '2026-12-21', money: 'Shares', group: 'Deal' },
+  { id: 'mountain', date: '2026-12-21', money: 'Arrosticini', group: 'North wind' },
 ] as const;
 for (const th of THEMES) {
   test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {

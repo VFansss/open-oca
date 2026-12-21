@@ -1,0 +1,247 @@
+{
+  "name": "Mountain city",
+  "colors": {
+    "players": [
+      {
+        "color": "#e06070",
+        "symbol": "heart"
+      },
+      {
+        "color": "#5a8ad8",
+        "symbol": "diamond"
+      },
+      {
+        "color": "#b0a010",
+        "symbol": "star"
+      },
+      {
+        "color": "#5cb874",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#9470d4",
+        "symbol": "moon"
+      },
+      {
+        "color": "#f09050",
+        "symbol": "circle"
+      },
+      {
+        "color": "#009cc4",
+        "symbol": "drop"
+      },
+      {
+        "color": "#e080b0",
+        "symbol": "flower"
+      },
+      {
+        "color": "#7fa83a",
+        "symbol": "mushroom"
+      },
+      {
+        "color": "#b07a50",
+        "symbol": "square"
+      },
+      {
+        "color": "#b04c70",
+        "symbol": "bell"
+      },
+      {
+        "color": "#3fa88a",
+        "symbol": "cloud"
+      }
+    ],
+    "variant_ink": "#2b2433",
+    "table_frame": "#1e1814",
+    "tile_plain": "#f2eee6",
+    "panel_light": "#f6f5f2",
+    "background": "#cfd9e3",
+    "director": "#5f5f63",
+    "forced_dark_sky": "#7a848e"
+  },
+  "event_groups": {
+    "events": {
+      "label": "North wind"
+    },
+    "director": {
+      "label": "The mayor"
+    },
+    "bankruptcy": {
+      "label": "Frozen out"
+    }
+  },
+  "scene": {
+    "decor": "mountains",
+    "decor_colors": [
+      "#3e5a48",
+      "#d9c9ae",
+      "#9a4a32"
+    ],
+    "ground": "#7b8270",
+    "table": "#6a4e3a",
+    "tiles": {
+      "start": "#e2e8e4",
+      "finish": "#ecc860",
+      "neutral": "#f2eee6",
+      "bonus": "#d6e6d4",
+      "malus": "#f0d0c8",
+      "blocking": "#d0dae6",
+      "goose": "#faf8f4",
+      "chance": "#e0d8ec"
+    },
+    "day": {
+      "sky": "#cfd9e3",
+      "hemi_sky": "#eef4ff",
+      "hemi_ground": "#8c9686",
+      "hemi": 1.35,
+      "sun": "#f4f6ff",
+      "sun_intensity": 1.6
+    },
+    "night": {
+      "sky": "#0a1220",
+      "hemi_sky": "#5a6c98",
+      "hemi_ground": "#263028",
+      "hemi": 0.5,
+      "sun": "#c0d0ff",
+      "sun_intensity": 0.5
+    },
+    "neon": {
+      "colors": [
+        "#ffc870",
+        "#ffe0a8"
+      ],
+      "day": 0.06,
+      "night": 0.85,
+      "lights": 3
+    }
+  },
+  "ui": {
+    "font": "serif",
+    "light": {
+      "panel": "#f6f5f2",
+      "surface": "#ffffff",
+      "ink": "#1c1e22",
+      "muted": "#4a4e56",
+      "line": "#d6d4ce",
+      "accent": "#7a3424",
+      "accent_ink": "#fff8f2",
+      "roll": "#2c3e50",
+      "roll_ink": "#f4f8fc",
+      "veil": "#e8edf2"
+    },
+    "dark": {
+      "panel": "#151a20",
+      "surface": "#1d242c",
+      "ink": "#eef2f6",
+      "muted": "#bac4ce",
+      "line": "#36424e",
+      "accent": "#e8906e",
+      "accent_ink": "#1a0a04",
+      "roll": "#9fc4e8",
+      "roll_ink": "#0a1420",
+      "veil": "#05080c"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": "Eagle",
+        "text": "The eagle carries you forward again by the same number."
+      },
+      "lucky_die": {
+        "name": "Lucky die",
+        "text": "Roll the die again."
+      },
+      "chance": {
+        "name": "North wind"
+      },
+      "jump": {
+        "name": "Cable car"
+      },
+      "windfall": {
+        "name": "Gift"
+      },
+      "expense": {
+        "name": "Expense"
+      },
+      "push_forward": {
+        "name": "Downhill"
+      },
+      "push_back": {
+        "name": "Uphill"
+      },
+      "rest": {
+        "name": "Rest"
+      },
+      "well": {
+        "name": "The fountain of the 99 spouts",
+        "text": "You stop to count the spouts of the fountain: you get out with an even number, or when another player comes in and frees you."
+      }
+    },
+    "tiles": {
+      "6": {
+        "name": "The cable car",
+        "text": "The cable car takes you up to tile 12."
+      },
+      "8": {
+        "name": "The saffron fair",
+        "text": "You sell saffron at the fair: +50 arrosticini."
+      },
+      "11": {
+        "name": "The castle road",
+        "text": "The road goes down from the castle: forward 3."
+      },
+      "16": {
+        "name": "The black ice",
+        "text": "You slip on a patch of black ice: back 3."
+      },
+      "19": {
+        "name": "The café under the arcades",
+        "text": "You warm up with a coffee under the arcades: skip a turn."
+      },
+      "22": {
+        "name": "The firewood",
+        "text": "You buy firewood for the stove: -30 arrosticini."
+      },
+      "34": {
+        "name": "Grandma",
+        "text": "Grandma slips you 20 arrosticini."
+      },
+      "38": {
+        "name": "The wind from the peaks",
+        "text": "An icy gust from the peaks pushes you back 1-4 tiles."
+      },
+      "42": {
+        "name": "The roundabouts",
+        "text": "One roundabout too many: you go back to tile 39."
+      },
+      "47": {
+        "name": "The steep street",
+        "text": "The steep street sends you forward 1-3 tiles."
+      },
+      "49": {
+        "name": "The heating bill",
+        "text": "The heating bill arrives: -40 arrosticini."
+      },
+      "52": {
+        "name": "The frozen pipes",
+        "text": "The pipes freeze: you wait for the plumber and skip a turn."
+      },
+      "58": {
+        "name": "The closed pass",
+        "text": "The road over the pass is closed: back to the start."
+      }
+    },
+    "boards": {
+      "sprint-40": {}
+    },
+    "attributes": {
+      "money": {
+        "label": "Arrosticini"
+      },
+      "position": {
+        "label": "Quarter"
+      }
+    }
+  }
+}

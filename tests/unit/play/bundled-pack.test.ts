@@ -11,12 +11,15 @@ describe('bundled packs', () => {
       // GDD 14 rule 29: the library, two Modes (classic, and sprint since 2026-12-13) with their Rulesets,
       // the playlists (rule 30), each theme with its events; GDD 2 rule 3b: English in each file, Italian beside it.
       // GDD 34 (2026-12-19): the Mode quiz with its categories and questions; each Mode's content under modes/<mode>/.
+      // GDD 32 (2026-12-21): the themes marina, downtown and mountain, with no music yet.
       'attributes/base.it.json', 'attributes/base.json', 'attributes/quiz.it.json', 'attributes/quiz.json', 'boards/classic-63.it.json',
       'boards/classic-63.json', 'boards/quiz-42.json', 'boards/sprint-40.it.json', 'boards/sprint-40.json', 'categories/quiz.it.json',
       'categories/quiz.json', 'events/classic.it.json', 'events/classic.json', 'events/quiz.it.json', 'events/quiz.json', 'modes/classic.it.json',
       'modes/classic.json', 'modes/classic/christmas/events.it.json', 'modes/classic/christmas/events.json', 'modes/classic/cyberpunk/events.it.json',
-      'modes/classic/cyberpunk/events.json', 'modes/classic/fantasy/events.it.json', 'modes/classic/fantasy/events.json',
-      'modes/classic/japan/events.it.json', 'modes/classic/japan/events.json', 'modes/classic/openoca/events.json',
+      'modes/classic/cyberpunk/events.json', 'modes/classic/downtown/events.it.json', 'modes/classic/downtown/events.json',
+      'modes/classic/fantasy/events.it.json', 'modes/classic/fantasy/events.json', 'modes/classic/japan/events.it.json',
+      'modes/classic/japan/events.json', 'modes/classic/marina/events.it.json', 'modes/classic/marina/events.json',
+      'modes/classic/mountain/events.it.json', 'modes/classic/mountain/events.json', 'modes/classic/openoca/events.json',
       'modes/classic/space/events.it.json', 'modes/classic/space/events.json', 'modes/quiz.it.json', 'modes/quiz.json',
       'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
       'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.json',
@@ -24,8 +27,10 @@ describe('bundled packs', () => {
       'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
       'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
+      'themes/downtown/theme.it.json', 'themes/downtown/theme.json',
       'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.it.json', 'themes/fantasy/theme.json',
       'themes/japan/music/orient-peace-valley.ogg', 'themes/japan/theme.it.json', 'themes/japan/theme.json',
+      'themes/marina/theme.it.json', 'themes/marina/theme.json', 'themes/mountain/theme.it.json', 'themes/mountain/theme.json',
       'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.it.json', 'themes/openoca/theme.json',
       'themes/space/music/weltherrscher-theme-1.ogg', 'themes/space/theme.it.json', 'themes/space/theme.json', 'tiles/classic.it.json',
       'tiles/classic.json', 'tiles/quiz.it.json', 'tiles/quiz.json',
@@ -35,7 +40,10 @@ describe('bundled packs', () => {
   it('GDD 23 AC-01: each openoca theme has its soundtrack, the bytes of the file in the repository', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     if (!r.ok) throw new Error('openoca does not validate');
+    // The three themes of 2026-12-21 wait for the music the user will choose (GDD 32 rule 13: optional).
+    const waiting = new Set(['marina', 'downtown', 'mountain']);
     for (const [id, theme] of r.pack.themes) {
+      if (waiting.has(id)) { expect(theme.music, id).toBeUndefined(); continue; }
       expect(theme.music?.tracks.length, id).toBe(1);
       const t = theme.music!.tracks[0];
       // GDD 34 rule 4: CC0 or CC-BY (the Christmas track, credited in CREDITS.md and in the game).
@@ -59,11 +67,11 @@ describe('bundled packs', () => {
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');
   });
 
-  it('GDD 32 AC-07: the openoca pack has six themes, three of them dark, all passing D2–D6', () => {
+  it('GDD 32 AC-07: the openoca pack has nine themes, three of them dark, all passing D2–D6', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     expect(r.problems).toEqual([]);
     if (!r.ok) return;
-    expect([...r.pack.themes.keys()].sort()).toEqual(['christmas', 'cyberpunk', 'fantasy', 'japan', 'openoca', 'space']);
+    expect([...r.pack.themes.keys()].sort()).toEqual(['christmas', 'cyberpunk', 'downtown', 'fantasy', 'japan', 'marina', 'mountain', 'openoca', 'space']);
     expect([...r.pack.themes].filter(([, t]) => t.colors.dark).map(([id]) => id).sort()).toEqual(['cyberpunk', 'fantasy', 'space']);
   });
 });
