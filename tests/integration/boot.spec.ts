@@ -882,7 +882,7 @@ test('an invalid pack shows its problems and the game version, and no match star
   const alert = page.locator('.fatal[role=alert]');
   await expect(alert).toBeVisible();
   await expect(alert).toContainText('missing');
-  await expect(alert).toContainText('Game version: 1.1.1');
+  await expect(alert).toContainText('Game version: 1.2.0');
   await expect(alert).toContainText('pack.json');
   expect(await page.evaluate(() => window.game?.scene)).toBe('error');
   await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
