@@ -68,7 +68,7 @@ Gli AC automatici sono verdi. Restano le prove a mano del
 ### Qualità
 - [x] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`, 2026-12-13).
 - [ ] **(Claude)** BUG-005, il gamepad sul Retroid Pocket 6 (S3, bassa priorità; serve per M-08). *(tu: provare sul dispositivo dopo la correzione)*
-- [x] Peso della build ≤ 15 MB gzip (`performance.spec.ts` AC-01).
+- [x] Peso della build ≤ 25 MB gzip (`performance.spec.ts` AC-01). *Alzato da 15 a 25 MB dall'utente il 2026-12-21.*
 - [~] **(tu)** Frame rate nei budget sul Nord 2 e sul Retroid, luci comprese (M-11). *Nord 2 fatto con M-06 (2026-12-14); resta il Retroid.*
 
 ### Non funzionali spostati dall'MVP
@@ -102,7 +102,7 @@ menu sugli schermi bassi e larghi, versione 1.1.0 pubblicata.
 | Connessione | entra da reti diverse | M-01 | [x] |
 | Desincronizzazione | 0 in 5 partite | M-02, hash finale | [x] |
 | Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [x] Nord 2 (2026-12-14) |
-| Peso della build | ≤ 15 MB gzip | `performance.spec.ts` AC-01 | [x] |
+| Peso della build | ≤ 25 MB gzip | `performance.spec.ts` AC-01 | [x] |
 | Bug | 0 S1, 0 S2 | `production/qa/bugs.md` | [x] |
 
 ## Rischi

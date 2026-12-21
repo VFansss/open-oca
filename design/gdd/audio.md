@@ -52,10 +52,10 @@ c'è è un errore `theme_music_missing`; un file che non è `.mp3`/`.ogg`,
 
 **2. Tutto in un file** (decisione dell'utente 2026-12-07). Le tracce del pack
 openoca sono dentro la build a file unico. Il peso sale a circa 12 MB gzip e il
-budget del GDD 27 passa a 15 MB (10 MB il 2026-12-07, 15 MB il 2026-12-12 per il
-tema di Natale): un limite accettato per l'MVP. Le tracce di Marina, Downtown e
+budget del GDD 27 passa a 25 MB (10 MB il 2026-12-07, 15 MB il 2026-12-12 per il
+tema di Natale, 25 MB il 2026-12-21 con i nove temi): un limite accettato per l'MVP. Le tracce di Marina, Downtown e
 Città di montagna (2026-12-21) sono ricodificate in Ogg Vorbis a circa 64 kbit/s
-(circa 2,9 MB in tutto) per restare nei 15 MB. Dopo l'MVP un
+(circa 2,9 MB in tutto) per restare nei 15 MB di allora. Dopo l'MVP un
 sistema "multipack" caricherà le parti facoltative (musica, temi) a richiesta o
 in modo asincrono (Open Questions).
 

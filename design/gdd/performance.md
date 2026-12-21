@@ -82,11 +82,12 @@ fanno al massimo 18.000 triangoli, 36.000 con il passaggio delle ombre.
 
 **6. Peso e avvio.**
 - La pagina (build in un file, asset del pack base inclusi) pesa al massimo
-  **15 MB compressa con gzip**. Oggi pesa circa 12 MB: 0,2 MB di gioco e il
-  resto la colonna sonora (6 tracce, GDD 23), che gli MP3 e gli OGG non lasciano
-  comprimere. Era 3 MB prima della musica; l'utente ha accettato 10 MB il
+  **25 MB compressa con gzip**. Oggi pesa circa 15 MB: il gioco, le figure e,
+  per la gran parte, la colonna sonora (9 tracce, GDD 23), che gli MP3 e gli OGG
+  non lasciano comprimere. Era 3 MB prima della musica; l'utente ha accettato 10 MB il
   2026-12-07 ("per ora è un limite accettabile") e 15 MB il 2026-12-12 ("alza il
-  limite poc a 15mb", per la traccia del tema di Natale): dopo l'MVP un
+  limite poc a 15mb", per la traccia del tema di Natale) e 25 MB il 2026-12-21
+  ("alzerei il budget a 25mb", con i nove temi e le loro musiche): dopo l'MVP un
   sistema "multipack" caricherà la musica e i pack opzionali a parte, in modo
   asincrono, e il limite tornerà a 3 MB (Open Questions).
 - Dall'apertura del link alla lobby utilizzabile: al massimo **3 s** sul telefono
@@ -176,7 +177,7 @@ base, modalità performance spenta; si misura il p95 su 5 minuti e si ripete con
 la modalità accesa. Il risultato passa se p95 ≤ 16,7 ms (o ≤ 20 ms in via
 provvisoria).
 
-**Peso.** `peso = dimensione(gzip(dist-single/index.html))` ≤ 15 MB (3 MB senza la colonna sonora: regola 6).
+**Peso.** `peso = dimensione(gzip(dist-single/index.html))` ≤ 25 MB (3 MB senza la colonna sonora: regola 6).
 
 ## Edge Cases
 
@@ -222,7 +223,7 @@ oltre la regola 2), 19 Illuminazione, 32 Temi, 3 Caricamento pack.
 ## Acceptance Criteria
 
 - **AC-01** — **GIVEN** la build in un file, **WHEN** si comprime con gzip,
-  **THEN** pesa al massimo 15 MB (test automatico; regola 6).
+  **THEN** pesa al massimo 25 MB (test automatico; regola 6).
 - **AC-02** — **GIVEN** una partita a 4 IA sulla vista di partita con `cheap=1`,
   **WHEN** il test legge `renderer.info.render.calls` dopo 10 s, **THEN** sono al
   massimo 200 (regola 3; prima del batch statico 465, dopo 49 con le ombre: e2e "a 4-AI match draws in at most 200 calls").
