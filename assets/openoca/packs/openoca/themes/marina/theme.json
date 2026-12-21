@@ -244,5 +244,18 @@
         "label": "Berth"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/market-on-the-sea.ogg",
+        "title": "Market on the Sea",
+        "artist": "Jonathan Shaw (www.jshaw.co.uk)",
+        "album": "RPG Orchestral Essentials",
+        "license": "CC-BY 3.0",
+        "source": "https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music"
+      }
+    ]
   }
 }

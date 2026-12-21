@@ -243,5 +243,18 @@
         "label": "Quarter"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/mountain-peak.ogg",
+        "title": "Mountain Peak",
+        "artist": "tcarisland",
+        "album": "The Nine Lives of Er The Cat",
+        "license": "CC-BY 4.0",
+        "source": "https://opengameart.org/content/mountain-peak"
+      }
+    ]
   }
 }

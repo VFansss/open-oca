@@ -295,8 +295,7 @@ sole/luna nel menu principale e nel menu di pausa (regola 8, GDD 22).
   `space`, e dal 2026-12-21 `marina` ("Marina": un porticciolo), `downtown`
   ("Downtown": il centro d'affari di una grande città) e `mountain` ("Città di
   montagna": una città d'inverno tra i monti, fredda ma senza neve), tutti validi
-  D2–D6; i tre nuovi non hanno ancora musica (regola 13, facoltativa: la sceglie
-  l'utente); su un tema
+  D2–D6, ognuno con la sua traccia (GDD 23); su un tema
   `dark` i numeri delle caselle sono chiari.
 - **AC-08** — **GIVEN** il menu principale o la pausa, **WHEN** si preme il
   sole/luna, **THEN** l'interfaccia passa all'altra luce, la scena va alla notte

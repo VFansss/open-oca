@@ -244,5 +244,17 @@
         "label": "Block"
       }
     }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/urban-theme.ogg",
+        "title": "Urban Theme",
+        "artist": "MintoDog",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/urban-theme"
+      }
+    ]
   }
 }

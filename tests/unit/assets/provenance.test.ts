@@ -56,9 +56,10 @@ describe('the asset pipeline (GDD 26, rule 8)', () => {
   it('AC-05: a CC0-1.0 pack with a CC-BY-4.0 file fails, naming both licences', () => {
     const r = repo();
     const out = checkPipeline({ packs: new Map([[PACK, 'CC0-1.0']]), files: [...r.files, COIN], provenance: [...r.provenance, entry(COIN)] });
-    // The CC-BY files the repository already ships (the Christmas track, 2026-12-12) fail the same way.
-    const byFiles = r.provenance.filter(e => licenceOf(e) === 'CC-BY-4.0').map(e => `${e.path}: licence CC-BY-4.0 does not fit the pack's CC0-1.0`);
-    expect(byFiles.length).toBeGreaterThan(0);
+    // The CC-BY files the repository already ships (Christmas 2026-12-12; Marina, CC-BY-3.0, and
+    // Mountain city, 2026-12-21) fail the same way.
+    const byFiles = r.provenance.filter(e => (licenceOf(e) ?? '').startsWith('CC-BY-')).map(e => `${e.path}: licence ${licenceOf(e)} does not fit the pack's CC0-1.0`);
+    expect(byFiles.map(f => f.split(': licence ')[1].split(' ')[0])).toEqual(expect.arrayContaining(['CC-BY-3.0', 'CC-BY-4.0']));
     expect(out).toEqual([...byFiles, `${COIN}: licence CC-BY-4.0 does not fit the pack's CC0-1.0`]);
   });
 

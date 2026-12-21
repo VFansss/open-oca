@@ -65,11 +65,18 @@ test('the main menu leads to the lobby and to the credits, and back', async ({ p
   await expect(page.locator('.creditspanel section.pack .packname')).toContainText('The classic game of the goose');
   await expect(page.locator('.creditspanel section.pack')).toContainText('By open-oca');
   await expect(page.locator('.creditspanel section.pack')).toContainText('Licence: CC-BY-4.0');
-  await expect(page.locator('.creditspanel section.pack ul.music li').first()).toBeVisible();
+  // The soundtrack runs under both columns (2026-12-21): with nine tracks, Back stays on a 720 px screen.
+  await expect(page.locator('.creditspanel section.soundtrack ul.music li').first()).toBeVisible();
+  const music = (await page.locator('.creditspanel section.soundtrack').boundingBox())!;
+  expect(music.y).toBeGreaterThanOrEqual(game.y + game.height);
+  expect(music.width).toBeGreaterThan(game.width + packCol.width);
+  const back = (await page.locator('.creditspanel .back').boundingBox())!;
+  expect(back.y + back.height).toBeLessThanOrEqual(720);
   await page.screenshot({ path: 'production/qa/evidence/credits-two-columns-2026-12-14.png' });
   await page.setViewportSize({ width: 390, height: 664 });
-  const [g2, p2] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack'].map(async x => (await page.locator(x).boundingBox())!));
+  const [g2, p2, m2] = await Promise.all(['.creditspanel section.game', '.creditspanel section.pack', '.creditspanel section.soundtrack'].map(async x => (await page.locator(x).boundingBox())!));
   expect(p2.y).toBeGreaterThanOrEqual(g2.y + g2.height);
+  expect(m2.y).toBeGreaterThanOrEqual(p2.y + p2.height);
   await page.screenshot({ path: 'production/qa/evidence/credits-phone-2026-12-14.png', fullPage: true });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(1, true); });

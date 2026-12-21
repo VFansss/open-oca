@@ -27,10 +27,11 @@ describe('bundled packs', () => {
       'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
       'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
-      'themes/downtown/theme.it.json', 'themes/downtown/theme.json',
+      'themes/downtown/music/urban-theme.ogg', 'themes/downtown/theme.it.json', 'themes/downtown/theme.json',
       'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.it.json', 'themes/fantasy/theme.json',
       'themes/japan/music/orient-peace-valley.ogg', 'themes/japan/theme.it.json', 'themes/japan/theme.json',
-      'themes/marina/theme.it.json', 'themes/marina/theme.json', 'themes/mountain/theme.it.json', 'themes/mountain/theme.json',
+      'themes/marina/music/market-on-the-sea.ogg', 'themes/marina/theme.it.json', 'themes/marina/theme.json',
+      'themes/mountain/music/mountain-peak.ogg', 'themes/mountain/theme.it.json', 'themes/mountain/theme.json',
       'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.it.json', 'themes/openoca/theme.json',
       'themes/space/music/weltherrscher-theme-1.ogg', 'themes/space/theme.it.json', 'themes/space/theme.json', 'tiles/classic.it.json',
       'tiles/classic.json', 'tiles/quiz.it.json', 'tiles/quiz.json',
@@ -40,14 +41,12 @@ describe('bundled packs', () => {
   it('GDD 23 AC-01: each openoca theme has its soundtrack, the bytes of the file in the repository', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     if (!r.ok) throw new Error('openoca does not validate');
-    // The three themes of 2026-12-21 wait for the music the user will choose (GDD 32 rule 13: optional).
-    const waiting = new Set(['marina', 'downtown', 'mountain']);
+    expect(r.pack.themes.size).toBe(9);
     for (const [id, theme] of r.pack.themes) {
-      if (waiting.has(id)) { expect(theme.music, id).toBeUndefined(); continue; }
       expect(theme.music?.tracks.length, id).toBe(1);
       const t = theme.music!.tracks[0];
-      // GDD 34 rule 4: CC0 or CC-BY (the Christmas track, credited in CREDITS.md and in the game).
-      expect(['CC0 1.0', 'CC-BY 4.0'], id).toContain(t.license);
+      // GDD 34 rule 4: CC0 or CC-BY (Christmas, Marina and Mountain city, credited in CREDITS.md and in the game).
+      expect(['CC0 1.0', 'CC-BY 3.0', 'CC-BY 4.0'], id).toContain(t.license);
       const bytes = r.pack.audio(`themes/${id}/${t.file}`)!;
       expect(bytes.length, id).toBeGreaterThan(500_000);
       expect(String.fromCharCode(...bytes.subarray(0, 3)), id).toMatch(/^(ID3|Ogg|ÿ)/);
