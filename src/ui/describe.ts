@@ -32,6 +32,16 @@ export function categoryName(pack: Pack, id: string, read: ReadText): string {
   return c ? read(c.name) : id;
 }
 
+/**
+ * GDD 35 rule 7: an actor's name in the player's language. The actor an older `director` block
+ * becomes has no name of its own: it is "The director" of the strings table.
+ */
+export function actorName(pack: Pack, id: string, read: ReadText, t: (key: string) => string): string {
+  const a = pack.rules.actors?.find(x => x.id === id);
+  const own = a ? read(a.name) : '';
+  return own !== '' ? own : id === 'director' ? t('actor_director') : id;
+}
+
 /** "+50" or "-30". */
 export function signed(n: number): string {
   return n > 0 ? `+${n}` : String(n);
@@ -90,7 +100,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       : t('event_stuck', { name: name(e.playerId) });
     case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
-    case 'directorPresence': return e.fired ? t('event_director_plans') : null;
+    case 'actorPresence': return e.fired ? t('event_actor_plans', { name: actorName(pack, e.actor, read, t) }) : null;
     case 'attribute':
       // A hidden attribute (the quiz's laps, GDD 34 rule 4) has no line of its own.
       return e.applied === 0 || pack.attributes.get(e.attribute)?.visible === false ? null : t('event_attribute', {

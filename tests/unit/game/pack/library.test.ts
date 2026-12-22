@@ -20,7 +20,7 @@ function valid(docs: FixtureDocs): Pack {
 /** The fixture pack as a library: one Mode, the Rulesets "director" (default) and "original" (no director). */
 function library(): Json {
   const d = fixture() as Json;
-  const rules = { ...d['rules.json'], triggers: [d['rules.json'].triggers[0]], director: { presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' } };
+  const rules = { ...d['rules.json'], triggers: [d['rules.json'].triggers[0]], actors: [{ id: 'director', name: 'The director', icon: 'director', presence: { chance: { min: 20, max: 40 }, every: 4 }, group: 'director' }] };
   return {
     'pack.json': { ...d['pack.json'], play: { ruleset: 'director' } },
     'boards/main.json': d['board.json'],
@@ -31,7 +31,7 @@ function library(): Json {
     'themes/classic/theme.json': d['themes/classic/theme.json'],
     'modes/classic.json': { id: 'classic', name: 'Classic', board: 'boards/main.json', tiles: 'tiles/', attributes: 'attributes/', rules: 'rules/main.json', events: 'events/', themes: 'themes/' },
     'rulesets/director.json': { id: 'director', name: 'With the director', mode: 'classic' },
-    'rulesets/original.json': { id: 'original', name: 'Original', mode: 'classic', director: null },
+    'rulesets/original.json': { id: 'original', name: 'Original', mode: 'classic', actors: null },
   };
 }
 
@@ -57,7 +57,7 @@ describe('a pack as a library (GDD 14 rules 19–23)', () => {
     expect([...pack.modes.keys()]).toEqual(['classic']);
     expect([...pack.rulesets.keys()].sort()).toEqual(['director', 'original']);
     expect(pack.defaultRuleset).toBe('director');
-    expect(pack.rules.director?.group).toBe('director'); // the pack's fields are the default Ruleset's
+    expect(pack.rules.actors?.[0]?.group).toBe('director'); // the pack's fields are the default Ruleset's
   });
 
   it('a Ruleset with director null has no director and does not draw from its group (F1)', () => {

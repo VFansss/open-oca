@@ -22,8 +22,8 @@ describe('bundled packs', () => {
       'modes/classic/mountain/events.it.json', 'modes/classic/mountain/events.json', 'modes/classic/openoca/events.json',
       'modes/classic/space/events.it.json', 'modes/classic/space/events.json', 'modes/quiz.it.json', 'modes/quiz.json',
       'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
-      'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.json',
-      'rules/quiz.json', 'rules/sprint.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
+      'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.it.json', 'rules/classic.json',
+      'rules/quiz.json', 'rules/sprint.it.json', 'rules/sprint.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
       'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz-risk.it.json', 'rulesets/quiz-risk.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
       'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
@@ -53,14 +53,14 @@ describe('bundled packs', () => {
     }
   });
 
-  it('the openoca pack is valid with no warnings, and carries the GDD 10 triggers and director presence', () => {
+  it('the openoca pack is valid with no warnings, and carries the GDD 10 triggers and the director as an actor (GDD 35 rule 8)', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     expect(r.problems).toEqual([]);
     if (!r.ok) return;
     expect(r.pack.manifest.id).toBe('openoca');
     expect(r.pack.board.length).toBe(63);
     expect(r.pack.rules.triggers.map(t => t.id)).toEqual(['bankruptcy']);
-    expect(r.pack.rules.director).toEqual({ presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' });
+    expect(r.pack.rules.actors).toEqual([{ id: 'director', name: { en: 'The director', it: 'Il regista' }, icon: 'director', presence: { chance: { min: 20, max: 40 }, every: 4 }, group: 'director' }]);
     expect([...r.pack.events.keys()]).toEqual(['events', 'director', 'bankruptcy']);
     expect(r.pack.board.tiles.get(6)!.relief).toBe('bonus');
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');

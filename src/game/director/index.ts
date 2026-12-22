@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
+import { parseSetupCode, resolveSetup, setupFingerprint, type Actor, type ActorPresence, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -198,8 +198,8 @@ export type LogBody =
   | { type: 'questionSkipped'; category: string; subject: string }
   /** GDD 34 rule 13: the answer shown at `index` (null: the time ran out), and whether it was the right one. */
   | { type: 'answered'; playerId: string; questionId: string; index: number | null; correct: boolean }
-  /** GDD 10, presence of the director: the chance drawn in the window, and the event it planned. */
-  | { type: 'directorPresence'; presence: number; fired: boolean; launched: number | null }
+  /** GDD 35 rule 7: an actor's presence, the chance drawn in its window, and the event it planned. */
+  | { type: 'actorPresence'; actor: string; presence: number; fired: boolean; launched: number | null }
   | { type: 'chainStopped'; playerId: string }
   | { type: 'finished'; playerId: string; rank: number }
   | { type: 'kicked'; playerId: string }
@@ -351,7 +351,7 @@ export class Director {
   private nextBatch = 0;
   /** Extra turns already put after the current loop, so the next one goes after them (GDD 8, rule 8). */
   private bonusQueued = 0;
-  /** Player loops ended since the match started, for the director's presence (GDD 10). */
+  /** Player loops ended since the match started, for the actors' presence (GDD 35 rule 3). */
   private playerLoops = 0;
   /** The steps of each pawn's last walk, for `move_again` outside a turn (GDD 8, rule 7); 0 after a jump. */
   private readonly lastSteps = new Map<string, number>();
@@ -769,6 +769,7 @@ export class Director {
       // Rule 14: round_end rules, then their "now" loops, then the end check.
       this.roundEndDone = true;
       for (const l of this.evaluate('round_end', { ref: 'none' })) this.insertAt(this.queue, 0, l);
+      this.roundPresence();
       return true;
     }
     if (this.checkEnd(true)) return false;
@@ -1139,24 +1140,49 @@ export class Director {
   }
 
   /**
-   * The director's presence (GDD 10, user decision 2026-12-06): every `every_loops` player loops,
-   * a chance drawn inside the pack's window; on a hit, an event of its group right after the
-   * next loop, so the timeline shows it one loop ahead.
+   * The actors' presence (GDD 35 rules 2–4; GDD 10 rule 11 before): at the end of a turn loop, each
+   * actor counted per player loop whose `every` divides the loops so far draws a chance inside its
+   * window; on a hit, an event of its group right after the next loop, so the timeline shows it one
+   * loop ahead. Actors draw in list order, each on its own.
    */
   private presence(): void {
-    const dir = this.pack.rules.director;
-    if (!dir || ++this.playerLoops % dir.every_loops !== 0) return;
-    const { min, max } = dir.presence;
-    const presence = min + Math.floor(this.rng() * (max - min + 1)); // a whole percent: the log hashes integers only
+    const actors = this.pack.rules.actors;
+    if (!actors || actors.length === 0) return;
+    const loops = ++this.playerLoops;
+    let placed = 0;
+    for (const a of actors) {
+      const p = a.presence;
+      if (p && (p.per ?? 'player_loop') === 'player_loop' && loops % p.every === 0 && this.roundValue >= (a.from_round ?? 1)) placed += this.actorDraw(a, p, placed);
+    }
+  }
+
+  /** GDD 35 rule 3: at `round_end`, the actors counted per round whose `every` divides the round. */
+  private roundPresence(): void {
+    let placed = 0;
+    for (const a of this.pack.rules.actors ?? []) {
+      const p = a.presence;
+      if (p && p.per === 'round' && this.roundValue % p.every === 0 && this.roundValue >= (a.from_round ?? 1)) placed += this.actorDraw(a, p, placed);
+    }
+  }
+
+  /**
+   * One actor's draw: the presence (a whole percent: the log hashes integers only), then the chance.
+   * `placed` events of earlier actors at this point already wait after the next loop: this one goes
+   * after them (rule 4). Returns 1 when it planned an event.
+   */
+  private actorDraw(a: Actor, p: ActorPresence, placed: number): number {
+    const { min, max } = p.chance;
+    const presence = min + Math.floor(this.rng() * (max - min + 1));
     const fired = this.rng() * 100 < presence;
     let launched: number | null = null;
     if (fired) {
-      const run = this.newRun('event', null, dir.group, this.newBatch());
+      const run = this.newRun('event', null, a.group, this.newBatch());
       launched = run.id;
-      if (this.queue.length > 0) this.queue.splice(1, 0, run);
-      else this.projected.push({ run, rest: 2 });
+      if (this.queue.length > 0) this.queue.splice(1 + placed, 0, run);
+      else this.projected.push({ run, rest: 2 + placed });
     }
-    this.emit({ type: 'directorPresence', presence, fired, launched });
+    this.emit({ type: 'actorPresence', actor: a.id, presence, fired, launched });
+    return fired ? 1 : 0;
   }
 
   /** The `attribute_threshold` point at an end-of-list boundary (GDD 4, F4; rule 8 step 2). */

@@ -31,8 +31,6 @@
   "unknown_attribute": "Attributo non definito: {id}.",
   "unknown_tile_type": "Tipo di casella non definito: {id}.",
   "unknown_group": "Gruppo di eventi non definito: {id}.",
-  "director_presence_range": "La presenza del regista va da {min} a {max}: il minimo non può superare il massimo.",
-  "director_never": "La presenza del regista è 0: il regista non interviene mai.",
   "duplicate_id": "Identificativo ripetuto: {id}.",
   "reserved_attribute": "L'attributo position appartiene al gioco: un pacchetto può dargli solo label e icon.",
   "attribute_bounds": "Limiti incoerenti: min {min} è maggiore di max {max}.",
@@ -145,5 +143,10 @@
   "figure_mask_path": "La maschera del colore {mask} deve essere un file .png nella cartella figures/.",
   "figure_mask_missing": "La maschera del colore {mask} non è nel pack.",
   "figure_mask_format": "La maschera del colore {mask} non è un PNG.",
-  "figure_mask_too_big": "La maschera del colore {mask} è {width}×{height} px: al massimo {max} px per lato."
+  "figure_mask_too_big": "La maschera del colore {mask} è {width}×{height} px: al massimo {max} px per lato.",
+  "actor_presence_range": "La presenza dell'attore \"{id}\" va da {min} a {max}: il minimo non può superare il massimo.",
+  "actor_never": "La presenza dell'attore \"{id}\" è 0: non interviene mai da solo.",
+  "duplicate_actor": "Due attori hanno l'id \"{id}\".",
+  "director_renamed": "Il blocco \"director\" ora è un attore: scrivilo in \"actors\". Per ora funziona ancora.",
+  "director_and_actors": "\"director\" e \"actors\" insieme: tieni solo \"actors\"."
 }

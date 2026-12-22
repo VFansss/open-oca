@@ -1,6 +1,6 @@
 # Modalità cooperativa e attori
 
-> **Status**: Designed — 2026-12-22 (versione snella)
+> **Status**: In progress — 2026-12-22 (versione snella; passo 1, gli attori, fatto: regole 1–9, AC-01–03)
 > **Author**: utente + Claude
 > **Last Updated**: 2026-12-22
 > **Sistema**: 35 "Modalità cooperativa e attori" (systems-index); in openoca "Tutti contro la volpe"

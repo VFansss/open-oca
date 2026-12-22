@@ -20,12 +20,19 @@
       "launch": "now"
     }
   ],
-  "director": {
-    "presence": {
-      "min": 20,
-      "max": 40
-    },
-    "every_loops": 4,
-    "group": "director"
-  }
+  "actors": [
+    {
+      "id": "director",
+      "name": "The director",
+      "icon": "director",
+      "presence": {
+        "chance": {
+          "min": 20,
+          "max": 40
+        },
+        "every": 4
+      },
+      "group": "director"
+    }
+  ]
 }

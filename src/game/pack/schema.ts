@@ -111,6 +111,34 @@ export const DirectorPresence = z.strictObject({
 });
 export type DirectorPresence = z.infer<typeof DirectorPresence>;
 
+/**
+ * When an actor steps in by itself (GDD 35 rule 3): every `every` player loops (`per:
+ * "player_loop"`, the default, counted at the end of a turn loop) or rounds (`per: "round"`,
+ * counted at `round_end`), a chance drawn inside `chance` (percent); on a hit, an event of the
+ * actor's group right after the next loop.
+ */
+export const ActorPresence = z.strictObject({
+  chance: z.strictObject({ min: int(0, 100), max: int(0, 100) }),
+  every: int(1, 99),
+  per: z.optional(z.enum(['player_loop', 'round'])),
+});
+export type ActorPresence = z.infer<typeof ActorPresence>;
+
+/**
+ * An actor of a Ruleset (GDD 35 rules 1–2): an entity of the pack that acts on its own, with a
+ * name, a presence and a group of events. The list's order is the order actors are evaluated in.
+ */
+export const Actor = z.strictObject({
+  id,
+  name: Text,
+  icon: id,
+  color: z.optional(z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/))),
+  presence: z.optional(ActorPresence),
+  group: id,
+  from_round: z.optional(int(1, 9999)),
+});
+export type Actor = z.infer<typeof Actor>;
+
 const Dice = z.strictObject({ count: int(1, 6), faces: int(2, 100) });
 const Win = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('first') }),
@@ -133,7 +161,10 @@ export const Rules = z.strictObject({
   max_chain: MaxChain,
   min_lead_loops: z.optional(MinLeadLoops),
   triggers: z.array(TriggerRule),
+  /** GDD 35 rule 9: the block of older packs; the loader turns it into the actor `director`. */
   director: z.optional(DirectorPresence),
+  /** GDD 35 rule 1: who acts on their own, in evaluation order. */
+  actors: z.optional(z.array(Actor)),
   /** GDD 34 rule 22: once every token is held, one more right answer wins. */
   final_question: z.optional(z.boolean()),
   /** GDD 34 rule 17: a right answer in one's own turn gives another roll. */
@@ -282,7 +313,7 @@ export const ModeDef = z.strictObject({
 export type ModeDef = z.infer<typeof ModeDef>;
 
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
-export const RULESET_RULE_KEYS = ['director', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
+export const RULESET_RULE_KEYS = ['director', 'actors', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
 export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
 
@@ -299,6 +330,7 @@ export const RulesetDef = z.strictObject({
   /** GDD 19 rule 3: over the Mode's clock; `null` lets the lobby choose again. */
   time: z.optional(z.nullable(ClockSetting)),
   director: z.optional(z.nullable(DirectorPresence)),
+  actors: z.optional(z.nullable(z.array(Actor))),
   dice: z.optional(Dice),
   win: z.optional(Win),
   max_rounds: z.optional(MaxRounds),

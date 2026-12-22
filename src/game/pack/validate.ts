@@ -10,7 +10,7 @@ import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, Categories, Figure, EFFECT_TYPES, Effect, EventDef, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
   type Category, type ClockSetting, type Question, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -545,6 +545,7 @@ class UnknownLedger {
 function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, themes: ReadonlyMap<string, Theme>, lang: string, problems: ProblemList, ledger: UnknownLedger): PackMode | null {
   const L = src.layout;
   const rules = parse(Rules, L.rules, docs, problems);
+  if (rules) withActors(rules, problems, L.rules);
 
   const attributes = new Map<string, Attribute>();
   let position: PositionAttribute | null = null;
@@ -892,11 +893,14 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   }
   const merged = rules as Rules;
   const known = new Set([...mode.events.keys(), ...[...mode.themeEvents.values()].flatMap(e => [...e.keys()])]);
-  if (merged.director && def.director) {
-    if (!known.has(merged.director.group)) problems.error(file, 'director.group', 'unknown_group', { id: merged.director.group });
-    const p = merged.director.presence;
-    if (p.min > p.max) problems.error(file, 'director.presence', 'director_presence_range', { min: p.min, max: p.max });
+  // GDD 35 rule 9: a Ruleset's older `director` key is its actor `director`; `null` takes the actors away.
+  if (def.director !== undefined) {
+    delete merged.director;
+    if (def.actors !== undefined && def.actors !== null) problems.error(file, 'director', 'director_and_actors', {});
+    else if (def.director === null) delete merged.actors;
+    else { merged.actors = [legacyActor(def.director)]; problems.warn(file, 'director', 'director_renamed', {}); }
   }
+  if (def.actors || (def.director && !def.actors)) checkActors(merged.actors ?? [], problems, file, known, null);
   const span = (key: 'total' | 'humans', low: number, high: number): readonly [number, number] | null => {
     const v = def.players?.[key];
     if (!v) return null;
@@ -910,7 +914,7 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   const themes = mode.themes.filter(t => allowed.includes(t));
   const dflt = def.theme?.default ?? null;
   if (dflt !== null && !themes.includes(dflt)) problems.error(file, 'theme.default', 'theme_not_in_mode', { id: dflt, mode: mode.id });
-  const groups = [...new Set([...mode.effectGroups, ...merged.triggers.map(t => t.group), ...(merged.director ? [merged.director.group] : [])])].sort();
+  const groups = [...new Set([...mode.effectGroups, ...merged.triggers.map(t => t.group), ...(merged.actors ?? []).map(a => a.group)])].sort();
   // Rule 14: every group the match can draw from has an event in every theme it can be played with.
   for (const t of themes) {
     const evFile = mode.themeFiles.get(t)?.find(f => f.endsWith('/events.json'));
@@ -1262,16 +1266,41 @@ const ROUND_POINTS = new Set(['match_start', 'round_start', 'round_end']);
 /** The periods a `time_of_day` condition may name (GDD 10; GDD 19 rule 6). */
 export const TIMES_OF_DAY = ['dawn', 'day', 'dusk', 'night'] as const;
 
+/**
+ * GDD 35 rule 9: the `director` block of older packs as the actor `director`. Its name is empty:
+ * the interface names it from its own strings ("The director"), so no text lives in the code.
+ */
+export function legacyActor(d: DirectorPresence): Actor {
+  return { id: 'director', name: '', icon: 'director', presence: { chance: d.presence, every: d.every_loops }, group: d.group };
+}
+
+/** GDD 35 rule 9: turns a Mode's `director` block into its one actor, in place; both at once is an error. */
+function withActors(rules: Rules, problems: ProblemList, file: string): void {
+  if (!rules.director) return;
+  if (rules.actors) problems.error(file, 'director', 'director_and_actors', {});
+  else { rules.actors = [legacyActor(rules.director)]; problems.warn(file, 'director', 'director_renamed', {}); }
+  delete rules.director;
+}
+
+/** GDD 35 rules 1–3: unique ids, known groups, a presence window that is one. */
+function checkActors(actors: readonly Actor[], problems: ProblemList, file: string, groups: ReadonlySet<string> | null, used: Set<string> | null): void {
+  const ids = new Set<string>();
+  actors.forEach((a, i) => {
+    const at = joinPath('actors', i);
+    if (ids.has(a.id)) problems.error(file, joinPath(at, 'id'), 'duplicate_actor', { id: a.id });
+    ids.add(a.id);
+    used?.add(a.group);
+    if (groups && !groups.has(a.group)) problems.error(file, joinPath(at, 'group'), 'unknown_group', { id: a.group });
+    const p = a.presence?.chance;
+    if (p && p.min > p.max) problems.error(file, joinPath(at, 'presence'), 'actor_presence_range', { id: a.id, min: p.min, max: p.max });
+    else if (p && p.max === 0) problems.warn(file, joinPath(at, 'presence'), 'actor_never', { id: a.id });
+  });
+}
+
 function checkRules(ctx: Context, file: string, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
   const { problems } = ctx;
   if (rules.max_chain < 3) problems.warn(file, 'max_chain', 'max_chain_low', { value: rules.max_chain });
-  const dir = rules.director;
-  if (dir) {
-    ctx.usedGroups.add(dir.group);
-    if (ctx.groups && !ctx.groups.has(dir.group)) problems.error(file, 'director.group', 'unknown_group', { id: dir.group });
-    if (dir.presence.min > dir.presence.max) problems.error(file, 'director.presence', 'director_presence_range', { min: dir.presence.min, max: dir.presence.max });
-    else if (dir.presence.max === 0) problems.warn(file, 'director.presence', 'director_never', {});
-  }
+  checkActors(rules.actors ?? [], problems, file, ctx.groups, ctx.usedGroups);
   const ids = new Set<string>();
   rules.triggers.forEach((t, i) => {
     const at = joinPath('triggers', i);

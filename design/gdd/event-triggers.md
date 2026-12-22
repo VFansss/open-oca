@@ -162,6 +162,12 @@ sempre in inglese):
 Gli eventi del gruppo `director` sono tutti `target: all`: quando arrivano
 toccano tutti.
 
+> **2026-12-22, GDD 35 regole 1–9:** il blocco `director` è diventato la lista
+> `actors` di [coop-mode.md](coop-mode.md). Il regista di openoca è l'attore
+> `director` "Il regista", con la stessa presenza; la voce del log è
+> `actorPresence { actor, … }`. Un blocco `director` si carica ancora, con
+> l'avviso `director_renamed`. La regola qui sotto resta come storia.
+
 11. **Presenza del regista** (decisione dell'utente 2026-12-06, cross-review
 D2-4; sostituisce la regola `director_surprise` a `round_start` con `chance
 0.25`, che a 12 giocatori diventava un intervento ogni ~48 turni). Il blocco

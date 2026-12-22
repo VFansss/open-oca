@@ -31,8 +31,6 @@
   "unknown_attribute": "Undefined attribute: {id}.",
   "unknown_tile_type": "Undefined tile type: {id}.",
   "unknown_group": "Undefined event group: {id}.",
-  "director_presence_range": "The director's presence goes from {min} to {max}: the minimum cannot exceed the maximum.",
-  "director_never": "The director's presence is 0: the director never steps in.",
   "duplicate_id": "Repeated id: {id}.",
   "reserved_attribute": "The position attribute belongs to the game: a pack can only give it a label and an icon.",
   "attribute_bounds": "Inconsistent bounds: min {min} is greater than max {max}.",
@@ -145,5 +143,10 @@
   "figure_mask_path": "The tint mask {mask} must be a .png file in the figures/ folder.",
   "figure_mask_missing": "The tint mask {mask} is not in the pack.",
   "figure_mask_format": "The tint mask {mask} is not a PNG.",
-  "figure_mask_too_big": "The tint mask {mask} is {width}×{height} px: at most {max} px per side."
+  "figure_mask_too_big": "The tint mask {mask} is {width}×{height} px: at most {max} px per side.",
+  "actor_presence_range": "The presence of the actor \"{id}\" goes from {min} to {max}: the minimum cannot exceed the maximum.",
+  "actor_never": "The presence of the actor \"{id}\" is 0: it never steps in by itself.",
+  "duplicate_actor": "Two actors have the id \"{id}\".",
+  "director_renamed": "The \"director\" block is now an actor: write it in \"actors\". It still works for now.",
+  "director_and_actors": "\"director\" and \"actors\" at once: keep only \"actors\"."
 }

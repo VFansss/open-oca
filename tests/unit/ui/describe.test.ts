@@ -111,7 +111,7 @@ suite('describe: short lines', () => {
   it('every event line in the strings has a short form in English and Italian', () => {
     for (const lang of ['en', 'it'] as const) {
       const table = lang === 'en' ? en : it_;
-      const keys = Object.keys(table).filter(k => k.startsWith('event_') && !k.endsWith('_short') && !['event_round', 'event_director_plans', 'event_chose'].includes(k));
+      const keys = Object.keys(table).filter(k => k.startsWith('event_') && !k.endsWith('_short') && !['event_round', 'event_actor_plans', 'event_chose'].includes(k));
       for (const k of keys) expect(table, `${lang}: ${k}_short`).toHaveProperty(`${k}_short`);
     }
   });

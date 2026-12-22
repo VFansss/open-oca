@@ -306,6 +306,101 @@
       ],
       "additionalProperties": false
     },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "presence": {
+            "type": "object",
+            "properties": {
+              "chance": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "additionalProperties": false
+              },
+              "every": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99
+              },
+              "per": {
+                "type": "string",
+                "enum": [
+                  "player_loop",
+                  "round"
+                ]
+              }
+            },
+            "required": [
+              "chance",
+              "every"
+            ],
+            "additionalProperties": false
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$"
+          },
+          "from_round": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "group"
+        ],
+        "additionalProperties": false
+      }
+    },
     "final_question": {
       "type": "boolean"
     },

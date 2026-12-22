@@ -347,9 +347,11 @@ describe('hooks', () => {
   });
 });
 
-describe('director presence (user decision 2026-12-06, cross-review D2-4)', () => {
+describe('actor presence (GDD 35 rules 2–4; before, the director presence of GDD 10 rule 11)', () => {
+  const actor = (id: string, group: string, min: number, max: number, every: number, more: object = {}) =>
+    ({ id, name: id, icon: 'director', presence: { chance: { min, max }, every }, group, ...more });
   const presence = (min: number, max: number, every: number) => makePack({
-    length: 30, rules: { director: { presence: { min, max }, every_loops: every, group: 'dir' } },
+    length: 30, rules: { actors: [actor('director', 'dir', min, max, every)] },
     events: { dir: [empty('gust')] },
   });
   const planned = (d: Director) => d.planned.map(l => `${l.kind}:${l.subject ?? l.group}`);
@@ -357,23 +359,23 @@ describe('director presence (user decision 2026-12-06, cross-review D2-4)', () =
   it('every player loop, a sure presence plans a director event right after the next loop', () => {
     const d = play(presence(100, 100, 1), 3, scriptedRng([die(1), 0.5, 0.5]));
     roll(d); // a's turn ends: draw; b's turn starts
-    expect(of(d, 'directorPresence')).toMatchObject([{ presence: 100, fired: true }]);
+    expect(of(d, 'actorPresence')).toMatchObject([{ presence: 100, fired: true }]);
     expect(planned(d)).toEqual(['event:dir', 'turn:c']);
   });
 
   it('a presence of 0 never plans anything, and the draw happens only every n player loops', () => {
     const d = play(presence(0, 0, 2), 3, scriptedRng([die(1), die(1), 0.3, 0, die(1)]));
     roll(d);
-    expect(of(d, 'directorPresence')).toEqual([]);
+    expect(of(d, 'actorPresence')).toEqual([]);
     roll(d); // second player loop: draw
-    expect(of(d, 'directorPresence')).toMatchObject([{ presence: 0, fired: false }]);
+    expect(of(d, 'actorPresence')).toMatchObject([{ presence: 0, fired: false }]);
     expect(planned(d)).toEqual([]);
   });
 
   it('planned at the end of a round, the event shows on the timeline after the first turn of the next round', () => {
     // A round_end card for each player holds the director at the end of round 1, with the next round not planned yet.
     const pack = makePack({
-      length: 30, rules: { director: { presence: { min: 100, max: 100 }, every_loops: 2, group: 'dir' } },
+      length: 30, rules: { actors: [actor('director', 'dir', 100, 100, 2)] },
       triggers: [rule({ id: 'tea', at: 'round_end', for_each: 'each', group: 'tea', launch: 'now' })],
       events: { dir: [empty('gust')], tea: [textEvent('tea')] },
     });
@@ -388,7 +390,35 @@ describe('director presence (user decision 2026-12-06, cross-review D2-4)', () =
   it('the presence is drawn inside the window', () => {
     const d = play(presence(20, 40, 1), 2, scriptedRng([die(1), 0.5, 0.99]));
     roll(d);
-    expect(of(d, 'directorPresence')).toMatchObject([{ presence: 30, fired: false }]);
+    expect(of(d, 'actorPresence')).toMatchObject([{ presence: 30, fired: false }]);
+  });
+
+  it('two sure actors draw in list order and both events wait after the next loop, the first one first', () => {
+    const pack = makePack({
+      length: 30, rules: { actors: [actor('flood', 'wet', 100, 100, 1), actor('fox', 'bite', 100, 100, 1)] },
+      events: { wet: [empty('splash')], bite: [empty('snap')] },
+    });
+    const d = play(pack, 3, scriptedRng([die(1), 0.5, 0.5, 0.5, 0.5]));
+    roll(d);
+    expect(of(d, 'actorPresence').map(e => e.actor)).toEqual(['flood', 'fox']);
+    expect(planned(d)).toEqual(['event:wet', 'event:bite', 'turn:c']);
+  });
+
+  it('an actor with from_round 2 does not draw in round 1', () => {
+    const pack = makePack({ length: 30, rules: { actors: [actor('fox', 'dir', 100, 100, 1, { from_round: 2 })] }, events: { dir: [empty('gust')] } });
+    const d = play(pack, 2, scriptedRng([die(1), die(1), 0.5, 0.5]));
+    roll(d);
+    roll(d);
+    expect(of(d, 'actorPresence')).toEqual([]);
+  });
+
+  it('an actor counted per round draws once at the end of each round, not after each turn', () => {
+    const pack = makePack({ length: 30, rules: { actors: [actor('fox', 'dir', 100, 100, 1, { presence: { chance: { min: 100, max: 100 }, every: 1, per: 'round' } })] }, events: { dir: [empty('gust')] } });
+    const d = play(pack, 2, scriptedRng([die(1), die(1), 0.5, 0.5]));
+    roll(d);
+    expect(of(d, 'actorPresence')).toEqual([]);
+    roll(d); // b ends round 1: round_end draws once
+    expect(of(d, 'actorPresence')).toMatchObject([{ actor: 'fox', fired: true }]);
   });
 });
 

@@ -340,12 +340,27 @@ describe('rules and triggers', () => {
     expect(codes(warnings(r))).toEqual(['trigger_never', 'trigger_round_range', 'trigger_no_subject']);
   });
 
-  it('the director presence: min above max and an unknown group are errors, a window of 0 a warning', () => {
-    const bad = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 80, max: 50 }, every_loops: 4, group: 'nope' }; }));
-    expect(codes(errors(bad)).sort()).toEqual(['director_presence_range', 'unknown_group']);
-    const never = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 0, max: 0 }, every_loops: 4, group: 'director' }; }));
+  it('actors: a window with min above max, an unknown group and a repeated id are errors, a window of 0 a warning', () => {
+    const a = (id: string, group: string, min: number, max: number) => ({ id, name: id, icon: 'director', presence: { chance: { min, max }, every: 4 }, group });
+    const bad = check(edit<Json>(fixture(), 'rules.json', r => { r.actors = [a('x', 'nope', 80, 50), a('x', 'director', 10, 20)]; }));
+    expect(codes(errors(bad)).sort()).toEqual(['actor_presence_range', 'duplicate_actor', 'unknown_group']);
+    const never = check(edit<Json>(fixture(), 'rules.json', r => { r.actors = [a('x', 'director', 0, 0)]; }));
     expect(never.ok).toBe(true);
-    expect(codes(warnings(never))).toEqual(['director_never']);
+    expect(codes(warnings(never))).toEqual(['actor_never']);
+  });
+
+  it('an older director block loads as the actor "director" with a warning; with actors too it is an error (GDD 35 rule 9)', () => {
+    const old = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' }; }));
+    expect(old.ok).toBe(true);
+    expect(codes(warnings(old))).toEqual(['director_renamed']);
+    if (!old.ok) throw new Error('not valid');
+    expect(old.pack.rules.actors).toEqual([{ id: 'director', name: '', icon: 'director', presence: { chance: { min: 20, max: 40 }, every: 4 }, group: 'director' }]);
+    expect(old.pack.rules.director).toBeUndefined();
+    const both = check(edit<Json>(fixture(), 'rules.json', r => {
+      r.director = { presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' };
+      r.actors = [{ id: 'x', name: 'x', icon: 'director', group: 'director' }];
+    }));
+    expect(codes(errors(both))).toEqual(['director_and_actors']);
   });
 
   it('a group nobody uses is a warning', () => {
