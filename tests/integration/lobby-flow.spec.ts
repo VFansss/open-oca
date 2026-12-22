@@ -28,7 +28,7 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   expect((await state(page)).scene).toBe('pick');
   const picker = page.locator('.picker');
   await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['The wise goose']);
+  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake']);
   await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
   // The saved choice (the pack's default) is chosen: both boxes show it.
