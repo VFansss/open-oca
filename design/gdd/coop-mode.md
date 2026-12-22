@@ -1,6 +1,6 @@
 # Modalità cooperativa e attori
 
-> **Status**: In progress — 2026-12-22 (versione snella; passo 1, gli attori, fatto: regole 1–9, AC-01–03)
+> **Status**: Implemented — 2026-12-22 (versione snella; passo 1, gli attori, e passo 2, la modalità coop, fatti; taratura da playtest, AC-17)
 > **Author**: utente + Claude
 > **Last Updated**: 2026-12-22
 > **Sistema**: 35 "Modalità cooperativa e attori" (systems-index); in openoca "Tutti contro la volpe"
@@ -169,7 +169,9 @@ secondi: è da giocare tra una partita seria e l'altra.
 
     `among`, solo con `chosen`: `"free"` (default), `"trapped"`, `"any"`. Il
     soggetto non sceglie sé stesso. Se nessuno è ammesso, l'opzione che lo
-    chiede non si mostra. Un'opzione chiede **un solo** bersaglio, valido per
+    chiede si vede spenta e non si può premere (il numero dei tasti non cambia).
+    Premuta un'opzione con bersaglio, la carta mostra i giocatori ammessi, uno
+    per tasto (1–9), con "Indietro" (Esc) per tornare alle opzioni. Un'opzione chiede **un solo** bersaglio, valido per
     tutti i suoi effetti `chosen`. In un evento di un attore `self` vuol dire
     l'attore; `chosen` non è ammesso (l'attore non sceglie).
 14. **Stato delle caselle.** Ogni casella è **sana**, **a rischio** o
@@ -186,19 +188,23 @@ secondi: è da giocare tra una partita seria e l'altra.
     Una casella sparita non torna più. È la regola di *Forbidden Island*: lo
     stato "a rischio" è il preavviso, si vede in anticipo e si può salvare.
     `count` è un intero 1–10 oppure `"level"`, che legge la tabella
-    `flood_per_level` con il livello della piena (formula C1).
+    `rules.flood.per_level` con il livello della piena (formula C1). Il blocco
+    `rules.flood` dice anche quale attributo è il livello (`level: { actor,
+    attribute }`), `ahead_span` e `gone_effects`; un Regolamento lo può
+    cambiare tutto.
 16. **Dove** (`where`):
 
     | `where` | Caselle ammesse |
     |---|---|
     | `random` (default) | tutte quelle che l'effetto può cambiare |
-    | `ahead` | quelle tra le `ahead_span` caselle davanti al giocatore in gara più avanti |
+    | `ahead` | quelle tra le `rules.flood.ahead_span` caselle davanti al giocatore in gara più avanti |
     | `near_subject` | le più vicine al soggetto (un giocatore), prima avanti poi indietro |
 
-    Tra le ammesse si sceglie a caso con il generatore del regista. Se sono
+    Con `random` e `ahead` si sceglie a caso tra le ammesse con il generatore
+    del regista; `near_subject` non estrae (prende le più vicine). Se sono
     meno di `count`, l'effetto ne cambia quante ce ne sono, anche zero.
 17. **Una casella sparita** perde gli effetti del suo tipo e ha invece quelli di
-    `rules.json` `gone_effects` (openoca: `[{ "type": "trap" }]`). Chi ci si
+    `rules.flood.gone_effects` (openoca: `[{ "type": "trap" }]`). Chi ci si
     **ferma** cade in acqua: è in trappola, con le regole di oggi (GDD 7 regola
     6). Passarci sopra non fa niente. Chi è già fermo su una casella quando
     sparisce non cade: la trappola scatta solo all'arrivo.
@@ -206,8 +212,11 @@ secondi: è da giocare tra una partita seria e l'altra.
     ripescato è libero e al suo turno riparte da lì. Vale anche la regola di
     oggi: chi si ferma sulla casella di un giocatore in trappola lo libera e ci
     resta lui (GDD 7 regola 6), cioè "si tuffa a salvarlo".
-19. **Livello dell'acqua.** La piena ha l'attributo `level` (1–`level_max`),
-    visibile nel HUD come barra. Gli eventi della piena lo alzano, il contadino
+19. **Livello dell'acqua.** La piena ha l'attributo `level` (da `min` a `max`
+    dell'attributo, entità `actor:flood`), visibile nel HUD come una fila di
+    tacche accanto all'orologio, fino al segno della sconfitta; l'ultima tacca
+    prima del segno ha il bordo del pericolo. Un effetto `attribute` su un
+    attore ha il campo `actor`. Gli eventi della piena lo alzano, il contadino
     lo abbassa (regola 6).
 20. **La scelta del turno.** In openoca, un innesco `loop_start` con `loop:
     turn` e `launch: now` lancia, prima del tiro, un evento a scelta del gruppo
@@ -234,13 +243,16 @@ secondi: è da giocare tra una partita seria e l'altra.
 24. **Tutti per oca** (`need: "all"`): la squadra vince quando **tutti** sono
     arrivati. Chi arriva ha finito e guarda; gli altri continuano.
 25. **Sconfitta**, in tutti e due i Regolamenti: quando l'attributo di `lose`
-    raggiunge `at_least` (openoca: `level` della piena a 6), oppure a
-    `max_rounds`, se c'è. Una trappola senza via d'uscita si apre già da sola
-    se nessuno può liberarla (GDD 7 regola 6), quindi la partita non si blocca
-    mai. La schermata dei risultati (GDD 22) dice **"Ce l'avete fatta!"** o
-    **"Lo stagno ha vinto"** (testi del pack), con chi è arrivato e i numeri
-    della partita: round, caselle sparite, ripescaggi. Il log ha `teamResult {
-    won }`.
+    raggiunge `at_least` (openoca: `level` della piena a 8 in *Tutti per oca*,
+    a 5 in *Oca per tutti*), oppure a `max_rounds` (openoca 40). Una trappola
+    senza via d'uscita si apre già da sola se nessuno può liberarla (GDD 7
+    regola 6), quindi la partita non si blocca mai. La schermata dei risultati
+    (GDD 22) dice **"Ce l'avete fatta, insieme!"** o **"La squadra ha perso"**
+    (testi del gioco), senza posti: per ogni giocatore "In salvo", "In trappola
+    sulla casella N" o la casella dove si è fermato. Niente titoli né numeri
+    della partita (versione snella). Il log ha `teamResult { won }`, e in coop
+    la riga "vince X" non c'è; le vittorie per posto della lobby non contano
+    la partita di squadra.
 26. **L'IA in squadra** (GDD 12) sceglie l'opzione di `help` con il punteggio
     più alto (formula C4): in *Oca per tutti* spinge chi è più avanti, in *Tutti
     per oca* ripesca e aiuta chi è più indietro. L'IA facile sceglie a caso tra
@@ -249,9 +261,12 @@ secondi: è da giocare tra una partita seria e l'altra.
     - **Tabellone** `coop-30`: 30 caselle in linea, senza arrivo esatto; 4
       caselle del contadino (alle 7, 14, 21, 26); il resto normali.
     - **Attori**, in quest'ordine:
-      1. `flood`, "La piena": `per: player_loop`, `every: 2`, `chance 100–100`
-         (agisce sempre, ogni 2 turni). Gruppo `flood`: `flood count: "level"
-         where: ahead`; un evento su 4 alza anche `level` di 1.
+      1. `flood`, "La piena": `per: round`, `every: 1`, `chance 100–100`
+         (agisce sempre, a ogni fine round: per round e non per turno, così non
+         corre più forte con più giocatori). Gruppo `flood`, quattro eventi:
+         "Pioggia" (`flood level ahead`), "Infiltrazioni" (`flood level
+         random`), "Temporale" e "Acquazzone" (`level +1`, poi `flood level`
+         `random` e `ahead`).
       2. `fox`, "La volpe": `per: round`, `every: 1`, `chance 50–70`,
          `from_round 3`. Gruppo `fox`: `trap` a `last` ("La volpe morde chi è
          rimasto indietro"); a volte invece fiuta e non fa niente.
@@ -260,10 +275,10 @@ secondi: è da giocare tra una partita seria e l'altra.
          soggetto: un evento a scelta tra "Asciuga 2 caselle" (`drain 2
          near_subject`), "Abbassa l'acqua" (`attribute actor: flood level
          −1`), "Ripesca un compagno" (`release chosen trapped`).
-    - **Attributo** `level` della piena: da 1 a 6, iniziale 1.
+    - **Attributo** `level` della piena: da 1 a 8, iniziale 1, icona goccia.
     - **Regolamenti**: `coop-all` "Tutti per oca" e `coop-one` "Oca per tutti".
-      *Oca per tutti* è più facile per costruzione (basta uno), quindi parte con
-      `level 2` e `flood_per_level` più alta (C1).
+      *Oca per tutti* è più facile per costruzione (basta uno), quindi perde a
+      `level 5`, con `per_level` più alta e `ahead_span 6` (C1).
     - **Eventi** EN + IT per i tre attori e per `help`; i temi li ritoccano come
       oggi (GDD 14 regole 19–21).
 
@@ -284,8 +299,15 @@ secondi: è da giocare tra una partita seria e l'altra.
 27d. **Lampeggio sicuro**: al massimo 2 lampi al secondo (sotto la soglia di 3
      per la fotosensibilità). Con "Movimento ridotto" acceso (GDD 24) il giallo
      non lampeggia: le strisce restano, fisse.
-27e. **Non solo sul tabellone**: la card della timeline e la riga del log
-     dicono "Casella 12 a rischio" e "Casella 12 affondata", con il numero.
+27e. **Non solo sul tabellone**: la riga del log dice "Casella 12 a rischio",
+     "Casella 12 sparita" e "Casella 12 di nuovo sicura", con il numero (in
+     forma breve `⚠ 12`, `✕ 12`, `✓ 12`). Il numero della casella resta
+     leggibile: il segno sta sotto i numeri, e le strisce sono una fascia sul
+     bordo che lascia libero il centro. La card dell'evento di un attore porta
+     il suo nome e il colore del suo gruppo; i gruppi coop hanno aspetto
+     proprio (`config.json` `event_groups`: piena, volpe, contadino, aiuto).
+27f. **Un pack senza `modes/`** (un solo file di regole) non ha un file di
+     Modalità che dica il `kind`: una vittoria `team` lo fa `coop`.
 
 #### Online e determinismo
 
@@ -336,17 +358,17 @@ essere morsi dalla volpe sono trappole.
 | Sistema | Cosa cambia |
 |---|---|
 | 1 Regista | esegue gli attori; stato delle caselle; `who`; vittoria di squadra |
-| 2 Formato dei pack | schema: `actors`, `kind`, `win.team`, `who`/`among`, `flood`/`drain`, `attribute.actor`, `gone_effects`, `flood_per_level`, `ahead_span`, `subject` negli inneschi; errori e avvisi (Edge Cases) |
+| 2 Formato dei pack | schema: `actors`, `kind`, `win.team`, `who`/`among`, `flood`/`drain`, `attribute.actor`, il blocco `rules.flood` (`level`, `per_level`, `ahead_span`, `gone_effects`), `subject` negli inneschi; errori e avvisi (Edge Cases) |
 | 4 Attributi ed entità | tipo di entità `actor:<id>` al posto di `director` |
 | 6 Rete | forma dell'azione con bersaglio; versione del protocollo; nessun messaggio nuovo |
-| 7 Tabellone | stato delle caselle sopra il tipo; `gone_effects` |
+| 7 Tabellone | stato delle caselle sopra il tipo; `rules.flood.gone_effects` |
 | 9 Carte | `who` sugli effetti; opzioni che chiedono un giocatore |
 | 10 Inneschi | la regola 11 passa agli attori; filtro `subject` |
 | 11 Vittoria | `win.team`, sconfitta di squadra, niente classifica in coop |
 | 12 IA | punteggio delle scelte (C4) |
 | 17 Rendering | stati globali a rischio e sparita (regole 27b–27d) |
 | 20 Timeline | card degli attori con nome, icona e colore; righe degli stati delle caselle |
-| 21 HUD | barra del livello |
+| 21 HUD | tacche del livello accanto all'orologio |
 | 22 Schermate | risultati di squadra |
 | 24 Accessibilità | lampeggio sicuro; con movimento ridotto, strisce fisse |
 | 31 Lobby | etichetta PvP/Coop; 1 posto minimo in coop |
@@ -355,15 +377,15 @@ essere morsi dalla volpe sono trappole.
 
 ### C1. Caselle colpite per intervento
 
-`n = flood_per_level[level − 1]`
+`n = per_level[min(level, len) − 1]`
 
 | Variabile | Tipo | Valori | Fonte |
 |---|---|---|---|
-| `level` | int | 1–`level_max` | attributo della piena |
-| `flood_per_level` | lista di int | lunga `level_max`, valori 0–5 | `rules.json` |
+| `level` | int | 1–8 in openoca | attributo della piena (`rules.flood.level`) |
+| `per_level` | lista di int | 1–8 voci, valori 1–10 | `rules.flood.per_level` |
 
-openoca *Tutti per oca*: `level_max 6`, `[1, 2, 2, 3, 3, 4]`, partenza 1.
-*Oca per tutti*: `[2, 2, 3, 3, 4, 5]`, partenza 2.
+openoca *Tutti per oca*: `level` 1–8, perde a 8, `[1, 2, 2, 2, 3, 3, 3, 4]`,
+partenza 1. *Oca per tutti*: perde a 5, `[2, 3, 3, 4, 4, 5, 5, 6]`, partenza 1.
 
 Esempio: livello 3 in *Tutti per oca* → 2 caselle per intervento.
 
@@ -374,7 +396,7 @@ Esempio: livello 3 in *Tutti per oca* → 2 caselle per intervento.
 | Variabile | Significato | Valori openoca |
 |---|---|---|
 | `turni` | turni giocati in tutta la partita | ~35 con 4 giocatori |
-| `every` | cadenza della piena, per turno | 2 |
+| `every` | cadenza della piena, per round | 1 |
 | `n̄` | caselle colpite in media per intervento (C1) | ~2,3 |
 | `salvate` | `drain` fatti con il contadino | 0–10 |
 
@@ -384,13 +406,14 @@ contadino); una sparisce dopo due colpi. Esempio, 4 giocatori con un dado da 6
 piena interviene ~17 volte e colpisce ~39 volte: senza nessuno che salvi ne
 sparirebbero ~19 su 24. Con `where: ahead` i colpi cadono davanti al primo,
 cioè dove si sta per passare. Lo scopo: senza aiutarsi si perde, aiutandosi si
-arriva per poco. Da verificare con AC-12.
+arriva per poco. Misurato con AC-12 (sotto): la piena per turno scalava male
+con il numero di giocatori, per questo agisce per round.
 
 ### C3. Il livello dell'acqua
 
 Un evento della piena su 4 alza il livello: ~17 interventi → ~4 aumenti, cioè
 dal livello 1 al 5 a fine partita. Il contadino lo abbassa di 1 quando un
-giocatore lo sceglie. Si perde a 6: senza mai abbassarlo, la sconfitta per
+giocatore lo sceglie. Si perde a 8 (*Oca per tutti* a 5): senza mai abbassarlo, la sconfitta per
 acqua arriva verso la fine di una partita lunga. È il timer della squadra.
 
 ### C4. Punteggio dell'IA
@@ -405,7 +428,8 @@ Per ogni opzione ammessa, e ogni bersaglio se ne chiede uno:
 | `r` | 1 se libera qualcuno, altrimenti 0 | 0, 1 |
 | `c` | passi o turni (× 3,5) persi dal soggetto | 0…7 |
 
-Pesi in `config.json` `ai.coop_normal` / `ai.coop_hard`: default 1, 4, 1.
+Pesi in `config.json` `ai.coop_progress`, `ai.coop_rescue`, `ai.coop_cost`:
+default 1, 4, 1.
 Pareggio: la prima opzione della lista ("Tira e basta").
 
 Esempio, *Oca per tutti*: il primo è a 4 caselle dall'arrivo. "Spingi un
@@ -441,9 +465,17 @@ conta come 6 (la partita finisce), `s = 2,5`, e l'IA spinge.
 - **Validatore**: `unknown_actor`, `duplicate_actor`, `actor_presence_range`
   (`min > max`), `actor_never` (avviso: presenza `max 0` e nessun innesco
   lancia il suo gruppo), `director_renamed` (avviso), `director_and_actors`,
-  `flood_table_length` (`flood_per_level` non lunga `level_max`),
-  `coop_without_team_win`, `team_win_in_pvp`, `flood_without_table` (`count:
-  "level"` senza `flood_per_level`).
+  `coop_without_team_win`, `team_win_in_pvp`, `flood_without_rules` (`flood`
+  o `drain` senza `rules.flood`), `flood_without_table` (`count: "level"`
+  senza tabella), `actor_event_options` (un evento di un attore con presenza
+  ha opzioni: nessuno le sceglierebbe), `among_without_chosen`,
+  `chosen_outside_option`, `chosen_among_mismatch`.
+- **Un'opzione con bersaglio scade** (timer, ospite uscito): vale la
+  predefinita; se quella non ha nessuno da scegliere, la prima offerta, con il
+  primo bersaglio ammesso.
+- **Giocare da soli**: in coop il minimo è 1 posto (il Regolamento può
+  chiederne di più). Da soli *Tutti per oca* si vince quasi sempre (97%):
+  serve per imparare.
 
 ## Dependencies
 
@@ -467,18 +499,38 @@ GDD 31 (etichetta).
 | `actors[].presence.chance` | `rules.json` | piena 100, volpe 50–70 | 0–100 | quanto spesso agisce un attore |
 | `actors[].presence.every` | `rules.json` | piena 2, volpe 1 | 1–6 | ogni quanti turni o round estrae |
 | `actors[].from_round` | `rules.json` | volpe 3 | 1–6 | quando entra in gioco |
-| `level_max` | `rules.json` | 6 | 4–10 | quanto dura la partita prima della sconfitta per acqua (C3) |
-| `flood_per_level` | `rules.json` | [1,2,2,3,3,4] | valori 0–5 | quanto colpisce la piena (C1, C2) |
-| livello iniziale | `attributes.json` / Regolamento | 1 (tutti), 2 (uno) | 1 – `level_max − 2` | difficoltà di partenza |
-| `ahead_span` | `rules.json` | 8 | 4–15 | quanto lontano davanti al primo colpisce |
+| `win.lose.at_least` | `rules.json` / Regolamento | 8 (tutti), 5 (uno) | 4–10 | quanto dura la partita prima della sconfitta per acqua (C3) |
+| `rules.flood.per_level` | `rules.json` / Regolamento | [1,2,2,2,3,3,3,4] / [2,3,3,4,4,5,5,6] | valori 1–10 | quanto colpisce la piena (C1, C2) |
+| livello iniziale | `attributes/coop.json` | 1 | 1 – `at_least − 2` | difficoltà di partenza |
+| `rules.flood.ahead_span` | `rules.json` / Regolamento | 8 / 6 | 4–15 | quanto lontano davanti al primo colpisce |
+| `max_rounds` | `rules.json` | 40 | 20–60 | sconfitta per tempo, rete di sicurezza |
 | caselle del contadino | `boards/coop-30.json` | 4 | 2–6 | quanto aiuto c'è sul percorso |
 | opzioni di `help` | eventi | 4 | 2–4 | quali aiuti esistono (più di 4 rallenta la scelta) |
 | pesi dell'IA | `config.json` `ai.coop_*` | 1, 4, 1 | 0–10 | quanto l'IA aiuta invece di correre (C4) |
-| lampi al secondo | `data/config_timing.json` | 1,5 | 0,5–2 | quanto si nota "a rischio" (mai sopra 2: regola 27d) |
+| lampi al secondo | `data/config_timing.json` `tile_risk_blink_hz` | 1,5 | 0,5–2 | quanto si nota "a rischio" (mai sopra 2: regola 27d) |
 
 Obiettivo di taratura: con 4 IA normali, **vittoria tra il 40 e il 70%** in
 tutti e due i Regolamenti, a 2, 4 e 6 giocatori (AC-12). Il dramma conta più
 dell'equilibrio: perdere per una casella è una bella sconfitta.
+
+**Misura del 2026-12-22** (1000 partite per riga, IA normali, tema openoca):
+
+| Regolamento | Giocatori | Vittorie | Round | Loop | Caselle sparite a fine partita |
+|---|---|---|---|---|---|
+| Tutti per oca | 1 | 97% | 9,3 | 28 | 2,3 |
+| Tutti per oca | 2 | 74% | 12,3 | 59 | 4,9 |
+| Tutti per oca | 4 | 44% | 14,2 | 102 | 5,3 |
+| Tutti per oca | 6 | 45% | 14,7 | 140 | 3,5 |
+| Oca per tutti | 1 | 49% | 8,0 | 24 | 4,0 |
+| Oca per tutti | 2 | 53% | 7,6 | 38 | 3,6 |
+| Oca per tutti | 4 | 71% | 6,7 | 60 | 2,2 |
+| Oca per tutti | 6 | 83% | 6,3 | 81 | 1,4 |
+
+Nel bersaglio a 4 e 6 giocatori *Tutti per oca*, a 2 *Oca per tutti*; fuori
+*Tutti per oca* a 2 (74%) e *Oca per tutti* a 4–6 (71–83%): con più giocatori
+"basta uno" è più facile. Decisione dell'utente: la taratura fine si fa dopo
+il playtest ("lo vedremo"). La prova automatica (`coop-balance.test.ts`)
+controlla solo che nessuna riga sia sempre vinta o sempre persa.
 
 ## Acceptance Criteria
 
@@ -493,12 +545,12 @@ dell'equilibrio: perdere per una casella è una bella sconfitta.
 | AC-07 | *Oca per tutti* finisce con `teamResult won` al primo arrivo | unit |
 | AC-08 | *Tutti per oca* finisce con `teamResult won` solo quando sono arrivati tutti | unit |
 | AC-09 | `level` della piena a 6 dà `teamResult lost` | unit |
-| AC-10 | La lobby mostra PvP accanto a Classica, Sprint e Quiz e Coop accanto alla cooperativa; la cooperativa parte con 1 solo giocatore | e2e + screenshot |
-| AC-11 | Le caselle a rischio (strisce, lampeggio) e sparite (tratteggio) si riconoscono in tutti i 9 temi, di giorno e di notte, su telefono e desktop | 36 screenshot in `production/qa/evidence/` + uno script che misura il contrasto tra segno e intorno (soglia di riferimento 3:1, WCAG 1.4.11); lo script riporta i numeri, il verdetto è nostro |
-| AC-12 | 1000 partite simulate con IA normali per Regolamento e per 2, 4, 6 giocatori: vittoria tra il 40 e il 70% | script di simulazione; i numeri vanno nel GDD |
+| AC-10 | La lobby mostra PvP accanto a Classica, Sprint e Quiz e Coop accanto alla cooperativa; la cooperativa parte con 1 solo giocatore | e2e `coop.spec.ts` + screenshot |
+| AC-11 | Le caselle a rischio (strisce, lampeggio) e sparite (tratteggio) si riconoscono in tutti i 9 temi, di giorno e di notte, su telefono e desktop | 36 screenshot `coop-tiles-*` in `production/qa/evidence/`, rivisti a occhio; lo script di contrasto non è stato fatto (il segno porta il suo chiaro e il suo scuro) |
+| AC-12 | 1000 partite simulate con IA normali per Regolamento e per 1, 2, 4, 6 giocatori: vittoria tra il 40 e il 70% | simulazione, numeri in Tuning Knobs (in parte fuori: taratura dopo il playtest); `coop-balance.test.ts` controlla che nessuna riga sia degenere |
 | AC-13 | Online: host e ospite giocano una partita coop dal link ai risultati sullo stesso hash, con una scelta con bersaglio fatta dall'ospite | e2e `online.spec.ts` |
-| AC-14 | Un ospite entra in corsa in una partita coop e vede le stesse caselle a rischio e sparite di chi ospita | unit `session.test.ts` |
-| AC-15 | Lo stesso seed coop dà lo stesso hash in Chromium, Firefox e WebKit | test di determinismo |
+| AC-14 | Un ospite entra in corsa in una partita coop e vede le stesse caselle a rischio e sparite di chi ospita | unit `record.test.ts` (il record rigiocato dà lo stesso hash e le stesse caselle) + e2e online (stessa storia delle caselle sui due schermi) |
+| AC-15 | Lo stesso seed coop dà lo stesso hash in Chromium, Firefox e WebKit | `determinism.spec.ts`, hash fissato in `tests/shared/pinned.ts` |
 | AC-16 | Con "Movimento ridotto" acceso le caselle a rischio non lampeggiano e le strisce restano | e2e + screenshot |
 | AC-17 | Una partita a 4 giocatori dura tra 3 e 7 minuti a velocità normale | playtest |
 

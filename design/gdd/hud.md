@@ -297,6 +297,8 @@ il riepilogo: `log_kept_lines` (3000, intervallo 100–20000).
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** accanto all'orologio, le tacche del livello della piena fino al segno della sconfitta; la carta di un'opzione con bersaglio mostra i giocatori da scegliere.
+
 **A monte:** 1 Regista, 4 Attributi, 5 Localizzazione, 9 Imprevisti, 13
 Giocatori, 18 Telecamera, 20 Timeline, 30 Ritmo, 32 Temi.
 

@@ -279,6 +279,8 @@ effetti, regola 9): `valore` è quello di quel momento.
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** oltre ai giocatori, un attributo può avere entità `actor:<id>` (un attore del regista, al posto della vecchia entità `director`); un effetto `attribute` su un attore porta il campo `actor`. In openoca è il `level` della piena.
+
 **A monte:**
 
 | Sistema | Tipo | Cosa fornisce |

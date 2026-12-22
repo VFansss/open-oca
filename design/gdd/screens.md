@@ -211,6 +211,8 @@ GDD 30 (`end_seconds` prima della classifica).
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** i risultati di una partita di squadra dicono "Ce l'avete fatta, insieme!" o "La squadra ha perso", senza posti.
+
 **A monte:** 2 Formato, 3 Caricamento, 5 Localizzazione, 11 Vittoria, 21 HUD,
 25 Impostazioni, 30 Ritmo, 31 Lobby.
 
