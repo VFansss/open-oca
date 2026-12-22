@@ -16,6 +16,11 @@ import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '.
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 import { zoomBy } from './zoom';
+import { TileStates, type TileLook } from './tile-state';
+
+/** A tile's top: its radius and its height (the tile is a short octagonal drum centred on the ground). */
+const TILE_TOP_RADIUS = 0.52;
+const TILE_TOP = 0.06;
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
 /**
@@ -92,6 +97,10 @@ export class BoardScene {
   private viewChanged = false;
   private returning = false;
   private pulse: { tile: number; t: number } | null = null;
+  /** The tiles at risk and gone (GDD 35 rules 27b-27e), over the baked table. */
+  private readonly tileStates: TileStates;
+  /** Reduced motion (GDD 24 rule 3): a tile at risk does not blink. */
+  private still = false;
   private readonly radius: number;
   /** True while the camera still glides toward its target. */
   private gliding = true;
@@ -138,6 +147,7 @@ export class BoardScene {
     const glow = new THREE.Group();
     this.addDecor(still, glow, radius, opts.cheap);
     this.bake(still, labels, shadows);
+    this.tileStates = new TileStates(this.scene, TILE_TOP_RADIUS, TILE_TOP + 0.002, cfg.screenTiming.tileRiskBlinkHz);
     this.bakeGlow(glow);
     this.applyNight();
     for (const s of seats) this.addPawn(s);
@@ -204,6 +214,20 @@ export class BoardScene {
   /** Briefly lifts the tile a pawn landed on. */
   pulseTile(index: number): void { this.pulse = { tile: index, t: 0 }; }
 
+  /** Shows tile `index` at risk or gone, or as itself with null (GDD 35 rules 27b-27e). */
+  setTileState(index: number, look: TileLook | null): void {
+    const s = this.spots[index];
+    if (!s) return;
+    this.tileStates.set(index, s.x, s.z, look);
+    this.viewChanged = true;
+  }
+
+  /** The tiles' states as the table shows them (GDD 35 rule 27b), for the checks. */
+  get tileLooks(): TileStates['looks'] { return this.tileStates.looks; }
+
+  /** Reduced motion on or off (GDD 24 rule 3): on, a tile at risk keeps its stripes steady. */
+  setStill(on: boolean): void { this.still = on; this.viewChanged = true; }
+
   /** A short text rising over a pawn, like "+50". */
   /**
    * The pill for an attribute change over a pawn: "+50 [coin]", "−30 [coin]".
@@ -245,6 +269,7 @@ export class BoardScene {
    * materials of figures.ts stay, the next table uses them again.
    */
   dispose(): void {
+    this.tileStates.dispose();
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
@@ -262,7 +287,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
+    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
       || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -333,6 +358,7 @@ export class BoardScene {
       this.applyNight();
     }
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
+    this.tileStates.update(dt, this.still);
     if (this.pulse) {
       this.pulse.t += dt;
       const len = this.cfg.screenTiming.tilePulseSeconds;
@@ -410,7 +436,7 @@ export class BoardScene {
   /** The tiles and their markers into `still`; returns where each tile's number lies. */
   private addTiles(still: THREE.Group): LabelSpot[] {
     const len = this.pack.board.length;
-    const geo = new THREE.CylinderGeometry(0.52, 0.56, 0.12, 8);
+    const geo = new THREE.CylinderGeometry(TILE_TOP_RADIUS, 0.56, TILE_TOP * 2, 8);
     const labels: LabelSpot[] = [];
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);

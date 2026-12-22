@@ -1,0 +1,209 @@
+// The cooperative mode, "Everyone against the fox" (design/gdd/coop-mode.md, GDD 35): its kind
+// in the first step, a card whose option is given to a teammate, the tiles at risk and gone on
+// the table in every theme by day and by night, the water's chip, the team's result.
+// Evidence for AC-10, AC-11, AC-16, and rules 13 and 25.
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+const DAY = '2026-12-22';
+const shot = (page: Page, name: string): Promise<Buffer> => page.screenshot({ path: `production/qa/evidence/coop-${name}-${DAY}.png` });
+const THEMES = ['openoca', 'japan', 'fantasy', 'space', 'cyberpunk', 'christmas', 'marina', 'downtown', 'mountain'];
+
+interface CoopState {
+  scene: string;
+  humanTurn: boolean;
+  cardShown: boolean;
+  match: { tiles: Record<string, 'at_risk' | 'gone'>; actors: Record<string, Record<string, number>> } | null;
+  tileLooks: { tiles: Record<string, 'at_risk' | 'gone'>; riskOpacity: number | null } | null;
+}
+
+/**
+ * A heavier flood, so tiles at risk and gone come in the first rounds: the checks look at how
+ * they show, not at the balance (that is the simulation's, AC-12).
+ */
+async function heavyFlood(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files);
+      const path = 'rules/coop.json';
+      const rules = JSON.parse(new TextDecoder().decode(out.get(path)!)) as { flood: { per_level: number[] } };
+      rules.flood.per_level = rules.flood.per_level.map(() => 6);
+      out.set(path, new TextEncoder().encode(JSON.stringify(rules)));
+      return out;
+    };
+  });
+}
+
+async function open(page: Page, query: string, settings: Record<string, unknown> = {}): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.addInitScript(s => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ...s })), settings);
+  await page.goto(build(query));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  return errors;
+}
+
+/** From the main menu to a coop match: Local match, the Mode, its Ruleset, Next, the theme, Start. */
+async function startCoop(page: Page, ruleset = 'All for goose', theme?: string): Promise<void> {
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
+  await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .next').click();
+  if (theme) await page.locator('.lobby select.theme').selectOption(theme);
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, false));
+  await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
+}
+
+/**
+ * Steps the match, the human rolling and taking the first option, until `want` says so of the
+ * state; false if the match ended first.
+ */
+function playUntil(page: Page, want: 'states' | 'risk' | 'target' | 'over'): Promise<boolean> {
+  return page.evaluate(w => {
+    const g = window.game!;
+    const st = (): CoopState => g.state as CoopState;
+    const enough = (s: CoopState): boolean => {
+      // What the table shows, which follows the director at the screen's pace (GDD 6 rule 8).
+      const v = Object.values(s.tileLooks?.tiles ?? {});
+      return v.includes('at_risk') && v.includes('gone');
+    };
+    for (let n = 0; n < 60000; n++) {
+      const s = st();
+      if (w === 'over' && s.scene === 'results') return true;
+      if (s.scene !== 'play') return false;
+      if (w === 'states' && enough(s)) { g.step(2); return true; }
+      if (w === 'risk' && Object.values(s.tileLooks?.tiles ?? {}).includes('at_risk')) { g.step(2); return true; }
+      if (w === 'target' && s.humanTurn) {
+        // A help card whose second option gives a push to a teammate (GDD 35 rule 13).
+        const b = document.querySelectorAll<HTMLButtonElement>('.card:not(.hidden) .opts button.opt');
+        if (b.length >= 2 && !b[1].disabled) { g.step(1); return true; }
+      }
+      if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  }, want);
+}
+
+test('the first step marks each Mode PvP or Coop (GDD 35 AC-10)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
+  await page.locator('.mainmenu .newlocal').click();
+  const coop = page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' });
+  await expect(coop.locator('.kindtag.coop')).toHaveText('Coop');
+  await expect(page.locator('.picker .pill.mode', { hasText: 'Classic' }).locator('.kindtag.pvp')).toHaveText('PvP');
+  await coop.click();
+  await expect(page.locator('.picker .group').nth(1).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await shot(page, 'pick-mode');
+  expect(errors).toEqual([]);
+});
+
+test('a coop match may be played alone (GDD 35 AC-10)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&ai=0', { lobby: { seats: [{ kind: 'human' }] } });
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
+  await page.locator('.picker .pill.ruleset', { hasText: 'All for goose' }).click();
+  await page.locator('.picker .next').click();
+  // Down to one seat: Start stays offered.
+  await expect(page.locator('.lobby .seat').first()).toBeVisible();
+  for (let n = 0; n < 6 && await page.locator('.lobby .seat').count() > 1; n++) await page.locator('.lobby .seat button.clear').last().click();
+  await expect(page.locator('.lobby .seat')).toHaveCount(1);
+  await expect(page.locator('.lobby .start')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('an option for a teammate opens the players, a key picks one (GDD 35 rule 13)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=4&ai=3');
+  await startCoop(page);
+  expect(await playUntil(page, 'target')).toBe(true);
+  const card = page.locator('.card:not(.hidden)');
+  await page.evaluate(() => window.game!.step(30));
+  await shot(page, 'help-card');
+  await page.evaluate(() => { const g = window.game!; g.press('Digit2'); g.step(2); });
+  await expect(card.locator('.pickfor')).toBeVisible();
+  await expect(card.locator('.opts button.target')).toHaveCount(3);
+  await expect(card.locator('.opts button.back')).toBeVisible();
+  await shot(page, 'help-targets');
+  // Esc goes back to the options; 2 then 1 gives it to the first teammate.
+  await page.evaluate(() => { const g = window.game!; g.press('Escape'); g.step(2); });
+  await expect(card.locator('.pickfor')).toHaveCount(0);
+  await page.evaluate(() => { const g = window.game!; g.press('Digit2'); g.step(1); g.press('Digit1'); g.step(2); });
+  const chose = await page.evaluate(() => (window.game!.events as { type: string; target?: string }[]).filter(e => e.type === 'chose').at(-1));
+  expect(chose).toMatchObject({ option: 1 });
+  expect(chose?.target).toMatch(/^p[1-9]$/);
+  expect(errors).toEqual([]);
+});
+
+test('tiles at risk and gone, in every theme by day and by night, on a desktop and a phone (GDD 35 AC-11)', async ({ page }) => {
+  test.setTimeout(600_000);
+  for (const theme of THEMES) {
+    for (const ui of ['light', 'dark'] as const) {
+      await heavyFlood(page);
+      const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3', { ui_theme: ui });
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await startCoop(page, 'All for goose', theme);
+      expect(await playUntil(page, 'states'), theme).toBe(true);
+      // Each tile the table shows in a state was put in it by the director's log (GDD 35 rule 14).
+      const told = await page.evaluate(() => {
+        const g = window.game!;
+        const last = new Map<number, string>();
+        for (const e of g.events as { type: string; tile?: number; state?: string }[]) if (e.type === 'tileState') last.set(e.tile!, e.state!);
+        return Object.entries((g.state as CoopState).tileLooks!.tiles).every(([i, look]) => last.get(Number(i)) === look);
+      });
+      expect(told, theme).toBe(true);
+      await expect(page.locator('.teamchip')).toBeVisible();
+      await shot(page, `tiles-${theme}-${ui}-desktop`);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => window.game!.step(10));
+      await shot(page, `tiles-${theme}-${ui}-phone`);
+      expect(errors, `${theme} ${ui}`).toEqual([]);
+    }
+  }
+});
+
+test('with reduced motion a tile at risk does not blink (GDD 35 AC-16, GDD 24 rule 3)', async ({ page }) => {
+  await heavyFlood(page);
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3', { reduce_motion: 'on' });
+  await startCoop(page);
+  expect(await playUntil(page, 'risk')).toBe(true);
+  const seen = await page.evaluate(() => {
+    const g = window.game!;
+    const out: number[] = [];
+    for (let n = 0; n < 40; n++) { g.step(3); out.push((g.state as CoopState).tileLooks!.riskOpacity ?? -1); }
+    return out;
+  });
+  expect(new Set(seen)).toEqual(new Set([1]));
+  expect(errors).toEqual([]);
+});
+
+test('without reduced motion a tile at risk blinks (GDD 35 rule 27d)', async ({ page }) => {
+  await heavyFlood(page);
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3', { reduce_motion: 'off' });
+  await startCoop(page);
+  expect(await playUntil(page, 'risk')).toBe(true);
+  const seen = await page.evaluate(() => {
+    const g = window.game!;
+    const out: number[] = [];
+    for (let n = 0; n < 40; n++) { g.step(3); out.push((g.state as CoopState).tileLooks!.riskOpacity ?? -1); }
+    return out;
+  });
+  expect(new Set(seen).size).toBeGreaterThan(1);
+  expect(errors).toEqual([]);
+});
+
+test('the team result: no places, who got home (GDD 35 rule 25)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+  await startCoop(page, 'Goose for all');
+  expect(await playUntil(page, 'over')).toBe(true);
+  const results = page.locator('.results.team');
+  await expect(results).toBeVisible();
+  await expect(results.locator('h2')).toHaveText(/You made it, together!|The team lost/);
+  await expect(results.locator('li')).toHaveCount(4);
+  await shot(page, 'results');
+  expect(errors).toEqual([]);
+});

@@ -27,12 +27,13 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   await page.locator('.mainmenu .newlocal').click();
   expect((await state(page)).scene).toBe('pick');
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake']);
-  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake']);
+  await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
   // The saved choice (the pack's default) is chosen: both boxes show it.
-  await expect(picker.locator('.pill.chosen')).toHaveText(['Classic', 'With the director']);
+  await expect(picker.locator('.pill.chosen')).toHaveText([/^Classic/, 'With the director']);
   await expect(picker.locator('.about-ruleset h3')).toContainText('With the director');
 
   // Choosing a Mode alone: its box is fixed; the Ruleset box follows the pointer.
@@ -62,7 +63,7 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
 
   // "Change" goes back with the choice kept.
   await lobby.locator('.change').click();
-  await expect(page.locator('.picker .pill.chosen')).toHaveText(['Sprint', 'Night run']);
+  await expect(page.locator('.picker .pill.chosen')).toHaveText([/^Sprint/, 'Night run']);
   expect(errors).toEqual([]);
 });
 

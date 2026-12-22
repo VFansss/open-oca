@@ -21,14 +21,14 @@ import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
-import { checkMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
+import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
-import { describe } from './ui/describe';
+import { actorName, actorOfEvent, describe } from './ui/describe';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { SetupInfo } from './ui/setup-explain';
-import { compactScreen, Hud, type AccessPatch, type CardMode, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
@@ -241,7 +241,7 @@ const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: l
 
 const hud = new Hud(document.body, config, pack, i18n, read, {
   onRoll: () => humanAct('roll'),
-  onChoose: option => chooseOption(option),
+  onChoose: (option, target) => chooseOption(option, target),
   onAck: () => { if (humanAct('ack')) hud.hideCard(); },
   onReturnFocus: () => board?.returnToFocus(),
   onStart: () => requestStart(),
@@ -360,9 +360,11 @@ function themesOf(p: Pack, ruleset: string): string[] {
 /** The game's player limits narrowed by the Ruleset's (GDD 14 rule 28), or by every match of the playlist (rule 30). */
 function limitsOf(p: Pack, ruleset: string, playlist: string | null = null): SetupLimits {
   const r = (playlist ? p.playlists.get(playlist)?.players : undefined) ?? rulesetOf(p, ruleset).players;
+  // A team's match may be played alone (GDD 35 rule 26): its Ruleset's own minimum, at least one.
+  const coop = p.modes.get(rulesetOf(p, ruleset).mode)?.kind === 'coop';
   return {
     ...baseLimits,
-    minPlayers: Math.max(baseLimits.minPlayers, r.total?.[0] ?? 0),
+    minPlayers: coop ? Math.max(1, r.total?.[0] ?? 1) : Math.max(baseLimits.minPlayers, r.total?.[0] ?? 0),
     ...(r.total ? { maxPlayers: r.total[1] } : {}),
     ...(r.humans ? { humans: r.humans } : {}),
   };
@@ -698,6 +700,7 @@ const still = (): boolean => motionReduced(settings.value.reduce_motion, reduced
 function applyAccess(): void {
   const s = settings.value;
   hud.setAccess(s.text_scale, still(), s.high_contrast);
+  board?.setStill(still());
   if (controller) controller.readingScale = s.reading_scale;
 }
 /** One accessibility setting changed in the options: saved, and shown at once (GDD 24 rule 8). */
@@ -893,20 +896,20 @@ function localHuman(id: string | undefined): boolean {
 }
 
 /** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
-function humanAct(type: 'roll' | 'ack' | 'choose', option = 0): boolean {
+function humanAct(type: 'roll' | 'ack' | 'choose', option = 0, target?: string): boolean {
   const actor = director?.actor;
   const by = actor?.controller === 'human' ? actor.id : undefined;
   if (!controller || !by) return false;
-  return controller.humanAct(type === 'choose' ? { type, by, option } : { type, by });
+  return controller.humanAct(type === 'choose' ? { type, by, option, ...(target !== undefined ? { target } : {}) } : { type, by });
 }
 
 /**
  * A human's pick on the card. A question's card stays, its buttons locked, until its answer is
  * revealed (GDD 34 rule 16); any other card closes.
  */
-function chooseOption(option: number): void {
+function chooseOption(option: number, target?: string): void {
   const question = director?.pendingQuestion != null;
-  if (!humanAct('choose', option)) return;
+  if (!humanAct('choose', option, target)) return;
   if (question) hud.lockAnswers(); else hud.hideCard();
 }
 
@@ -921,6 +924,26 @@ function heldNote(d: Director, loopId: number | null): string | null {
 function questionColor(d: Director, loopId: number | null): string | null {
   const q = d.questionOf(loopId);
   return q ? d.categories.find(c => c.id === q.category)?.color ?? null : null;
+}
+
+/**
+ * GDD 35 rule 27: the danger the team plays against, as the HUD's chip shows it: the losing
+ * actor's attribute toward its mark. Null in a match that is not a team's or has no such mark.
+ */
+function teamMeter(d: Director): { icon: string; label: string; value: number; max: number } | null {
+  const win = (played ?? pack).rules.win;
+  if (win.type !== 'team' || !win.lose) return null;
+  const def = (played ?? pack).attributes.get(win.lose.attribute);
+  return {
+    icon: def?.icon ?? 'coin', label: def ? read(def.label) : win.lose.attribute,
+    value: d.actorAttrs.get(win.lose.actor)?.get(win.lose.attribute) ?? 0, max: win.lose.at_least,
+  };
+}
+
+/** GDD 35 rule 13: per option of the pending card, the players it may be given to, by name. */
+function cardTargets(d: Director): (CardTarget[] | null)[] {
+  const n = d.pendingEvent?.options?.length ?? 0;
+  return Array.from({ length: n }, (_, k) => d.optionTargets(k)?.map(id => ({ id, name: nameOf(id) })) ?? null);
 }
 
 /** The seats of the lobby's players: each keeps its seat's pawn and theme colour. */
@@ -996,6 +1019,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   controller.readingScale = settings.value.reading_scale;
   hud.setTurbo(speed(), !playingOnline());
   hud.setSeats(seats);
+  hud.setTeamMeter(teamMeter(director));
   hud.hideScreen();
   hud.clearLog();
   pendingRoll = null;
@@ -1117,7 +1141,8 @@ function seatKey(i: number): string {
 /** Counts the match's winner once (GDD 31 rule 13). */
 function countWin(d: Director): void {
   const id = d.ranking?.[0];
-  if (!id || countedWin === d) return;
+  // A team's match has no winner of its own to count (GDD 35 rule 25).
+  if (!id || countedWin === d || d.team) return;
   countedWin = d;
   const key = seatKey(Number(id.slice(1)));
   wins.set(key, (wins.get(key) ?? 0) + 1);
@@ -1509,6 +1534,9 @@ function makeBoard(table: Pack = pack): BoardScene | null {
       cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar,
     });
     b.setNight(uiDark(), true);
+    b.setStill(still());
+    // A table rebuilt mid-match (a new theme) shows the tiles' states again (GDD 35 rule 27b).
+    if (director) for (const [i, state] of director.unhealthyTiles) b.setTileState(i, state);
     return b;
   } catch (err) {
     console.warn(err);
@@ -1561,7 +1589,7 @@ function toPicker(online: boolean): void {
 function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
   hud.showPicker({
-    modes: [...pack.modes.values()].map(m => ({ ...item(m), rulesets: rulesetIds(pack, m.id).map(id => item(pack.rulesets.get(id)!)) })),
+    modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp', rulesets: rulesetIds(pack, m.id).map(id => item(pack.rulesets.get(id)!)) })),
     playlists: [...pack.playlists.values()].map(p => {
       const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
       return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, setup.theme, i))) };
@@ -1758,13 +1786,16 @@ function show(e: GameEvent): void {
       const subject = all ? null : e.targets[0] ?? null;
       // A question wears its category's colour (GDD 34 rule 7).
       const qColor = questionColor(d, e.loopId);
-      const color = qColor ?? (subject ? seats.find(s => s.id === subject)?.color ?? directorColor : directorColor);
-      const who = !subject ? i18n.t('director') : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
+      // A card for nobody in particular comes from an actor: its name and its group's colour (GDD 35 rule 7).
+      const actor = subject ? null : actorOfEvent(played ?? pack, ev.id);
+      const color = qColor ?? (subject ? seats.find(s => s.id === subject)?.color ?? directorColor
+        : actor ? actor.color ?? hud.groupColor(actor.group) : directorColor);
+      const who = !subject ? (actor ? actorName(played ?? pack, actor.id, read, k => i18n.t(k)) : i18n.t('director')) : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
       // Online, a card another device's player must answer waits for them: nothing to press here (GDD 6 rule 8c).
       const waiting = !forHuman && playingOnline() && subject !== null && controller?.humanAnswer(e) === true;
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
       const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
-        : forHuman ? { kind: 'answer' } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
+        : forHuman ? { kind: 'answer', targets: cardTargets(d) } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
       hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null, heldNote(d, e.loopId));
       tone(392, 0.15);
       break;
@@ -1789,14 +1820,15 @@ function show(e: GameEvent): void {
       if (quiet) break;
       const ev = d.eventOf(e.loopId);
       const label = ev?.options?.[e.option]?.label;
-      hud.markChoice(e.option, i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' }));
+      const said = i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' });
+      hud.markChoice(e.option, e.target !== undefined ? i18n.t('event_chose_for', { said, target: nameOf(e.target) }) : said);
       break;
     }
     case 'attribute': {
       const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
-      if (def && def.visible !== false && e.entity !== 'director') b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+      if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
       break;
     }
     case 'kicked':
@@ -1804,6 +1836,10 @@ function show(e: GameEvent): void {
       break;
     case 'finished':
       tone(784, 0.3);
+      break;
+    case 'tileState':
+      // GDD 35 rules 27b-27e: the tile's global look, at once, also when the log replays quietly.
+      b.setTileState(e.tile, e.state === 'ok' ? null : e.state);
       break;
     case 'timeOfDay':
       // A guest's clock goes on from the host's hour (GDD 19 rule 8); the new period is told (rule 9).
@@ -1819,6 +1855,7 @@ function show(e: GameEvent): void {
   shownRows.show(e);
   say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
+  hud.setTeamMeter(teamMeter(d));
   updateTimeline();
 }
 
@@ -1903,8 +1940,10 @@ function playInput(c: MatchController, d: Director): void {
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
   }
   // Up to four answers to a question (GDD 34 rule 13); an event has two to four options (GDD 9 rule 11).
-  for (const [k, code] of ['Digit1', 'Digit2', 'Digit3', 'Digit4'].entries()) {
-    if (pressed(code) || pressed(`Numpad${k + 1}`)) chooseOption(k);
+  // An option that chooses a player opens the players, up to the most a match seats (GDD 35 rule 13).
+  for (let k = 0; k < 9; k++) {
+    if (!pressed(`Digit${k + 1}`) && !pressed(`Numpad${k + 1}`)) continue;
+    if (!hud.pickKey(k) && k < 4) chooseOption(k);
   }
 }
 
@@ -1942,6 +1981,8 @@ function step(): void {
     const c = controller!, d = director!;
     // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
     if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
+    // Esc on a card's players goes back to its options (GDD 35 rule 13).
+    else if (pressed('Escape') && !paused && hud.targetBack()) { /* back to the options */ }
     // Esc over the match's settings closes them (the "i" beside the clock).
     else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
@@ -1977,7 +2018,7 @@ function step(): void {
     hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
     if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       const qColor = questionColor(d, d.current?.id ?? null);
-      hud.showCard(d.pendingEvent, { kind: 'answer' }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null, heldNote(d, d.current?.id ?? null));
+      hud.showCard(d.pendingEvent, { kind: 'answer', targets: cardTargets(d) }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null, heldNote(d, d.current?.id ?? null));
     }
     hud.setFocusButton(board!.offFocus);
     if (c.state === 'done') {
@@ -1987,7 +2028,7 @@ function step(): void {
       hud.hideCard();
       if (!onlineGuest) countWin(d);
       flushRoll();
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug);
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon);
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
@@ -2094,6 +2135,8 @@ install({
       online: onlineHost ? { role: 'host', seats: onlineHost.session.seats(), present: onlineHost.session.present(), room: onlineHost.view(), guests: onlineHost.session.guests.map(({ token: _token, ...g }) => g), roomInMatch }
         : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, you: onlineGuest.session.you, seats: onlineGuest.session.seats, present: onlineGuest.session.present, started: onlineGuest.started, error: onlineGuest.relayError, lost: onlineGuest.lost } : null,
       wins: Object.fromEntries(wins),
+      // GDD 35 rule 27b: the tiles' states on the table.
+      tileLooks: board?.tileLooks ?? null,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, zoom: board?.zoom ?? 1, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
@@ -2111,7 +2154,7 @@ install({
   step(n = 1, drawIt = true) { for (let i = 0; i < n; i++) step(); if (drawIt) draw(); },
   get events() { return director?.log ?? []; },
   check: {
-    rng: rngValues, matchHash: s => checkMatch(pack, s).hash,
+    rng: rngValues, matchHash: s => checkMatch(pack, s).hash, coopHash: s => coopCheckMatch(pack, s).hash,
     longest: (from, to) => longestCheck(pack, from, to),
     replayMs: s => replayMs(pack, s, () => performance.now()),
   },

@@ -870,3 +870,65 @@ test('the wise goose online: the same questions on both screens, the guest\'s co
   await hostCtx.close();
   await guest.context().close();
 });
+
+test('everyone against the fox online: a guest gives a push to a teammate, both screens end on one hash and the same tiles (GDD 35 AC-13)', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .change').click();
+  await host.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
+  await host.locator('.picker .pill.ruleset', { hasText: 'Goose for all' }).click();
+  await host.locator('.picker .next').click();
+  await expect(host.locator('.lobby .chosenrow')).toContainText('Everyone against the fox');
+
+  const guest = await joinRoom(browser, link, 'Bea');
+  const guestErrors = errorsOf(guest);
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+
+  // The guest's first help card with a teammate to push: option 2, then the first player offered.
+  let pushed = false;
+  const guestPlays = (p: Page, push: boolean): Promise<boolean> => p.evaluate(want => {
+    const g = window.game!;
+    if ((g.state as { scene: string }).scene === 'results') return false;
+    const second = document.querySelectorAll<HTMLButtonElement>('.card:not(.hidden) .opts button.opt')[1];
+    if (want && second && !second.disabled && !document.querySelector('.card:not(.hidden) .pickfor')) {
+      g.press('Digit2'); g.step(1, false); g.press('Digit1'); g.step(1, false);
+      return true;
+    }
+    g.press('Space'); g.press('Digit1'); g.press('Enter');
+    g.step(20, false);
+    return false;
+  }, push);
+  for (let i = 0; i < 12_000; i++) {
+    const [h, g] = await Promise.all([state(host), state(guest)]);
+    if (h.scene === 'results' && g.scene === 'results') break;
+    expect(g.online?.state).not.toBe('desync');
+    const [, did] = await Promise.all([play(host), guestPlays(guest, !pushed)]);
+    if (did) { pushed = true; await guest.screenshot({ path: 'production/qa/evidence/coop-online-guest-push-2026-12-22.png' }); }
+  }
+  const [h, g] = await Promise.all([state(host), state(guest)]);
+  expect([h.scene, g.scene]).toEqual(['results', 'results']);
+  expect(g.hash).toBe(h.hash); // ADR-0001: one log on both peers
+  expect(pushed).toBe(true);
+
+  type Ev = { type: string; playerId?: string; target?: string; tile?: number; state?: string };
+  const events = (p: Page): Promise<Ev[]> => p.evaluate(() => window.game!.events as Ev[]);
+  const [he, ge] = await Promise.all([events(host), events(guest)]);
+  // The guest's pick reached the host with its target, and both logs hold the same tiles' story.
+  expect(he.some(e => e.type === 'chose' && e.playerId === 'p3' && e.target !== undefined)).toBe(true);
+  const tiles = (list: Ev[]) => list.filter(e => e.type === 'tileState').map(e => `${e.tile}:${e.state}`);
+  expect(tiles(ge)).toEqual(tiles(he));
+  expect(tiles(he).length).toBeGreaterThan(0);
+  await guest.screenshot({ path: 'production/qa/evidence/coop-online-guest-results-2026-12-22.png' });
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
+});
