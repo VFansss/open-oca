@@ -163,6 +163,7 @@ decidere 1.
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
 | 34 | Modalità quiz (L'oca sapiente) | Gameplay | Da decidere (dopo il gate M2) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
+| 35 | Modalità cooperativa e attori (Tutti per oca / Oca per tutti) | Gameplay | Da decidere (dopo il gate M2) | Designed | [coop-mode.md](coop-mode.md) | 1, 2, 4, 6, 7, 9, 10, 11, 12, 14 |
 
 ---
 
