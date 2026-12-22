@@ -1,0 +1,80 @@
+{
+  "flood": [
+    {
+      "id": "rain",
+      "title": "Pioggia",
+      "text": "Piove sullo stagno: le caselle davanti si bagnano."
+    },
+    {
+      "id": "storm",
+      "title": "Temporale",
+      "text": "Un temporale: l'acqua sale e le caselle qua e là si bagnano."
+    },
+    {
+      "id": "seep",
+      "title": "Infiltrazioni",
+      "text": "L'acqua filtra qua e là."
+    },
+    {
+      "id": "downpour",
+      "title": "Acquazzone",
+      "text": "Un acquazzone: l'acqua sale e le caselle davanti si bagnano."
+    }
+  ],
+  "fox": [
+    {
+      "id": "fox-bite",
+      "title": "La volpe morde",
+      "text": "La volpe acchiappa chi è rimasto indietro: resta fermo finché un compagno non lo libera."
+    },
+    {
+      "id": "fox-lurks",
+      "title": "La volpe si apposta",
+      "text": "La volpe annusa l'aria e aspetta tra le canne."
+    },
+    {
+      "id": "fox-pounce",
+      "title": "La volpe balza",
+      "text": "La volpe salta addosso a chi è rimasto indietro."
+    }
+  ],
+  "farmer": [
+    {
+      "id": "farmer-help",
+      "title": "Il contadino",
+      "text": "Il contadino ha un momento per te. Cosa gli chiedi?",
+      "options": [
+        {
+          "label": "Asciuga due caselle vicino a me"
+        },
+        {
+          "label": "Apri la chiusa: l'acqua scende"
+        },
+        {
+          "label": "Ripesca un compagno"
+        }
+      ]
+    }
+  ],
+  "help": [
+    {
+      "id": "turn-choice",
+      "title": "Tocca a te",
+      "text": "Tira, oppure prima aiuta la squadra.",
+      "options": [
+        {
+          "label": "Tira e basta"
+        },
+        {
+          "label": "Spingi un compagno di 3 (salti il prossimo turno)"
+        },
+        {
+          "label": "Tutti gli altri avanti di 1, tu indietro di 2"
+        },
+        {
+          "label": "Tuffati e libera un compagno (salti il prossimo turno)"
+        }
+      ]
+    }
+  ]
+}

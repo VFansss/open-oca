@@ -33,7 +33,7 @@ export interface FeedbackTuning {
 
 /** How long the screen's own effects last, in seconds (config_timing.json, `screen`). */
 export interface ScreenTiming {
-  toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; timelineSlideSeconds: number;
+  toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; tileRiskBlinkHz: number; timelineSlideSeconds: number;
   /** The scene's fade between day and night. */
   nightFadeSeconds: number;
   /** The soundtrack banner: how long it slides in (and out), how long it stays (GDD 23, rule 5). */
@@ -188,6 +188,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,
       quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
       quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
+      coop: { progress: r.ai.coop_progress.value, rescue: r.ai.coop_rescue.value, cost: r.ai.coop_cost.value },
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,
@@ -202,7 +203,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     },
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
-      tilePulseSeconds: sc.tile_pulse_seconds.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
+      tilePulseSeconds: sc.tile_pulse_seconds.value, tileRiskBlinkHz: sc.tile_risk_blink_hz.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
       nightFadeSeconds: sc.night_fade_seconds.value,
       trackBannerSlideSeconds: sc.track_banner_slide_seconds.value, trackBannerHoldSeconds: sc.track_banner_hold_seconds.value,
     },

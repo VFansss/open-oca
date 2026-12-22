@@ -1,0 +1,199 @@
+{
+  "flood": [
+    {
+      "id": "rain",
+      "title": "Rain",
+      "text": "It rains on the pond: the tiles ahead get wet.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "flood",
+          "count": "level",
+          "where": "ahead"
+        }
+      ]
+    },
+    {
+      "id": "storm",
+      "title": "Storm",
+      "text": "A storm: the water rises and the tiles here and there get wet.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "attribute",
+          "actor": "flood",
+          "attribute": "level",
+          "delta": 1
+        },
+        {
+          "type": "flood",
+          "count": "level",
+          "where": "random"
+        }
+      ]
+    },
+    {
+      "id": "seep",
+      "title": "Seeping water",
+      "text": "Water seeps in here and there.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "flood",
+          "count": "level",
+          "where": "random"
+        }
+      ]
+    },
+    {
+      "id": "downpour",
+      "title": "Downpour",
+      "text": "A downpour: the water rises and the tiles ahead get wet.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "attribute",
+          "actor": "flood",
+          "attribute": "level",
+          "delta": 1
+        },
+        {
+          "type": "flood",
+          "count": "level",
+          "where": "ahead"
+        }
+      ]
+    }
+  ],
+  "fox": [
+    {
+      "id": "fox-bite",
+      "title": "The fox bites",
+      "text": "The fox catches whoever lags behind: stuck until a teammate frees them.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "trap",
+          "who": "last"
+        }
+      ]
+    },
+    {
+      "id": "fox-lurks",
+      "title": "The fox lurks",
+      "text": "The fox sniffs the air and waits in the reeds.",
+      "target": "current",
+      "effects": []
+    },
+    {
+      "id": "fox-pounce",
+      "title": "The fox pounces",
+      "text": "The fox leaps at whoever lags behind.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "trap",
+          "who": "last"
+        }
+      ]
+    }
+  ],
+  "farmer": [
+    {
+      "id": "farmer-help",
+      "title": "The farmer",
+      "text": "The farmer has a moment for you. What do you ask?",
+      "target": "current",
+      "options": [
+        {
+          "label": "Dry two tiles near me",
+          "effects": [
+            {
+              "type": "drain",
+              "count": 2,
+              "where": "near_subject"
+            }
+          ]
+        },
+        {
+          "label": "Open the sluice: the water goes down",
+          "effects": [
+            {
+              "type": "attribute",
+              "actor": "flood",
+              "attribute": "level",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "Fish out a teammate",
+          "effects": [
+            {
+              "type": "release",
+              "who": "chosen",
+              "among": "trapped"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "help": [
+    {
+      "id": "turn-choice",
+      "title": "Your move",
+      "text": "Roll, or help the team first.",
+      "target": "current",
+      "default": 0,
+      "options": [
+        {
+          "label": "Just roll",
+          "effects": []
+        },
+        {
+          "label": "Push a teammate 3 ahead (you skip your next turn)",
+          "effects": [
+            {
+              "type": "move",
+              "by": 3,
+              "who": "chosen"
+            },
+            {
+              "type": "skip",
+              "turns": 1
+            }
+          ]
+        },
+        {
+          "label": "Everyone else 1 ahead, you 2 back",
+          "effects": [
+            {
+              "type": "move",
+              "by": 1,
+              "who": "others"
+            },
+            {
+              "type": "move",
+              "by": -2
+            }
+          ]
+        },
+        {
+          "label": "Dive in and free a teammate (you skip your next turn)",
+          "effects": [
+            {
+              "type": "release",
+              "who": "chosen",
+              "among": "trapped"
+            },
+            {
+              "type": "skip",
+              "turns": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

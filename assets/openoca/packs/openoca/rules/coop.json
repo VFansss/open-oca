@@ -1,0 +1,97 @@
+{
+  "dice": {
+    "count": 1,
+    "faces": 6
+  },
+  "win": {
+    "type": "team",
+    "need": "all",
+    "lose": {
+      "actor": "flood",
+      "attribute": "level",
+      "at_least": 8
+    }
+  },
+  "max_rounds": 40,
+  "exact_finish": false,
+  "max_chain": 6,
+  "min_lead_loops": 1,
+  "triggers": [
+    {
+      "id": "help",
+      "at": "loop_start",
+      "loop": "turn",
+      "subject": "free",
+      "group": "help",
+      "launch": "now"
+    },
+    {
+      "id": "farmer",
+      "at": "tile_landed",
+      "tile_types": [
+        "farmer"
+      ],
+      "group": "farmer",
+      "launch": "now"
+    }
+  ],
+  "actors": [
+    {
+      "id": "flood",
+      "name": "The flood",
+      "icon": "star",
+      "presence": {
+        "chance": {
+          "min": 100,
+          "max": 100
+        },
+        "every": 1,
+        "per": "round"
+      },
+      "group": "flood"
+    },
+    {
+      "id": "fox",
+      "name": "The fox",
+      "icon": "bankrupt",
+      "presence": {
+        "chance": {
+          "min": 50,
+          "max": 70
+        },
+        "every": 1,
+        "per": "round"
+      },
+      "group": "fox",
+      "from_round": 3
+    },
+    {
+      "id": "farmer",
+      "name": "The farmer",
+      "icon": "chance",
+      "group": "farmer"
+    }
+  ],
+  "flood": {
+    "level": {
+      "actor": "flood",
+      "attribute": "level"
+    },
+    "per_level": [
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      4
+    ],
+    "ahead_span": 8,
+    "gone_effects": [
+      {
+        "type": "trap"
+      }
+    ]
+  }
+}

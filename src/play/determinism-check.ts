@@ -3,7 +3,7 @@
 
 import { aiAction } from '../game/ai';
 import { Director, replay, type MatchRecord, type PlayerSetup } from '../game/director';
-import type { Pack } from '../game/pack';
+import { resolveSetup, type Pack } from '../game/pack';
 import { makeRng } from '../game/rng';
 
 /** The AI tuning of the check: fixed, so a config change never moves the pinned hash. */
@@ -26,6 +26,11 @@ export function checkMatch(pack: Pack, seed: number, stopAt = Infinity): Directo
     if (!a || !d.act(a)) throw new Error(`stuck in ${d.phase}`);
   }
   return d;
+}
+
+/** The cooperative check match (GDD 35 AC-15): four AIs on "All for goose", the openoca theme. */
+export function coopCheckMatch(pack: Pack, seed: number): Director {
+  return checkMatch(resolveSetup(pack, { ruleset: 'coop-all', theme: 'openoca', players: 4 }).pack, seed);
 }
 
 /** Of the check matches with seeds `from`…`to`, the one with the longest log (ADR-0001's "partita lunga"). */

@@ -76,6 +76,29 @@
                   "type": "integer",
                   "minimum": -9999,
                   "maximum": 9999
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_-]{1,40}$"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -105,6 +128,25 @@
                   "type": "integer",
                   "minimum": -999,
                   "maximum": 999
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -123,6 +165,25 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9999
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -137,6 +198,25 @@
                 "type": {
                   "type": "string",
                   "const": "move_again"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -155,6 +235,25 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 99
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -176,6 +275,25 @@
                     "even",
                     "odd"
                   ]
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -189,6 +307,25 @@
                 "type": {
                   "type": "string",
                   "const": "release"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -202,6 +339,25 @@
                 "type": {
                   "type": "string",
                   "const": "reroll"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -219,6 +375,25 @@
                 "group": {
                   "type": "string",
                   "pattern": "^[a-z0-9_-]{1,40}$"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
@@ -237,11 +412,92 @@
                 "category": {
                   "type": "string",
                   "pattern": "^[a-z0-9_-]{1,40}$"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "chosen",
+                    "others",
+                    "all",
+                    "leader",
+                    "last"
+                  ]
+                },
+                "among": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trapped",
+                    "any"
+                  ]
                 }
               },
               "required": [
                 "type",
                 "category"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "flood"
+                },
+                "count": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    {
+                      "type": "string",
+                      "const": "level"
+                    }
+                  ]
+                },
+                "where": {
+                  "type": "string",
+                  "enum": [
+                    "random",
+                    "ahead",
+                    "near_subject"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "drain"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "where": {
+                  "type": "string",
+                  "enum": [
+                    "random",
+                    "ahead",
+                    "near_subject"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "count"
               ],
               "additionalProperties": false
             }

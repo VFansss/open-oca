@@ -1,0 +1,12 @@
+{
+  "id": "coop",
+  "name": "Everyone against the fox",
+  "description": "One team: the pond floods and the tiles sink, the fox bites whoever lags behind, the farmer lends a hand. Reach the end together before the water fills the pond.",
+  "board": "boards/coop-30.json",
+  "tiles": "tiles/coop.json",
+  "attributes": "attributes/coop.json",
+  "rules": "rules/coop.json",
+  "events": "events/coop.json",
+  "themes": "themes/",
+  "kind": "coop"
+}

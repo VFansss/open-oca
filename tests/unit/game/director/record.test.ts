@@ -7,8 +7,9 @@ import { Director, replay, verify, type GameEvent, type MatchRecord } from '../.
 import { fnv64, canonical } from '../../../../src/game/hash';
 import { makeRng } from '../../../../src/game/rng';
 import { classicPack, makePack, seats } from '../fixtures';
-import { PINNED_SEED7_HASH } from '../../../shared/pinned';
-import { checkMatch } from '../../../../src/play/determinism-check';
+import { PINNED_COOP_SEED7_HASH, PINNED_SEED7_HASH } from '../../../shared/pinned';
+import { checkMatch, coopCheckMatch } from '../../../../src/play/determinism-check';
+import { resolveSetup } from '../../../../src/game/pack';
 
 const TUNING = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 const GAME = '0.1.0';
@@ -80,6 +81,17 @@ describe('the sealed log (ADR-0001)', () => {
     expect(two.hash).toBe(one.hash);
     expect(JSON.stringify(two.log)).toBe(JSON.stringify(one.log));
     expect(one.hash).toBe(aiMatch().hash);
+  });
+
+  it('GDD 35 AC-15: the cooperative match with seed 7 ends on its pinned hash, and its record replays to it', () => {
+    const pack = classicPack();
+    const d = coopCheckMatch(pack, 7);
+    expect(d.phase).toBe('over');
+    expect(d.hash).toBe(PINNED_COOP_SEED7_HASH);
+    // GDD 35 AC-14: whoever rebuilds the match from its record (a guest coming in) has the same tiles.
+    const again = replay(resolveSetup(pack, { ruleset: 'coop-all', theme: 'openoca', players: 4 }).pack, d.record('check'));
+    expect(again.hash).toBe(d.hash);
+    expect(again.unhealthyTiles).toEqual(d.unhealthyTiles);
   });
 
   it('the openoca match with seed 7 ends on a pinned hash (a rules change shows here first)', () => {

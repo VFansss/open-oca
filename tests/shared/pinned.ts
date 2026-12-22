@@ -35,7 +35,15 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * skip_idle_questions (pack content only: without it in rules/quiz.json the hash 4c7cb50b1e5fcf64 comes back); re-pinned
  * 2026-12-22 for the actors (GDD 35 rules 1–9): the director block became the actor `director` and the log entry
  * `directorPresence` became `actorPresence { actor }`; the log entries without their hashes, with that one renamed,
- * are identical for seeds 1–20 on every Ruleset and theme of the pack (1080 matches). A change of the engine's rules changes it: update it
- * only together with the game version (ADR-0001, Consequences).
+ * are identical for seeds 1–20 on every Ruleset and theme of the pack (1080 matches); re-pinned 2026-12-22 for the
+ * cooperative Mode (GDD 35: pack content only, without its 15 files the hash 400c89af12548f9b comes back, and the log
+ * entries without their hashes are identical for seeds 1–20 on every other Ruleset and theme, 1080 matches). A change of
+ * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '400c89af12548f9b';
+export const PINNED_SEED7_HASH = '233359d8a8dba170';
+
+/**
+ * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
+ * (src/play/determinism-check.ts, coopCheckMatch). Pinned 2026-12-22.
+ */
+export const PINNED_COOP_SEED7_HASH = '06cf9e3e67230ece';

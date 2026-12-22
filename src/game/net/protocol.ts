@@ -135,7 +135,7 @@ const color = z.int().check(z.minimum(0), z.maximum(63));
 const GuestAction = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('roll'), by: id }),
   z.strictObject({ type: z.literal('ack'), by: id }),
-  z.strictObject({ type: z.literal('choose'), by: id, option: z.int().check(z.minimum(0), z.maximum(99)) }),
+  z.strictObject({ type: z.literal('choose'), by: id, option: z.int().check(z.minimum(0), z.maximum(99)), target: z.optional(id) }),
 ]);
 
 const Guest = z.discriminatedUnion('t', [
