@@ -350,6 +350,17 @@ describe('rules and triggers', () => {
     expect(codes(warnings(never))).toEqual(['actor_never']);
   });
 
+  it('the statue of an actor: a fox from 2 to 20 tall loads; another figure or a height out of range is an error (GDD 35 rule 27g)', () => {
+    const withStatue = (statue: Json) => check(edit<Json>(fixture(), 'rules.json', r => { r.actors = [{ id: 'fox', name: 'Fox', icon: 'director', group: 'director', statue }]; }));
+    const ok = withStatue({ figure: 'fox', height: 9 });
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) throw new Error('not valid');
+    expect(ok.pack.rules.actors?.[0].statue).toEqual({ figure: 'fox', height: 9 });
+    expect(withStatue({ figure: 'dragon', height: 9 }).ok).toBe(false);
+    expect(codes(errors(withStatue({ figure: 'fox', height: 1 })))).toEqual(['too_small']);
+    expect(withStatue({ figure: 'fox', height: 21 }).ok).toBe(false);
+  });
+
   it('an older director block loads as the actor "director" with a warning; with actors too it is an error (GDD 35 rule 9)', () => {
     const old = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' }; }));
     expect(old.ok).toBe(true);

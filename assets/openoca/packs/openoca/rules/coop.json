@@ -63,7 +63,11 @@
         "per": "round"
       },
       "group": "fox",
-      "from_round": 3
+      "from_round": 3,
+      "statue": {
+        "figure": "fox",
+        "height": 9
+      }
     },
     {
       "id": "farmer",

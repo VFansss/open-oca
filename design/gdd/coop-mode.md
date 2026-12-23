@@ -309,6 +309,37 @@ secondi: è da giocare tra una partita seria e l'altra.
 27f. **Un pack senza `modes/`** (un solo file di regole) non ha un file di
      Modalità che dica il `kind`: una vittoria `team` lo fa `coop`.
 
+#### La statua del nemico (decisione dell'utente, 2026-12-23)
+
+27g. **Un attore può avere una statua** al centro del tavolo, nel vuoto che la
+     spirale lascia dentro l'arrivo: `actors[].statue: { "figure", "height" }`.
+     `figure` nomina una figura costruita dal gioco (oggi solo `"fox"`); più
+     avanti potrà nominare una figura GLB del pack, che la sostituisce senza
+     toccare le regole. `height` è l'altezza in unità del tavolo (2–20; una
+     casella è larga circa 1). In openoca la volpe chiede **9**. Il tavolo
+     però non la disegna mai più alta di quanto la telecamera mostra al
+     centro quando segue una pedina sulla casella più lontana, per una quota
+     `statue.frame_share` (0,85): così **la testa resta sempre
+     nell'inquadratura**, da ogni lato. Con la telecamera di oggi la volpe di
+     openoca è alta circa 2,3, tre volte una pedina. Una statua bassa è più
+     tozza (fino a 1,4 volte più larga), e il piedistallo resta sempre dentro
+     il giro di caselle più interno. Una statua sola per partita: se più
+     attori ne hanno una, vale la prima della lista.
+27h. **La statua è una volpe in piedi a braccia aperte** su un piedistallo di
+     pietra a gradoni, low-poly a facce piatte come il resto del tavolo, con i
+     colori della volpe (arancio, petto e punta della coda chiari, zampe
+     scure). Guarda sempre il giocatore del turno, girandosi piano; con
+     "Movimento ridotto" si gira di colpo. Quando il suo attore agisce, fa un
+     piccolo scatto (con "Movimento ridotto", niente scatto). Di notte ha un
+     leggero bagliore suo, così resta visibile.
+27i. **Il buco.** Dove la statua copre una pedina, nella statua si apre un buco
+     rotondo attorno alla pedina, con il bordo sfumato, e si vede attraverso:
+     le pedine non sono mai nascoste. Il buco si apre solo dove la statua sta
+     davanti alla pedina, non dietro. Il raggio (`statue.hole_radius`, 0,85) è
+     a misura di pedina, non di statua: il resto della volpe resta intero.
+27j. **Solo disegno.** La statua non entra nel log né nell'hash: è come le
+     case e gli alberi. Non cambia niente della partita.
+
 #### Online e determinismo
 
 28. **Un solo regista.** Gli attori non sono peer né processi: sono loop nella
@@ -507,6 +538,9 @@ GDD 31 (etichetta).
 | caselle del contadino | `boards/coop-30.json` | 4 | 2–6 | quanto aiuto c'è sul percorso |
 | opzioni di `help` | eventi | 4 | 2–4 | quali aiuti esistono (più di 4 rallenta la scelta) |
 | pesi dell'IA | `config.json` `ai.coop_*` | 1, 4, 1 | 0–10 | quanto l'IA aiuta invece di correre (C4) |
+| altezza della statua | `rules.json` `actors[].statue.height` | 9 | 2–20 | quanto domina il tavolo, entro l'inquadratura (27g) |
+| inquadratura della statua | `data/config.json` `statue.frame_share` | 0,85 | 0,4–1 | quota dell'altezza visibile al centro che la statua può occupare (27g) |
+| buco nella statua | `data/config.json` `statue.hole_radius` | 0,85 | 0,3–2 | quanto si vede attorno a una pedina coperta (27i) |
 | lampi al secondo | `data/config_timing.json` `tile_risk_blink_hz` | 1,5 | 0,5–2 | quanto si nota "a rischio" (mai sopra 2: regola 27d) |
 
 Obiettivo di taratura: con 4 IA normali, **vittoria tra il 40 e il 70%** in
@@ -553,6 +587,7 @@ controlla solo che nessuna riga sia sempre vinta o sempre persa.
 | AC-15 | Lo stesso seed coop dà lo stesso hash in Chromium, Firefox e WebKit | `determinism.spec.ts`, hash fissato in `tests/shared/pinned.ts` |
 | AC-16 | Con "Movimento ridotto" acceso le caselle a rischio non lampeggiano e le strisce restano | e2e + screenshot |
 | AC-17 | Una partita a 4 giocatori dura tra 3 e 7 minuti a velocità normale | playtest |
+| AC-18 | La statua della volpe sta al centro, la sua testa è nell'inquadratura su desktop e telefono, guarda il giocatore del turno, e una pedina dietro di lei si vede attraverso il buco | e2e + screenshot in 9 temi, giorno e notte |
 
 ## Open Questions
 

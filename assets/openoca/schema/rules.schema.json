@@ -443,6 +443,27 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9999
+          },
+          "statue": {
+            "type": "object",
+            "properties": {
+              "figure": {
+                "type": "string",
+                "enum": [
+                  "fox"
+                ]
+              },
+              "height": {
+                "type": "number",
+                "minimum": 2,
+                "maximum": 20
+              }
+            },
+            "required": [
+              "figure",
+              "height"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

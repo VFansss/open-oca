@@ -207,3 +207,85 @@ test('the team result: no places, who got home (GDD 35 rule 25)', async ({ page 
   await shot(page, 'results');
   expect(errors).toEqual([]);
 });
+
+interface StatueState { statue: { height: number; facing: number; holes: number; moving: boolean; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null; scene: string; humanTurn: boolean }
+const STATUE_DAY = '2026-12-23';
+
+test('the fox stands at the centre, seen in every theme by day and by night, on a desktop and a phone (GDD 35 AC-18)', async ({ page }) => {
+  test.setTimeout(600_000);
+  for (const theme of THEMES) {
+    for (const ui of ['light', 'dark'] as const) {
+      const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3', { ui_theme: ui });
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await startCoop(page, 'All for goose', theme);
+      await page.evaluate(() => window.game!.step(30));
+      // Rule 27g: as tall as the view allows (the pack asks 9), its head on screen.
+      const st = await page.evaluate(() => (window.game!.state as StatueState).statue);
+      expect(st!.height, theme).toBeGreaterThan(2);
+      expect(st!.height, theme).toBeLessThan(9);
+      expect(st!.headInView, theme).toBe(true);
+      await page.screenshot({ path: `production/qa/evidence/coop-statue-${theme}-${ui}-desktop-${STATUE_DAY}.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => window.game!.step(10));
+      expect(await page.evaluate(() => (window.game!.state as StatueState).statue!.headInView), `${theme} phone`).toBe(true);
+      await page.screenshot({ path: `production/qa/evidence/coop-statue-${theme}-${ui}-phone-${STATUE_DAY}.png` });
+      expect(errors, `${theme} ${ui}`).toEqual([]);
+    }
+  }
+});
+
+test('a pawn behind the fox is seen through a hole (GDD 35 rule 27i, AC-18)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startCoop(page);
+  // Plays until the statue stands between the camera and a pawn, with no card over the table.
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 60000; n++) {
+      const s = g.state as StatueState & { cardShown: boolean };
+      if (s.scene !== 'play') return false;
+      if ((s.statue?.hidden ?? 0) > 0 && !s.statue!.moving && !s.cardShown && !s.humanTurn) {
+        // Draws the frame: the steps above moved the match without drawing.
+        g.step(1);
+        if (((g.state as StatueState).statue?.hidden ?? 0) > 0) return true;
+      }
+      if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  const st = await page.evaluate(() => (window.game!.state as StatueState).statue!);
+  expect(st.holes).toBe(4);
+  await page.screenshot({ path: `production/qa/evidence/coop-statue-hole-${STATUE_DAY}.png` });
+  const [x, y] = st.hiddenAt[0];
+  await page.screenshot({ path: `production/qa/evidence/coop-statue-hole-close-${STATUE_DAY}.png`, clip: { x: Math.max(0, x - 150), y: Math.max(0, y - 150), width: 300, height: 300 } });
+  expect(errors).toEqual([]);
+});
+
+test('the fox turns toward the player of the turn, at once with reduced motion (GDD 35 rule 27h, GDD 24 rule 3)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3', { reduce_motion: 'on' });
+  await startCoop(page);
+  // With reduced motion the statue never takes a frame to turn: after any step it is still.
+  const moving = await page.evaluate(() => {
+    const g = window.game!;
+    const out: boolean[] = [];
+    for (let n = 0; n < 400; n++) {
+      const s = g.state as StatueState;
+      if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+      out.push((g.state as StatueState).statue!.moving);
+    }
+    return out;
+  });
+  expect(moving.every(m => !m)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('a match without a statue has none (GDD 35 rule 27g)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&seed=5&ai=3');
+  await page.evaluate(() => window.game!.step(1, false));
+  expect(await page.evaluate(() => (window.game!.state as StatueState).statue)).toBeNull();
+  expect(errors).toEqual([]);
+});

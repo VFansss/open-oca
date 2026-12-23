@@ -26,6 +26,9 @@ export interface CameraTuning {
   zoomMin: number; zoomMax: number; wheelZoom: number; offZoom: number;
 }
 
+/** GDD 35 rules 27g–27i: the statue at the centre of the table. */
+export interface StatueTuning { frameShare: number; holeRadius: number; turnSpeed: number; reactSeconds: number; reactScale: number; nightGlow: number }
+
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
 export interface FeedbackTuning {
   pillSeconds: number; pillDrift: number; goodColor: string; badColor: string; creamColor: string; inkColor: string;
@@ -132,6 +135,7 @@ export interface GameConfig {
   layout: SpiralTuning;
   camera: CameraTuning;
   feedback: FeedbackTuning;
+  statue: StatueTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
   hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number };
   graphics: GraphicsTuning;
@@ -222,6 +226,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
       goodColor: r.feedback.good_color, badColor: r.feedback.bad_color,
       creamColor: r.feedback.cream_color, inkColor: r.feedback.ink_color,
+    },
+    statue: {
+      frameShare: r.statue.frame_share.value, holeRadius: r.statue.hole_radius.value, turnSpeed: r.statue.turn_speed.value,
+      reactSeconds: r.statue.react_seconds.value, reactScale: r.statue.react_scale.value, nightGlow: r.statue.night_glow.value,
     },
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,

@@ -18,6 +18,9 @@ const semver = z.string().check(z.regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d
 export const Text = z.union([z.string(), z.record(z.string().check(z.regex(/^[a-z]{2,3}$/)), z.string())]);
 export type Text = z.infer<typeof Text>;
 
+/** GDD 35 rule 27g: the statues the game builds itself (a pack's GLB may come later). */
+export const STATUE_FIGURES = ['fox'] as const;
+
 /** The engine's closed effect vocabulary (rule 4; GDD 35 rule 15 adds `flood` and `drain`). */
 export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question', 'flood', 'drain'] as const;
 
@@ -153,6 +156,8 @@ export const Actor = z.strictObject({
   presence: z.optional(ActorPresence),
   group: id,
   from_round: z.optional(int(1, 9999)),
+  // GDD 35 rules 27g–27j: a statue at the centre of the table, drawing only.
+  statue: z.optional(z.strictObject({ figure: z.enum(STATUE_FIGURES), height: z.number().check(z.minimum(2), z.maximum(20)) })),
 });
 export type Actor = z.infer<typeof Actor>;
 

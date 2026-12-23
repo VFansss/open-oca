@@ -1788,6 +1788,8 @@ function show(e: GameEvent): void {
       const qColor = questionColor(d, e.loopId);
       // A card for nobody in particular comes from an actor: its name and its group's colour (GDD 35 rule 7).
       const actor = subject ? null : actorOfEvent(played ?? pack, ev.id);
+      // GDD 35 rule 27h: the statue of the actor that acts gives its jolt.
+      if (actor && (played ?? pack).rules.actors?.find(a => a.id === actor.id)?.statue) board?.statueJolt();
       const color = qColor ?? (subject ? seats.find(s => s.id === subject)?.color ?? directorColor
         : actor ? actor.color ?? hud.groupColor(actor.group) : directorColor);
       const who = !subject ? (actor ? actorName(played ?? pack, actor.id, read, k => i18n.t(k)) : i18n.t('director')) : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
@@ -2137,6 +2139,8 @@ install({
       wins: Object.fromEntries(wins),
       // GDD 35 rule 27b: the tiles' states on the table.
       tileLooks: board?.tileLooks ?? null,
+      // GDD 35 rules 27g–27i: the statue at the centre.
+      statue: board?.statueLook ?? null,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, zoom: board?.zoom ?? 1, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,
