@@ -83,9 +83,9 @@ Gli AC automatici sono verdi. Restano le prove a mano del
 
 ### Qualità
 - [x] Nessun bug S1 o S2 aperto (`production/qa/bugs.md`, 2026-12-13).
-- [ ] **(Claude)** BUG-005, il gamepad sul Retroid Pocket 6 (S3, bassa priorità; serve per M-08). *(tu: provare sul dispositivo dopo la correzione)*
+- [-] **(Claude)** BUG-005, il gamepad sul Retroid Pocket 6 (S3, bassa priorità; serve per M-08). *Spostato all'Alpha con M-08 e BUG-006 (decisione dell'utente 2026-12-25).*
 - [x] Peso della build ≤ 25 MB gzip (`performance.spec.ts` AC-01). *Alzato da 15 a 25 MB dall'utente il 2026-12-21.*
-- [~] **(tu)** Frame rate nei budget sul Nord 2 e sul Retroid, luci comprese (M-11). *Nord 2 fatto con M-06 (2026-12-14); resta il Retroid.*
+- [x] **(tu)** Frame rate nei budget sul Nord 2 e sul Retroid, luci comprese (M-11). *Nord 2 con M-06 (2026-12-14); Retroid "eccellente" (utente, 2026-12-25).*
 
 ### Non funzionali spostati dall'MVP
 - [x] ADR chieste dalla review di architettura: 0005–0009 (2026-12-13), più 0010–0013.
@@ -134,7 +134,7 @@ Dopo il 2026-12-19, sempre oltre il piano:
 |---|---|---|---|
 | Connessione | entra da reti diverse | M-01 | [x] |
 | Desincronizzazione | 0 in 5 partite | M-02, hash finale | [x] |
-| Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [x] Nord 2 (2026-12-14) |
+| Frame rate | p95 < 16,7 ms sul Nord 2, luci comprese | M-06, M-11 | [x] Nord 2 (2026-12-14), Retroid (2026-12-25) |
 | Peso della build | ≤ 25 MB gzip | `performance.spec.ts` AC-01 | [x] |
 | Bug | 0 S1, 0 S2 | `production/qa/bugs.md` | [x] |
 

@@ -26,6 +26,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 - [-] L'oca master lancia un evento durante la partita (sistema 29) e passa il ruolo. *Spostati alla Full Vision (2026-12-14).*
 - [ ] Una partita registrata si rigioca come ghost e dà lo stesso log (sistema 33; il record e il replay ci sono già, ADR-0001)
 - [ ] Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2): le due domande per iscritto. *Dal Vertical Slice (decisione dell'utente 2026-12-25).*
+- [ ] I comandi fisici rivisti insieme: il gamepad (BUG-005, M-08: un pad sul PC e i controlli del Retroid) e i tasti che non fanno niente in alcune carte (BUG-006). *Dal Vertical Slice (decisione dell'utente 2026-12-25).*
 - [ ] Nessun bug S1 aperto; i bug S2 hanno un piano
 - [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati
 

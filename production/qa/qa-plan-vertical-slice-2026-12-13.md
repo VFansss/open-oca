@@ -12,14 +12,16 @@ devono passare e le prove che solo una persona o un dispositivo vero possono far
 
 Ognuna deve passare sulla build del sign-off.
 
-- [ ] `npm run test:unit`: unità del gioco
-- [ ] `npm run test:e2e`: e2e su Chromium, più il determinismo su Firefox e WebKit
-- [ ] `npm run test:e2e:online`: e2e online contro il server Bun
-- [ ] `cd server; npm test`: core e adattatore Bun del server
-- [ ] `cd server; npm run test:cloudflare`: lo stesso scenario contro `wrangler dev`
-- [ ] La CI di `master` è verde (`.github/workflows/build.yml`)
+- [x] `npm run test:unit`: unità del gioco
+- [x] `npm run test:e2e`: e2e su Chromium, più il determinismo su Firefox e WebKit
+- [x] `npm run test:e2e:online`: e2e online contro il server Bun
+- [x] `cd server; npm test`: core e adattatore Bun del server
+- [x] `cd server; npm run test:cloudflare`: lo stesso scenario contro `wrangler dev`
+- [ ] La CI di `master` è verde (`.github/workflows/build.yml`). *Si vede alla PR del Vertical Slice verso `master`.*
 
-Ultimo giro: 2026-12-13, tutto verde (680 unità, 106 e2e, 12 online, 61 + 5 server).
+Ultimo giro: 2026-12-25 su `feature/vertical-slice` (4210a51): 931 unità; 156 e2e (un
+test di determinismo su Firefox è andato in timeout solo con tutta la suite sotto carico,
+poi 6/6 da solo); 16 online; 63 + 5 server. Il giro prima: 2026-12-13 (680, 106, 12, 61 + 5).
 
 ## 2. Prove a mano
 
@@ -66,20 +68,23 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 - [-] **M-09 Lettore di schermo**. NVDA (Windows) o VoiceOver: menu, lobby, una
   carta. *Passa*: i pulsanti hanno un nome, la carta si legge, la partita si
   gioca da tastiera. **Tagliata (utente, 2026-12-14): non pianificata per il Vertical Slice.**
-- [ ] **M-10 Testo grande e contrasto** su telefono: testo al 150 % e contrasto
+- [x] **M-10 Testo grande e contrasto** su telefono: testo al 150 % e contrasto
   alto. *Passa*: ogni schermata si raggiunge scorrendo, nessun testo tagliato.
+  *Passa, 2026-12-25.*
 
 ### Prestazioni e impostazioni (non funzionali spostati dall'MVP)
 
 - [ ] **M-11 Prestazioni sul telefono**. Una partita intera sul Nord 2 e una sul
   Retroid, contatore FPS acceso. *Passa*: nei budget di
   `design/gdd/performance.md` (p95 < 16,7 ms; sotto i 20 ms accettabile).
+  *Passa: Nord 2 il 2026-12-14 (con M-06), Retroid il 2026-12-25 ("eccellente").*
 - [x] **M-12 Impostazioni dopo un ricaricamento**. Si cambiano lingua, tema
   dell'interfaccia, musica, accessibilità e la lobby; si ricarica la pagina.
   *Passa*: tutto com'era. *Passa, 2026-12-14.*
 - [ ] **M-13 Schermi bassi e larghi**. Sul Retroid in orizzontale: menu, "Gioca
   online", opzioni, lobby, pausa, schermo intero. *Passa*: tutto raggiungibile,
-  niente tagliato.
+  niente tagliato. *Passa, 2026-12-25, con tre correzioni (BUG-012, BUG-013,
+  BUG-014: la card copriva le scelte, il "TU" stava sopra le card, il registro mancava).*
 
 ## 3. Playtest (la prova della milestone)
 
@@ -89,12 +94,15 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
   *Passa*: la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2).
   *2026-12-14: fatti, con 3 amici online, 5–6 partite:
   [playtest-2026-12-14-online.md](playtests/playtest-2026-12-14-online.md). Le due domande
-  fisse non sono state fatte per iscritto.*
+  fisse non sono state fatte per iscritto.* *Le due domande sono spostate all'Alpha
+  (decisione dell'utente 2026-12-25): qui passa sui tre playtest fatti.*
 
 ## 4. Smoke della build di sign-off
 
-- [ ] `npm run smoke` verde
-- [ ] La pagina pubblicata si apre su PC, telefono e Retroid senza errori in console
+- [x] `npm run smoke` verde *(i test `@boot`, nel giro completo del 2026-12-25)*
+- [ ] La pagina pubblicata si apre su PC, telefono e Retroid senza errori in console.
+  *Provata il 2026-12-25 dal server di casa (`build.py serve`) sui tre dispositivi; la pagina
+  pubblicata si rivede dopo il merge su `master`.*
 
 ## 5. Sign-off
 
