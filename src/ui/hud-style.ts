@@ -252,6 +252,41 @@ export const HUD_CSS = `
 .lobby h1 { font-size: 28px; margin: 0 0 12px; }
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
+/* GDD 31 rule 1c (2026-12-25): the Mode's "How to play" always in view where it fits: a third column
+   on the right from 1000 px, under the two columns on a tablet held upright, behind a button on a phone. */
+.lobby:has(.cols.withhow) { width: min(1240px, calc(100vw - 24px)); }
+.lobby .cols.withhow { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2.2fr); }
+.lobby .howto-col .howto { gap: 0; }
+/* Its own box, scrolling inside (request of 2026-12-25): a shadow at the top or bottom edge says there is more
+   to read that way, and goes once the end is reached (the covers scroll with the text, the shadows stay). */
+.lobby .howtobox { border: 2px solid var(--line2); border-radius: 14px; padding: 4px 12px; overflow-y: auto;
+  background:
+    linear-gradient(var(--field) 30%, transparent) center top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--field) 70%) center bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--ink) 35%, transparent), transparent) center top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 35%, transparent), transparent) center bottom / 100% 14px no-repeat scroll,
+    var(--field); }
+.lobby .howtobox:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
+.lobby .howto-col .howto section { padding: 8px 0; border: none; border-radius: 0; background: none; border-bottom: 1px solid var(--line2); }
+.lobby .howto-col .howto section:last-child { border-bottom: none; }
+.lobby .howto-col .howto h3 { font-size: 14px; }
+.lobby .howto-col .howto p { font-size: 13px; line-height: 1.4; }
+.lobby .chosenrow .howtobtn { display: none; }
+@media (min-width: 1000px) {
+  .lobby .howtobox { max-height: calc(100dvh / var(--text-scale, 1) - 290px); }
+}
+@media (min-width: 701px) and (max-width: 999px) {
+  .lobby:has(.cols.withhow) { width: min(880px, calc(100vw - 24px)); }
+  .lobby .cols.withhow { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .lobby .howto-col { grid-column: 1 / -1; }
+  .lobby .howto-col .howto { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .lobby .howto-col .howto section:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+}
+@media (max-width: 700px) {
+  .lobby .cols.withhow { grid-template-columns: minmax(0, 1fr); }
+  .lobby .howto-col { display: none; }
+  .lobby .chosenrow .howtobtn { display: inline-flex; }
+}
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
 .lobby .options-col .theme, .lobby .options-col .ruleset, .lobby .options-col .mode { width: 100%; }
 .lobby .startrow, .results .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
