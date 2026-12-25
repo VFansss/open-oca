@@ -293,5 +293,5 @@ vera (1 umano e 2 IA normali, vinta all'11° round).
 
 ## Open Questions
 
-- Le carte in mano **PvP** previste come "Modalità 3" restano da decidere: questa
-  modalità ne dà la base (mano, riposo, ventaglio), non le regole.
+- Nessuna. ~~Le carte in mano PvP previste come "Modalità 3"~~: tagliate, questa
+  modalità le sostituisce (decisione dell'utente, 2026-12-25).
