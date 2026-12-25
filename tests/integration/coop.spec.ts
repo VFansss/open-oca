@@ -5,9 +5,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { writeFileSync } from 'node:fs';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 const DAY = '2026-12-22';
+const CONTRAST_DAY = '2026-12-25';
 const shot = (page: Page, name: string): Promise<Buffer> => page.screenshot({ path: `production/qa/evidence/coop-${name}-${DAY}.png` });
 const THEMES = ['openoca', 'japan', 'fantasy', 'space', 'cyberpunk', 'christmas', 'marina', 'downtown', 'mountain'];
 
@@ -163,6 +165,90 @@ test('tiles at risk and gone, in every theme by day and by night, on a desktop a
       expect(errors, `${theme} ${ui}`).toEqual([]);
     }
   }
+});
+
+interface TileMark { index: number; look: 'at_risk' | 'gone'; mark: [number, number][]; ground: [number, number][]; clear: boolean }
+
+/**
+ * The contrast of each clear tile mark on the screenshot `png`: the mark's light against its dark
+ * (stripes, dashes), and the better of the two against the ground just outside the tile. WCAG
+ * relative luminance; the mark's light and dark are its 90th and 10th percentiles.
+ */
+async function tableShot(page: Page): Promise<Buffer> {
+  // The table alone: a card or a panel over a tile is the interface's matter, not the tile's.
+  await page.addStyleTag({ content: '.hud { visibility: hidden !important; }' }).then(h => h.evaluate(n => n.setAttribute('id', 'hide-hud')));
+  const png = await page.screenshot();
+  await page.evaluate(() => document.getElementById('hide-hud')?.remove());
+  return png;
+}
+
+function markContrast(page: Page, png: Buffer, marks: TileMark[]): Promise<{ index: number; look: string; inner: number; ground: number }[]> {
+  return page.evaluate(async ({ b64, marks }) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(img.width, img.height);
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    const lin = (v: number): number => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    const lum = ([x, y]: [number, number]): number => {
+      const i = (Math.round(y) * img.width + Math.round(x)) * 4;
+      return 0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]);
+    };
+    const ratio = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const at = (list: number[], q: number): number => { const v = [...list].sort((p, r) => p - r); return v[Math.min(v.length - 1, Math.floor(q * v.length))]; };
+    return marks.filter(m => m.clear).map(m => {
+      const mark = m.mark.map(lum), ground = at(m.ground.map(lum), 0.5);
+      const light = at(mark, 0.9), dark = at(mark, 0.1);
+      return { index: m.index, look: m.look, inner: ratio(light, dark), ground: Math.max(ratio(light, ground), ratio(dark, ground)) };
+    });
+  }, { b64: png.toString('base64'), marks });
+}
+
+test('tiles at risk and gone stand out at least 3:1 in every theme by day and by night, on a desktop and a phone (GDD 35 AC-11)', async ({ page }) => {
+  test.setTimeout(900_000);
+  // WCAG 2.2, 1.4.11 Non-text Contrast: a mark that must be seen is at least 3:1.
+  const MIN = 3;
+  const rows: string[] = [];
+  const low: string[] = [];
+  for (const theme of THEMES) {
+    for (const ui of ['light', 'dark'] as const) {
+      await heavyFlood(page);
+      // Reduced motion: the stripes steady, measured at their full strength. Not cheap: the
+      // table at its real resolution, with its antialiasing.
+      const errors = await open(page, 'manual=1&lang=en&scene=menu&seed=5&ai=3', { ui_theme: ui, reduce_motion: 'on' });
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await startCoop(page, 'All for goose', theme);
+      expect(await playUntil(page, 'states'), theme).toBe(true);
+      for (const screen of ['desktop', 'phone'] as const) {
+        if (screen === 'phone') {
+          await page.setViewportSize({ width: 390, height: 844 });
+          // The table takes the new size on the next frames: measured after it, not before.
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await page.evaluate(() => window.game!.step(10));
+        }
+        const marks = await page.evaluate(() => (window.game!.state as { tileMarks: TileMark[] }).tileMarks);
+        const seen = await markContrast(page, await tableShot(page), marks);
+        for (const look of ['at_risk', 'gone'] as const) {
+          const of = seen.filter(m => m.look === look);
+          if (!of.length) { rows.push(`| ${theme} | ${ui} | ${screen} | ${look} | — | — | no clear tile on screen |`); continue; }
+          const inner = Math.min(...of.map(m => m.inner)), ground = Math.min(...of.map(m => m.ground));
+          rows.push(`| ${theme} | ${ui} | ${screen} | ${look} | ${inner.toFixed(2)} | ${ground.toFixed(2)} | ${of.length} |`);
+          if (inner < MIN || ground < MIN) low.push(`${theme} ${ui} ${screen} ${look}: ${inner.toFixed(2)} / ${ground.toFixed(2)}`);
+        }
+        // Each look is measured at least once on each theme's desktop screen.
+        if (screen === 'desktop') for (const look of ['at_risk', 'gone']) expect(seen.some(m => m.look === look), `${theme} ${ui} ${look}`).toBe(true);
+      }
+      expect(errors, `${theme} ${ui}`).toEqual([]);
+    }
+  }
+  writeFileSync(`production/qa/evidence/coop-tiles-contrast-${CONTRAST_DAY}.md`, [
+    '# GDD 35 AC-11: the contrast of the tile states', '',
+    'Measured by `tests/integration/coop.spec.ts` on its screenshots (reduced motion: stripes steady). The lowest',
+    'ratio over the clear tiles of each screen: the mark\'s light against its dark, and the better of the two',
+    'against the ground just outside the tile. Minimum: 3:1 (WCAG 2.2, 1.4.11).', '',
+    '| Theme | UI | Screen | State | Light/dark | Against the ground | Tiles |', '|---|---|---|---|---|---|---|', ...rows, '',
+  ].join('\n'));
+  expect(low).toEqual([]);
 });
 
 test('with reduced motion a tile at risk does not blink (GDD 35 AC-16, GDD 24 rule 3)', async ({ page }) => {

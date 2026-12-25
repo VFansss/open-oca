@@ -293,9 +293,14 @@ secondi: è da giocare tra una partita seria e l'altra.
        lo stato si legge dal tratteggio.
 27c. **Si leggono anche di notte.** Strisce, giallo e tratteggio usano
      materiali che **non prendono la luce** della scena (unlit): la notte (GDD
-     19) scurisce il tavolo, non i segnali. Il tratteggio ha un **doppio
-     contorno**, chiaro e scuro, così si vede su un tema chiaro di giorno e su
-     uno scuro di notte.
+     19) scurisce il tavolo, non i segnali, e non prendono nemmeno la nebbia.
+     Il tratteggio ha un **doppio contorno**, un anello scuro e uno chiaro
+     dentro, affiancati e non sovrapposti: da lontano non si mescolano in un
+     grigio, e uno dei due si vede su un tema chiaro di giorno e su uno scuro
+     di notte. Le strisce sono larghe (un ottavo della casella) con un bordo nero, e le
+     trame sono filtrate in anisotropia: una casella lontana, vista di sbieco,
+     resta netta. **Soglia: 3:1** (WCAG 2.2, 1.4.11) fra il chiaro e lo scuro
+     del segno, e fra il segno e il terreno attorno.
 27d. **Lampeggio sicuro**: al massimo 2 lampi al secondo (sotto la soglia di 3
      per la fotosensibilità). Con "Movimento ridotto" acceso (GDD 24) il giallo
      non lampeggia: le strisce restano, fisse.
@@ -580,7 +585,7 @@ controlla solo che nessuna riga sia sempre vinta o sempre persa.
 | AC-08 | *Tutti per oca* finisce con `teamResult won` solo quando sono arrivati tutti | unit |
 | AC-09 | `level` della piena a 6 dà `teamResult lost` | unit |
 | AC-10 | La lobby mostra PvP accanto a Classica, Sprint e Quiz e Coop accanto alla cooperativa; la cooperativa parte con 1 solo giocatore | e2e `coop.spec.ts` + screenshot |
-| AC-11 | Le caselle a rischio (strisce, lampeggio) e sparite (tratteggio) si riconoscono in tutti i 9 temi, di giorno e di notte, su telefono e desktop | 36 screenshot `coop-tiles-*` in `production/qa/evidence/`, rivisti a occhio; lo script di contrasto non è stato fatto (il segno porta il suo chiaro e il suo scuro) |
+| AC-11 | Le caselle a rischio (strisce, lampeggio) e sparite (tratteggio) si riconoscono in tutti i 9 temi, di giorno e di notte, su telefono e desktop | e2e `coop.spec.ts`: il contrasto misurato sui pixel di ogni casella libera (36 schermate, risoluzione piena), almeno 3:1, tabella in `production/qa/evidence/coop-tiles-contrast-2026-12-25.md` (minimo 3,98); più i 36 screenshot `coop-tiles-*` |
 | AC-12 | 1000 partite simulate con IA normali per Regolamento e per 1, 2, 4, 6 giocatori: vittoria tra il 40 e il 70% | simulazione, numeri in Tuning Knobs (in parte fuori: taratura dopo il playtest); `coop-balance.test.ts` controlla che nessuna riga sia degenere |
 | AC-13 | Online: host e ospite giocano una partita coop dal link ai risultati sullo stesso hash, con una scelta con bersaglio fatta dall'ospite | e2e `online.spec.ts` |
 | AC-14 | Un ospite entra in corsa in una partita coop e vede le stesse caselle a rischio e sparite di chi ospita | unit `record.test.ts` (il record rigiocato dà lo stesso hash e le stesse caselle) + e2e online (stessa storia delle caselle sui due schermi) |

@@ -2139,6 +2139,7 @@ install({
       wins: Object.fromEntries(wins),
       // GDD 35 rule 27b: the tiles' states on the table.
       tileLooks: board?.tileLooks ?? null,
+      get tileMarks() { return board?.tileMarks ?? null; },
       // GDD 35 rules 27g–27i: the statue at the centre.
       statue: board?.statueLook ?? null,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, zoom: board?.zoom ?? 1, match: director?.snapshot() ?? null,

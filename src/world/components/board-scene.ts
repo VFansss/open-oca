@@ -160,7 +160,7 @@ export class BoardScene {
     const glow = new THREE.Group();
     this.addDecor(still, glow, radius, opts.cheap);
     this.bake(still, labels, shadows);
-    this.tileStates = new TileStates(this.scene, TILE_TOP_RADIUS, TILE_TOP + 0.002, cfg.screenTiming.tileRiskBlinkHz);
+    this.tileStates = new TileStates(this.scene, TILE_TOP_RADIUS, TILE_TOP + 0.002, cfg.screenTiming.tileRiskBlinkHz, renderer.capabilities.getMaxAnisotropy());
     this.bakeGlow(glow);
     const statueOf = pack.rules.actors?.find(a => a.statue)?.statue;
     if (statueOf) {
@@ -249,6 +249,44 @@ export class BoardScene {
 
   /** The tiles' states as the table shows them (GDD 35 rule 27b), for the checks. */
   get tileLooks(): TileStates['looks'] { return this.tileStates.looks; }
+
+  /**
+   * Where each tile in a state falls on screen, in CSS pixels, for the contrast check (GDD 35
+   * AC-11): points on its mark (the stripes' band, or the dashed outline) and on the ground just
+   * outside it; `clear` when no pawn stands on it, the statue does not cover it and it is all on screen.
+   */
+  get tileMarks(): { index: number; look: TileLook; mark: [number, number][]; ground: [number, number][]; clear: boolean }[] {
+    this.camera.updateMatrixWorld();
+    const css = this.renderer.domElement.getBoundingClientRect();
+    const toScreen = (v: THREE.Vector3): [number, number] => {
+      const p = v.clone().project(this.camera);
+      return [css.left + (p.x * 0.5 + 0.5) * css.width, css.top + (0.5 - p.y * 0.5) * css.height];
+    };
+    const ring = (c: THREE.Vector3, r: number, y: number, n: number): [number, number][] =>
+      Array.from({ length: n }, (_, k) => toScreen(new THREE.Vector3(c.x + Math.cos(k / n * Math.PI * 2) * r, y, c.z + Math.sin(k / n * Math.PI * 2) * r)));
+    const ray = new THREE.Raycaster();
+    const out: { index: number; look: TileLook; mark: [number, number][]; ground: [number, number][]; clear: boolean }[] = [];
+    for (const [key, look] of Object.entries(this.tileStates.looks.tiles)) {
+      const index = Number(key), s = this.spots[index];
+      if (!s) continue;
+      const c = new THREE.Vector3(s.x, TILE_TOP, s.z);
+      // The stripes fill the band from 0.62 to 1 of the radius; the dashes run at 0.78 and 0.92 (tile-state.ts).
+      const radii = look === 'at_risk' ? [0.7, 0.8, 0.9, 0.96] : [0.78, 0.85, 0.92];
+      const mark = radii.flatMap(k => ring(c, TILE_TOP_RADIUS * k, TILE_TOP + 0.002, 48));
+      const ground = ring(c, TILE_TOP_RADIUS * 1.3, 0.005, 24);
+      const onPawn = [...this.pawns.values()].some(p => Math.hypot(p.group.position.x - s.x, p.group.position.z - s.z) < 1.1);
+      let covered = false;
+      if (this.statue) {
+        const dir = c.clone().sub(this.camera.position);
+        ray.set(this.camera.position, dir.clone().normalize());
+        ray.far = dir.length();
+        covered = ray.intersectObject(this.statue.object, false).length > 0;
+      }
+      const inside = [...mark, ...ground].every(([x, y]) => x >= css.left && y >= css.top && x < css.right && y < css.bottom);
+      out.push({ index, look: look as TileLook, mark, ground, clear: !onPawn && !covered && inside });
+    }
+    return out;
+  }
 
   /** Reduced motion on or off (GDD 24 rule 3): on, a tile at risk keeps its stripes steady. */
   setStill(on: boolean): void { this.still = on; this.viewChanged = true; }
