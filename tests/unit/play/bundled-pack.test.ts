@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../../src/game/pack/validate';
 import { textIn } from '../../../src/game/pack/text';
+import { HOW_TO_PLAY_TEXT_CHARS } from '../../../src/game/pack/schema';
 import { bundledPackFiles, bundledPackIds } from '../../../src/play/bundled-pack';
 
 describe('bundled packs', () => {
@@ -80,6 +81,18 @@ describe('bundled packs', () => {
         expect(textIn(x, 'it', 'en'), m.id).not.toBe(textIn(x, 'en', 'en'));
       }
     }
+  });
+
+  it('GDD 14 rule 20b: a "How to play" longer than its limits is a warning, in the language it is long in', () => {
+    const files = new Map(bundledPackFiles('openoca'));
+    const it = JSON.parse(new TextDecoder().decode(files.get('modes/coop.it.json')!)) as { how_to_play: { title: string; text: string }[] };
+    it.how_to_play[1].text = 'x'.repeat(HOW_TO_PLAY_TEXT_CHARS + 1);
+    files.set('modes/coop.it.json', new TextEncoder().encode(JSON.stringify(it)));
+    const r = validatePack(files, { gameVersion: '0.1.0', language: 'en' });
+    expect(r.ok).toBe(true);
+    expect(r.problems.map(p => [p.severity, p.file, p.path, p.code, p.params])).toEqual([
+      ['warning', 'modes/coop.json', 'how_to_play[1].text', 'how_to_play_long', { language: 'it', length: HOW_TO_PLAY_TEXT_CHARS + 1, max: HOW_TO_PLAY_TEXT_CHARS }],
+    ]);
   });
 
   it('GDD 32 AC-07: the openoca pack has nine themes, three of them dark, all passing D2–D6', () => {

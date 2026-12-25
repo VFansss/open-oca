@@ -97,6 +97,7 @@
   "color_chroma_high": "The director's grey {color} is too colourful (C* {value}, maximum {limit}).",
   "color_tile_lightness": "The tile {color} has L* {value}: the threshold is {limit}.",
   "root_file_unused": "The pack has modes/: the root file {file} is in no Mode.",
+  "how_to_play_long": "\"How to play\" too long in {language}: {length} characters, at most {max}. Say only what the player does and how the match is won or lost.",
   "id_not_file_name": "The id \"{id}\" must equal the file name ({file}).",
   "extends_cycle": "extends goes round in a circle: {chain}.",
   "extends_too_deep": "Too many levels of extends ({chain}): at most {max}.",

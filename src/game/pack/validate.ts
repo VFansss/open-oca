@@ -10,7 +10,7 @@ import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
   type Category, type ClockSetting, type Question, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -427,6 +427,13 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
       const at = joinPath('how_to_play', i);
       checkText(problems, file, joinPath(at, 'title'), h.title, lang, true);
       checkText(problems, file, joinPath(at, 'text'), h.text, lang, false);
+      // Short and to the point (GDD 14 rule 20b): a longer text is read, with a warning, in every language.
+      for (const [k, max] of [['title', HOW_TO_PLAY_TITLE_CHARS], ['text', HOW_TO_PLAY_TEXT_CHARS]] as const) {
+        const t = h[k];
+        for (const [language, value] of typeof t === 'string' ? [[lang, t]] : Object.entries(t)) {
+          if (value.length > max) problems.warn(file, joinPath(at, k), 'how_to_play_long', { language, length: value.length, max });
+        }
+      }
     });
     const one = (ref: string, folder: string, key: string): string | null => refFiles(ref, folder, readable, problems, file, key)?.[0] ?? null;
     const board = one(def.board, 'boards', 'board');

@@ -5,19 +5,19 @@
   "how_to_play": [
     {
       "title": "La corsa",
-      "text": "Tira il dado e muovi la tua oca. Vince chi arriva per primo esattamente sull'ultima casella: con un tiro troppo alto rimbalzi indietro dei passi in più."
+      "text": "Vince chi arriva esatto sull'ultima casella; con un tiro troppo alto rimbalzi indietro."
     },
     {
       "title": "Le caselle",
-      "text": "Oca: avanzi di nuovo dello stesso numero. Dado fortunato: tiri ancora. Ponte e salti: vai su un'altra casella. Spinta e Ostacolo: una casella avanti o indietro. Sosta: salti un turno. Il pozzo: esci con un numero pari, o quando ci cade qualcun altro."
+      "text": "Oca: avanzi di nuovo dello stesso tiro. Pozzo: esci con un pari. Le altre dicono cosa fanno."
     },
     {
       "title": "Le monete",
-      "text": "Tutti partono con 100 monete. Le caselle di guadagno e di spesa ne danno o ne tolgono, e quelle dell'Imprevisto pescano una sorpresa. Chi resta senza monete va in bancarotta: torna alla partenza, di nuovo con 100 monete."
+      "text": "Parti con 100. A 0 vai in bancarotta: torni alla partenza."
     },
     {
       "title": "Il regista",
-      "text": "Con il regista, ogni qualche round può arrivare una carta per tutti: una pioggia di monete, il vento contrario, un passaggio in carrozza. Nessuno la ferma: è la fortuna del tavolo. Senza regista contano solo il dado e le caselle."
+      "text": "Con il regista ogni tanto arriva una carta per tutti. L'Originale non ce l'ha."
     }
   ]
 }

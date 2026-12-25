@@ -97,6 +97,7 @@
   "color_chroma_high": "Il grigio del regista {color} è troppo colorato (C* {value}, massimo {limit}).",
   "color_tile_lightness": "La casella {color} ha L* {value}: la soglia è {limit}.",
   "root_file_unused": "Il pack ha modes/: il file {file} in radice non entra in nessuna Modalità.",
+  "how_to_play_long": "\"Come si gioca\" troppo lungo in {language}: {length} caratteri, al massimo {max}. Di' solo cosa fa il giocatore e come si vince o si perde.",
   "id_not_file_name": "L'id \"{id}\" deve essere uguale al nome del file ({file}).",
   "extends_cycle": "extends gira in tondo: {chain}.",
   "extends_too_deep": "Troppi livelli di extends ({chain}): al massimo {max}.",

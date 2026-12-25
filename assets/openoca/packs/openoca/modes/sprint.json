@@ -6,15 +6,15 @@
   "how_to_play": [
     {
       "title": "The race",
-      "text": "The same goose on a short board of 40 tiles. No exact finish: the first to reach or pass the end wins."
+      "text": "40 tiles, no exact finish: the first to reach the end wins."
     },
     {
-      "title": "The tiles and the coins",
-      "text": "The tiles work as in the classic game: goose, lucky die, jumps, rest, the well. You start with 100 coins; at 0 you go bankrupt and back to the start."
+      "title": "Tiles and coins",
+      "text": "As in the classic game: 100 coins, bankrupt at 0."
     },
     {
       "title": "The night",
-      "text": "The match runs on a clock. At night the director wakes up: at the start of every other round, half the time, it throws a surprise on the table, on top of its usual cards."
+      "text": "At night the director also throws surprises at the start of the round."
     }
   ],
   "board": "boards/sprint-40.json",
