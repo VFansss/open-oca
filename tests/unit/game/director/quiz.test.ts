@@ -74,6 +74,105 @@ describe('questions (GDD 34 rules 8–17)', () => {
     expect(d.actor?.id).toBe('p1');
   });
 
+  /** p1 holds the history feather and rolls 1 (history), answers shown in pack order. */
+  const held = (rules: Record<string, unknown> = {}, more: number[] = []): Director => director(x => {
+    x['attributes/quiz.json'][2].initial = 1;
+    Object.assign(x['rules/quiz.json'], rules);
+  }, scriptedRng([...keep(2), die(1), ...keep(4), ...more]));
+
+  it('with held_token_rerolls a right answer on a held token rolls again, once a turn', () => {
+    // right on history (held): roll again, 2 → tile 3, history again; right again: the turn ends
+    const d = held({ held_token_rerolls: 1 }, [die(2), ...keep(4)]);
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    expect(of(d, 'reroll')).toHaveLength(1);
+    expect(d.phase).toBe('await_roll');
+    expect(d.actor?.id).toBe('p1');
+    d.act({ type: 'roll', by: 'p1' });
+    expect(d.pendingQuestion?.category).toBe('history');
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    expect(of(d, 'reroll')).toHaveLength(1);
+    expect(d.actor?.id).toBe('p2');
+  });
+
+  it('with held_token_rerolls a right answer on a missing token gives it and ends the turn', () => {
+    const d = director(x => { x['rules/quiz.json'].held_token_rerolls = 1; }, scriptedRng([...keep(2), die(1), ...keep(4)]));
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    expect(d.player('p1').attrs.get('feather_history')).toBe(1);
+    expect(of(d, 'reroll')).toEqual([]);
+    expect(d.actor?.id).toBe('p2');
+  });
+
+  it('without held_token_lost_on_wrong a wrong answer keeps the held token', () => {
+    const d = held({ held_token_rerolls: 1 });
+    d.act({ type: 'choose', by: 'p1', option: 2 });
+    expect(d.player('p1').attrs.get('feather_history')).toBe(1);
+    expect(d.actor?.id).toBe('p2');
+  });
+
+  it('with held_token_lost_on_wrong a wrong answer on a held token loses it', () => {
+    const d = held({ held_token_rerolls: 1, held_token_lost_on_wrong: true });
+    d.act({ type: 'choose', by: 'p1', option: 2 });
+    expect(d.player('p1').attrs.get('feather_history')).toBe(0);
+    expect(of(d, 'attribute').filter(e => e.attribute === 'feather_history').at(-1)).toMatchObject({ value: 0 });
+    expect(d.actor?.id).toBe('p2');
+  });
+
+  it('with held_token_lost_on_wrong a timeout on a held token loses it', () => {
+    const d = held({ held_token_lost_on_wrong: true });
+    d.act({ type: 'timeout' });
+    expect(d.player('p1').attrs.get('feather_history')).toBe(0);
+  });
+
+  it('with held_token_lost_on_wrong a wrong answer on a missing token loses nothing', () => {
+    const d = director(x => {
+      x['attributes/quiz.json'][3].initial = 1;
+      x['rules/quiz.json'].held_token_lost_on_wrong = true;
+    }, scriptedRng([...keep(2), die(1), ...keep(4)]));
+    d.act({ type: 'choose', by: 'p1', option: 2 });
+    expect(d.player('p1').attrs.get('feather_science')).toBe(1);
+    expect(of(d, 'attribute')).toEqual([]);
+  });
+
+  it('with skip_idle_questions a question with nothing at stake is not asked, and the turn ends', () => {
+    // right on history (held): roll again, 2 → tile 3, history again: no reroll left, nothing to lose
+    const d = held({ held_token_rerolls: 1, skip_idle_questions: true }, [die(2)]);
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    d.act({ type: 'roll', by: 'p1' });
+    expect(of(d, 'questionDrawn')).toHaveLength(1);
+    expect(of(d, 'questionSkipped')).toMatchObject([{ category: 'history', subject: 'p1' }]);
+    expect(d.player('p1').attrs.get('feather_history')).toBe(1);
+    expect(d.phase).toBe('await_roll');
+    expect(d.actor?.id).toBe('p2');
+  });
+
+  it('with skip_idle_questions a held token with a reroll left is still asked', () => {
+    const d = held({ held_token_rerolls: 1, skip_idle_questions: true });
+    expect(d.pendingQuestion?.category).toBe('history');
+    expect(of(d, 'questionSkipped')).toEqual([]);
+  });
+
+  it('with skip_idle_questions a held token that can be lost is still asked', () => {
+    const d = held({ held_token_rerolls: 1, held_token_lost_on_wrong: true, skip_idle_questions: true }, [die(2), ...keep(4)]);
+    d.act({ type: 'choose', by: 'p1', option: 0 });
+    d.act({ type: 'roll', by: 'p1' });
+    expect(d.pendingQuestion?.category).toBe('history');
+    expect(of(d, 'questionSkipped')).toEqual([]);
+  });
+
+  it('with skip_idle_questions and final_question, the final question is asked', () => {
+    // every token held: the question decides the final, so it is asked
+    const d = director(x => {
+      x['attributes/quiz.json'][2].initial = 1; x['attributes/quiz.json'][3].initial = 1;
+      Object.assign(x['rules/quiz.json'], { final_question: true, skip_idle_questions: true });
+    }, scriptedRng([...keep(2), die(1), ...keep(4)]));
+    expect(d.pendingQuestion?.category).toBe('history');
+  });
+
+  it('without skip_idle_questions a question with nothing at stake is asked', () => {
+    const d = held();
+    expect(d.pendingQuestion?.category).toBe('history');
+  });
+
   it('draws a deck without putting back, and shuffles it again when it runs out', () => {
     // One player, always answering wrong, until the history deck (2 questions) was drawn 3 times.
     const d = director(undefined, undefined, [P1], 7);

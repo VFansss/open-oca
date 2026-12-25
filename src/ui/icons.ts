@@ -115,6 +115,10 @@ export function noEntrySvg(color: string): SafeHtml {
 /** An attribute's icon by name (`coin` for any name the engine does not draw). */
 export function attributeSvg(name: string): SafeHtml {
   if (name === 'feather') return featherSvg('#e9e2d0', true);
+  if (name === 'drop') {
+    return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 4 C11 12 7 16.5 7 20.5 C7 25.5 11 28.5 16 28.5 C21 28.5 25 25.5 25 20.5 C25 16.5 21 12 16 4Z"
+      fill="#4a90d9" stroke="#1f4f86" stroke-width="1.8"/><path d="M11.5 20 C11.5 22.5 13 24.5 15.5 25" fill="none" stroke="#cfe6ff" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
   if (name === 'heart') {
     return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 27 C4 18 5 8 11 7 C14 6.5 15.5 8.5 16 10 C16.5 8.5 18 6.5 21 7 C27 8 28 18 16 27Z"
       fill="#e0606e" stroke="#4a4458" stroke-width="1.5"/></svg>`;

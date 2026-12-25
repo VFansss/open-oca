@@ -1,5 +1,23 @@
 {
   "id": "classic",
   "name": "Classica",
-  "description": "Il gioco dell'oca di sempre: 63 caselle, imprevisti, monete."
+  "description": "Il gioco dell'oca di sempre: 63 caselle, imprevisti, monete.",
+  "how_to_play": [
+    {
+      "title": "La corsa",
+      "text": "Vince chi arriva esatto sull'ultima casella; con un tiro troppo alto rimbalzi indietro."
+    },
+    {
+      "title": "Le caselle",
+      "text": "Oca: avanzi di nuovo dello stesso tiro. Pozzo: esci con un pari. Le altre dicono cosa fanno."
+    },
+    {
+      "title": "Le monete",
+      "text": "Parti con 100. A 0 vai in bancarotta: torni alla partenza."
+    },
+    {
+      "title": "Il regista",
+      "text": "Con il regista ogni tanto arriva una carta per tutti. L'Originale non ce l'ha."
+    }
+  ]
 }

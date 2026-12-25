@@ -1,0 +1,17 @@
+{
+  "length": 30,
+  "tiles": {
+    "7": {
+      "type": "farmer"
+    },
+    "14": {
+      "type": "farmer"
+    },
+    "21": {
+      "type": "farmer"
+    },
+    "26": {
+      "type": "farmer"
+    }
+  }
+}

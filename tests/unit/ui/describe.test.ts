@@ -2,8 +2,8 @@ import { describe as suite, expect, it } from 'vitest';
 import type { GameEvent } from '../../../src/game/director';
 import { describe as describeEvent, signed } from '../../../src/ui/describe';
 import { i18n } from '../../../src/game/i18n';
-import { textIn, type Text } from '../../../src/game/pack';
-import { makePack } from '../game/fixtures';
+import { resolveSetup, textIn, type Pack, type Text } from '../../../src/game/pack';
+import { classicPack, makePack } from '../game/fixtures';
 import en from '../../../data/ui_strings_en.json';
 import it_ from '../../../data/ui_strings_it.json';
 
@@ -111,9 +111,32 @@ suite('describe: short lines', () => {
   it('every event line in the strings has a short form in English and Italian', () => {
     for (const lang of ['en', 'it'] as const) {
       const table = lang === 'en' ? en : it_;
-      const keys = Object.keys(table).filter(k => k.startsWith('event_') && !k.endsWith('_short') && !['event_round', 'event_director_plans', 'event_chose'].includes(k));
+      const keys = Object.keys(table).filter(k => k.startsWith('event_') && !k.endsWith('_short') && !['event_round', 'event_actor_plans', 'event_chose'].includes(k));
       for (const k of keys) expect(table, `${lang}: ${k}_short`).toHaveProperty(`${k}_short`);
     }
+  });
+});
+
+suite('describe: the cooperative mode (GDD 35)', () => {
+  const team = resolveSetup(classicPack(), { ruleset: 'coop-all', theme: 'openoca', players: 2 }).pack;
+  const say = (e: object, p: Pack = team, short = false): string | null => describeEvent(ev(e), name, p, i18n, read, short);
+
+  it('tells a tile at risk, gone and safe again by its number, in a few signs too', () => {
+    expect(say({ type: 'tileState', tile: 12, state: 'at_risk' })).toBe('Tile 12 is at risk');
+    expect(say({ type: 'tileState', tile: 12, state: 'gone' })).toBe('Tile 12 is gone');
+    expect(say({ type: 'tileState', tile: 12, state: 'ok' })).toBe('Tile 12 is safe again');
+    expect(say({ type: 'tileState', tile: 12, state: 'gone' }, team, true)).toBe('✕ 12');
+  });
+
+  it('gives the team its result, and no winner of its own', () => {
+    expect(say({ type: 'teamResult', won: true })).toBe('You made it, together!');
+    expect(say({ type: 'teamResult', won: false })).toBe('Defeat: everyone loses together');
+    expect(say({ type: 'matchOver', ranking: ['a', 'b'], reason: 'win' })).toBeNull();
+    expect(say({ type: 'finished', playerId: 'a', rank: 1 })).toBe('Anna is safe at the finish!');
+  });
+
+  it("tells an actor's attribute under the actor's name (the pack's texts read in Italian here)", () => {
+    expect(say({ type: 'attribute', entity: 'actor:flood', attribute: 'level', requested: 1, applied: 1, value: 2, cause: 'event:storm' })).toBe('La piena: +1 acqua');
   });
 });
 

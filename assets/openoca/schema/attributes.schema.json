@@ -92,10 +92,18 @@
           "entities": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": [
-                "player",
-                "director"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "player",
+                    "director"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^actor:[a-z0-9_-]{1,40}$"
+                }
               ]
             }
           }

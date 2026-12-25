@@ -184,7 +184,7 @@ describe('T6: how often the director steps in (GDD 10 AC-19)', () => {
       for (let i = 0; i < 20000 && d.phase !== 'over'; i++) d.act(aiAction(d, ai, TUNING)!);
       for (const e of d.log) {
         if (e.type === 'loopStarted' && e.kind === 'turn') loops++;
-        if (e.type === 'directorPresence' && e.fired) director++;
+        if (e.type === 'actorPresence' && e.fired) director++;
       }
     }
     return loops / director;

@@ -58,6 +58,9 @@ Every task follows: **Question -> Options -> Decision -> Draft -> Approval**
   Conventional Commits (see Coding Standards); stage only that work's files
   (`git add -- <paths>`, never `-A`); never on `master`/`main` (branch first);
   never push, tag, amend or rewrite history without the user's instruction
+- **Every merge is a merge commit, never a fast-forward**: `git merge --no-ff`
+  between branches, "Create a merge commit" on GitHub. Into `master` only
+  through a pull request
 - A skipped or dismissed question is not an answer: act on nothing, re-ask in
   plain text and wait
 - Started outside this file's folder? Warn first: hooks, deny rules and the

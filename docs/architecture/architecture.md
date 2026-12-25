@@ -2,11 +2,12 @@
 
 ## Document Status
 
-- Version: 3 (migrazione di ADR-0003 fatta: percorsi reali, `THREE.Timer` in `world/systems/`, QQ-08 risolta)
-- Last Updated: 2026-12-05
+- Version: 4 (fine del Vertical Slice: ADR-0004–0014, quiz, coop e attori, figure dei pack, struttura reale delle cartelle)
+- Last Updated: 2026-12-25
 - Engine: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 (r186), Vitest 5.0.5, Playwright 1.64.1
-- GDDs Covered: `director.md` (1), `pack-format.md` (2), `attributes.md` (4), `event-triggers.md` (10); gli altri 29 sistemi di `systems-index.md` solo come confini e interfacce previste
-- ADRs Referenced: ADR-0001 (Accepted), ADR-0002 (Accepted), ADR-0003 (Accepted)
+- GDDs Covered: `director.md` (1), `pack-format.md` (2), `pack-loading.md` (3), `attributes.md` (4), `localization.md` (5), `network.md` (6), `event-triggers.md` (10), `modes-rulesets.md` (14), `lighting-time-of-day.md` (19), `performance.md` (27), `presentation-pacing.md` (30), `quiz-mode.md` (34), `coop-mode.md` (35); gli altri sistemi di `systems-index.md` solo come confini
+- ADRs Referenced: ADR-0001–ADR-0014, tutti Accepted (ADR-0009 con la decisione 4 sostituita da ADR-0013)
+- Ultima revisione: `architecture-review-2026-12-25.md`, CONCERNS senza bloccanti
 - Cross-review GDD di riferimento: `design/gdd/gdd-cross-review-2026-12-05.md`, sesta passata, CONCERNS senza bloccanti
 - TD-ARCHITECTURE: 2026-12-05 — skipped — lean mode
 - LP-FEASIBILITY: 2026-12-05 — skipped — lean mode
@@ -22,7 +23,8 @@ Ogni scelta in questi domini va verificata su `docs/engine-reference/web/`.
 | Linguaggio (TypeScript 7) | ALTO | Compilatore nativo senza API JavaScript; default `strict`, `types: []`; `moduleResolution: bundler`; `baseUrl` è un errore. Strumenti che usano l'API (typescript-eslint) richiedono TS 6 accanto |
 | Test (Vitest 5) | ALTO | Progetto singolo nel blocco `test` di `vite.config.ts` (ADR-0003; `projects` solo se servirà un ambiente DOM); `clearMocks` attivo; `vi.mock` solo al livello più esterno; output in `.vitest/` |
 | Rendering (three.js r177–r186) | MEDIO | `THREE.Timer` al posto di `Clock`; `PCFShadowMap` al posto di `PCFSoftShadowMap`; `Object3D.dispose()`; `TextureSource` |
-| Zod 4.6.7 (ADR-0002) | MEDIO | Successivo al limite di conoscenza; verificato sui sorgenti nell'ADR; non ancora in `package.json` |
+| Zod 4.6.7 (ADR-0002) | MEDIO | Successivo al limite di conoscenza; verificato sui sorgenti nell'ADR; in `package.json` |
+| `GLTFLoader` di `three/addons` (figure dei pack) | MEDIO | Usato da `world/components/pack-figures.ts`; non ancora in `docs/engine-reference/web/threejs.md` |
 | Playwright, API del browser (Web Audio, Pointer Events, WebRTC) | BASSO | Nessun cambio rilevante |
 
 ## System Layer Map
@@ -40,6 +42,7 @@ Ogni scelta in questi domini va verificata su `docs/engine-reference/web/`.
 │  9 Imprevisti · 10 Regole di innesco · 11 Vittoria · 12 IA            │
 │  14 Map rotation · 15 Endless · 29 Lancio del master · 33 Ghost       │
 │  6 Regia di rete (host interim / headless) · 28 Ruoli                 │
+│  34 Quiz · 35 Coop (attori, piena, vittoria di squadra)               │
 ├──────────────────────────────────────────────────────────────────────┤
 │ CORE (TS puro, headless) — il motore delle regole                     │
 │  1 Regista (coda, log, azioni) · 4 Attributi · 7 Tabellone            │
@@ -49,7 +52,7 @@ Ogni scelta in questi domini va verificata su `docs/engine-reference/web/`.
 │  headless: 2 Formato + validatore · 3 Caricamento e override          │
 │            5 Localizzazione (tabelle) · RNG + record di partita       │
 │  browser:  25 Impostazioni (storage) · 26 Asset loader                │
-│            trasporto di rete (WebRTC, per il 6)                       │
+│            trasporto di rete (relay WebSocket, poi WebRTC, per il 6)  │
 ├──────────────────────────────────────────────────────────────────────┤
 │ PIATTAFORMA: browser, WebGL / three.js r186, Web Audio, WebRTC, Vite 8 │
 └──────────────────────────────────────────────────────────────────────┘
@@ -63,10 +66,15 @@ Ogni scelta in questi domini va verificata su `docs/engine-reference/web/`.
 - **7 e 8 stanno nel Core:** il regista non risolve un turno senza tabellone e
   movimento. **9 e 10 nel Feature:** riempiono con dati del pack i 7 punti di
   aggancio del regista.
-- **Il 6 è diviso:** trasporto WebRTC nel Foundation (API di piattaforma),
-  regia di rete (host a interim, risincronizzazione dal log) nel Feature.
+- **Il 6 è diviso:** trasporto (relay WebSocket di ADR-0013, poi WebRTC) nel
+  Foundation browser (`play/relay.ts`), protocollo e lockstep headless in
+  `game/net/` (ADR-0009), server della stanza nel pacchetto `server/`.
+- **34 e 35 non sono moduli a sé:** quiz e coop sono capacità del regista
+  (effetti `question`, `flood`, `drain`, vittorie `collect` e `team`, attori di
+  ADR-0014) accese dai dati del pack. Una modalità nuova è un Mode e un
+  Ruleset, non un ramo del motore.
 
-### Struttura delle cartelle (decisione 2026-12-05)
+### Struttura delle cartelle (decisione 2026-12-05, stato al 2026-12-25)
 
 La radice di `src/` segue i progetti three.js classici (*Discover three.js*:
 `World/` con `components/` e `systems/`; *Three.js Journey*: `Utils/`). La
@@ -81,11 +89,11 @@ src/
     components/           tabellone, caselle, pedine, oggetti di scena
     systems/              renderer, loop (THREE.Timer → pacing.tick(dt)), resizer, camera, luci, audio
   ui/                     DOM: hud/, timeline/, screens/, lobby/, themes/
-  play/                   controller di partita, orologio e timeout, pacing/; poi rete
-  utils/                  sizes, resources (asset loader), settings (storage)
+  play/                   controller di partita, orologio e timeout, setup, playlist,
+                          relay (rete), impostazioni, musica, misure fps
   game/                   logica headless, una cartella per sistema
-    pack/ i18n/ rng/ director/ attributes/ board/ movement/ players/
-    events/ triggers/ victory/ ai/
+    pack/ i18n/ rng/ hash/ director/ attributes/ board/ ai/ net/
+server/                   server della stanza (ADR-0013): core/, cloudflare/, bun/
 tests/
   unit/game/<sistema>/    stessa divisione per sistema di game/
   unit/world/ unit/play/ unit/ui/
@@ -97,18 +105,25 @@ tests/
 |---|---|---|---|
 | `game/pack/` | Foundation | sì | 2, 3 |
 | `game/i18n/` | Foundation | sì | 5 |
-| `game/rng/` | Foundation | sì | D1 del GDD 1 |
-| `game/director/` | Core | sì | 1 (con il record di partita) |
-| `game/attributes/` | Core | sì | 4 |
-| `game/board/`, `game/movement/`, `game/players/` | Core | sì | 7, 8, 13 |
-| `game/events/`, `game/triggers/`, `game/victory/`, `game/ai/` | Feature | sì | 9, 10, 11, 12 |
-| `play/` | Feature (browser) | no | controller, orologio, 30 Ritmo (`play/pacing/`), poi 6 e 28 |
-| `utils/` | Foundation (browser) | no | 25, 26 |
+| `game/rng/`, `game/hash/` | Foundation | sì | D1 del GDD 1, hash di catena del log |
+| `game/director/` | Core e Feature | sì | 1 con il record, e dentro lo stesso `index.ts` 8, 9, 10, 11, 13, 34, 35 |
+| `game/attributes/`, `game/board/` | Core | sì | 4, 7 |
+| `game/ai/` | Feature | sì | 12 |
+| `game/net/` | Feature | sì | 6: protocollo, ospite, ospitato (ADR-0009) |
+| `play/` | Feature (browser) | no | controller, orologio, 30 Ritmo (dentro `match-controller.ts`), 6 trasporto, 25 impostazioni |
 | `ui/` | Presentazione | no | 20, 21, 22, 31, 32 |
 | `world/` | Presentazione | no | 17, 18, 19, 23 |
 
 `game/board/` (regole del tabellone) e `world/components/` (il suo modello 3D)
 sono due cose diverse.
+
+**Scarto dal piano del 2026-12-05.** Le cartelle `movement/`, `players/`,
+`events/`, `triggers/` e `victory/` non sono mai nate: quelle regole vivono in
+`game/director/index.ts` (1.774 righe al 2026-12-25), che non le espone. `utils/`
+non esiste: `settings` sta in `play/`, il caricamento dei file nel pack. Il
+confine headless e le regole di import di ADR-0003 sono rispettati (test
+d'architettura verde); la dimensione del regista è debito tecnico, non una
+violazione. Va spezzato quando un sistema nuovo (ghost, ruoli) ne ha bisogno.
 
 **Come si fa rispettare il confine headless** (ADR-0003; ⚠️ TypeScript 7 e
 Vitest 5, rischio alto):
@@ -132,22 +147,24 @@ Vitest 5, rischio alto):
 | `game/pack` | lettore JSON rigoroso, schemi, migrazioni, fusione base+derivato | `validatePack`, `loadPack`, tipo `Pack` congelato | file del pack (byte) | Zod 4.6.7 `zod/mini` (MEDIO, ADR-0002) |
 | `game/i18n` | tabelle dei testi, segnaposto | traduzione da `code` + `params` | testi del gioco e del pack | — |
 | `game/rng` | mulberry32 | `Rng` dal seed | seed del record | — |
-| `game/director` | coda, pila dei sospesi, fasi, log sigillato, record | `Director`, `replay`, `verify` | pack, configurazione, sistemi Core e Feature | — |
+| `game/director` | coda, pila dei sospesi, fasi, log sigillato, record; movimento, eventi, inneschi, vittoria, domande del quiz, attori e piena della coop | `Director`, `replay`, `verify` | pack, configurazione, `attributes`, `board`, `rng` | — |
 | `game/attributes` | F1–F4, armatura delle soglie | funzioni pure | schema degli attributi | — |
-| `game/board`, `movement`, `players` | caselle, cammino e rimbalzo, posti | funzioni pure | pack | — |
-| `game/events`, `triggers`, `victory`, `ai` | estrazione, regole, fine partita, scelta dell'IA | funzioni pure; l'IA restituisce un'`Action` | stato del regista, `Rng` | — |
-| `play/` | orologio, timeout, turno umano o IA, coda di presentazione | `MatchController`, `pacing` | `Director`, input, `dt` dal loop di `world/systems/` | — |
-| `utils/` | dimensioni, caricamento asset, impostazioni | `sizes`, `resources`, `settings` | — | `ResizeObserver`, `localStorage` (BASSO) |
+| `game/board` | caselle, cammino, rimbalzo, giro del tabellone | funzioni pure | pack | — |
+| `game/ai` | scelta dell'IA, precisione nel quiz | l'IA restituisce un'`Action` | stato del regista, `Rng` | — |
+| `game/net` | messaggi, lockstep, benvenuto con record | ospite e ospitato | `Director`, trasporto iniettato | — |
+| `game/pack` (figure) | lettura di `figures.json`, controllo dei `.glb` | `readFigures`, `FIGURE_LIMITS` | byte dei modelli | — |
+| `play/` | orologio, timeout, turno umano o IA, ritmo di presentazione, relay, impostazioni | `MatchController` | `Director`, input, `dt` dal loop di `world/systems/` | `WebSocket`, `RTCPeerConnection`, `localStorage` (BASSO) |
+| `server/` | stanze, relay, limiti, monitoraggio | `core/` con adattatori Cloudflare e Bun | — | Workers, Durable Objects, Bun (ADR-0013) |
 | `ui/` | solo la propria vista DOM | — | `pacing`, stato in sola lettura | DOM (BASSO) |
-| `world/` | scena three.js, renderer, loop (`THREE.Timer`, chiama `pacing.tick(dt)`), camera, luci, audio | `World` | `pacing`, stato in sola lettura | `WebGLRenderer`, `setAnimationLoop`, `Timer`, `PCFShadowMap`, `Object3D.dispose()` (MEDIO, verificati su `threejs.md`) |
+| `world/` | scena three.js, renderer, loop (`THREE.Timer`, chiama `pacing.tick(dt)`), camera, luci, audio, figure dei pack | `World` | `pacing`, stato in sola lettura | `WebGLRenderer`, `setAnimationLoop`, `Timer`, `PCFShadowMap`, `Object3D.dispose()` (MEDIO, verificati su `threejs.md`); `GLTFLoader` (MEDIO, da aggiungere a `threejs.md`) |
 
 ```
-main ──► utils ──► game/pack ──► game/director ◄── play ◄── input / orologio / IA
+main ──► play ──► game/pack ──► game/director ◄── play ◄── input / orologio / IA / rete
                                     │  ▲
                                     ▼  │ (funzioni pure)
-                game/attributes · board · movement · players
-                game/events · triggers · victory · ai · rng · i18n
-play/pacing ──► ui · world        (le viste leggono, non scrivono)
+                game/attributes · board · ai · rng · hash · i18n
+play/MatchController ──► ui · world        (le viste leggono, non scrivono)
+play/relay ◄──► server/ (relay)  ·  game/net ◄──► play/relay
 ```
 
 ## Data Flow
@@ -190,7 +207,7 @@ I nomi sono quelli degli ADR, che li definiscono nel dettaglio.
 // game/pack — ADR-0002
 function validatePack(files: ReadonlyMap<string, Uint8Array>,
   opts: { gameVersion: string; language: string }): ValidationResult;
-// loadPack (GDD 3, ADR da scrivere) apre cartella / zip / URL e chiama validatePack.
+// loadPack (GDD 3, ADR-0005) apre cartella / zip / URL e chiama validatePack.
 
 // game/director — ADR-0001
 interface Director {
@@ -204,8 +221,11 @@ function replay(pack: Pack, record: MatchRecord): { log: LogEntry[]; director: D
 function verify(pack: Pack, record: MatchRecord, log: readonly LogEntry[]):
   { ok: true } | { ok: false; firstBadSeq: number };
 
-// play/pacing — ADR-0008 (da scrivere)
-interface Pacing { push(entries: readonly LogEntry[]): void; tick(dtSeconds: number): void; }
+// play/match-controller — ADR-0008: il ritmo di presentazione sta nel controller,
+// che tiene l'orologio, manda `timeout` e mostra le voci con i tempi del GDD 30.
+
+// game/director — ADR-0014: un'azione con bersaglio (attori della coop)
+type TargetedAction = { option: number; target: string };
 ```
 
 **Invarianti**
@@ -215,6 +235,8 @@ interface Pacing { push(entries: readonly LogEntry[]): void; tick(dtSeconds: num
 - Il regista non legge orologio, DOM o rete; il `timeout` arriva da `play/`.
 - Le viste non modificano mai lo stato.
 - L'IA passa da `act` come un umano.
+- Gli attori (ADR-0014) sono presenze del regista, non autori: tirano con lo
+  stesso `Rng` e scrivono nel log come il regista della classica.
 
 ## ADR Audit
 
@@ -222,44 +244,25 @@ interface Pacing { push(entries: readonly LogEntry[]): void; tick(dtSeconds: num
 |---|---|---|---|---|---|
 | ADR-0001 Regista headless, record e log sigillato | ✅ | ✅ | ✅ | Percorsi aggiornati; corretta l'affermazione su `Date` (ADR-0003) | ✅ |
 | ADR-0002 Validatore dei pack | ✅ (MEDIO, Zod verificato) | ✅ | ✅ | Percorsi aggiornati; Zod non ancora in `package.json` | ✅ |
-| ADR-0003 Struttura del codice, confine headless, toolchain | ✅ (ALTO, verificato con `tsc` 7.0.2) | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0003 Struttura del codice, confine headless, toolchain | ✅ (ALTO, verificato con `tsc` 7.0.2) | ✅ | ✅ | Cartelle pianificate non nate (vedi Struttura); regole rispettate | ✅ |
+| ADR-0004 Libreria del pack, Mode e Ruleset, Setup | ✅ | ✅ | ✅ | Nessuno; la lista chiusa delle chiavi è cresciuta con quiz e coop | ✅ |
+| ADR-0005 Caricamento dei pack (fflate) | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0006 Rendering mobile | ✅ (MEDIO) | ✅ | ✅ | Decisione 6 "niente GLB" superata dalle figure: aggiornata il 2026-12-25 | ✅ |
+| ADR-0007 Formato della localizzazione | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0008 Log come bus e ritmo | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0009 Rete P2P lockstep | ✅ | ✅ | ✅ | Decisione 4 sostituita da ADR-0013 (dichiarato) | ✅ |
+| ADR-0010 Ora del giorno nel log | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0011 Playlist | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0012 Ingresso in corsa | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0013 Server della stanza | ✅ | ✅ | ✅ | Nessuno | ✅ |
+| ADR-0014 Attori | ✅ (BASSO) | ✅ | ✅ | Estende ADR-0001; protocollo 6 | ✅ |
 
 ### Copertura dei requisiti
 
-27 requisiti, tutti provvisori (registro TR vuoto; `/architecture-review`
-assegna gli ID permanenti).
-
-| Req ID | Requisito | Copertura | Stato |
-|---|---|---|---|
-| TR-director-001 | Macchina TS pura: niente orologio, DOM, rete | ADR-0001 | ✅ |
-| TR-director-002 | Determinismo, mulberry32 con vettori di prova | ADR-0001 | ✅ |
-| TR-director-003 | Log solo in aggiunta, ricostruzione rigiocando | ADR-0001 | ✅ |
-| TR-director-004 | Coda, 4 momenti, sospesi, proiezione D3 | GDD 1 (algoritmo specificato) | ✅ GDD |
-| TR-director-005 | Azioni con autore, rifiuto senza traccia, `timeout` da fuori | ADR-0001 | ✅ |
-| TR-director-006 | `max_chain`, annidamenti, confini di fine lista, evento `all` | GDD 1 regola 8 | ✅ GDD |
-| TR-director-007 | 7 punti di innesco, controllo della fine | GDD 1 regole 13–14 | ✅ GDD |
-| TR-director-008 | Fasi e stato `suspended` | ADR-0001 (`expecting`) | ✅ |
-| TR-pack-format-001 | Cartella o zip, allowlist, firme, SVG | ADR-0002 (zip: ADR-0005) | ✅ |
-| TR-pack-format-002 | Lettore JSON rigoroso | ADR-0002 | ✅ |
-| TR-pack-format-003 | Semver e migrazioni | ADR-0002 | ✅ |
-| TR-pack-format-004 | Pack completi e derivati, fusione | — | ❌ ADR-0005 |
-| TR-pack-format-005 | Vocabolario chiuso di 9 effetti | ADR-0002 | ✅ |
-| TR-pack-format-006 | Lista completa dei problemi, messaggio da `code` | ADR-0002 | ✅ |
-| TR-pack-format-007 | Controlli colore D1–D6 | ADR-0002 | ✅ |
-| TR-pack-format-008 | Sola lettura, `id` e `version` registrati | ADR-0001, ADR-0002 | ✅ |
-| TR-attributes-001 | Attributi interi dichiarati | ADR-0002 | ✅ |
-| TR-attributes-002 | F1–F3, voce di cambio nel log | ADR-0001 | ✅ |
-| TR-attributes-003 | Soglie F4 ai confini di fine lista | GDD 4, GDD 1 regola 8 | ✅ GDD |
-| TR-attributes-004 | `position` del motore | GDD 4 regola 7 | ✅ GDD |
-| TR-attributes-005 | Pillole HUD, forma lunga e corta, "+N" | — | ❌ `/ux-design` (non un ADR) |
-| TR-event-triggers-001 | Ordine delle regole, caso consumato in ordine | ADR-0001 | ✅ |
-| TR-event-triggers-002 | Soggetto, `for_each` | GDD 10 | ✅ GDD |
-| TR-event-triggers-003 | Ricarica per soggetto | GDD 10 | ✅ GDD |
-| TR-event-triggers-004 | `launch` e anticipo T4 | GDD 10, GDD 1 D3 | ✅ GDD |
-| TR-event-triggers-005 | `triggerFired`, timeline col gruppo | GDD 10 (presentazione: ADR-0008) | ✅ GDD |
-| TR-event-triggers-006 | Schema validato dal GDD 2 | ADR-0002 | ✅ |
-
-15 coperti da ADR, 10 da regole già specificate nei GDD, 2 lacune.
+54 requisiti con ID permanenti in `tr-registry.yaml`; la matrice completa è in
+`requirements-traceability.md`. 39 coperti da un ADR Accepted, 15 da regole
+specificate nei GDD (algoritmi del regista, del quiz e della piena), nessuna
+lacuna.
 
 ## Required ADRs
 
@@ -292,8 +295,18 @@ assegna gli ID permanenti).
 9. **ADR-0012 — Ingresso in corsa come comando `join` (GDD 1 regola 18)** — accettato 2026-12-13 ([adr-0012-late-join.md](adr-0012-late-join.md)).
 10. **ADR-0013 — Il server della stanza: relay, poi diretto, limiti e monitoraggio (GDD 6)** — accettato 2026-12-13 ([adr-0013-relay-server.md](adr-0013-relay-server.md)); sostituisce la decisione 4 di ADR-0009. Codice in `server/` (pacchetto a sé, adattatori Cloudflare e Bun).
 
-**Rimandabili:** rete P2P WebRTC e host a interim (v1), salvataggio delle
-impostazioni, audio, accessibilità.
+11. **ADR-0014 — Gli attori: più presenze nel regista (GDD 35)** — accettato 2026-12-25 ([adr-0014-actors.md](adr-0014-actors.md)); estende ADR-0001, protocollo 6.
+
+**Prossimi, prima del sistema che riguardano (Alpha):**
+
+- **Ghost e record condivisi (GDD 33)**: formato del record pubblicato, verifica
+  con `verify`, versione del gioco. Probabile ADR nuovo.
+- **Ruoli e autorità (GDD 28) e server headless**: chi è autorità se il regista
+  gira sul server; estende ADR-0009 e ADR-0013.
+- **Mode 3, carte in mano (PvP)**: se servono azioni nuove del regista o stato
+  nascosto per giocatore, un ADR; altrimenti solo dati.
+
+**Rimandabili:** accessibilità, audio oltre la musica.
 
 ## Architecture Principles
 
@@ -314,11 +327,13 @@ impostazioni, audio, accessibilità.
 | ID | Domanda | Priorità | Si risolve in |
 |---|---|---|---|
 | QQ-01 | ~~Libreria zip per i pack da link~~ Risolta: fflate 0.8.2 | — | ADR-0005 |
-| QQ-02 | Zod 4.6.7 va aggiunto a `package.json` e alle versioni fissate di `VERSION.md` | Alta | ADR-0002 (accettazione) |
+| QQ-02 | ~~Zod 4.6.7 in `package.json`~~ Risolta: in `package.json` | — | ADR-0002 |
 | QQ-03 | ~~Serve un linter?~~ Risolta: nessun ESLint per ora (non gira su TS 7); i controlli sono `tsc` e il test d'architettura | — | ADR-0003 |
 | QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |
 | QQ-08 | ~~Lettura dei sorgenti con `import.meta.glob` `?raw`?~~ Risolta: funziona con Vite 8 e Vitest 5 (`tests/unit/architecture/source.ts`, 2026-12-05) | — | ADR-0003 |
-| QQ-09 | I livelli interni di `game/` (Foundation, Core, Feature) restano una convenzione: imporli, con regista e sistemi Feature iniettati? | Media | quando c'è il codice del regista (ADR-0003) |
-| QQ-04 | Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni? | Media | ADR-0008, GDD 30 |
+| QQ-09 | I livelli interni di `game/` restano una convenzione; il regista contiene ormai Core e Feature in un file. Spezzarlo, e quando? | Media | prima del ghost o dei ruoli (Alpha) |
+| QQ-04 | ~~Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni?~~ Risolta in ADR-0008 | — | ADR-0008 |
 | QQ-05 | Soggetto degli imprevisti rinviati in un evento `all` (W6-2 / H9 della cross-review) | Media | GDD 1 / GDD 9 |
-| QQ-06 | Budget di draw call e triangoli per i 60 fps su mobile | Media | ADR-0006, GDD 27 |
+| QQ-06 | Budget di draw call e triangoli per i 60 fps su mobile; le figure GLB non sono ancora misurate a parte | Media | ADR-0006, GDD 27 |
+| QQ-10 | `control-manifest.md` copre solo ADR-0001–0003 | Bassa | `/create-control-manifest update`, se torneranno le storie |
+| QQ-11 | `GLTFLoader` (r186) non è in `docs/engine-reference/web/threejs.md` | Bassa | prossima verifica della reference |

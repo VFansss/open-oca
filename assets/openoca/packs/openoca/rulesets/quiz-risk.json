@@ -1,0 +1,7 @@
+{
+  "id": "quiz-risk",
+  "name": "Feathers at stake",
+  "description": "On a feather you already hold, right rolls again and wrong loses it.",
+  "extends": "quiz",
+  "held_token_lost_on_wrong": true
+}

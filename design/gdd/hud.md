@@ -134,8 +134,14 @@ veda la presa) si trascina, con il mouse o con il dito, per allargarlo o
 allungarlo. La **maniglia ↕ in alto a sinistra** lo sposta **solo in
 verticale** (anche con le frecce ↑ ↓ quando ha il focus); il registro resta
 tutto sullo schermo. Stato, misura e posizione restano nelle impostazioni
-(`event_log`, `event_log_size`, `event_log_top`). Sul telefono (≤ 700 px) e
-sugli schermi bassi (≤ 480 px) il registro non c'è e restano i messaggi in alto.
+(`event_log`, `event_log_size`, `event_log_top`). Sul telefono (≤ 700 px) il
+registro non c'è e restano i messaggi in alto. Su uno schermo basso e largo
+(≤ 480 px di altezza, oltre 700 di larghezza: una console portatile come il
+Retroid) il registro c'è, alto al più il 30% dello schermo, e si fa da parte
+mentre sullo schermo ci sono due scelte o più; la card di una scelta va nello
+spazio a sinistra della zona delle azioni, senza coprirla (playtest del
+2026-12-25, BUG-013 e BUG-014). Una card sta sopra le righe dei giocatori e i
+loro segni "TU" e "ORA" (BUG-012).
 Si svuota a ogni nuova partita.
 
 Il registro **tiene ogni riga della partita** (fino a `log_kept_lines`), anche
@@ -206,6 +212,9 @@ ospita) e il codice della stanza online. Nessun campo da cambiare; `Esc`, `I` o
 "Chiudi" lo chiudono. Su uno
 schermo verticale ogni valore sta sotto la sua voce, una riga dopo l'altra; su
 uno orizzontale accanto (richiesta del 2026-12-14).
+Sotto la Modalità e il Ruleset, chiuso, il **Come si gioca** del Mode (GDD 14
+regola 20b, richiesta del 2026-12-25): un tocco lo apre lì, senza lasciare il
+pannello.
 
 **10c. Schermi bassi e larghi** (richiesta del 2026-12-13, dal Retroid Pocket 6
 in orizzontale). Un pannello più alto dello schermo (menu, "Gioca online",
@@ -296,6 +305,8 @@ il riepilogo: `log_kept_lines` (3000, intervallo 100–20000).
   sinistra del registro.
 
 ## Dependencies
+
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** accanto all'orologio, le tacche del livello della piena fino al segno della sconfitta; la carta di un'opzione con bersaglio mostra i giocatori da scegliere.
 
 **A monte:** 1 Regista, 4 Attributi, 5 Localizzazione, 9 Imprevisti, 13
 Giocatori, 18 Telecamera, 20 Timeline, 30 Ritmo, 32 Temi.

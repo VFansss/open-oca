@@ -300,3 +300,4 @@ Ogni passo con i test di `tests/unit/game/` verdi.
   `design/gdd/attributes.md`, `design/gdd/pack-format.md`
 - ADR-0003 (struttura di `src/`, confine headless e toolchain: fa rispettare le regole di questo ADR)
 - Sistema futuro "Ghost: partite registrate e sfide offline" (dopo l'MVP)
+- ADR-0014 (gli attori, 2026-12-25): estende questo ADR con più presenze nella stessa coda e con lo stesso generatore; gli invarianti qui restano

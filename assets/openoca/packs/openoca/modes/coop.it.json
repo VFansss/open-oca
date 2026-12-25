@@ -1,0 +1,30 @@
+{
+  "name": "Tutti contro la volpe",
+  "description": "Una squadra contro lo stagno: l'acqua sale, le caselle affondano, la volpe trascina indietro chi resta indietro. Arrivate in fondo prima che si riempia.",
+  "how_to_play": [
+    {
+      "title": "Una squadra",
+      "text": "Si vince o si perde tutti, entro 40 round. Tutti per oca: arrivate tutti. Oca per tutti: ne basta uno."
+    },
+    {
+      "title": "La piena",
+      "text": "A fine round può rovinare caselle e alzare l'acqua. Acqua a 8 (5 in Oca per tutti): la squadra perde."
+    },
+    {
+      "title": "Caselle che affondano",
+      "text": "Giallo-nera: cede se ti fermi sopra. Tratteggiata: costa 2 passi, e chi ci finisce resta lì finché un compagno non si ferma sopra."
+    },
+    {
+      "title": "La volpe",
+      "text": "Dal round 3 trascina indietro l'ultimo. Restate vicini."
+    },
+    {
+      "title": "Il contadino",
+      "text": "Sulle caselle 7, 14, 21 e 26: asciuga due caselle, abbassa l'acqua di 1 o ripesca un compagno."
+    },
+    {
+      "title": "Il tuo turno",
+      "text": "Prima di tirare puoi aiutare un compagno: la carta dice come e quanto costa."
+    }
+  ]
+}

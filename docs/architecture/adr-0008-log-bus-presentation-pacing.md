@@ -74,6 +74,10 @@ la partita.
    online chi ospita, ADR-0009). Solo lei può mandare `timeout` (oggi nessuna
    regola lo usa: nessun conto alla rovescia per i turni) e i comandi di tempo
    (l'ora del giorno, GDD 19). Le repliche degli ospiti li ricevono nel log.
+   *Aggiornamento 2026-12-25 (architecture-review):* dal 2026-12-20 il timer
+   delle domande del quiz (GDD 34 regola 14) è la prima regola che usa
+   `timeout`: allo zero la pagina che tiene l'orologio manda `timeout`, che il
+   regista conta come risposta sbagliata (`play/match-controller.ts`).
 7. **Hook di rete opzionali** (`NetHooks`): `localSeats`, `ai: false`, `act`
    inoltrato; senza hook il comportamento locale è identico.
 

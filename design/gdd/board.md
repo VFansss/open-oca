@@ -196,6 +196,8 @@ fermo sulla casella `c`:
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** sopra il tipo, ogni casella ha uno stato (sana, a rischio, sparita); una casella sparita ha gli effetti di `rules.flood.gone_effects` invece di quelli del suo tipo. Via e arrivo non cambiano mai.
+
 **A monte:** 2 Formato dei pack (schema di tipi e tabellone), 4 Attributi
 (posizione), 1 Regista (catene, log).
 

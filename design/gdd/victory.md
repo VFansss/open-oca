@@ -154,6 +154,8 @@ finisce con `allFinished` quando arrivano gli altri).
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** `win.type: "team"` (`need: all | one`, `lose`): la squadra vince o perde insieme, il log ha `teamResult`, i risultati non hanno posti.
+
 **A monte:** 1 Regista, 2 Formato dei pack, 4 Attributi, 7 Tabellone, 8
 Movimento, 13 Giocatori.
 

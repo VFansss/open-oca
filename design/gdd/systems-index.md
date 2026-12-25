@@ -2,7 +2,7 @@
 
 > **Status**: Approved
 > **Created**: 2026-12-05
-> **Last Updated**: 2026-12-19
+> **Last Updated**: 2026-12-25 (Vertical Slice chiuso; milestone attiva: Alpha)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -22,9 +22,14 @@ ogni versione* (2, 4, 10). Il prototipo (commit `3488a93`) copre in forma grezza
 quasi tutti i sistemi MVP: il lavoro MVP è soprattutto formalizzare e
 rinforzare, non ripartire da zero.
 
-**Conteggio**: 34 sistemi — Core 8, Gameplay 14, Economy 1, Persistence 1, UI 6,
-Audio 1, Meta 3. Priorità: MVP 23, Vertical Slice 5, Alpha 4, Full Vision 1, da
-decidere 1.
+**Conteggio**: 35 sistemi — Core 8, Gameplay 15, Economy 1, Persistence 1, UI 6,
+Audio 1, Meta 3. Priorità: MVP 24, Vertical Slice 6 (con quiz e coop), Alpha 3,
+Full Vision 2.
+
+**Stato al 2026-12-25:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
+2026-12-25 (`production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`).
+Restano da progettare e costruire per l'Alpha 28 Ruoli e 33 Ghost; per la Full
+Vision 15 Endless e 29 Lancio dell'oca master.
 
 ### I sistemi in breve
 
@@ -144,7 +149,7 @@ decidere 1.
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Designed | [players.md](players.md) | 2, 4, 32 |
 | 14 | Oca master: regole di partita e map rotation (Mode, Ruleset, libreria del pack, playlist) | Gameplay | MVP (decisione 2026-12-07; playlist 2026-12-13) | Designed | [modes-rulesets.md](modes-rulesets.md) | 1, 2, 3, 11 |
 | 15 | Modalità endless | Gameplay | Full Vision | Not Started | — | 7, 11, 14 |
-| 16 | Modalità spettatore | Gameplay | Alpha | Not Started | — | 6, 20, 28 |
+| 16 | Modalità spettatore | Gameplay | Alpha | Implemented (nel Vertical Slice: chi entra senza posto guarda, GDD 6 AC-24) | [network.md](network.md) | 6, 20, 28 |
 | 17 | Rendering 3D e scenografia | Core | MVP | Designed | [rendering.md](rendering.md) | 4, 7, 13, 26, 30, 32 |
 | 18 | Telecamera | Core | MVP | Designed | [camera.md](camera.md) | 17, 30 |
 | 19 | Illuminazione e ciclo giorno/notte (ora del giorno: fissa, da un'ora a un'altra, ciclo) | Core | Vertical Slice | Approved | [lighting-time-of-day.md](lighting-time-of-day.md) | 1, 10, 14, 17, 25, 31 |
@@ -162,7 +167,8 @@ decidere 1.
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
-| 34 | Modalità quiz (L'oca sapiente) | Gameplay | Da decidere (dopo il gate M2) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
+| 34 | Modalità quiz (L'oca sapiente) | Gameplay | Vertical Slice (decisione 2026-12-19) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
+| 35 | Modalità cooperativa e attori (Tutti per oca / Oca per tutti) | Gameplay | Vertical Slice (decisione 2026-12-22) | Implemented | [coop-mode.md](coop-mode.md) | 1, 2, 4, 6, 7, 9, 10, 11, 12, 14 |
 
 ---
 
@@ -171,7 +177,7 @@ decidere 1.
 | Category | Description | Systems here |
 |----------|-------------|--------------|
 | **Core** | Fondamenta da cui dipende tutto: motore, dati, rete, scena | 1, 2, 3, 5, 6, 17, 18, 19 |
-| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33, 34 |
+| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33, 34, 35 |
 | **Economy** | Risorse create e consumate | 4 |
 | **Persistence** | Stato salvato e continuità | 25 |
 | **UI** | Informazioni mostrate al giocatore e ritmo con cui arrivano | 20, 21, 22, 30, 31, 32 |

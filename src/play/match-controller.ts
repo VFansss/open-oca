@@ -66,6 +66,8 @@ export interface Hold {
 export interface PlaybackSink {
   /** Called once per event, in order, when its turn on screen comes. */
   show(e: GameEvent): void;
+  /** The words a card shows besides the event's own (its outcome lines, GDD 35 rule 7b): they lengthen its reading time. */
+  cardWords?(e: GameEvent): number;
 }
 
 export type ControllerState = 'playing' | 'caughtUp' | 'done';
@@ -333,7 +335,8 @@ export class MatchController {
         if (this.humanAnswer(e)) return 0;
         // An `all` event waits for nobody: it holds the screen like the prototype's director card.
         const base = ev.target === 'all' ? t.directorCardSeconds : t.cardSeconds;
-        return Math.max(base, readingSeconds(ev, t, this.read) * this.readingScale);
+        const extra = (this.sink.cardWords?.(e) ?? 0) / t.readingWordsPerSecond;
+        return Math.max(base, (readingSeconds(ev, t, this.read) + extra) * this.readingScale);
       }
       case 'chose': {
         // After an AI's pick, or a pick made on another device, the card and the pick stay for
@@ -361,7 +364,7 @@ export class MatchController {
         return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds * this.readingScale, words / t.tileWordsPerSecond * this.readingScale));
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
-      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined':
+      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined': case 'questionSkipped':
         return t.eventSeconds;
       default: return 0;
     }

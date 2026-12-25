@@ -19,6 +19,85 @@ export interface AiTuning {
   /** GDD 34, Q3: the precision window, in percent, of a normal and a hard AI on a question. */
   quizNormal: readonly [number, number];
   quizHard: readonly [number, number];
+  /** GDD 35, C4: the weights of a team's progress, of a rescue and of the cost to the chooser (default 1, 4, 1). */
+  coop?: { readonly progress: number; readonly rescue: number; readonly cost: number };
+}
+
+/** An option of the pending choice and, for a `who: chosen` option, the player it is for. */
+export interface Offer { readonly option: number; readonly target?: string }
+
+/** GDD 35 rule 13: every option the director offers now, one per target for a `who: chosen` option, in order. */
+export function offers(d: Director): Offer[] {
+  const ev = d.pendingEvent;
+  if (!ev?.options) return [];
+  const out: Offer[] = [];
+  ev.options.forEach((_, option) => {
+    const targets = d.optionTargets(option);
+    if (targets === null) out.push({ option });
+    else for (const target of targets) out.push({ option, target });
+  });
+  return out;
+}
+
+/** The average roll, for a turn's worth of steps (GDD 35, C4: a skipped turn costs this many steps). */
+function meanRoll(d: Director): number {
+  return d.dice.count * (d.dice.faces + 1) / 2;
+}
+
+/**
+ * GDD 35, C4: what an offer is worth to the team, in steps. Each effect counts for the players its
+ * `who` names: steps forward and back, a turn skipped (a roll's worth), a trapped player freed. With
+ * `need: one` only the player furthest on counts, and reaching the finish wins; with `need: all`
+ * every step counts. The chooser's own losses are the cost.
+ */
+export function coopScore(d: Director, by: string, offer: Offer, t: AiTuning): number {
+  const w = t.coop ?? { progress: 1, rescue: 4, cost: 1 };
+  const ev = d.pendingEvent!;
+  const racing = d.racing();
+  const pos = new Map(racing.map(p => [p.id, p.pos]));
+  const trapped = new Set(racing.filter(p => p.trapped !== null).map(p => p.id));
+  const roll = meanRoll(d);
+  let rescue = 0, cost = 0;
+  const who = (e: Effect): string[] => {
+    const x = 'who' in e ? e.who ?? 'self' : 'self';
+    if (x === 'self') return [by];
+    if (x === 'chosen') return offer.target ? [offer.target] : [];
+    if (x === 'others') return racing.filter(p => p.id !== by).map(p => p.id);
+    if (x === 'all') return racing.map(p => p.id);
+    const free = racing.filter(p => p.trapped === null);
+    if (x === 'leader') return racing.length ? [racing.reduce((a, b) => (b.pos > a.pos ? b : a)).id] : [];
+    return free.length ? [free.reduce((a, b) => (b.pos <= a.pos ? b : a)).id] : [];
+  };
+  for (const e of ev.options![offer.option].effects) {
+    for (const id of who(e)) {
+      const at = pos.get(id);
+      if (at === undefined) continue;
+      if (e.type === 'release' && trapped.has(id)) { rescue++; trapped.delete(id); }
+      const steps = e.type === 'move' ? (e.by ?? ((e.min ?? 0) + (e.max ?? 0)) / 2) : e.type === 'move_to' ? e.to - at : e.type === 'skip' ? -e.turns * roll : 0;
+      if (steps === 0 || (trapped.has(id) && e.type !== 'skip')) continue;
+      if (id === by && steps < 0) cost -= steps;
+      if (e.type !== 'skip') pos.set(id, Math.max(0, Math.min(d.boardLength, at + steps)));
+      else if (id !== by) pos.set(id, Math.max(0, at + steps));
+    }
+  }
+  let progress: number;
+  if (d.teamNeed === 'one') {
+    const before = Math.max(0, ...racing.map(p => p.pos));
+    const after = Math.max(0, ...pos.values());
+    progress = after >= d.boardLength ? 100 : after - before;
+  } else {
+    progress = racing.reduce((sum, p) => sum + (pos.get(p.id)! - p.pos), 0) + (cost > 0 ? cost : 0);
+  }
+  return w.progress * progress + w.rescue * rescue - w.cost * cost;
+}
+
+/** GDD 35 rule 26: a team AI's choice: easy at random, normal the best with a chance of a mistake, hard the best. */
+function coopChoice(d: Director, by: string, level: AiLevel, rng: Rng | null, t: AiTuning): Action {
+  const all = offers(d);
+  const pick = (o: Offer): Action => ({ type: 'choose', by, option: o.option, ...(o.target !== undefined ? { target: o.target } : {}) });
+  if (rng && (level === 'easy' || (level === 'normal' && rng() < t.normalMistake))) return pick(all[Math.floor(rng() * all.length)]);
+  const scores = all.map(o => coopScore(d, by, o, t));
+  return pick(all[bestOption(scores)]);
 }
 
 /**
@@ -57,6 +136,7 @@ export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
   const level: AiLevel = p.aiLevel;
   const q = d.pendingQuestion;
   if (q) return { type: 'choose', by, option: answerQuestion(level, q.answers, q.right, rng, t) };
+  if (d.team) return coopChoice(d, by, level, rng, t);
   if (level === 'easy') return { type: 'choose', by, option: Math.floor(rng() * options.length) };
   // Normal and hard see the threshold rules an option sets off (bankruptcy) and add what that
   // group's events are worth to them; a mistake never picks an option that sets off a loss
@@ -99,6 +179,7 @@ export function standInAction(d: Director, t: AiTuning): Action | null {
   if (d.phase !== 'await_choice') return null;
   // GDD 34: nobody answers a question for a player; the time runs out, and that is a wrong answer.
   if (d.pendingQuestion) return { type: 'timeout' };
+  if (d.team) return coopChoice(d, by, 'hard', null, t);
   const ev = d.pendingEvent!;
   const ahead = d.optionThresholds(ev, by).map(groups => groups.reduce((sum, g) => sum + groupWorth(d.groupEvents(g), p.pos, d.boardLength, t), 0));
   return { type: 'choose', by, option: bestOption(ev.options!.map((o, k) => scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k])) };

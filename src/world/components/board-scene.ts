@@ -16,6 +16,21 @@ import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '.
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 import { zoomBy } from './zoom';
+import { TileStates, type TileLook } from './tile-state';
+import { holeFor, Statue, type Hole } from './statue';
+
+/** A tile's top: its radius and its height (the tile is a short octagonal drum centred on the ground). */
+const TILE_TOP_RADIUS = 0.52;
+const TILE_TOP = 0.06;
+
+/**
+ * The height at the table's centre the top edge of the view reaches when the camera follows a
+ * pawn on a tile `outer` from the centre at the configured view (placeCamera, landscape, no zoom).
+ */
+export function statueFit(camera: { fov: number; distance: number; height: number }, outer: number): number {
+  const down = Math.atan2(camera.height - 0.3, camera.distance) - THREE.MathUtils.degToRad(camera.fov) / 2;
+  return camera.height - (outer + camera.distance) * Math.tan(down);
+}
 
 /** A seat on the table: its id and which silhouette and colours it uses. */
 /**
@@ -92,6 +107,13 @@ export class BoardScene {
   private viewChanged = false;
   private returning = false;
   private pulse: { tile: number; t: number } | null = null;
+  /** The tiles at risk and gone (GDD 35 rules 27b-27e), over the baked table. */
+  private readonly tileStates: TileStates;
+  /** The actor's statue at the centre (GDD 35 rules 27g–27j); null when no actor has one. */
+  private readonly statue: Statue | null = null;
+  private readonly bufferSize = new THREE.Vector2();
+  /** Reduced motion (GDD 24 rule 3): a tile at risk does not blink. */
+  private still = false;
   private readonly radius: number;
   /** True while the camera still glides toward its target. */
   private gliding = true;
@@ -138,7 +160,20 @@ export class BoardScene {
     const glow = new THREE.Group();
     this.addDecor(still, glow, radius, opts.cheap);
     this.bake(still, labels, shadows);
+    this.tileStates = new TileStates(this.scene, TILE_TOP_RADIUS, TILE_TOP + 0.002, cfg.screenTiming.tileRiskBlinkHz, renderer.capabilities.getMaxAnisotropy());
     this.bakeGlow(glow);
+    const statueOf = pack.rules.actors?.find(a => a.statue)?.statue;
+    if (statueOf) {
+      // GDD 35 rule 27g: the pedestal keeps off the innermost ring of tiles.
+      const rings = this.spots.map(s => Math.hypot(s.x, s.z));
+      const inner = Math.min(...rings), outer = Math.max(...rings);
+      // Rule 27g: never taller than the follow camera shows from the farthest tile, so its head is always in view.
+      const fit = statueFit(cfg.camera, outer) * cfg.statue.frameShare;
+      this.statue = new Statue(Math.min(statueOf.height, fit), inner - TILE_TOP_RADIUS - 0.12, cfg.statue);
+      this.statue.object.castShadow = shadows;
+      this.statue.object.receiveShadow = shadows;
+      this.scene.add(this.statue.object);
+    }
     this.applyNight();
     for (const s of seats) this.addPawn(s);
     this.restAll();
@@ -204,6 +239,86 @@ export class BoardScene {
   /** Briefly lifts the tile a pawn landed on. */
   pulseTile(index: number): void { this.pulse = { tile: index, t: 0 }; }
 
+  /** Shows tile `index` at risk or gone, or as itself with null (GDD 35 rules 27b-27e). */
+  setTileState(index: number, look: TileLook | null): void {
+    const s = this.spots[index];
+    if (!s) return;
+    this.tileStates.set(index, s.x, s.z, look);
+    this.viewChanged = true;
+  }
+
+  /** The tiles' states as the table shows them (GDD 35 rule 27b), for the checks. */
+  get tileLooks(): TileStates['looks'] { return this.tileStates.looks; }
+
+  /**
+   * Where each tile in a state falls on screen, in CSS pixels, for the contrast check (GDD 35
+   * AC-11): points on its mark (the stripes' band, or the dashed outline) and on the ground just
+   * outside it; `clear` when no pawn stands on it, the statue does not cover it and it is all on screen.
+   */
+  get tileMarks(): { index: number; look: TileLook; mark: [number, number][]; ground: [number, number][]; clear: boolean }[] {
+    this.camera.updateMatrixWorld();
+    const css = this.renderer.domElement.getBoundingClientRect();
+    const toScreen = (v: THREE.Vector3): [number, number] => {
+      const p = v.clone().project(this.camera);
+      return [css.left + (p.x * 0.5 + 0.5) * css.width, css.top + (0.5 - p.y * 0.5) * css.height];
+    };
+    const ring = (c: THREE.Vector3, r: number, y: number, n: number): [number, number][] =>
+      Array.from({ length: n }, (_, k) => toScreen(new THREE.Vector3(c.x + Math.cos(k / n * Math.PI * 2) * r, y, c.z + Math.sin(k / n * Math.PI * 2) * r)));
+    const ray = new THREE.Raycaster();
+    const out: { index: number; look: TileLook; mark: [number, number][]; ground: [number, number][]; clear: boolean }[] = [];
+    for (const [key, look] of Object.entries(this.tileStates.looks.tiles)) {
+      const index = Number(key), s = this.spots[index];
+      if (!s) continue;
+      const c = new THREE.Vector3(s.x, TILE_TOP, s.z);
+      // The stripes fill the band from 0.62 to 1 of the radius; the dashes run at 0.78 and 0.92 (tile-state.ts).
+      const radii = look === 'at_risk' ? [0.7, 0.8, 0.9, 0.96] : [0.78, 0.85, 0.92];
+      const mark = radii.flatMap(k => ring(c, TILE_TOP_RADIUS * k, TILE_TOP + 0.002, 48));
+      const ground = ring(c, TILE_TOP_RADIUS * 1.3, 0.005, 24);
+      const onPawn = [...this.pawns.values()].some(p => Math.hypot(p.group.position.x - s.x, p.group.position.z - s.z) < 1.1);
+      let covered = false;
+      if (this.statue) {
+        const dir = c.clone().sub(this.camera.position);
+        ray.set(this.camera.position, dir.clone().normalize());
+        ray.far = dir.length();
+        covered = ray.intersectObject(this.statue.object, false).length > 0;
+      }
+      const inside = [...mark, ...ground].every(([x, y]) => x >= css.left && y >= css.top && x < css.right && y < css.bottom);
+      out.push({ index, look: look as TileLook, mark, ground, clear: !onPawn && !covered && inside });
+    }
+    return out;
+  }
+
+  /** Reduced motion on or off (GDD 24 rule 3): on, a tile at risk keeps its stripes steady. */
+  setStill(on: boolean): void { this.still = on; this.viewChanged = true; }
+
+  /** The statue gives its jolt: its actor acts (GDD 35 rule 27h). Nothing without a statue. */
+  statueJolt(): void { this.statue?.jolt(); }
+
+  /** The statue as the table shows it, for the checks; null without one. */
+  get statueLook(): { height: number; facing: number; holes: number; moving: boolean; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null {
+    const s = this.statue;
+    if (!s) return null;
+    // How many pawns the statue stands in front of: the ones a hole must show (GDD 35 rule 27i).
+    const ray = new THREE.Raycaster();
+    let hidden = 0;
+    const hiddenAt: [number, number][] = [];
+    const css = this.renderer.domElement.getBoundingClientRect();
+    for (const pawn of this.pawns.values()) {
+      const at = pawn.group.position.clone(); at.y += 0.4;
+      const dir = at.clone().sub(this.camera.position);
+      const far = dir.length();
+      ray.set(this.camera.position, dir.normalize());
+      ray.far = far;
+      if (ray.intersectObject(s.object, false).length > 0) {
+        hidden++;
+        const v = at.clone().project(this.camera);
+        hiddenAt.push([css.left + (v.x * 0.5 + 0.5) * css.width, css.top + (0.5 - v.y * 0.5) * css.height]);
+      }
+    }
+    const head = new THREE.Vector3(0, s.height, 0).project(this.camera);
+    return { height: s.height, facing: s.facing, holes: s.openHoles, moving: s.moving, hidden, hiddenAt, headInView: Math.abs(head.x) <= 1 && Math.abs(head.y) <= 1 && head.z < 1 };
+  }
+
   /** A short text rising over a pawn, like "+50". */
   /**
    * The pill for an attribute change over a pawn: "+50 [coin]", "−30 [coin]".
@@ -245,6 +360,8 @@ export class BoardScene {
    * materials of figures.ts stay, the next table uses them again.
    */
   dispose(): void {
+    this.tileStates.dispose();
+    this.statue?.dispose();
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
@@ -262,8 +379,8 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
-      || [...this.pawns.values()].some(p => p.hops.length > 0);
+    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
+      || (this.statue?.moving ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
   /**
@@ -333,6 +450,7 @@ export class BoardScene {
       this.applyNight();
     }
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
+    this.tileStates.update(dt, this.still);
     if (this.pulse) {
       this.pulse.t += dt;
       const len = this.cfg.screenTiming.tilePulseSeconds;
@@ -358,6 +476,26 @@ export class BoardScene {
       if (Math.abs(this.userYaw) < 0.005 && Math.abs(this.userZoom) < 0.005) { this.userYaw = 0; this.userZoom = 0; this.returning = false; }
     }
     this.placeCamera(dt);
+    if (this.statue) this.updateStatue(dt);
+  }
+
+  /** The statue looks at the player of the turn, glows by night, and opens a hole in front of each pawn. */
+  private updateStatue(dt: number): void {
+    const s = this.statue!;
+    const at = this.focusId ? this.pawns.get(this.focusId)?.group.position ?? this.focus : this.focus;
+    s.lookAt(at.x, at.z);
+    s.setGlow(this.nightNow * this.cfg.statue.nightGlow);
+    s.update(dt, this.still);
+    this.camera.updateMatrixWorld();
+    this.renderer.getDrawingBufferSize(this.bufferSize);
+    const holes: Hole[] = [];
+    const p = new THREE.Vector3();
+    for (const pawn of this.pawns.values()) {
+      p.copy(pawn.group.position); p.y += 0.4;
+      const h = holeFor(p, this.camera, this.bufferSize.x, this.bufferSize.y, this.cfg.statue.holeRadius);
+      if (h) holes.push(h);
+    }
+    s.setHoles(holes);
   }
 
   /** Draws a frame. */
@@ -410,7 +548,7 @@ export class BoardScene {
   /** The tiles and their markers into `still`; returns where each tile's number lies. */
   private addTiles(still: THREE.Group): LabelSpot[] {
     const len = this.pack.board.length;
-    const geo = new THREE.CylinderGeometry(0.52, 0.56, 0.12, 8);
+    const geo = new THREE.CylinderGeometry(TILE_TOP_RADIUS, 0.56, TILE_TOP * 2, 8);
     const labels: LabelSpot[] = [];
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);

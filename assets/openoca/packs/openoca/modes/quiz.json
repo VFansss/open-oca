@@ -2,6 +2,20 @@
   "id": "quiz",
   "name": "The wise goose",
   "description": "A round board and a question on every coloured tile: answer right and take its feather. Whoever collects all six wins.",
+  "how_to_play": [
+    {
+      "title": "The goal",
+      "text": "Collect the six feathers, one per category. The board goes round."
+    },
+    {
+      "title": "Questions",
+      "text": "On a coloured tile you answer: right takes its feather. Right on one you hold: roll again."
+    },
+    {
+      "title": "Other tiles",
+      "text": "Surprise: something happens. Well: an even number gets you out."
+    }
+  ],
   "board": "boards/quiz-42.json",
   "tiles": "tiles/quiz.json",
   "attributes": "attributes/quiz.json",

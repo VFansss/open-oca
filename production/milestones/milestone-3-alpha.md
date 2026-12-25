@@ -1,30 +1,36 @@
 # Milestone: 3 — Alpha
 
-> **Stato**: BOZZA (2026-12-06; criteri aggiornati come checklist il 2026-12-13 con ciò che il Vertical Slice ha già portato) — da confermare con l'utente
+> **Stato**: Attiva (aperta il 2026-12-25, alla chiusura del Vertical Slice; bozza del 2026-12-06, criteri come checklist dal 2026-12-13, confermata dall'utente il 2026-12-25). Senza date: si chiude quando ogni casella è spuntata, o tagliata con una decisione scritta, e `/gate-check` passa. Lo stage del progetto resta Polish (gate di milestone, decisione dell'utente 2026-12-25).
 
 ## Overview
 
 - **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Alpha
-- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
+- **Lavoro**: per caselle, senza sprint né storie ("build over ceremony", decisione dell'utente 2026-12-07)
 
 ## Milestone Goal
 
-Tutte le funzioni della v1 presenti, anche in forma grezza: l'amministrazione
-della stanza, la modalità spettatore e le partite registrate da sfidare offline
-(ghost). Alla fine non manca nessuna funzione: resta da lucidare. *L'oca master
+Prima di tutto, la domanda del concept: **il gioco diverte?** (Pilastro 2, le due
+domande per iscritto). Poi tutte le funzioni della v1 presenti, anche in forma
+grezza: l'amministrazione della stanza e le partite registrate da sfidare offline
+(ghost). Lo spettatore c'è già dal Vertical Slice. Alla fine non manca nessuna funzione: resta da lucidare. *L'oca master
 che lancia eventi in diretta (29) e passa il ruolo è spostata alla Full Vision,
 con i pack della community (decisione dell'utente 2026-12-14).*
 
 ## Success Criteria
 
-Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `[ ]` da fare.
+Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `[ ]` da fare · `[-]` tagliato o spostato.
+**(tu)** = serve l'utente; **(Claude)** = codice o documenti.
 
-- [ ] Ogni sistema Alpha (16, 28, 33) ha il suo GDD ed è costruito *(niente epic né storie: "build over ceremony", decisione 2026-12-07)*
+- [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2): le due domande per iscritto ("lo rigiocheresti?", "racconta un imprevisto che ti è rimasto"). *Prima casella: è la prova del concept (dal Vertical Slice, decisione dell'utente 2026-12-25).*
+- [x] **(Claude)** `/architecture-review` dopo quiz, coop, attori e figure (gate del Vertical Slice, 2026-12-25): `architecture.md` e la tracciabilità aggiornate. Fatto il 2026-12-25: CONCERNS senza bloccanti, 54 requisiti (39 coperti, 15 dai GDD, 0 lacune), [report](../../docs/architecture/architecture-review-2026-12-25.md).
+- [x] **(Claude)** ADR-0014, gli attori (2026-12-25).
+- [ ] **(Claude)** Ogni sistema Alpha (28, 33) ha il suo GDD ed è costruito, in quest'ordine: prima 28 (la stanza: la pausa per tutti), poi 33 (il ghost, che si progetta su ADR-0001 e ADR-0014). *Niente epic né storie: "build over ceremony", decisione 2026-12-07.*
 - [x] Uno spettatore entra in una partita in corso da un link e la segue senza poter agire *(fatto nel Vertical Slice: chi entra senza posto guarda, "Spettatori: N"; GDD 6 AC-24)*
 - [~] Chi ospita gestisce la stanza: espelle ✅ e fa giocare l'IA al posto di chi è uscito ✅ (GDD 6 regola 8d); **mette in pausa per tutti** da fare
 - [-] L'oca master lancia un evento durante la partita (sistema 29) e passa il ruolo. *Spostati alla Full Vision (2026-12-14).*
-- [ ] Una partita registrata si rigioca come ghost e dà lo stesso log (sistema 33; il record e il replay ci sono già, ADR-0001)
+- [ ] **(Claude)** Una partita registrata si rigioca come ghost e dà lo stesso log (sistema 33; il record e il replay ci sono già, ADR-0001)
+- [ ] **(Claude, poi tu sul dispositivo)** I comandi fisici rivisti insieme: il gamepad (BUG-005, M-08: un pad sul PC e i controlli del Retroid) e i tasti che non fanno niente in alcune carte (BUG-006). *Dal Vertical Slice (decisione dell'utente 2026-12-25).*
 - [ ] Nessun bug S1 aperto; i bug S2 hanno un piano
 - [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati
 
@@ -32,18 +38,19 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 
 ### Must Ship (Milestone Fails Without These)
 
-| Feature | Design Doc | Owner | Sprint Target | Status |
+| Feature | Design Doc | Owner | Ordine | Status |
 |---------|-----------|-------|--------------|--------|
-| 28 Ruoli e amministrazione della stanza | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| 16 Modalità spettatore | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| 33 Ghost: partite registrate e sfide offline | — (da scrivere) | utente + Claude | da pianificare | Not Started; il registro di partita esiste già |
+| 28 Ruoli e amministrazione della stanza | — (da scrivere) | utente + Claude | 1° | In parte: espulsione e IA al posto di chi esce ci sono (GDD 6 regola 8d); manca la pausa per tutti |
+| 16 Modalità spettatore | GDD 6 (AC-24) | utente + Claude | — | Fatta nel Vertical Slice ("Spettatori: N") |
+| 33 Ghost: partite registrate e sfide offline | — (da scrivere) | utente + Claude | 2° | Not Started; il registro di partita esiste già (ADR-0001, ADR-0014) |
 
 ### Should Ship (Planned but Cuttable)
 
-| Feature | Design Doc | Owner | Sprint Target | Cut Impact | Status |
+| Feature | Design Doc | Owner | Ordine | Cut Impact | Status |
 |---------|-----------|-------|--------------|-----------|--------|
-| Server dedicato headless (opzionale) | GDD 6 | utente + Claude | da pianificare | si resta P2P | da progettare nel GDD 6 |
-| Temi aggiuntivi | themes.md | utente | da pianificare | meno varietà | da fare |
+| Server dedicato headless (opzionale) | GDD 6, ADR-0013 | utente + Claude | dopo i Must Ship | resta il relay di ADR-0013 (con il self-hosting su Bun) | da progettare nel GDD 6 |
+| Temi aggiuntivi | themes.md | utente | quando vuoi | meno varietà | da fare |
+| Modalità 3: carte in mano, PvP (3 carte, una prima del tiro: spingi, scambia, scudo, dado doppio, ruba) | — (da scrivere, GDD 36) | utente + Claude | dopo i Must Ship | restano classica, sprint, quiz e coop | decisa a grandi linee il 2026-12-22; spostata dal Vertical Slice (utente, 2026-12-25) |
 
 ### Stretch Goals (Only if Ahead of Schedule)
 
@@ -63,7 +70,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 
 | Risk | Probability | Impact | Mitigation | Owner | Status |
 |------|------------|--------|-----------|-------|--------|
-| Ruoli e spettatore complicano la rete | Media | Alto | prevederli già nel GDD 6 (VS) | Claude | aperto |
+| Ruoli complicano la rete | Media | Alto | lo spettatore c'è già senza problemi; la pausa per tutti passa dal regista come un'azione | Claude | aperto |
 
 ## Dependencies
 
@@ -71,14 +78,14 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 
 | Feature | Depends On | Owner of Dependency | Status |
 |---------|-----------|-------------------|--------|
-| Spettatore (16) | Rete (6), Timeline (20), Ruoli (28) | Claude | VS |
-| Ghost (33) | Regista (1), Pack (2), Vittoria (11) | Claude | MVP |
+| Spettatore (16) | Rete (6), Timeline (20), Ruoli (28) | Claude | fatto (VS) |
+| Ghost (33) | Regista (1), Pack (2), Vittoria (11), Attori (ADR-0014) | Claude | pronte |
 
 ### External Dependencies
 
 | Dependency | Provider | Status | Risk if Delayed |
 |-----------|---------|--------|----------------|
-| Milestone 2 (Vertical Slice) chiusa | — | futura | tutto slitta |
+| Milestone 2 (Vertical Slice) chiusa | — | chiusa il 2026-12-25 (gate di milestone, CONCERNS accettati) | — |
 
 ## Review Schedule
 

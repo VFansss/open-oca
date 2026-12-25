@@ -10,7 +10,7 @@ import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Attribute, Board, Categories, Figure, EFFECT_TYPES, Effect, EventDef, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
   type Category, type ClockSetting, type Question, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -46,6 +46,8 @@ export interface Pack {
   readonly questions: ReadonlyMap<string, readonly Question[]>;
   /** GDD 34 rule 4: the attribute that counts laps, or null. */
   readonly lapsAttribute: string | null;
+  /** GDD 35 rule 10: the played Mode is everyone against everyone, or one team. */
+  readonly kind: 'pvp' | 'coop';
   readonly themes: ReadonlyMap<string, Theme>;
   /** D6: FNV-1a 64 of the pack's files; a match record names the pack by it (ADR-0001). */
   readonly hash: string;
@@ -83,6 +85,8 @@ export interface PackMode {
   readonly id: string;
   readonly name: Text;
   readonly description: Text | undefined;
+  /** GDD 14 rule 20b: "How to play", in order; empty when the pack gives none. */
+  readonly howToPlay: readonly HowToPlay[];
   /** The Mode's file and its parents', and its resource files (GDD 14, F2). */
   readonly files: readonly string[];
   /** The Mode's own rules, before any Ruleset. */
@@ -109,6 +113,8 @@ export interface PackMode {
   readonly themeQuestions: ReadonlyMap<string, ReadonlyMap<string, readonly Question[]>>;
   /** GDD 34 rule 4: the attribute that counts laps, or null. */
   readonly lapsAttribute: string | null;
+  /** GDD 35 rule 10: everyone against everyone, or one team. */
+  readonly kind: 'pvp' | 'coop';
 }
 
 /** A Ruleset as the validator resolved it (GDD 14 rule 21): with which rules. */
@@ -346,6 +352,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     categories: mode.categories,
     questions: mode.themeQuestions.get(rs.defaultTheme ?? rs.themes[0]) ?? new Map(),
     lapsAttribute: mode.lapsAttribute,
+    kind: mode.kind,
     themes,
     hash: packHash(root),
     audio: audioOf(root, readable),
@@ -372,11 +379,18 @@ interface Layout {
   readonly categories: string | null;
 }
 
+/** One paragraph of a Mode's "How to play" (GDD 14 rule 20b). */
+export interface HowToPlay {
+  readonly title: Text;
+  readonly text: Text;
+}
+
 /** A Mode before its resources are checked: where they are, and its own files. */
 interface ModeSource {
   readonly id: string;
   readonly name: Text;
   readonly description: Text | undefined;
+  readonly howToPlay: readonly HowToPlay[];
   /** GDD 19 rule 3: the Mode's clock, or null when the lobby chooses. */
   readonly time: ClockSetting | null;
   readonly layout: Layout;
@@ -384,6 +398,8 @@ interface ModeSource {
   readonly own: readonly string[];
   /** GDD 34 rule 4: the attribute that counts laps, or null. */
   readonly lapsAttribute: string | null;
+  /** GDD 35 rule 10. */
+  readonly kind: 'pvp' | 'coop';
 }
 
 type Obj = Record<string, JsonValue>;
@@ -391,7 +407,7 @@ type Obj = Record<string, JsonValue>;
 /** GDD 14 rule 24: the root files of a pack without `modes/`, as the Mode `default`. */
 function implicitMode(manifest: Manifest, themes: ReadonlyMap<string, Theme>): ModeSource {
   return {
-    id: IMPLICIT_ID, name: manifest.name, description: undefined, time: null, own: [], lapsAttribute: null,
+    id: IMPLICIT_ID, name: manifest.name, description: undefined, howToPlay: [], time: null, own: [], lapsAttribute: null, kind: 'pvp',
     layout: { board: FILES.board, rules: FILES.rules, tiles: [FILES.tileTypes], attributes: [FILES.attributes], events: [FILES.events], themes: [...themes.keys()].sort(), categories: null },
   };
 }
@@ -407,6 +423,18 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     const def = parse(ModeDef, file, new Map([[file, chain.doc]]), problems);
     if (!def) continue;
     checkText(problems, file, 'name', def.name, lang, true);
+    def.how_to_play?.forEach((h, i) => {
+      const at = joinPath('how_to_play', i);
+      checkText(problems, file, joinPath(at, 'title'), h.title, lang, true);
+      checkText(problems, file, joinPath(at, 'text'), h.text, lang, false);
+      // Short and to the point (GDD 14 rule 20b): a longer text is read, with a warning, in every language.
+      for (const [k, max] of [['title', HOW_TO_PLAY_TITLE_CHARS], ['text', HOW_TO_PLAY_TEXT_CHARS]] as const) {
+        const t = h[k];
+        for (const [language, value] of typeof t === 'string' ? [[lang, t]] : Object.entries(t)) {
+          if (value.length > max) problems.warn(file, joinPath(at, k), 'how_to_play_long', { language, length: value.length, max });
+        }
+      }
+    });
     const one = (ref: string, folder: string, key: string): string | null => refFiles(ref, folder, readable, problems, file, key)?.[0] ?? null;
     const board = one(def.board, 'boards', 'board');
     const rules = one(def.rules, 'rules', 'rules');
@@ -417,7 +445,7 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     const categories = def.categories === undefined ? null : one(def.categories, 'categories', 'categories');
     if (!board || !rules || !tiles || !attributes || !events || !themeIds || (def.categories !== undefined && !categories)) continue;
     out.push({
-      id, name: def.name, description: def.description, time: def.time ?? null, own: chain.files, lapsAttribute: def.laps_attribute ?? null,
+      id, name: def.name, description: def.description, howToPlay: def.how_to_play ?? [], time: def.time ?? null, own: chain.files, lapsAttribute: def.laps_attribute ?? null, kind: def.kind ?? 'pvp',
       layout: { board, rules, tiles, attributes, events, themes: themeIds, categories },
     });
   }
@@ -545,6 +573,7 @@ class UnknownLedger {
 function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<string>, themes: ReadonlyMap<string, Theme>, lang: string, problems: ProblemList, ledger: UnknownLedger): PackMode | null {
   const L = src.layout;
   const rules = parse(Rules, L.rules, docs, problems);
+  if (rules) withActors(rules, problems, L.rules);
 
   const attributes = new Map<string, Attribute>();
   let position: PositionAttribute | null = null;
@@ -619,6 +648,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     effectGroups: new Set(),
     categories: categoriesOk ? new Set(categories.map(c => c.id)) : null,
     wrap: board?.wrap === true,
+    tileChanges: new Set(),
   };
   // GDD 14 decision 6: an event id is one event, in every group and file the Mode uses.
   const seen = new Set<string>();
@@ -627,6 +657,9 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
   const tiles = board && tilesOk ? checkBoard(ctx, L.board, board, tileTypes) : null;
   if (rules) checkRules(ctx, L.rules, rules, tilesOk ? tileTypes : null, eventsOk ? events : null);
   if (rules) checkWin(ctx, L.rules, rules.win, categories.length > 0);
+  // A pack without modes/ has no Mode file to say its kind: a team's win makes it coop (GDD 35 rule 26).
+  const kind = src.id === IMPLICIT_ID && rules?.win.type === 'team' ? 'coop' : src.kind;
+  if (rules) checkKind(problems, L.rules, kind, rules.win);
   // GDD 34 rules 4 and 7: the laps' attribute and each category's token are attributes of the player.
   const playerAttr = (id: string, file: string, at: string): void => {
     if (!attrsOk) return;
@@ -686,7 +719,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     themeFiles.set(t, [...own, ...(themes.get(t)?.music?.tracks ?? []).map(tr => musicPath(t, tr.file))]);
   }
   return {
-    id: src.id, name: src.name, description: src.description,
+    id: src.id, name: src.name, description: src.description, howToPlay: src.howToPlay,
     files: [...src.own, L.board, L.rules, ...L.tiles, ...L.attributes, ...L.events, ...(L.categories ? [L.categories] : []), commonQuestions].filter(f => readable.has(f)),
     rules, time: src.time, attributes, position,
     tileTypes: new Map(Object.entries(tileTypes)),
@@ -699,6 +732,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     categories,
     themeQuestions,
     lapsAttribute: src.lapsAttribute,
+    kind,
   };
 }
 
@@ -732,6 +766,12 @@ function checkQuestions(ctx: Context, file: string, docs: ReadonlyMap<string, Js
 function checkWin(ctx: Context, file: string, win: Rules['win'], hasCategories: boolean): void {
   if (win.type === 'collect' && !hasCategories) ctx.problems.error(file, 'win', 'collect_without_categories');
   if (win.type !== 'collect' && ctx.wrap) ctx.problems.error(file, 'win', 'wrap_without_finish', { type: win.type });
+}
+
+/** GDD 35 rule 10: a `coop` Mode wins as a team, a `pvp` one never does. */
+function checkKind(problems: ProblemList, file: string, kind: 'pvp' | 'coop', win: Rules['win']): void {
+  if (kind === 'coop' && win.type !== 'team') problems.error(file, 'win', 'coop_without_team_win');
+  if (kind === 'pvp' && win.type === 'team') problems.error(file, 'win', 'team_win_in_pvp');
 }
 
 /** An event with a theme's words over it; its effects are the event's own (GDD 32 rule 12, GDD 14 rule 25). */
@@ -892,11 +932,15 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   }
   const merged = rules as Rules;
   const known = new Set([...mode.events.keys(), ...[...mode.themeEvents.values()].flatMap(e => [...e.keys()])]);
-  if (merged.director && def.director) {
-    if (!known.has(merged.director.group)) problems.error(file, 'director.group', 'unknown_group', { id: merged.director.group });
-    const p = merged.director.presence;
-    if (p.min > p.max) problems.error(file, 'director.presence', 'director_presence_range', { min: p.min, max: p.max });
+  // GDD 35 rule 9: a Ruleset's older `director` key is its actor `director`; `null` takes the actors away.
+  if (def.director !== undefined) {
+    delete merged.director;
+    if (def.actors !== undefined && def.actors !== null) problems.error(file, 'director', 'director_and_actors', {});
+    else if (def.director === null) delete merged.actors;
+    else { merged.actors = [legacyActor(def.director)]; problems.warn(file, 'director', 'director_renamed', {}); }
   }
+  if (def.actors || (def.director && !def.actors)) checkActors(merged.actors ?? [], problems, file, known, null);
+  if (def.win) checkKind(problems, file, mode.kind, merged.win);
   const span = (key: 'total' | 'humans', low: number, high: number): readonly [number, number] | null => {
     const v = def.players?.[key];
     if (!v) return null;
@@ -910,7 +954,7 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   const themes = mode.themes.filter(t => allowed.includes(t));
   const dflt = def.theme?.default ?? null;
   if (dflt !== null && !themes.includes(dflt)) problems.error(file, 'theme.default', 'theme_not_in_mode', { id: dflt, mode: mode.id });
-  const groups = [...new Set([...mode.effectGroups, ...merged.triggers.map(t => t.group), ...(merged.director ? [merged.director.group] : [])])].sort();
+  const groups = [...new Set([...mode.effectGroups, ...merged.triggers.map(t => t.group), ...(merged.actors ?? []).map(a => a.group)])].sort();
   // Rule 14: every group the match can draw from has an event in every theme it can be played with.
   for (const t of themes) {
     const evFile = mode.themeFiles.get(t)?.find(f => f.endsWith('/events.json'));
@@ -1110,10 +1154,12 @@ interface Context {
   readonly categories: ReadonlySet<string> | null;
   /** GDD 34 rule 1: the Mode's board wraps. */
   readonly wrap: boolean;
+  /** GDD 35 rule 15: the `flood`/`drain` counts the Mode's effects use (`level`, `count`). */
+  readonly tileChanges: Set<string>;
 }
 
 /** Checks one list of effects; `entity` is who receives them (`player` for tiles and events). */
-function checkEffects(ctx: Context, file: string, path: string, effects: readonly Effect[]): void {
+function checkEffects(ctx: Context, file: string, path: string, effects: readonly Effect[], inOption = false): void {
   const { problems } = ctx;
   effects.forEach((e, i) => {
     const at = joinPath(path, i);
@@ -1123,7 +1169,10 @@ function checkEffects(ctx: Context, file: string, path: string, effects: readonl
         if (!ctx.attributes) break;
         const def = ctx.attributes.get(e.attribute);
         if (!def) { problems.error(file, joinPath(at, 'attribute'), 'unknown_attribute', { id: e.attribute }); break; }
-        if (!(def.entities ?? ['player']).includes('player')) problems.error(file, at, 'attribute_entity', { id: e.attribute, entity: 'player' });
+        // GDD 35 rule 6: with `actor`, an attribute of that actor.
+        const entity = e.actor !== undefined ? `actor:${e.actor}` : 'player';
+        if (e.actor !== undefined && e.who !== undefined) problems.error(file, at, 'effect_shape', { what: 'actor | who' });
+        if (!(def.entities ?? ['player']).includes(entity)) problems.error(file, at, 'attribute_entity', { id: e.attribute, entity });
         const forms = [e.delta !== undefined, e.min !== undefined || e.max !== undefined, e.set !== undefined].filter(Boolean).length;
         if (forms !== 1 || ((e.min === undefined) !== (e.max === undefined))) problems.error(file, at, 'effect_shape', { what: 'delta | min+max | set' });
         else checkRange(ctx, file, at, e.min, e.max);
@@ -1147,10 +1196,21 @@ function checkEffects(ctx: Context, file: string, path: string, effects: readonl
       case 'question':
         if (ctx.categories && !ctx.categories.has(e.category)) problems.error(file, joinPath(at, 'category'), 'unknown_category', { id: e.category });
         break;
+      case 'flood':
+      case 'drain':
+        ctx.tileChanges.add(e.count === 'level' ? 'level' : 'count');
+        break;
       default:
         break;
     }
+    // GDD 35 rule 13: `among` only with `chosen`; `chosen` only in an option, which a player chooses.
+    if ('among' in e && e.among !== undefined && e.who !== 'chosen') problems.error(file, joinPath(at, 'among'), 'among_without_chosen');
+    if ('who' in e && e.who === 'chosen' && !inOption) problems.error(file, joinPath(at, 'who'), 'chosen_outside_option');
   });
+  if (inOption) {
+    const among = new Set(effects.filter(e => 'who' in e && e.who === 'chosen').map(e => ('among' in e ? e.among : undefined) ?? 'free'));
+    if (among.size > 1) problems.error(file, path, 'chosen_among_mismatch');
+  }
 }
 
 function checkRange(ctx: Context, file: string, at: string, min: number | undefined, max: number | undefined): void {
@@ -1183,7 +1243,7 @@ function checkEvent(ctx: Context, file: string, at: string, ev: EventDef): void 
     if (ev.options!.length < 2 || ev.options!.length > MAX_OPTIONS) ctx.problems.error(file, joinPath(at, 'options'), 'event_options_count', { count: ev.options!.length, max: MAX_OPTIONS });
     ev.options!.forEach((o, j) => {
       checkText(ctx.problems, file, joinPath(joinPath(joinPath(at, 'options'), j), 'label'), o.label, ctx.lang, true);
-      checkEffects(ctx, file, joinPath(joinPath(joinPath(at, 'options'), j), 'effects'), o.effects);
+      checkEffects(ctx, file, joinPath(joinPath(joinPath(at, 'options'), j), 'effects'), o.effects, true);
     });
   }
   if (ev.default !== undefined && (!hasOptions || ev.default < 0 || ev.default >= ev.options!.length)) ctx.problems.error(file, joinPath(at, 'default'), 'event_default', { default: ev.default });
@@ -1252,26 +1312,83 @@ const ALLOWED_CONDITIONS: Readonly<Record<TriggerRule['at'], readonly string[]>>
   match_start: ['for_each'],
   round_start: ['for_each', 'round'],
   round_end: ['for_each', 'round'],
-  loop_start: ['round', 'loop'],
-  loop_end: ['round', 'loop'],
-  tile_landed: ['round', 'tiles', 'tile_types'],
+  loop_start: ['round', 'loop', 'subject'],
+  loop_end: ['round', 'loop', 'subject'],
+  tile_landed: ['round', 'tiles', 'tile_types', 'subject'],
   attribute_threshold: ['round', 'attribute', 'at_most', 'at_least'],
 };
-const CONDITION_KEYS = ['for_each', 'round', 'tiles', 'tile_types', 'loop', 'attribute', 'at_most', 'at_least'] as const;
+const CONDITION_KEYS = ['for_each', 'round', 'tiles', 'tile_types', 'loop', 'attribute', 'at_most', 'at_least', 'subject'] as const;
 const ROUND_POINTS = new Set(['match_start', 'round_start', 'round_end']);
 /** The periods a `time_of_day` condition may name (GDD 10; GDD 19 rule 6). */
 export const TIMES_OF_DAY = ['dawn', 'day', 'dusk', 'night'] as const;
 
+/**
+ * GDD 35 rule 9: the `director` block of older packs as the actor `director`. Its name is empty:
+ * the interface names it from its own strings ("The director"), so no text lives in the code.
+ */
+export function legacyActor(d: DirectorPresence): Actor {
+  return { id: 'director', name: '', icon: 'director', presence: { chance: d.presence, every: d.every_loops }, group: d.group };
+}
+
+/** GDD 35 rule 9: turns a Mode's `director` block into its one actor, in place; both at once is an error. */
+function withActors(rules: Rules, problems: ProblemList, file: string): void {
+  if (!rules.director) return;
+  if (rules.actors) problems.error(file, 'director', 'director_and_actors', {});
+  else { rules.actors = [legacyActor(rules.director)]; problems.warn(file, 'director', 'director_renamed', {}); }
+  delete rules.director;
+}
+
+/** GDD 35 rules 1–3: unique ids, known groups, a presence window that is one. */
+function checkActors(actors: readonly Actor[], problems: ProblemList, file: string, groups: ReadonlySet<string> | null, used: Set<string> | null): void {
+  const ids = new Set<string>();
+  actors.forEach((a, i) => {
+    const at = joinPath('actors', i);
+    if (ids.has(a.id)) problems.error(file, joinPath(at, 'id'), 'duplicate_actor', { id: a.id });
+    ids.add(a.id);
+    used?.add(a.group);
+    if (groups && !groups.has(a.group)) problems.error(file, joinPath(at, 'group'), 'unknown_group', { id: a.group });
+    const p = a.presence?.chance;
+    if (p && p.min > p.max) problems.error(file, joinPath(at, 'presence'), 'actor_presence_range', { id: a.id, min: p.min, max: p.max });
+    else if (p && p.max === 0) problems.warn(file, joinPath(at, 'presence'), 'actor_never', { id: a.id });
+  });
+}
+
+/**
+ * GDD 35 rules 5 and 14–19: `flood`/`drain` need the Ruleset's `flood`, and `count: "level"` its
+ * level and table; the level is an attribute of an actor of the Ruleset. An actor's own event
+ * plays at once: it asks nobody, so it has no options.
+ */
+function checkFlood(ctx: Context, file: string, rules: Rules, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
+  const { problems } = ctx;
+  const f = rules.flood;
+  if (ctx.tileChanges.size > 0 && !f) problems.error(file, 'flood', 'flood_without_rules');
+  if (f) {
+    checkEffects(ctx, file, joinPath('flood', 'gone_effects'), f.gone_effects);
+    if (ctx.tileChanges.has('level') && (!f.level || !f.per_level)) problems.error(file, 'flood', 'flood_without_table');
+    if (f.level) {
+      if (!(rules.actors ?? []).some(a => a.id === f.level!.actor)) problems.error(file, joinPath('flood', 'level'), 'unknown_actor', { id: f.level.actor });
+      const def = ctx.attributes?.get(f.level.attribute);
+      if (ctx.attributes && !def) problems.error(file, joinPath('flood', 'level'), 'unknown_attribute', { id: f.level.attribute });
+      else if (def && !(def.entities ?? ['player']).includes(`actor:${f.level.actor}`)) problems.error(file, joinPath('flood', 'level'), 'attribute_entity', { id: f.level.attribute, entity: `actor:${f.level.actor}` });
+    }
+  }
+  // Only an actor that acts by itself plays its events as their subject; the others' groups are a player's (a trigger's).
+  if (events) for (const a of rules.actors ?? []) {
+    if (a.presence && (events[a.group] ?? []).some(e => e.options !== undefined)) problems.error(file, 'actors', 'actor_event_options', { id: a.id, group: a.group });
+  }
+  const win = rules.win;
+  if (win.type === 'team' && win.lose) {
+    if (!(rules.actors ?? []).some(a => a.id === win.lose!.actor)) problems.error(file, joinPath('win', 'lose'), 'unknown_actor', { id: win.lose.actor });
+    const def = ctx.attributes?.get(win.lose.attribute);
+    if (ctx.attributes && !def) problems.error(file, joinPath('win', 'lose'), 'unknown_attribute', { id: win.lose.attribute });
+  }
+}
+
 function checkRules(ctx: Context, file: string, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {
   const { problems } = ctx;
   if (rules.max_chain < 3) problems.warn(file, 'max_chain', 'max_chain_low', { value: rules.max_chain });
-  const dir = rules.director;
-  if (dir) {
-    ctx.usedGroups.add(dir.group);
-    if (ctx.groups && !ctx.groups.has(dir.group)) problems.error(file, 'director.group', 'unknown_group', { id: dir.group });
-    if (dir.presence.min > dir.presence.max) problems.error(file, 'director.presence', 'director_presence_range', { min: dir.presence.min, max: dir.presence.max });
-    else if (dir.presence.max === 0) problems.warn(file, 'director.presence', 'director_never', {});
-  }
+  checkActors(rules.actors ?? [], problems, file, ctx.groups, ctx.usedGroups);
+  checkFlood(ctx, file, rules, events);
   const ids = new Set<string>();
   rules.triggers.forEach((t, i) => {
     const at = joinPath('triggers', i);

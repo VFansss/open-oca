@@ -14,9 +14,11 @@ z.config({ jitless: true });
  * Version 3 (2026-12-13): the hello's comeback token, the seat's `standIn` (rule 8d).
  * Version 4 (2026-12-14): the room's `setup` (the lobby's choice, rule 4c) and `starting` (the
  * start countdown, rule 5b). Version 5 (2026-12-20): the room's `pack` (rule 3d), each seat's
- * `look`, and the guest's `look` message (GDD 31 rule 6b).
+ * `look`, and the guest's `look` message (GDD 31 rule 6b). Version 6 (2026-12-22): the record's log
+ * has `actorPresence` where it had `directorPresence` (GDD 35 rule 32): same messages, but a guest
+ * of version 5 would replay another log and fall out of sync, so it is refused up front.
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 /** Why the host turned a guest away, or closed the room. */
 export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed';
@@ -133,7 +135,7 @@ const color = z.int().check(z.minimum(0), z.maximum(63));
 const GuestAction = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('roll'), by: id }),
   z.strictObject({ type: z.literal('ack'), by: id }),
-  z.strictObject({ type: z.literal('choose'), by: id, option: z.int().check(z.minimum(0), z.maximum(99)) }),
+  z.strictObject({ type: z.literal('choose'), by: id, option: z.int().check(z.minimum(0), z.maximum(99)), target: z.optional(id) }),
 ]);
 
 const Guest = z.discriminatedUnion('t', [

@@ -3,6 +3,20 @@
   "extends": "classic",
   "name": "Sprint",
   "description": "A short run of 40 tiles: no exact finish, the first past the end wins. At night the director wakes up.",
+  "how_to_play": [
+    {
+      "title": "The race",
+      "text": "40 tiles, no exact finish: the first to reach the end wins."
+    },
+    {
+      "title": "Tiles and coins",
+      "text": "As in the classic game: 100 coins, bankrupt at 0."
+    },
+    {
+      "title": "The night",
+      "text": "At night the director also throws surprises at the start of the round."
+    }
+  ],
   "board": "boards/sprint-40.json",
   "rules": "rules/sprint.json"
 }

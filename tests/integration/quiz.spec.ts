@@ -19,12 +19,14 @@ async function open(page: Page, query: string): Promise<string[]> {
 }
 
 /** From the main menu to a quiz match: Local match, the Mode, Next, the theme, then Start in the lobby. */
-async function startQuiz(page: Page, theme?: string): Promise<void> {
+async function startQuiz(page: Page, theme?: string, ruleset?: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  if (ruleset) await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   if (theme) await page.locator('.lobby select.theme').selectOption(theme);
-  await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, false); });
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, false));
   await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
 }
 
@@ -45,7 +47,7 @@ function untilOwnQuestion(page: Page): Promise<boolean> {
 test('the wise goose is a Mode of the first step, under the classic (GDD 34 AC-01)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
   await page.locator('.mainmenu .newlocal').click();
-  await expect(page.locator('.picker .pill.mode')).toHaveText(['Classic', 'The wise goose', 'Sprint']);
+  await expect(page.locator('.picker .pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
   await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
   await expect(page.locator('.picker .about-mode h3')).toContainText('The wise goose');
   await shot(page, 'pick-mode');
@@ -185,9 +187,81 @@ test('a right answer turns green, gives the feather and its line in the log (GDD
   await expect(card.locator('.opts button').nth(right)).toHaveClass(/right/);
   await expect(card.locator('.opts button.wrong')).toHaveCount(0);
   await expect(card.locator('.who')).toContainText('right answer');
+  // The player's face over the card's top edge is whole, not cut by the card (playtest of 2026-12-21).
+  const faceTop = await card.locator('.face').evaluate(f => {
+    const r = f.getBoundingClientRect();
+    return f.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 8));
+  });
+  expect(faceTop).toBe(true);
   await shot(page, 'reveal-right');
   // After the reveal, the feather is held in the row.
   await page.evaluate(() => window.game!.step(180));
   await expect(page.locator('.players .player').first().locator('.tokens .feather.held')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('Feathers at stake: a question on a held feather says so, and a wrong answer loses it (GDD 34 rules 15b, 17c, AC-17, AC-18)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page, undefined, 'Feathers at stake');
+  // Answers right on every own question until one comes on a feather already held.
+  const found = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 60000 && g.scene === 'play'; n++) {
+      const s = g.state as { humanTurn: boolean };
+      if (s.humanTurn && document.querySelector('.card.question:not(.hidden) .opts button:not([disabled])')) {
+        if (document.querySelector('.card.question .note')) return true;
+        const drawn = (g.events as { type: string; order?: number[] }[]).filter(e => e.type === 'questionDrawn').at(-1)!;
+        g.press(`Digit${drawn.order!.indexOf(0) + 1}`);
+      } else if (s.humanTurn && !document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(found).toBe(true);
+  const card = page.locator('.card.question');
+  await expect(card.locator('.note')).toHaveText('Feather already held · right: roll again · wrong: you lose it');
+  await shot(page, 'held-feather-note');
+  const row = page.locator('.players .player').first().locator('.tokens .feather.held');
+  const before = await row.count();
+  const wrong = await page.evaluate(() => {
+    const drawn = (window.game!.events as { type: string; order?: number[] }[]).filter(e => e.type === 'questionDrawn').at(-1)!;
+    return drawn.order!.indexOf(0) === 0 ? 1 : 0;
+  });
+  await page.evaluate(k => { const g = window.game!; g.press(`Digit${k + 1}`); g.step(180); }, wrong);
+  await expect(row).toHaveCount(before - 1);
+  expect(errors).toEqual([]);
+});
+
+test('the wise goose: a question with nothing at stake is not asked, the log says so (GDD 34 rule 17d, AC-19)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  // Answers right on every own question until a question is skipped (anyone's).
+  const skipped = await page.evaluate(() => {
+    const g = window.game!;
+    const own = (): boolean => (g.events as { type: string }[]).some(e => e.type === 'questionSkipped');
+    for (let n = 0; n < 80000 && g.scene === 'play'; n++) {
+      if (own()) return true;
+      const s = g.state as { humanTurn: boolean };
+      if (s.humanTurn && document.querySelector('.card.question:not(.hidden) .opts button:not([disabled])')) {
+        const drawn = (g.events as { type: string; order?: number[] }[]).filter(e => e.type === 'questionDrawn').at(-1)!;
+        g.press(`Digit${drawn.order!.indexOf(0) + 1}`);
+      } else if (s.humanTurn && !document.querySelector('.card.question:not(.hidden)')) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(skipped).toBe(true);
+  // The screen runs behind the director: step until the line is shown.
+  const shown = await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 3000; n++) {
+      if (document.querySelector('.loglines li')?.textContent?.includes('feather already held: no question')) return true;
+      g.step(1, false);
+    }
+    return false;
+  });
+  expect(shown).toBe(true);
+  await page.evaluate(() => window.game!.step(1));
+  await shot(page, 'question-skipped');
   expect(errors).toEqual([]);
 });

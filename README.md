@@ -1,76 +1,187 @@
-<p align="center">
-  <img src="media/banner.svg" alt="Open Oca — the game of the goose, with surprises" width="100%" />
-</p>
+![Open Oca — 3D browser Game of the Goose with a Director, multiple themes, online rooms, and custom packs](media/banner.svg)
 
-<p align="center">
-  <a href="https://vfansss.github.io/open-oca/"><img src="https://img.shields.io/badge/%E2%96%B6%20play-in%20your%20browser-E8838F?style=for-the-badge" alt="Play in your browser" /></a>
-</p>
+[![Play in your browser](https://img.shields.io/badge/%E2%96%B6%20play-in%20your%20browser-D46373?style=for-the-badge)](https://vfansss.github.io/open-oca/)
+[![Build from source](https://img.shields.io/badge/build-from%20source-2F2740?style=for-the-badge)](BUILDING.md)
+[![Online room server](https://img.shields.io/badge/online-room%20server-4B845D?style=for-the-badge)](server/README.md)
+[![Support on PayPal](https://img.shields.io/badge/support-PayPal-0070BA?style=for-the-badge)](https://paypal.me/VFansss)
 
-<p align="center">
-  <a href="https://github.com/VFansss/open-oca/actions/workflows/build.yml"><img src="https://github.com/VFansss/open-oca/actions/workflows/build.yml/badge.svg?branch=master" alt="Build and deploy" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/VFansss/open-oca?color=blue" alt="License: AGPL-3.0" /></a>
-  <img src="https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7" />
-  <img src="https://img.shields.io/badge/three.js-r186-049EF4?logo=threedotjs&logoColor=white" alt="three.js r186" />
-  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20IT-5CB874" alt="Languages: EN | IT" />
-</p>
+[![Build and deploy](https://github.com/VFansss/open-oca/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/VFansss/open-oca/actions/workflows/build.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-D46373)](LICENSE)
+![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![three.js r186](https://img.shields.io/badge/three.js-r186-049EF4?logo=threedotjs&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Multiple themes with day and night](https://img.shields.io/badge/themes-multiple%20%7C%20day%20%26%20night-DFAD52)
+![Languages: EN | IT](https://img.shields.io/badge/i18n-EN%20%7C%20IT-5CB874)
 
 | Main menu | A surprise on the table |
-| :-: | :-: |
-| <a href="media/screenshots/screenshot-1.png"><img src="media/screenshots/screenshot-1.png" width="400" alt="The main menu over the pastel board" /></a> | <a href="media/screenshots/screenshot-2.png"><img src="media/screenshots/screenshot-2.png" width="400" alt="A match: the fortune teller's card, the players on the left, the turns at the bottom" /></a> |
+| :---: | :---: |
+| ![The main menu over the pastel 3D board](media/screenshots/screenshot-1.png) | ![A match: the fortune teller's card, the players on the left, the turn timeline at the bottom](media/screenshots/screenshot-2.png) |
 | Neon cyberpunk, by night | The lobby |
-| <a href="media/screenshots/screenshot-3.png"><img src="media/screenshots/screenshot-3.png" width="400" alt="The neon cyberpunk theme at night, with the barman's bet" /></a> | <a href="media/screenshots/screenshot-4.png"><img src="media/screenshots/screenshot-4.png" width="400" alt="The lobby: players, AI levels, theme and time of day" /></a> |
+| ![The neon cyberpunk theme at night, with the barman's bet](media/screenshots/screenshot-3.png) | ![The lobby: players, AI levels, theme and time of day](media/screenshots/screenshot-4.png) |
 
-**Open Oca** is the game of the goose, the classic race on a spiral of tiles, played on a 3D table in your browser. A *director* throws surprises on the table, every theme changes the landscape, the words and the music, and friends can join from anywhere with a room code. It is open source under the **GNU Affero General Public License v3.0**.
+*Screenshots of **Open Oca** running directly in the browser.*
 
-| | |
+**Open Oca** is an independent, open-source 3D **Game of the Goose** built for the browser — the classic race along a spiral of tiles, brought to life on an interactive `three.js` tabletop. A **Director** throws events and choices onto the table, multiple themes transform the diorama, wording, and soundtrack by day and by night, and friends can join from anywhere with a room code.
+
+| Field | Value |
 | :--- | :--- |
-| **Version** | `1.2.0` |
-| **Play** | <https://vfansss.github.io/open-oca/> |
-| **License** | `AGPL-3.0` |
+| **Version** | `1.3.0` |
+| **Play Online** | [vfansss.github.io/open-oca](https://vfansss.github.io/open-oca/) |
+| **License** | [AGPL-3.0](LICENSE) |
+| **Repository** | [github.com/VFansss/open-oca](https://github.com/VFansss/open-oca) |
+| **Platforms** | Web (Desktop, Mobile, Tablet, Handheld — no installation required) |
 | **Languages** | English, Italiano |
+| **Tech Stack** | TypeScript 7, three.js r186, Vite 8, Zod 4, Cloudflare Workers / Bun relay |
+
+---
+
+## Table of Contents
+
+- [How to Play](#how-to-play)
+  - [Play in Your Browser](#play-in-your-browser)
+  - [Local Match & Online Rooms](#local-match--online-rooms)
+  - [Controls](#controls)
+- [Modes, Rulesets & Playlists](#modes-rulesets--playlists)
+- [Multiple Themes & Day/Night Cycle](#multiple-themes--daynight-cycle)
+- [Custom Packs & 3D Pawns](#custom-packs--3d-pawns)
+- [Accessibility](#accessibility)
+- [Building from Source](#building-from-source)
+- [Support the Project](#support-the-project)
+- [Credits, Third-Party Libraries & Licensing](#credits-third-party-libraries--licensing)
+- [Documentation](#documentation)
 
 ---
 
 ## How to Play
 
-Open <https://vfansss.github.io/open-oca/>. It runs on a desktop, a phone or a handheld; nothing to install.
+### Play in Your Browser
 
-- **Local match**: two to six players on one screen, each a human or an AI (easy, normal, hard). Pick a Mode and a Ruleset, or a playlist of matches, then a theme.
-- **Play online**: create a room and send its code or link, or browse the public rooms. Friends who arrive late take a free seat; whoever drops out can come back to their seat, and meanwhile the host can let the AI play it.
-- **Controls**: `Space` or `Enter` rolls and goes on, `1` and `2` choose, `T` turbo, `Esc` pause; drag to turn the view. Mouse and touch work everywhere.
+Open **[vfansss.github.io/open-oca](https://vfansss.github.io/open-oca/)** in any modern browser — desktop, phone, tablet, or handheld. Everything runs client-side with WebGL; nothing to install and no account required.
 
-## What's in it
+### Local Match & Online Rooms
 
-- **Modes and Rulesets**: Classic, Sprint and *The wise goose*, a quiz on a round board where six feathers win, with 240 questions; the Original rules, *With the director* and *Night run*; playlists such as *Grand tour* and *Quick mix*.
-- **Nine themes**: Pastel diorama, Neon cyberpunk, Dark fantasy, Rice paper, Christmas in the snow, Deep space, Marina, Downtown and Mountain city, each with its landscape, interface, words and soundtrack, by day and by night.
-- **Accessibility**: text size, reading time, reduced motion, colour-blind colours, high contrast, light and dark interface.
-- **Pawns**: each seat picks its colour and figure in the lobby; a pack can bring its own 3D figures, with a part in the player's colour.
-- **Packs**: the board, rules, events, questions, themes and figures are data, checked against a schema. Load your own pack from a zip file (its button, or drop it on the screen); `npm run pack` builds one from a folder. Loading a pack from a link is coming.
+- **Local match:** 2 to 6 players on one screen, mixing humans and AI (`Easy`, `Normal`, `Hard`). Pick a Mode and Ruleset — or a multi-match Playlist — then choose a theme and time of day.
+- **Online rooms:** create a room and share its code or direct link, or browse the public lobby list. Latecomers can claim an open seat, disconnected players can reconnect to their seat, and the host can hand an absent seat to the AI in the meantime.
+- **Self-hostable relay:** online rooms use a lightweight WebSocket + WebRTC signaling server that runs on Cloudflare Workers or locally with Bun (see [`server/README.md`](server/README.md)).
+
+### Controls
+
+Mouse, touch, and keyboard work everywhere:
+
+| Action | Keyboard | Mouse / Touch |
+| :--- | :--- | :--- |
+| Roll die / Continue | `Space` or `Enter` | Tap / Click **Roll** or **Next** |
+| Pick a card choice | `1`, `2` | Tap / Click choice |
+| Toggle turbo speed | `T` | Tap **Turbo** |
+| Pause / Menu | `Esc` | Tap **Pause** |
+| Orbit & zoom the 3D table | — | Drag to rotate, wheel or pinch to zoom |
+
+---
+
+## Modes, Rulesets & Playlists
+
+| Category | Included |
+| :--- | :--- |
+| **Modes** | **Classic** (the full spiral board), **Sprint** (shorter, faster race), and ***The wise goose*** (a round quiz board with 240 questions where six feathers win) |
+| **Rulesets** | **Original rules**, ***With the director*** (surprises, wagers, and event cards thrown onto the table), and ***Night run*** |
+| **Playlists** | Multi-match sets such as ***Grand tour*** and ***Quick mix*** that chain modes and themes together |
+
+---
+
+## Multiple Themes & Day/Night Cycle
+
+Multiple built-in themes reshape the 3D landscape, tile palette, interface styling, event phrasing, and looping soundtrack — with both **day** and **night** lighting (following the interface, fixed, or cycling smoothly over a match). Built-in themes include:
+
+| Theme | Soundtrack |
+| :--- | :--- |
+| **Pastel diorama** | *Town Theme RPG* — cynicmusic |
+| **Neon cyberpunk** | *The Rush* — Thomas Bruno |
+| **Dark fantasy** | *Dark Forest Theme* — cynicmusic |
+| **Rice paper** | *Orient Peace Valley* — Tozan |
+| **Christmas in the snow** | *Deck the Halls* — Dizzy Crow |
+| **Deep space** | *Weltherrscher Theme 1* — YD |
+| **Marina** | *Market on the Sea* — Jonathan Shaw |
+| **Downtown** | *Urban Theme* — MintoDog |
+| **Mountain city** | *Mountain Peak* — tcarisland |
+
+Custom packs can add further themes with their own scenery, lighting, and music.
+
+---
+
+## Custom Packs & 3D Pawns
+
+- **Data-driven packs:** boards, rulesets, events, quiz questions, themes, music, and 3D pawn figures all live in JSON/asset packs validated against Zod schemas (`assets/openoca/schema/`).
+- **Load your own pack:** click **Load a pack** on the main menu or drop a `.zip` pack directly onto the window. Build a pack from a folder with `npm run pack`.
+- **Customizable pawns:** each seat picks its color and figure in the lobby; custom packs can ship their own 3D models with a tintable player-color region.
+
+---
+
+## Accessibility
+
+Built to stay comfortable across screens and players:
+
+- Configurable **text size** and **reading time**
+- **Reduced motion** mode
+- **Colour-blind** palette and **high contrast** mode
+- **Light** and **dark** interface themes
 
 ---
 
 ## Building from Source
 
+All development, build, LAN hosting, and test flows are managed via [`build.py`](build.py) (stdlib-only Python 3) alongside Node.js 24+ (and Bun 1.4.5+ for the local room server).
+
 ```powershell
+# Interactive numbered menu for setup, dev, LAN serve, build, and tests
 py build.py
+
+# 1. Install dependencies (game + room server)
+py build.py setup
+
+# 2. Start Vite dev server + local room server (add --lan for phones/devices)
+py build.py dev
+
+# 3. Build production dist/ (or --single for one self-contained HTML file)
+py build.py build
+
+# 4. Run unit and server tests
+py build.py test
 ```
 
-A menu builds the game, serves it on your network and runs the room server. Prerequisites, every command, the tests and the deploy are in [`BUILDING.md`](BUILDING.md).
+See [`BUILDING.md`](BUILDING.md) for all prerequisites, `npm` scripts, Playwright E2E suites, and GitHub Pages deployment details.
 
-## Documentation
+---
 
-- [`BUILDING.md`](BUILDING.md) — Prerequisites, `build.py`, npm scripts, tests, deploy
-- [`server/README.md`](server/README.md) — The room server for online play: Cloudflare Worker or Bun, HTTP API, monitor
-- [`CREDITS.md`](CREDITS.md) — Music, software and their licenses
-- [`design/gdd/`](design/gdd/) — Game design documents, one per system (in Italian)
-- [`docs/architecture/`](docs/architecture/) — Architecture and decision records (ADRs)
+## Support the Project
 
-## Acknowledgements
+Open Oca is free and open source. If you enjoy it, you can support its developer on [PayPal](https://paypal.me/VFansss).
 
-- **[three.js](https://threejs.org)** (MIT) for the 3D table, **[Vite](https://vite.dev)** (MIT) for the build, **[Zod](https://zod.dev)** (MIT) for the pack schemas, **[fflate](https://github.com/101arrowz/fflate)** (MIT) for zipped packs.
-- The soundtrack is by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow**, **YD**, **Jonathan Shaw** ([www.jshaw.co.uk](https://www.jshaw.co.uk)), **MintoDog** and **tcarisland**, from [OpenGameArt](https://opengameart.org); see [`CREDITS.md`](CREDITS.md).
-- The project started from the **[Claude Code Game Studios](Donchitos-Claude-Code-Game-Studios-README.md)** template ([license](Donchitos-Claude-Code-Game-Studios-LICENSE)).
+Donations are optional and support ongoing open-source development.
+
+---
+
+## Credits, Third-Party Libraries & Licensing
+
+**Open Oca** is licensed under the **[GNU Affero General Public License v3.0](LICENSE)** (`AGPL-3.0`).
+
+- **[three.js](https://threejs.org)** (MIT) — 3D WebGL tabletop rendering.
+- **[Vite](https://vite.dev)** (MIT) — Dev server and production bundling (`vite-plugin-singlefile` for single-file builds).
+- **[Zod](https://zod.dev)** (MIT) — Runtime pack schema validation and JSON Schema export.
+- **[fflate](https://github.com/101arrowz/fflate)** (MIT) — Fast in-browser ZIP pack loading.
+- **Soundtrack** — Music by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow**, **YD**, **Jonathan Shaw** ([www.jshaw.co.uk](https://www.jshaw.co.uk)), **MintoDog**, and **tcarisland** via [OpenGameArt](https://opengameart.org). Full per-track licenses and attributions are listed in [`CREDITS.md`](CREDITS.md) and [`assets/provenance.yaml`](assets/provenance.yaml).
+- **Template origin** — Started from the **[Claude Code Game Studios](Donchitos-Claude-Code-Game-Studios-README.md)** template ([license](Donchitos-Claude-Code-Game-Studios-LICENSE)).
 
 ### AI-assisted development
 
 Open Oca has been developed with **Claude Code**: **Claude Opus 5.5** for most of the work, **Claude Sonnet 5.5** for some of it.
+
+---
+
+## Documentation
+
+- [`BUILDING.md`](BUILDING.md) — Prerequisites, `build.py`, npm scripts, tests, and deployment
+- [`server/README.md`](server/README.md) — Online room server (Cloudflare Workers & Bun), HTTP API, and monitor
+- [`CREDITS.md`](CREDITS.md) — Music, software attributions, and licenses
+- [`design/gdd/`](design/gdd/) — Game design documents, one per system (in Italian)
+- [`docs/architecture/`](docs/architecture/) — Architecture notes and decision records (ADRs)
+- [`media/README.md`](media/README.md) — Master logo (`media/logo.svg`), banner, screenshots, and regenerating `social-preview.png`

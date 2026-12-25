@@ -2,6 +2,24 @@
   "id": "classic",
   "name": "Classic",
   "description": "The game of the goose as it always was: 63 tiles, surprises, coins.",
+  "how_to_play": [
+    {
+      "title": "The race",
+      "text": "First to land exactly on the last tile wins; a roll too high bounces you back."
+    },
+    {
+      "title": "The tiles",
+      "text": "Goose: go again by the same roll. Well: an even number gets you out. The others say what they do."
+    },
+    {
+      "title": "Coins",
+      "text": "You start with 100. At 0 you go bankrupt: back to the start."
+    },
+    {
+      "title": "The director",
+      "text": "With the director, now and then a card hits everyone. Original has none."
+    }
+  ],
   "board": "boards/classic-63.json",
   "tiles": "tiles/classic.json",
   "attributes": "attributes/base.json",

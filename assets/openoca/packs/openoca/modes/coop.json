@@ -1,0 +1,38 @@
+{
+  "id": "coop",
+  "name": "Everyone against the fox",
+  "description": "One team against the pond: the water rises, tiles sink, the fox drags back whoever lags. Reach the end before the pond fills.",
+  "how_to_play": [
+    {
+      "title": "One team",
+      "text": "All win or all lose, within 40 rounds. All for goose: everyone home. Goose for all: one is enough."
+    },
+    {
+      "title": "The flood",
+      "text": "After a round it may ruin tiles and raise the water. Water at 8 (5 in Goose for all): the team loses."
+    },
+    {
+      "title": "Sinking tiles",
+      "text": "Yellow-black: it gives way if you stop on it. Dashed: costs 2 steps, and ending there traps you until a teammate stops there."
+    },
+    {
+      "title": "The fox",
+      "text": "From round 3 it drags the last one back. Stay close."
+    },
+    {
+      "title": "The farmer",
+      "text": "On tiles 7, 14, 21 and 26: dry two tiles, lower the water by 1, or fish a teammate out."
+    },
+    {
+      "title": "Your turn",
+      "text": "Before rolling you may help a teammate: the card says how and what it costs."
+    }
+  ],
+  "board": "boards/coop-30.json",
+  "tiles": "tiles/coop.json",
+  "attributes": "attributes/coop.json",
+  "rules": "rules/coop.json",
+  "events": "events/coop.json",
+  "themes": "themes/",
+  "kind": "coop"
+}

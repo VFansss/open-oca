@@ -59,6 +59,25 @@ passa da due schermate:
   playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
   lobby locale non ha posti online: un posto online salvato diventa vuoto.
 
+**1c. Come si gioca** (richieste del 2026-12-25). I paragrafi del Mode scelto
+(GDD 14 regola 20b), ciascuno sotto il suo titolo, si vedono sempre dove c'è
+spazio:
+- **da 1000 px di larghezza** (desktop, tablet orizzontale): terza colonna a destra
+  delle opzioni, alla loro altezza;
+- **da 701 a 999 px** (tablet verticale): a tutta larghezza sotto le due colonne,
+  su due colonne;
+- **fino a 700 px** (telefono): solo il pulsante **Come si gioca** accanto a
+  **Cambia**; apre i paragrafi sopra la lobby. "Chiudi", `Esc` o un clic fuori lo
+  chiudono e si resta in lobby. Il pannello scorre.
+
+Nella colonna i paragrafi stanno in un riquadro proprio, col bordo, che scorre
+dentro di sé. Un'ombra sul bordo alto o basso dice che c'è altro da leggere da
+quella parte e sparisce quando si arriva in fondo. L'ombra prende il colore del
+testo, così si vede sia di giorno sia di notte. Per una playlist si mostrano i
+paragrafi del Mode della sua prima partita. Senza paragrafi non c'è né la
+colonna né il pulsante. Nella stanza di un ospite online gli stessi paragrafi
+stanno chiusi sotto la spiegazione della partita, e si aprono con un tocco.
+
 **2. Posti.** Tanti quanti i nomi in `config.json` `seats` (oggi 6). Ogni posto
 ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
 
@@ -218,6 +237,8 @@ posti → 5 IA.
   (GDD 3).
 
 ## Dependencies
+
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** nel primo passo ogni Modalità porta l'etichetta PvP o Coop; in coop il minimo è 1 posto.
 
 **A monte:** 3 Caricamento pack, 5 Localizzazione, 13 Giocatori, 14 Mode e
 Ruleset (Modalità, Regolamento, limiti dei giocatori, "· N eventi" accanto al

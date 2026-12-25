@@ -47,6 +47,15 @@ export const HUD_CSS = `
 .clockchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
 .clockchip svg { width: 18px; height: 18px; }
+.teamchip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 4px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
+.teamchip svg { width: 18px; height: 18px; }
+.teamchip .steps { display: inline-flex; gap: 2px; }
+.teamchip .steps i { width: 6px; height: 14px; border-radius: 2px; border: 1px solid var(--line2); background: transparent; }
+.teamchip .steps i.on { background: #4a90d9; border-color: #1f4f86; }
+.teamchip.danger { border-color: #ffd000; box-shadow: 0 0 0 2px #141414 inset; }
+.teamchip.danger .steps i.on { background: #e0503a; border-color: #8a2a1c; }
+@media (max-width: 600px) { .teamchip .lb, .teamchip .steps { display: none; } }
 .lobby .clockfields { flex-direction: row !important; flex-wrap: wrap; gap: 8px !important; }
 .lobby .clockfield { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
 .lobby .clockfield input { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 6px; font: 600 15px var(--font); color: var(--ink); background: var(--field); }
@@ -164,7 +173,9 @@ export const HUD_CSS = `
 @keyframes shake { from { transform: translateX(-50%) rotate(-12deg); } to { transform: translateX(-50%) rotate(12deg); } }
 
 .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); width: min(420px, calc(100vw - 32px));
-  background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
+  background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto;
+  /* Over the player rows and their YOU and NOW tags, under the log and the menus (playtest of 2026-12-25). */
+  z-index: 3; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
 .card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
@@ -179,21 +190,36 @@ export const HUD_CSS = `
 @media (max-width: 700px), (max-height: 480px) { .card .face { display: none; } .card.withface { padding-top: 18px; } }
 /* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
 @media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
+/* A short wide screen (a handheld, M-13): the answers are only in the action zone, on the right; the card
+   goes in the room on its left instead of covering them (playtest of 2026-12-25). 400px: the zone and its margin;
+   480px: those, the card's paddings and a margin on each side. */
+@media (min-width: 701px) and (max-height: 480px) {
+  .hud:has(.actions .act) .card { left: calc((100vw - 400px) / 2); width: min(420px, calc(100vw - 480px)); }
+}
 .card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--muted); }
 .card .choices li.picked { border: 3px solid var(--c); color: var(--ink); font-weight: 700; background: var(--surface); }
 .hud .warn { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--w); color: #fff; font: 700 12px/1.5 system-ui, sans-serif; white-space: nowrap; }
 .card .who { font-style: italic; color: var(--muted); margin: 0; }
+/* GDD 35 rule 7b: what the card did, in numbers; near the team's defeat the line warns, red one step away. */
+.card .outcome { list-style: none; margin: 8px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.card .outcome li { font-weight: 700; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.card .outcome li.near { align-self: flex-start; padding: 2px 9px; border-radius: 8px; background: #f2c14e; color: #2a2230; }
+.card .outcome li.last, .card .outcome li.lost { align-self: flex-start; padding: 2px 9px; border-radius: 8px; background: #b23a48; color: #fff; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
 /* The quiz's question (GDD 34 rules 13–16): the answers in the card, one under the other, full width, also on a
    phone; the countdown drains; the right answer green, a wrong pick red. */
-.card.question { max-height: calc(100vh - 32px); overflow-y: auto; }
+/* Its body scrolls on a short screen, edge to edge of the card; the card itself does not, or it would cut the
+   face over its top edge (playtest of 2026-12-21). 66px: the card's top border and paddings. */
+.card.question .body { max-height: calc(100vh - 32px - 66px); overflow-y: auto; margin: 0 -20px -18px; padding: 0 20px 18px; border-radius: 0 0 18px 18px; }
+.card.question.withface .body { max-height: calc(100vh - 32px - 86px); }
 .card.question h3 { display: flex; align-items: center; gap: 10px; color: var(--c); }
 .card.question .secs { margin-left: auto; min-width: 2ch; text-align: right; font: 700 18px system-ui, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card.question.hurry .secs { color: #c0392b; }
 .card.question p { font-size: 18px; font-weight: 600; }
+.card.question p.note { display: inline-block; margin: 0 0 10px; padding: 3px 10px; border-radius: 999px; background: var(--c); color: #fff; font: 700 13px/1.4 system-ui, sans-serif; text-shadow: 0 1px 2px rgba(40,35,50,.45); }
 .card.question .opts { display: flex; align-items: stretch; }
 .card.question .opts button { width: 100%; }
 .card.question .bar.timer { position: sticky; bottom: -18px; }
@@ -234,6 +260,41 @@ export const HUD_CSS = `
 .lobby h1 { font-size: 28px; margin: 0 0 12px; }
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
+/* GDD 31 rule 1c (2026-12-25): the Mode's "How to play" always in view where it fits: a third column
+   on the right from 1000 px, under the two columns on a tablet held upright, behind a button on a phone. */
+.lobby:has(.cols.withhow) { width: min(1240px, calc(100vw - 24px)); }
+.lobby .cols.withhow { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2.2fr); }
+.lobby .howto-col .howto { gap: 0; }
+/* Its own box, scrolling inside (request of 2026-12-25): a shadow at the top or bottom edge says there is more
+   to read that way, and goes once the end is reached (the covers scroll with the text, the shadows stay). */
+.lobby .howtobox { border: 2px solid var(--line2); border-radius: 14px; padding: 4px 12px; overflow-y: auto;
+  background:
+    linear-gradient(var(--field) 30%, transparent) center top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--field) 70%) center bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--ink) 35%, transparent), transparent) center top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 35%, transparent), transparent) center bottom / 100% 14px no-repeat scroll,
+    var(--field); }
+.lobby .howtobox:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
+.lobby .howto-col .howto section { padding: 6px 0; border: none; border-radius: 0; background: none; border-bottom: 1px solid var(--line2); }
+.lobby .howto-col .howto section:last-child { border-bottom: none; }
+.lobby .howto-col .howto h3 { font-size: 14px; }
+.lobby .howto-col .howto p { font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.lobby .chosenrow .howtobtn { display: none; }
+@media (min-width: 1000px) {
+  .lobby .howtobox { max-height: calc(100dvh / var(--text-scale, 1) - 290px); }
+}
+@media (min-width: 701px) and (max-width: 999px) {
+  .lobby:has(.cols.withhow) { width: min(880px, calc(100vw - 24px)); }
+  .lobby .cols.withhow { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .lobby .howto-col { grid-column: 1 / -1; }
+  .lobby .howto-col .howto { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .lobby .howto-col .howto section:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+}
+@media (max-width: 700px) {
+  .lobby .cols.withhow { grid-template-columns: minmax(0, 1fr); }
+  .lobby .howto-col { display: none; }
+  .lobby .chosenrow .howtobtn { display: inline-flex; }
+}
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
 .lobby .options-col .theme, .lobby .options-col .ruleset, .lobby .options-col .mode { width: 100%; }
 .lobby .startrow, .results .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
@@ -256,10 +317,15 @@ export const HUD_CSS = `
 .fsbtn:not(.corner):hover, .fsbtn:not(.corner):focus-visible { color: var(--ink); border-color: var(--line2); }
 .uitoggle svg { width: 100%; height: 100%; display: block; }
 .panel .duration { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.panel.results .why { margin: -4px 0 8px; font-weight: 600; color: var(--ink); }
 .menu .panel .duration { margin: 0; }
 .entry { min-height: 44px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 700; padding: 8px 22px; cursor: pointer; }
 .entry:hover { background: var(--hover); }
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
+/* GDD 22 rule 5e: what is not as usual, right under "Options"; a tap opens the options. */
+.mainmenu .menunotes { margin: -4px 0 0; padding: 2px 6px; border: 0; background: none; font: 12px/1.35 var(--font); color: var(--muted); cursor: pointer; text-align: center; }
+.mainmenu .menunotes:hover, .mainmenu .menunotes:focus-visible { color: var(--ink); text-decoration: underline; }
+.mainmenu .menunotes.hidden { display: none; }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .creditspanel { text-align: left; width: min(820px, calc(100vw - 32px)); }
@@ -297,8 +363,11 @@ export const HUD_CSS = `
 .lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
 .lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 .lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
-.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
+.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
 .lookcard h3 { margin: 0 0 8px; }
+/* "Done" stays in sight at the card's foot, with room under it, however many figures a pack has; dvh: a phone's
+   browser bars do not hide it (playtest of 2026-12-25). */
+.lookcard .lookdone { position: sticky; bottom: 12px; margin: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
 .lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
 .lookbody { display: flex; gap: 14px; align-items: flex-start; }
 .lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }
@@ -361,6 +430,12 @@ export const HUD_CSS = `
 .results li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-left: 5px solid var(--c); margin-bottom: 6px; background: var(--surface); border-radius: 10px; }
 .results li span { flex: 1; font-weight: 600; }
 .results li em { font-size: 12px; color: var(--muted); font-style: normal; }
+/* GDD 35 rule 25: a team's result, no places; who got home is marked. */
+.results.team.won h2 { color: #2f7d4a; }
+.results.team.lost h2 { color: #b03a2e; }
+.hud[data-ui="dark"] .results.team.won h2 { color: #7fd39c; }
+.hud[data-ui="dark"] .results.team.lost h2 { color: #f09a8a; }
+.results.team li.home em { color: var(--ink); font-weight: 700; }
 
 @media (max-width: 700px) {
   .hud { font-size: 13px; }

@@ -1,5 +1,19 @@
 {
   "id": "sprint",
   "name": "Sprint",
-  "description": "Una corsa breve di 40 caselle: niente arrivo esatto, vince il primo che supera la fine. Di notte il regista si sveglia."
+  "description": "Una corsa breve di 40 caselle: niente arrivo esatto, vince il primo che supera la fine. Di notte il regista si sveglia.",
+  "how_to_play": [
+    {
+      "title": "La corsa",
+      "text": "40 caselle, niente arrivo esatto: vince il primo che arriva in fondo."
+    },
+    {
+      "title": "Caselle e monete",
+      "text": "Come nella classica: 100 monete, a 0 bancarotta."
+    },
+    {
+      "title": "La notte",
+      "text": "Di notte il regista butta sorprese anche a inizio round."
+    }
+  ]
 }

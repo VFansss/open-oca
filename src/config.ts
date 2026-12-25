@@ -26,6 +26,9 @@ export interface CameraTuning {
   zoomMin: number; zoomMax: number; wheelZoom: number; offZoom: number;
 }
 
+/** GDD 35 rules 27g–27i: the statue at the centre of the table. */
+export interface StatueTuning { frameShare: number; holeRadius: number; turnSpeed: number; reactSeconds: number; reactScale: number; nightGlow: number }
+
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
 export interface FeedbackTuning {
   pillSeconds: number; pillDrift: number; goodColor: string; badColor: string; creamColor: string; inkColor: string;
@@ -33,7 +36,7 @@ export interface FeedbackTuning {
 
 /** How long the screen's own effects last, in seconds (config_timing.json, `screen`). */
 export interface ScreenTiming {
-  toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; timelineSlideSeconds: number;
+  toastSeconds: number; rollToastExtraSeconds: number; tilePulseSeconds: number; tileRiskBlinkHz: number; timelineSlideSeconds: number;
   /** The scene's fade between day and night. */
   nightFadeSeconds: number;
   /** The soundtrack banner: how long it slides in (and out), how long it stays (GDD 23, rule 5). */
@@ -132,8 +135,9 @@ export interface GameConfig {
   layout: SpiralTuning;
   camera: CameraTuning;
   feedback: FeedbackTuning;
+  statue: StatueTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
-  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number };
+  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number; loseWarningSteps: number };
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
   packLimits: PackLimits;
@@ -188,6 +192,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       rerollWorth: r.ai.reroll_worth.value, normalMistake: r.ai.normal_mistake.value,
       quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
       quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
+      coop: { progress: r.ai.coop_progress.value, rescue: r.ai.coop_rescue.value, cost: r.ai.coop_cost.value },
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,
@@ -202,7 +207,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     },
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
-      tilePulseSeconds: sc.tile_pulse_seconds.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
+      tilePulseSeconds: sc.tile_pulse_seconds.value, tileRiskBlinkHz: sc.tile_risk_blink_hz.value, timelineSlideSeconds: sc.timeline_slide_seconds.value,
       nightFadeSeconds: sc.night_fade_seconds.value,
       trackBannerSlideSeconds: sc.track_banner_slide_seconds.value, trackBannerHoldSeconds: sc.track_banner_hold_seconds.value,
     },
@@ -216,11 +221,16 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       attributesShown: r.hud.attributes_shown.value,
       playersVisiblePhone: r.hud.players_visible_phone.value, playersVisibleDesktop: r.hud.players_visible_desktop.value,
       logMaxLines: r.hud.log_max_lines.value, logKeptLines: r.hud.log_kept_lines.value,
+      loseWarningSteps: r.hud.lose_warning_steps.value,
     },
     feedback: {
       pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
       goodColor: r.feedback.good_color, badColor: r.feedback.bad_color,
       creamColor: r.feedback.cream_color, inkColor: r.feedback.ink_color,
+    },
+    statue: {
+      frameShare: r.statue.frame_share.value, holeRadius: r.statue.hole_radius.value, turnSpeed: r.statue.turn_speed.value,
+      reactSeconds: r.statue.react_seconds.value, reactScale: r.statue.react_scale.value, nightGlow: r.statue.night_glow.value,
     },
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,

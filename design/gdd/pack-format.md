@@ -285,9 +285,41 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 `modes/<mode>/questions.json` e `modes/<mode>/<theme>/questions.json`
 (`{ id, category, text, answers }`, 2–4 risposte, la prima giusta). Mode:
 `categories`, `laps_attribute`. Regole: `win: { "type": "collect" }`,
-`final_question`, `correct_answer_rolls_again`, `answer_think_seconds`. Errori
+`final_question`, `correct_answer_rolls_again`, `held_token_rerolls` (0–9),
+`held_token_lost_on_wrong`, `skip_idle_questions` (2026-12-22), `answer_think_seconds`. Errori
 nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
 `wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
+
+**20b. "Come si gioca" di un Mode** (richiesta del 2026-12-25). Il Mode ha il
+campo facoltativo `how_to_play`: da 1 a 6 paragrafi `{ "title", "text" }`, due
+Testi (il titolo obbligatorio, come i nomi). Spiegano i ruoli e le regole che
+contano: chi gioca contro chi, gli attori (il regista, la piena, la volpe, il
+contadino), le caselle speciali, come si vince e come si perde. Si traducono per
+indice nel `<mode>.it.json` (regola 3b); un Mode che ne estende un altro prende i
+suoi se non ne dà di propri, altrimenti li sostituisce tutti. Il pack openoca ne
+dà uno a ogni Mode. Lo mostrano la lobby (GDD 31 regola 1c), la "i" in partita
+(GDD 22 regola 10b) e la stanza dell'ospite online.
+
+**20c. Brevi e concisi** (richiesta del 2026-12-25: "senza spiegare cose
+superflue"). Si legge di colpo d'occhio in una colonna della lobby, senza
+scorrere. Le regole per scriverlo:
+- **al massimo 6 paragrafi**, uno per ruolo o per regola che conta;
+- **titolo di una o due parole** (al massimo 24 caratteri): il ruolo o la cosa,
+  "La volpe", "Le monete";
+- **testo di una o due frasi** (al massimo 140 caratteri, in ogni lingua);
+- si dice **cosa fa il giocatore** e **come si vince o si perde**. Una cosa che
+  la partita mostra da sé (il testo di una carta, le opzioni di un aiuto, una
+  casella che dice cosa fa) non si ripete: si rimanda a lei ("la carta dice come");
+- **solo i numeri che cambiano una scelta**: la soglia della sconfitta, le
+  caselle del contadino, il costo di attraversare. Niente probabilità né tabelle;
+- la descrizione del Mode dice **di cosa parla** in una frase, il "Come si
+  gioca" **come si gioca**: non si ripetono.
+
+Il validatore controlla i due limiti di lunghezza e dà l'avviso
+`how_to_play_long` con la lingua, la lunghezza e il massimo. È un avviso e non un
+errore: il pack si carica lo stesso. I limiti stanno in `schema.ts`
+(`HOW_TO_PLAY_MAX`, `HOW_TO_PLAY_TITLE_CHARS`, `HOW_TO_PLAY_TEXT_CHARS`), perché
+fanno parte del formato e non sono una taratura del gioco.
 
 **13. Figure (`figures.json`)** *(decisione dell'utente del 2026-12-19)*. Un
 pack può portare le **figure** delle pedine: modelli 3D che il gioco appoggia
@@ -604,6 +636,8 @@ significato è del GDD indicato)
   avviso (negli altri punti vale "una volta per round" ed è lecito).
 
 ## Dependencies
+
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** lo schema ha `rules.actors` (al posto del blocco `director`, che si legge ancora con l'avviso `director_renamed`), `rules.flood`, `win.type: "team"`, il `kind` della Modalità (`pvp`/`coop`), `who`/`among` sugli effetti per i giocatori, gli effetti `flood` e `drain`, `subject` negli inneschi; i codici nuovi del validatore sono negli Edge Cases del GDD 35.
 
 **A monte: nessuna dipendenza forte.** Il formato definisce i contenitori; il
 significato di ogni blocco lo danno i GDD proprietari. Tre sistemi

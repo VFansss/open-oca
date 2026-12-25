@@ -5,6 +5,9 @@ import type { GameEvent } from '../game/director';
 import type { Pack, Text } from '../game/pack';
 import type { Translator } from '../game/i18n';
 
+/** The prefix of an actor's entity id (GDD 35 rule 6). */
+const ACTOR_PREFIX = 'actor:';
+
 /** A player's display name by id. */
 export type NameOf = (id: string) => string;
 
@@ -30,6 +33,28 @@ export function questionOf(pack: Pack, questionId: string): { readonly category:
 export function categoryName(pack: Pack, id: string, read: ReadText): string {
   const c = pack.categories.find(x => x.id === id);
   return c ? read(c.name) : id;
+}
+
+/**
+ * GDD 35 rule 7: an actor's name in the player's language. The actor an older `director` block
+ * becomes has no name of its own: it is "The director" of the strings table.
+ */
+export function actorName(pack: Pack, id: string, read: ReadText, t: (key: string) => string): string {
+  const a = pack.rules.actors?.find(x => x.id === id);
+  const own = a ? read(a.name) : '';
+  return own !== '' ? own : id === 'director' ? t('actor_director') : id;
+}
+
+/**
+ * GDD 35 rule 7: the actor whose group an event belongs to, or null. A card for nobody in
+ * particular (the flood's rain) is told under that actor's name and colour.
+ */
+export function actorOfEvent(pack: Pack, eventId: string): { readonly id: string; readonly group: string; readonly color?: string } | null {
+  for (const [group, list] of pack.events) {
+    if (!list.some(x => x.id === eventId)) continue;
+    return pack.rules.actors?.find(a => a.group === group) ?? null;
+  }
+  return null;
 }
 
 /** "+50" or "-30". */
@@ -59,9 +84,11 @@ export function causeLabel(cause: string, pack: Pack, read: ReadText): string | 
  * game's short form (playtest of 2026-12-15): the player, the cause, the effect, without the
  * pack's prose ("Bruna · Reindeer · → 49 (+4)"); a line with no short form keeps its full one.
  */
-export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator, read: ReadText, short = false): string | null {
+export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translator, read: ReadText, short = false): string | null {
   const t = (key: string, vars: Readonly<Record<string, string | number>> = {}): string =>
     tr.t(short && tr.has(`${key}_short`) ? `${key}_short` : key, vars);
+  // An actor's attribute (the flood's water, GDD 35 rule 6) is told under the actor's name.
+  const name = (id: string): string => id.startsWith(ACTOR_PREFIX) ? actorName(pack, id.slice(ACTOR_PREFIX.length), read, tr.t.bind(tr)) : nameOf(id);
   switch (e.type) {
     case 'rolled': return t('event_rolled', { name: name(e.playerId), total: e.total });
     case 'moved': {
@@ -90,7 +117,7 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       : t('event_stuck', { name: name(e.playerId) });
     case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
-    case 'directorPresence': return e.fired ? t('event_director_plans') : null;
+    case 'actorPresence': return e.fired ? t('event_actor_plans', { name: actorName(pack, e.actor, read, t) }) : null;
     case 'attribute':
       // A hidden attribute (the quiz's laps, GDD 34 rule 4) has no line of its own.
       return e.applied === 0 || pack.attributes.get(e.attribute)?.visible === false ? null : t('event_attribute', {
@@ -101,6 +128,8 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
     case 'joined': return t('event_joined', { name: e.name });
     case 'finished': return pack.rules.win.type === 'collect'
       ? t('event_finished_collect', { name: name(e.playerId) })
+      // A team match has no places: whoever arrives is safe (GDD 35 rule 15).
+      : pack.rules.win.type === 'team' ? t('event_finished_team', { name: name(e.playerId) })
       : t('event_finished', { name: name(e.playerId), rank: e.rank });
     // GDD 34 (AC-14): each answer has its line; the token, its attribute line under it.
     case 'answered': {
@@ -110,9 +139,13 @@ export function describe(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
       return t(key, { name: name(e.playerId), category });
     }
     case 'lapped': return t('event_lapped', { name: name(e.playerId), laps: e.laps });
+    case 'questionSkipped': return t('event_question_skipped', { name: name(e.subject), category: categoryName(pack, e.category, read) });
     case 'deckReshuffled': return t('event_deck_reshuffled', { category: categoryName(pack, e.category, read) });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
-    case 'matchOver': return t('event_match_over', { name: name(e.ranking[0]) });
+    // A team match ends on its team result, not on a winner (GDD 35 rule 18).
+    case 'matchOver': return pack.rules.win.type === 'team' ? null : t('event_match_over', { name: name(e.ranking[0]) });
+    case 'teamResult': return t(e.won ? 'event_team_won' : 'event_team_lost');
+    case 'tileState': return t(e.state === 'at_risk' ? 'event_tile_at_risk' : e.state === 'gone' ? 'event_tile_gone' : 'event_tile_ok', { index: e.tile });
     case 'roundStarted': return t('event_round', { round: e.round });
     default: return null;
   }

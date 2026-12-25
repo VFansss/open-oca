@@ -74,6 +74,13 @@ Il gioco deve girare a 60 fps su un telefono di fascia media aperto da un link
 6. **Niente GLB per ora:** pedine, caselle e scenari sono geometrie generate. Gli
    asset Meshy (GDD 26) arriveranno come GLB con i limiti di triangoli del GDD 27
    e, se serve, con Draco/meshopt; quella scelta va in un ADR futuro.
+   *Aggiornamento 2026-12-25 (architecture-review):* dal 2026-12-19 un pack può
+   portare figure delle pedine in `figures.json` (GDD 2 regola 13). Il validatore
+   (`src/game/pack/figures.ts`) legge l'intestazione dei `.glb` e rifiuta oltre
+   3.000 triangoli, più di un'immagine o un lato oltre 1.024 px; il caricamento è
+   `GLTFLoader` di `three/addons` in `src/world/components/pack-figures.ts`, senza
+   Draco né meshopt. Il costo delle figure sul budget della decisione 2 non è
+   ancora misurato a parte. Caselle e scenari restano geometrie generate.
 
 ### Key Interfaces
 ```ts

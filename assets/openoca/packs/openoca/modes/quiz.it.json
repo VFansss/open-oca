@@ -1,4 +1,18 @@
 {
   "name": "L'oca sapiente",
-  "description": "Un tabellone che gira e una domanda su ogni casella colorata: rispondi giusto e prendi la sua piuma. Chi le raccoglie tutte e sei vince."
+  "description": "Un tabellone che gira e una domanda su ogni casella colorata: rispondi giusto e prendi la sua piuma. Chi le raccoglie tutte e sei vince.",
+  "how_to_play": [
+    {
+      "title": "Lo scopo",
+      "text": "Raccogli le sei piume, una per categoria. Il tabellone gira in tondo."
+    },
+    {
+      "title": "Le domande",
+      "text": "Sulle caselle colorate rispondi: giusto prendi la piuma. Giusto su una che hai già: tiri ancora."
+    },
+    {
+      "title": "Altre caselle",
+      "text": "Sorpresa: succede qualcosa. Pozzo: esci con un pari."
+    }
+  ]
 }

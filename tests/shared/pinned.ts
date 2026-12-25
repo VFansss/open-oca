@@ -30,7 +30,28 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * seeds 1–20); re-pinned 2026-12-21 for their three soundtracks (pack content only: without the three music files
  * and theme.json music keys the hash 67f987908d3852ea comes back); re-pinned 2026-12-21 for the merge of the pack figures
  * (themes without player symbols, GDD 13 rule 6: pack content only, the log entries without their hashes are identical
- * for seeds 1–20 before and after the merge). A change of the engine's rules changes it: update it
- * only together with the game version (ADR-0001, Consequences).
+ * for seeds 1–20 before and after the merge); re-pinned 2026-12-22 for the quiz's held feathers and the Ruleset
+ * quiz-risk (pack content only: without them the hash ab849dd798e6845c comes back), and the same day for the quiz's
+ * skip_idle_questions (pack content only: without it in rules/quiz.json the hash 4c7cb50b1e5fcf64 comes back); re-pinned
+ * 2026-12-22 for the actors (GDD 35 rules 1–9): the director block became the actor `director` and the log entry
+ * `directorPresence` became `actorPresence { actor }`; the log entries without their hashes, with that one renamed,
+ * are identical for seeds 1–20 on every Ruleset and theme of the pack (1080 matches); re-pinned 2026-12-22 for the
+ * cooperative Mode (GDD 35: pack content only, without its 15 files the hash 400c89af12548f9b comes back, and the log
+ * entries without their hashes are identical for seeds 1–20 on every other Ruleset and theme, 1080 matches); re-pinned
+ * 2026-12-23 for the fox's statue in rules/coop.json (GDD 35 rule 27g: pack content only, the log entries without their
+ * hashes are identical for seeds 1–20 on every other Ruleset and theme, 1080 matches); re-pinned 2026-12-25 for the
+ * coop playtest changes (GDD 35 rules 17b–17c: water slows, tiles at risk give way, the fox drags back; pack content
+ * and two engine rules off by default: the log entries without their hashes are identical for seeds 1–20 on every
+ * other Ruleset and theme, 1080 matches). A change of
+ * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'ab849dd798e6845c';
+export const PINNED_SEED7_HASH = 'b46e9f234d1774fc';
+
+/**
+ * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
+ * (src/play/determinism-check.ts, coopCheckMatch). Pinned 2026-12-22; re-pinned 2026-12-23 for the fox's statue
+ * (pack content only, rule 27j: the coop log entries without their hashes are identical with and without it);
+ * re-pinned 2026-12-25 for the first playtest's changes (rules 17b–17c, the fox's bite, the flood at 60–70%): the
+ * coop match itself changes.
+ */
+export const PINNED_COOP_SEED7_HASH = '31633e74f0ef28e5';
