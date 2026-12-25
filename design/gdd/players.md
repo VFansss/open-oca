@@ -45,7 +45,7 @@ seguono l'ordine dei posti occupati (GDD 1, regola 4). Il regista riceve i
 giocatori già in quest'ordine (`playersOf` in `src/play/match-setup.ts`).
 
 **4. Nome.** 1–16 caratteri dopo il trim; un nome vuoto torna al nome di default
-del posto. I nomi non devono essere unici: l'identità è il colore. Il nome
+del posto: quello del suo personaggio (GDD 31 regola 5). I nomi non devono essere unici: l'identità è il colore. Il nome
 si mostra sempre come testo semplice (GDD 5, regola 7).
 
 **5. Controllo.** `human` o `ai`. Un'IA ha un livello (`easy`, `normal`, `hard`,

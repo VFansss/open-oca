@@ -141,8 +141,8 @@ aspetta la risposta.
 
 Esempio: "Pioggia improvvisa" + il suo testo = 14 parole → 14 / 1,5 + 3 = 12,3
 s, contro una base di 2,8 → la card resta 12,3 s, salvo "Avanti" (una card da
-leggere si chiude prima con il pulsante, GDD 20). In turbo i tempi si dividono
-per `turbo_speed`.
+leggere si chiude prima con il pulsante, GDD 20). In Turbo la card di
+un'IA diventa un messaggio (GDD 30 regola 5); una card che si vede non accelera.
 
 ## Edge Cases
 

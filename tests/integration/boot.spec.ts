@@ -891,7 +891,7 @@ test('an invalid pack shows its problems and the game version, and no match star
 
 // systems-index, request 2 (revised 2026-12-06): turbo is a button under the player
 // list, on all through the match; the cards to read no longer carry it. Decision 2026-12-07:
-// it has three states, "Turbo" (off, muted), "Turbo ⚡", "Turbo ⚡⚡" (hyperturbo).
+// it has three states, "Turbo" (off, muted), "Turbo ⚡", "Turbo ⚡⚡" (Turbo 2).
 test('turbo is a three-state button under the player list, and no card carries it', async ({ page }) => {
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const found = await page.evaluate(() => {
@@ -930,10 +930,11 @@ test('turbo is a three-state button under the player list, and no card carries i
   await expect(sw).toHaveAttribute('data-speed', 'off');
 });
 
-// Decision 2026-12-07 (GDD 30 rule 5b): in hyperturbo the AIs' and the director's turns show
-// their moves only: no card to read, no "sta scegliendo"; the match ends sooner.
-test('hyperturbo hides the cards of the turns no human plays, and the match ends sooner than in turbo', async ({ page }) => {
-  const play = async (speed: 'turbo' | 'hyper'): Promise<{ frames: number; aiCards: number }> => {
+// Decision 2026-12-25 (GDD 30 rules 5 and 5b): normal shows every card; turbo leaves out the AIs' and
+// says them in a message; Turbo 2 also leaves out the director's. Each match ends sooner than the one before.
+test('normal shows the cards of every turn, turbo all but the AIs\', Turbo 2 only the human\'s; each is quicker', async ({ page }) => {
+  test.setTimeout(90_000);
+  const play = async (speed: 'off' | 'turbo' | 'hyper'): Promise<{ frames: number; choices: number; director: number; said: number }> => {
     await open(page, 'manual=1&cheap=1&seed=7&ai=3');
     // The turbo is saved between visits: press until the button shows the speed wanted.
     for (let i = 0; i < 3 && await page.locator('.lobby .turbo').getAttribute('data-speed') !== speed; i++) await page.locator('.lobby .turbo').click();
@@ -941,7 +942,7 @@ test('hyperturbo hides the cards of the turns no human plays, and the match ends
     return page.evaluate(() => {
       const g = window.game!;
       g.press('Enter'); g.step(1, false);
-      let frames = 0, aiCards = 0, wasOpen = false;
+      let frames = 0, choices = 0, director = 0, said = 0, wasOpen = false, toast = '';
       for (; frames < 60 * 60 * 30; frames++) {
         const s = g.state as { humanTurn: boolean; cardShown: boolean; controller: string | null };
         if (s.controller === 'done') break;
@@ -949,16 +950,21 @@ test('hyperturbo hides the cards of the turns no human plays, and the match ends
         g.step(1, false);
         const open = (g.state as { cardShown: boolean }).cardShown;
         const who = document.querySelector('.card:not(.hidden) .who')?.textContent ?? '';
-        if (open && !wasOpen && (who.includes('is choosing') || who.includes('Director'))) aiCards++;
+        if (open && !wasOpen) { if (who.includes('is choosing')) choices++; else if (who.includes('Director')) director++; }
         wasOpen = open;
+        const now = document.querySelector('.toast:not(.hidden)')?.textContent ?? '';
+        if (now !== toast && / · .+: /.test(now)) said++; // "Mage · The fork: Right"
+        toast = now;
       }
-      return { frames, aiCards };
+      return { frames, choices, director, said };
     });
   };
-  const turbo = await play('turbo');
-  const hyper = await play('hyper');
-  expect(turbo.aiCards).toBeGreaterThan(0); // the seed has AI and director cards to hide
-  expect(hyper.aiCards).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 }); // a phone has no event log: the messages are toasts, in their short form
+  const off = await play('off'), turbo = await play('turbo'), hyper = await play('hyper');
+  expect([off.choices > 0, off.director > 0, off.said]).toEqual([true, true, 0]); // the seed has both
+  expect([turbo.choices, turbo.director, turbo.said]).toEqual([0, off.director, off.choices]);
+  expect([hyper.choices, hyper.director, hyper.said]).toEqual([0, 0, 0]);
+  expect(turbo.frames).toBeLessThan(off.frames);
   expect(hyper.frames).toBeLessThan(turbo.frames);
 });
 
@@ -1441,7 +1447,7 @@ test('AC-27: the look panel greys out what another seat holds; seat 1 takes colo
   await expect(page.locator('.lobby .seat .look')).toHaveCount(2); // only the occupied seats open a panel
   await page.locator('.lobby .seat .look[data-i="1"]').click();
   const panel = page.locator('.lookpanel');
-  await expect(panel.locator('h3')).toContainText('Bruna');
+  await expect(panel.locator('h3')).toContainText('Mage');
   await expect(panel.locator('.swatch')).toHaveCount(12);
   await expect(panel.locator('.swatch[data-k="0"]')).toBeDisabled();
   await expect(panel.locator('.swatch[data-k="1"]')).toHaveAttribute('aria-pressed', 'true');
@@ -1752,13 +1758,46 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on Pastel diorama and offers the eight other themes (GDD 32 rule 1, AC-07)', async ({ page }) => {
+test('the openoca lobby opens on "Random", first in the list, and offers its nine themes (GDD 31 rule 8, GDD 32 rule 1)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
-  await expect(select).toHaveValue('openoca');
+  await expect(select).toHaveValue('*');
   // GDD 14 rule 17: each theme says how many events it brings, 25 with the director.
-  await expect(select.locator('option')).toHaveText(['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Deep space'].map(n => `${n} · 25 events`));
+  await expect(select.locator('option')).toHaveText(['Random', ...['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Deep space'].map(n => `${n} · 25 events`)]);
+});
+
+// GDD 31 rule 8 (playtest of 2026-12-25): the draw is seeded here with ?themeseed=.
+test('"Random" draws a theme for each match, never the last one, and stays the choice; a chosen theme stays chosen', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&themeseed=5');
+  const theme = (): Promise<string> => page.evaluate(() => (window.game!.state as { theme: string }).theme);
+  const start = (): Promise<void> => page.evaluate(() => { window.game!.press('Enter'); window.game!.step(2, false); });
+  const quit = async (): Promise<void> => {
+    await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, false); });
+    await page.locator('.menu .quit').click();
+    await page.locator('.mainmenu .newlocal').click();
+    await page.locator('.picker .next').click();
+  };
+  const seen: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await expect(page.locator('.lobby select.theme')).toHaveValue('*');
+    const promised = await theme();
+    await start();
+    expect(await theme()).toBe(promised); // the table behind the lobby is the match's
+    seen.push(promised);
+    await quit();
+  }
+  expect(seen[1]).not.toBe(seen[0]);
+  expect(seen[2]).not.toBe(seen[1]);
+  await page.locator('.lobby select.theme').selectOption('japan');
+  expect(await theme()).toBe('japan');
+  await start();
+  await quit();
+  await expect(page.locator('.lobby select.theme')).toHaveValue('japan');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await expect(page.locator('.lobby select.theme')).toHaveValue('japan');
 });
 
 // GDD 14, AC-03 (rule 28): openoca has two Modes since 2026-12-13 (classic and the
@@ -1770,11 +1809,12 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.addInitScript(() => { if (!sessionStorage.getItem('kept')) { localStorage.clear(); sessionStorage.setItem('kept', '1'); } });
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · With the director');
+  await page.locator('.lobby select.theme').selectOption('openoca');
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 25 events');
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
   await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
   await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
@@ -1802,7 +1842,8 @@ test.describe('in an Italian browser', () => {
     await expect(page.locator('.lobby .seat .kind')).toHaveText(['Locale', 'IA', 'IA', 'IA']);
     await expect(page.locator('.lobby .addseat')).toHaveText('＋ Aggiungi giocatore');
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
-    await expect(page.locator('.lobby select.theme option')).toHaveText(['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`));
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Casuale', ...['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`)]);
+    await expect(page.locator('.lobby .seat .name').nth(1)).toHaveValue('Maga'); // GDD 31 rule 3b: the character's name
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });
 });
@@ -1820,7 +1861,7 @@ const THEMES = [
 for (const th of THEMES) {
   test(`the ${th.id} theme changes the landscape, the interface and the words, by day and by night, with every text readable (GDD 32 AC-08..AC-11)`, async ({ page }) => {
     await page.addInitScript(id => {
-      localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: 'light', lobby: { seats: [{ kind: 'human' }, { kind: 'ai' }, { kind: 'ai' }, { kind: 'ai' }], theme: id } }));
+      localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: 'light', lobby: { v: 2, seats: [{ kind: 'human' }, { kind: 'ai' }, { kind: 'ai' }, { kind: 'ai' }], theme: id } }));
     }, th.id);
     await open(page, 'manual=1&seed=7&ai=3&scene=menu');
     await expect(page.locator('.hud')).toHaveAttribute('data-theme', 'own');

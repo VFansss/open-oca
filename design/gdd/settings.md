@@ -45,7 +45,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `music_volume` | numero 0–1, passo 0,05 | `config.json` `music_volume` (0,6) | 23 Audio (Opzioni, nota in pausa) |
 | `sfx_volume` | numero 0–1, passo 0,05 | `config.json` `sfx_volume` (1) | 23 Audio (Opzioni) |
 | `muted` | sì/no | no | 23 Audio (tasto M, Opzioni) |
-| `turbo` | `off` / `turbo` / `hyper` (un vecchio `true` si legge `turbo`) | `off` | 30 Ritmo, 31 Lobby |
+| `turbo` | `off` (Normale) / `turbo` / `hyper` (Turbo 2); un vecchio `true` si legge `turbo` | `off` | 30 Ritmo, 31 Lobby |
 | `ui_theme` | `auto` · `light` · `dark` | `auto` ("segue l'ora", art bible §2) | 32 Temi, 19 Illuminazione |
 | `wait_for_me` | sì/no | no | 30 Ritmo: spegne l'avanzamento automatico delle card |
 | `performance` | sì/no | no | 17 Rendering, 27 Prestazioni: solo ombre del sole e ombra di contatto finta (Opzioni, "Grafica") |
@@ -60,7 +60,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `event_log_size` | `{w, h}` in px (160–1600) o niente | niente (misura di default) | 21 HUD, regola 7b |
 | `event_log_top` | px dall'alto (0–3000) o niente | niente (in cima) | 21 HUD, regola 7b |
 | `event_log_short` | sì / no | no (righe intere) | 21 HUD, regola 7b (righe corte) |
-| `lobby` | l'ultima configurazione della lobby (posti, nomi, livelli IA, tema) o `null` | `null` | 31 Lobby |
+| `lobby` | l'ultima configurazione della lobby (posti, nomi scritti a mano, livelli IA, tema o `*` = Casuale, orologio; `v: 2` dal 2026-12-25, GDD 31 regola 3) o `null` | `null` | 31 Lobby |
 
 **3. Lettura all'avvio.** Si legge la chiave una volta, prima di creare la lobby:
 - valore assente → tutti i default;

@@ -9,7 +9,7 @@ import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
 import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
-import type { MatchSetup, Speed } from '../play/match-setup';
+import { RANDOM_THEME, type MatchSetup, type Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
 import { keepPlace } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
@@ -918,7 +918,7 @@ export class Hud {
     // GDD 14 rule 17: the theme says how many events it brings ("Carta di riso · 25 eventi").
     const named = (th: LobbyView['themes'][number]): string => `${th.name} · ${t(th.events === 1 ? 'lobby_events_one' : 'lobby_events', { n: th.events })}`;
     const themes = view.themes.length > 1
-      ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme">${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${named(th)}</option>`)}</select></label>`
+      ? html`<label class="row"><span>${t('lobby_theme')}</span><select class="theme"><option value="${RANDOM_THEME}"${setup.theme === RANDOM_THEME ? ' selected' : ''}>${t('theme_random')}</option>${view.themes.map(th => html`<option value="${th.id}"${th.id === setup.theme ? ' selected' : ''}>${named(th)}</option>`)}</select></label>`
       : html`<p class="row"><span>${t('lobby_theme')}</span><b>${view.themes[0] ? named(view.themes[0]) : ''}</b></p>`;
     // GDD 31 rule 1b: Mode and Ruleset (or the playlist) were chosen in the first step; "Change" goes back to it.
     const pl = view.playlist;
@@ -934,7 +934,7 @@ export class Hud {
         <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
         ${view.room ? roomBar(view.room.bar, t) : ''}
         <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
-          <div class="chosenbtns">${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}<button class="entry change">${t('lobby_change')}</button></div></div>
+          <div class="chosenbtns"><button class="entry change">${t('lobby_change')}</button>${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}</div></div>
         <div class="cols${view.howToPlay ? ' withhow' : ''}">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
@@ -947,7 +947,7 @@ export class Hud {
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
-            ${view.online ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}</div>`}
+            ${view.online ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}<small class="speedhint">${t(`speed_hint_${setup.turbo}`)}</small></div>`}
             ${rotation}${themeRow}
             ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
@@ -1900,7 +1900,7 @@ const BOLT = html`<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path
 
 /**
  * The turbo button (GDD 30 rule 5, GDD 21 rule 8): "Turbo" when off, one bolt in turbo, two in
- * hyperturbo; a press goes to the next state. `hint` is the key, shown on large screens. `offKey`
+ * Turbo 2; a press goes to the next state. `hint` is the key, shown on large screens. `offKey`
  * names the off state's text: the lobby reads "Normale" there (decision 2026-12-07).
  */
 export function turboButton(speed: Speed, t: (key: string) => string, hint = '', offKey = 'turbo'): SafeHtml {

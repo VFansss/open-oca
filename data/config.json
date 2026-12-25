@@ -23,7 +23,7 @@
     "lobby": {
       "fixed": { "type": "fixed", "at": "21:00" },
       "span": { "type": "span", "from": "17:00", "to": "22:00", "minutes": 20 },
-      "cycle": { "type": "cycle", "from": "08:00", "minutes": 24 }
+      "cycle": { "type": "cycle", "from": "08:00", "minutes": 6 }
     },
     "minutes": { "value": 20, "min": 1, "max": 240, "step": 1 }
   },
@@ -34,11 +34,11 @@
   "min_players": { "value": 2, "min": 2, "max": 6, "step": 1 },
   "seats": [
     { "color": "#e8838f", "dark": "#a9505c" },
-    { "name": "Bruna", "color": "#7fb8e0", "dark": "#4b7fa6" },
-    { "name": "Ottavio", "color": "#9ccf8a", "dark": "#62925a" },
-    { "name": "Gemma", "color": "#f2c46d", "dark": "#b58a37" },
-    { "name": "Lapo", "color": "#b79ce0", "dark": "#7d63a6" },
-    { "name": "Nives", "color": "#f0a877", "dark": "#b06e45" }
+    { "color": "#7fb8e0", "dark": "#4b7fa6" },
+    { "color": "#9ccf8a", "dark": "#62925a" },
+    { "color": "#f2c46d", "dark": "#b58a37" },
+    { "color": "#b79ce0", "dark": "#7d63a6" },
+    { "color": "#f0a877", "dark": "#b06e45" }
   ],
   "director_color": "#8a8fa3",
   "end_color": "#d9b44a",

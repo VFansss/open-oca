@@ -40,8 +40,8 @@ una nuova.
 "Partita locale" e "Gioca online" (GDD 22, GDD 6 regola 3b). Una nuova partita
 passa da due schermate:
 - **Primo passo, Modalità** (`pick`): a sinistra i Mode del pack come pillole, con
-  i loro Regolamenti sotto, rientrati come figli (in ordine di lobby, GDD 14
-  regola 28); in fondo il gruppo **Playlist** con le playlist come figli (GDD 14
+  i loro Regolamenti sotto, rientrati come figli (i Mode nell'ordine del pack, GDD
+  14 regola 23b; i Regolamenti in ordine di lobby, regola 28); in fondo il gruppo **Playlist** con le playlist come figli (GDD 14
   regola 30). A destra due riquadri sempre visibili, **Modalità** e
   **Regolamento**, con nome e descrizione del pack; per una playlist, la sua
   descrizione e l'elenco delle sue partite. Passare col mouse o col focus
@@ -66,8 +66,8 @@ spazio:
   delle opzioni, alla loro altezza;
 - **da 701 a 999 px** (tablet verticale): a tutta larghezza sotto le due colonne,
   su due colonne;
-- **fino a 700 px** (telefono): solo il pulsante **Come si gioca** accanto a
-  **Cambia**; apre i paragrafi sopra la lobby. "Chiudi", `Esc` o un clic fuori lo
+- **fino a 700 px** (telefono): solo il pulsante **Come si gioca**, dopo
+  **Cambia** (in quest'ordine dal 2026-12-25); apre i paragrafi sopra la lobby. "Chiudi", `Esc` o un clic fuori lo
   chiudono e si resta in lobby. Il pannello scorre.
 
 Nella colonna i paragrafi stanno in un riquadro proprio, col bordo, che scorre
@@ -83,9 +83,11 @@ ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
 
 **3. Configurazione iniziale.** Posto 0 umano, i posti 1…`ai_count` IA
 (`config.json`, oggi 3, intervallo 1–5; il parametro `?ai=` dell'indirizzo lo
-sostituisce), gli altri vuoti; livello `normal`; il primo tema del pack; turbo
-spento. Con le impostazioni (GDD 25) la lobby salvata e il turbo salvato
-prendono il posto di questi default.
+sostituisce), gli altri vuoti; livello `normal`; tema **Casuale** (regola 7);
+velocità Normale. Con le impostazioni (GDD 25) la lobby salvata e la velocità salvata
+prendono il posto di questi default. Una lobby salvata prima del 2026-12-25 (senza
+`v: 2`) si aggiorna una volta sola: i nomi non scritti a mano, il tema e i 24
+minuti del ciclo, che erano i default di allora, prendono quelli nuovi.
 
 **4. Righe dei posti** *(decisione dell'utente del 2026-12-20; prima il pulsante
 girava umano → IA → vuoto)*. La lista mostra solo i posti occupati. Sotto
@@ -97,8 +99,14 @@ sempre negli stessi punti:
 - la **pillola** del tipo, che passa da *Locale* (un giocatore su questo
   dispositivo) a *IA* e ritorno;
 - per un posto IA, alla sinistra della pillola, il **livello**; per gli altri lo
-  spazio resta vuoto, così pillole e ✕ stanno in colonna. Sul telefono lo
-  spazio vuoto si chiude e il nome si allarga.
+  spazio resta vuoto, così pillole e ✕ stanno in colonna.
+
+**Dove la lista è stretta** (fino a 460 px di lista, cioè un telefono; prova
+dell'utente del 2026-12-25) la riga va su **due righe, senza scorrere di lato**:
+sopra, alta 36 px, il nome e la ✕; sotto, più bassa (28 px), la pillola, il livello
+e le vittorie. La pedina sta a sinistra a tutta altezza. È una griglia: ogni
+elemento ha la sua cella e sta nello stesso punto in ogni riga, anche quando un
+altro manca (`lobby-two-rows-phone-2026-12-25.png`).
 
 Sotto la lista **"＋ Aggiungi giocatore"** occupa il primo posto vuoto con
 un'**IA** (richiesta dell'utente del 2026-12-20: un secondo giocatore locale è il
@@ -108,7 +116,14 @@ posti sono tutti occupati o il Ruleset non ne vuole altri (`total`, GDD 14 regol
 28).
 
 **5. Nome.** Trim, al massimo 16 caratteri; vuoto torna al nome di default del
-posto (GDD 13, regola 4).
+posto (GDD 13, regola 4). Il **default è il nome del personaggio** del posto, nella
+lingua di chi gioca (richiesta dell'utente del 2026-12-25): "Maga", "Contadina", o il
+nome della figura del pack. Cambia con il personaggio.
+- Il **posto 0**, di chi gioca su questo dispositivo, tiene il suo nome ("Tu").
+- Gli altri posti, IA o giocatori locali, prendono quello del personaggio finché
+  qualcuno non lo scrive a mano.
+- Online, un posto preso da un ospite prende il nome dell'ospite; liberato e
+  ridato a un'IA, torna a quello del personaggio.
 
 **6. Livello IA.** Un menu "Facile / Normale / Difficile" alla sinistra della
 pillola di ogni posto IA (GDD 12).
@@ -138,12 +153,24 @@ del pack, per id, oppure uno dei 6 archetipi, GDD 13 regola 7).
   presentazione.
 
 **7. Tema.** Se il pack ha più temi, un menu; se ne ha uno, il suo nome. Cambiare
-tema cambia subito i colori dei posti nella lobby (GDD 32).
+tema cambia subito i colori dei posti nella lobby (GDD 32). La prima voce è sempre
+**Casuale**, scelta finché chi gioca non ne prende un'altra (richiesta dell'utente
+del 2026-12-25):
+- pesca uno dei temi che il Regolamento permette, mai quello appena giocato se ce
+  n'è un altro;
+- il tavolo dietro la lobby veste già il tema della partita che parte;
+- pesca di nuovo dopo ogni partita: con "Nuova partita", tornando alla lobby o al
+  menu principale;
+- il regista, il codice setup e gli ospiti online ricevono il tema pescato, mai
+  "Casuale": la partita si rigioca uguale;
+- la scelta si salva con la lobby: "Casuale" resta "Casuale", un tema scelto resta
+  scelto. Un tema che il nuovo Regolamento non permette torna a "Casuale".
 
-**8. Turbo.** "Velocità (solo sul tuo schermo)": lo stesso pulsante a tre stati
+**8. Velocità.** "Velocità (solo sul tuo schermo)": lo stesso pulsante a tre stati
 della partita (GDD 21 regola 8: spento, ⚡, ⚡⚡). Nella lobby lo stato spento
 si legge "Normale", a piena opacità: è una velocità da scegliere, non un tasto
 spento (decisione 2026-12-07); gli altri due restano "Turbo ⚡" e "Turbo ⚡⚡".
+Sotto, una riga dice che cosa fa la velocità scelta (2026-12-25).
 È di chi guarda, non della partita (GDD 30). In partita si cambia anche con `T`.
 
 **9. Avvio.** "Gioca" (o Invio) è attivo solo se ci sono almeno `min_players`
@@ -348,6 +375,18 @@ scorre dentro il pannello (GDD 22).
 - **AC-28** *(2026-12-20)* — **GIVEN** il posto 2 vuoto col colore 2, **WHEN** il
   posto 1 sceglie il colore 2 e poi il posto 2 torna occupato, **THEN** il posto 2
   prende il primo colore libero (test unitario).
+- **AC-30** *(2026-12-25)* — **GIVEN** una prima visita, **THEN** il tema scelto è
+  "Casuale", primo della lista; **WHEN** si giocano tre partite di fila, **THEN**
+  ognuna veste il tema visto dietro la lobby e mai quello di prima, e la scelta resta
+  "Casuale"; **WHEN** si sceglie un tema e si ricarica la pagina, **THEN** resta
+  quello (e2e `boot.spec.ts`).
+- **AC-31** *(2026-12-25)* — **GIVEN** un telefono da 360 px, **WHEN** si apre la
+  lobby con 4 posti, **THEN** niente esce dal bordo e nome, pillola, livello,
+  vittorie e ✕ stanno negli stessi punti in ogni riga
+  (`lobby-two-rows-phone-2026-12-25.png`).
+- **AC-32** *(2026-12-25)* — **GIVEN** un posto IA mai rinominato, **WHEN** cambia
+  personaggio, **THEN** prende il nome del nuovo; **GIVEN** un nome scritto a mano,
+  **THEN** resta (`tests/unit/play/match-setup.test.ts`).
 - **AC-29** *(2026-12-20)* — **GIVEN** la lobby locale con 2 posti occupati,
   **THEN** ci sono 2 righe e "Aggiungi giocatore"; **WHEN** lo si preme, **THEN**
   c'è una terza riga *IA* sul primo posto vuoto, col livello a sinistra della

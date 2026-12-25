@@ -63,8 +63,8 @@ valore del gruppo di eventi che la regola lancerebbe (Formulas, `W`). Così
 
 **6. Tempi.** Prima di un tiro o di una conferma l'IA "pensa" per
 `think_seconds` (0,45 s). Una scelta arriva subito, perché la card con le
-opzioni è già rimasta a schermo `ai_choice_seconds` (GDD 9). In turbo i tempi si
-dividono per `turbo_speed`.
+opzioni è già rimasta a schermo `ai_choice_seconds` (GDD 9). In Turbo i tempi si
+dividono per `turbo_speed`, in Turbo 2 per `hyper_speed` (GDD 30 regola 5).
 
 **7. Generatore.** L'IA usa un generatore suo, con seed = seed della partita + 1,
 separato da quello del regista. Le scelte casuali dell'IA non cambiano i dadi né

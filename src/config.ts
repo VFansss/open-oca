@@ -15,9 +15,8 @@ import type { SpiralTuning } from './world/world';
 /** A tuning value as stored in config.json. */
 export interface Tunable { value: number; min: number; max: number; step: number }
 
-/** A seat's look: its name and colours. */
-/** A seat's colours and default name; a seat without one (the first) is the player's, named by the strings table (`seat_you_name`). */
-export interface SeatStyle { name?: string; color: string; dark: string }
+/** A seat's colours. Its name is its character's (GDD 31 rule 3b), the first seat's the player's. */
+export interface SeatStyle { color: string; dark: string }
 
 /** Camera tuning. */
 export interface CameraTuning {
@@ -201,7 +200,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       loopSeconds: t.loop_seconds.value, attributeSeconds: t.attribute_seconds.value,
       thinkSeconds: t.think_seconds.value, endSeconds: t.end_seconds.value,
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
-      turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
+      turboSpeed: t.turbo_speed.value, hyperSpeed: t.hyper_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
       tileWordsPerSecond: t.tile_words_per_second.value, tileMaxSeconds: t.tile_max_seconds.value,
       questionWordsPerSecond: t.question_words_per_second.value, answerRevealSeconds: t.answer_reveal_seconds.value,
       aiAnswerSeconds: t.ai_answer_seconds.value,

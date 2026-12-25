@@ -37,6 +37,7 @@ test('the lobby offers the clock; a 1-minute cycle turns day to night on the tab
   await expect(page.locator('.lobby .clockkind')).toHaveValue('ui');
   await page.locator('.lobby .clockkind').selectOption('cycle');
   await expect(page.locator('.lobby .clockfields .clock-from')).toHaveValue('08:00');
+  await expect(page.locator('.lobby .clock-minutes')).toHaveValue('6'); // GDD 19, playtest of 2026-12-25
   await page.locator('.lobby .clock-from').fill('17:00');
   await page.locator('.lobby .clock-from').dispatchEvent('change');
   await page.locator('.lobby .clock-minutes').fill('1');

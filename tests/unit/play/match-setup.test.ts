@@ -1,6 +1,6 @@
 // The lobby's settings (systems-index, system 31 and request 7; first cut 2026-12-06).
 import { describe, expect, it } from 'vitest';
-import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, playersOf, renameSeat, seatGuest, setAiLevel, themeOrder, type SetupLimits } from '../../../src/play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, restoreSetup, onlineIds, nextSpeed, pickTheme, playersOf, RANDOM_THEME, renameSeat, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, type SetupLimits } from '../../../src/play/match-setup';
 
 const LIMITS: SetupLimits = { names: ['Tu', 'Bruna', 'Ottavio', 'Gemma'], minPlayers: 2 };
 
@@ -11,7 +11,7 @@ describe('match setup', () => {
     expect(s).toMatchObject({ turbo: 'off', theme: 'openoca' });
   });
 
-  it('the turbo button goes off → turbo → hyperturbo → off (decision 2026-12-07)', () => {
+  it('the turbo button goes off → turbo → Turbo 2 → off (decision 2026-12-07)', () => {
     expect([nextSpeed('off'), nextSpeed('turbo'), nextSpeed('hyper')]).toEqual(['turbo', 'hyper', 'off']);
   });
 
@@ -120,6 +120,84 @@ describe('match setup', () => {
     toggleSeatKind(s, 1);
     renameSeat(s, LIMITS, 1, 'X');
     expect(s.seats[1]).toEqual({ kind: 'ai', name: 'Bruna', aiLevel: 'normal' });
+  });
+});
+
+describe('the seats have their characters\' names (GDD 31 rule 3b, playtest of 2026-12-25)', () => {
+  const characters = ['Knight', 'Mage', 'Farmer', 'King'];
+  const settle = (s: ReturnType<typeof defaultSetup>) => settleNames(s, i => characters[i]);
+  const names = (s: ReturnType<typeof defaultSetup>) => s.seats.map(x => x.name);
+
+  it('an AI and a second player on this device get it; the player keeps their own; an empty seat waits', () => {
+    const s = toggleSeatKind(defaultSetup(LIMITS, 2, 't'), 2);
+    expect(names(settle(s))).toEqual(['Tu', 'Mage', 'Farmer', 'Gemma']);
+  });
+
+  it('it follows the character when the seat changes figure', () => {
+    const s = settle(defaultSetup(LIMITS, 1, 't'));
+    expect(settleNames(s, () => 'Monk').seats[1].name).toBe('Monk');
+  });
+
+  it('a typed name stays; a blank one gives the character back', () => {
+    const typed = settle(renameSeat(defaultSetup(LIMITS, 1, 't'), LIMITS, 1, 'Zia Carla'));
+    expect(typed.seats[1].name).toBe('Zia Carla');
+    expect(settle(renameSeat(typed, LIMITS, 1, ' ')).seats[1].name).toBe('Mage');
+  });
+
+  it("a guest's seat has the guest's name, and its character's once the guest leaves and an AI sits there", () => {
+    const s = settle(seatGuest(defaultSetup(LIMITS, 0, 't'), LIMITS, 1, 'g1', 'Zia'));
+    expect(s.seats[1].name).toBe('Zia');
+    expect(settle(addSeat(freeGuest(s, LIMITS, 'g1'), LIMITS)).seats[1]).toMatchObject({ kind: 'ai', name: 'Mage' });
+  });
+
+  it('a long name keeps the whole words that fit 16 characters', () => {
+    const s = defaultSetup(LIMITS, 1, 't');
+    expect(settleNames(s, () => 'Ragionier Filippo Bianchi').seats[1].name).toBe('Ragionier');
+    expect(settleNames(s, () => 'Supercalifragilistico').seats[1].name).toBe('Supercalifragili');
+  });
+
+  it('nothing to change gives the same setup back', () => {
+    const s = settle(defaultSetup(LIMITS, 2, 't'));
+    expect(settle(s)).toBe(s);
+  });
+});
+
+describe('the "Random" theme (GDD 31 rule 8, playtest of 2026-12-25)', () => {
+  it('draws one of the themes, never the last one while there is another', () => {
+    const ids = ['a', 'b', 'c'];
+    expect([0, 0.49, 0.5, 0.999].map(r => pickTheme(ids, 'b', () => r))).toEqual(['a', 'a', 'c', 'c']);
+    expect(pickTheme(ids, 'z', () => 0.4)).toBe('b');
+    expect(pickTheme(['a'], 'a', () => 0.7)).toBe('a');
+    expect(pickTheme([], 'a', () => 0.7)).toBe('a');
+  });
+
+  it('is kept when saved; a theme the pack lacks becomes the lobby\'s default', () => {
+    const base = defaultSetup(LIMITS, 1, RANDOM_THEME);
+    expect(restoreSetup({ theme: RANDOM_THEME }, base, LIMITS, ['t', 'u']).theme).toBe(RANDOM_THEME);
+    expect(restoreSetup({ theme: 'u' }, base, LIMITS, ['t', 'u']).theme).toBe('u');
+    expect(restoreSetup({ theme: 'gone' }, base, LIMITS, ['t', 'u']).theme).toBe(RANDOM_THEME);
+  });
+});
+
+describe('a lobby saved before version 2 (2026-12-25)', () => {
+  const cycle = { type: 'cycle', from: '08:00', minutes: 6 } as const;
+  const old = { theme: 'japan', ruleset: 'den', clock: { type: 'cycle', from: '08:00', minutes: 24 }, seats: [{ kind: 'human', name: 'Zia' }, { kind: 'ai', name: 'Bruna' }, { kind: 'ai', name: 'Robo' }] };
+
+  it('takes the new defaults for the theme, the cycle and the seats\' names; what a player typed stays', () => {
+    const s = upgradeLobby(old, cycle) as typeof old & { seats: { name: string; named?: boolean }[] };
+    expect(s).toMatchObject({ v: 2, theme: RANDOM_THEME, clock: cycle, ruleset: 'den' });
+    expect(s.seats[1].named).toBeUndefined();
+    expect(s.seats[2]).toMatchObject({ name: 'Robo', named: true });
+    const back = settleNames(restoreSetup(s, defaultSetup(LIMITS, 2, RANDOM_THEME, 'den'), LIMITS, ['japan'], ['den']), i => `C${i}`);
+    expect(back.seats.map(x => x.name)).toEqual(['Zia', 'C1', 'Robo', 'Gemma']);
+  });
+
+  it('a clock the player set stays, and a lobby of version 2 is not touched', () => {
+    const own = { type: 'cycle', from: '08:00', minutes: 12 };
+    expect(upgradeLobby({ ...old, clock: own }, cycle)).toMatchObject({ clock: own });
+    const now = { ...old, v: 2 };
+    expect(upgradeLobby(now, cycle)).toBe(now);
+    expect(upgradeLobby(null, cycle)).toBeNull();
   });
 });
 

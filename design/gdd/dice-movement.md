@@ -192,7 +192,7 @@ si ferma a 0 (`walk` in `src/game/board/index.ts`).
 
 Il tiro deve dare un piccolo momento di attesa (il dado rotola 0,7 s) e poi una
 risposta chiara: la pedina parte subito, casella per casella, così si contano i
-passi con gli occhi. In turbo i salti accelerano, il dado no.
+passi con gli occhi. In turbo accelerano i salti degli altri, il dado mai.
 
 ## UI Requirements
 
@@ -237,8 +237,9 @@ casella 13".
 - **AC-09** — **GIVEN** una pedina in trappola e un `move` con `min`/`max`, **WHEN**
   si applica, **THEN** la pedina non si muove e il numero casuale successivo è lo
   stesso che ci sarebbe stato se si fosse mossa.
-- **AC-10** — **GIVEN** il turbo acceso, **WHEN** si tira, **THEN** il dado rotola
-  per `roll_seconds` (0,7 s) e i salti durano `hop_seconds / turbo_speed`.
+- **AC-10** — **GIVEN** il Turbo acceso, **WHEN** tira un'IA, **THEN** il dado rotola
+  per `roll_seconds` (0,7 s) e i salti durano `hop_seconds / turbo_speed`; nel proprio
+  turno il ritmo resta quello normale (GDD 30 regola 5).
 
 ## Open Questions
 

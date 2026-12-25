@@ -60,7 +60,11 @@ export const SETUP_CSS = `
 .explain small { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .explain b { display: block; font-size: 18px; color: var(--ink); }
 .explain p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--ink2); }
-.explain .howtofold summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 32px; display: flex; align-items: center; }
+/* The flex row drops the browser's own triangle: a chevron says it opens, and turns when it is open (GDD 22 rule 8c). */
+.explain .howtofold summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+.explain .howtofold summary::-webkit-details-marker { display: none; }
+.explain .howtofold summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -5px 5px 0 0; border: solid var(--ink2); border-width: 0 3px 3px 0; transform: rotate(45deg); transition: transform .2s; }
+.explain .howtofold[open] summary::after { transform: rotate(225deg); margin-top: 6px; }
 .howto { display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .howto section { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 8px 12px; }
 .explain .howto section { border: none; padding: 4px 0 0; background: none; }

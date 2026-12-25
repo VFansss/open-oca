@@ -143,7 +143,9 @@ tornano da dove si è venuti (menu principale o pausa). GDD 23, regola 6.
 (scelte), `T` (turbo), `M` (muto), `Esc`/`P` (pausa), trascinamento (vista).
 
 **7. Menu di pausa** (richiesta 19). Pulsante ⏸ in alto a sinistra, o
-`Esc`/`P`. Pannello "Pausa" con una riga di stato, la durata della partita
+`Esc`/`P`. Pannello "Pausa", col titolo in alto a sinistra e i pulsanti rotondi a
+destra sulla stessa riga, così sul telefono non si toccano (2026-12-25), con una riga
+di stato, la durata della partita
 ("Durata: m:ss", regola 8b), l'interruttore sole/luna in alto a destra, accanto
 la nota della musica (un cursore veloce della sola musica, GDD 23 regola 7) e
 tre pulsanti:

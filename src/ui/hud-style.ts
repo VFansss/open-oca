@@ -68,6 +68,8 @@ export const HUD_CSS = `
 .menu, .sheet { z-index: 5; background: rgba(60,52,70,.45); }
 .menu .panel, .sheet .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .menu .panel h2, .sheet .panel h2 { margin: 0; }
+/* "Pause" at the top left, on the line of the corner's buttons: centred, it went under them on a phone (2026-12-25). */
+.menu .panel h2 { align-self: flex-start; line-height: 44px; margin: -14px 0 0 -12px; }
 .menu .panel .sub { margin: 0 0 4px; }
 .menu .quit, .menu .options, .menu .openroom { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
 .nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); }
@@ -392,6 +394,8 @@ export const HUD_CSS = `
 .lobby .help { margin-top: 8px; }
 .lobby h2 { font-size: 16px; text-align: left; margin: 0 0 6px; }
 .lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lobby .players-col .seats { container: seats / inline-size; }
+.lobby .speedhint { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .lobby .seat { display: flex; align-items: center; gap: 8px; border-left: 5px solid var(--c); background: var(--surface); border-radius: 12px; padding: 4px 8px; }
 .lobby .seat svg.pawn { width: 28px; height: 28px; flex: none; }
 .lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
@@ -403,14 +407,19 @@ export const HUD_CSS = `
 .lobby .seat .levelslot .level { width: 100%; }
 .lobby .seat .clear { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--ink2); font-size: 15px; cursor: pointer; padding: 0; }
 .lobby .seat button.clear:hover, .lobby .seat button.clear:focus-visible { border-color: var(--line2); background: var(--field); color: var(--ink); }
-/* On a phone the name keeps room: a narrower pill and level, and no empty level slot (the pill and ✕ stay right). */
-@media (max-width: 600px) {
-  .lobby .seat { gap: 5px; padding: 4px 6px; }
-  .lobby .seat .kind { width: 58px; font-size: 14px; }
-  .lobby .seat .levelslot { width: 5.4em; }
-  .lobby .seat .levelslot:empty { width: 0; margin-left: -5px; }
-  .lobby .seat .level { font-size: 14px; }
-  .lobby .seat .name { min-width: 64px; }
+/* GDD 31 rule 3 (playtest of 2026-12-25): a list too narrow for one line gives every seat a second one,
+   lower than the first. Above, who sits there: the pawn, the name, the cross. Below, small, how it is
+   played: the pill, the AI's level, the wins. Every thing has its place, also when its neighbour is missing. */
+@container seats (max-width: 460px) {
+  .lobby .seat { display: grid; grid-template: "pawn name name name clear" 36px "pawn kind level wins wins" 28px / auto 72px minmax(0, 1fr) auto 32px; gap: 4px 6px; padding: 5px 6px; }
+  .lobby .seat > .look, .lobby .seat > svg.pawn { grid-area: pawn; align-self: center; }
+  .lobby .seat .look svg.pawn, .lobby .seat > svg.pawn { width: 36px; height: 36px; }
+  .lobby .seat .name { grid-area: name; }
+  .lobby .seat .clear { grid-area: clear; }
+  .lobby .seat .kind { grid-area: kind; width: 100%; min-height: 28px; height: 28px; padding: 0 4px; font-size: 13px; }
+  .lobby .seat .levelslot { grid-area: level; width: 100%; max-width: 8em; }
+  .lobby .seat .levelslot .level { min-height: 28px; height: 28px; font-size: 13px; }
+  .lobby .seat .wins { grid-area: wins; justify-self: end; align-self: center; font-size: 13px; }
 }
 .lobby .lookhint { margin: -2px 0 8px; font-size: 12px; color: var(--ink2); text-align: left; }
 .lobby .addrow { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
