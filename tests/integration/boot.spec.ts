@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { stickPackZip } from '../shared/stick-figure';
+import config from '../../data/config.json' with { type: 'json' };
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
@@ -882,7 +883,7 @@ test('an invalid pack shows its problems and the game version, and no match star
   const alert = page.locator('.fatal[role=alert]');
   await expect(alert).toBeVisible();
   await expect(alert).toContainText('missing');
-  await expect(alert).toContainText('Game version: 1.2.0');
+  await expect(alert).toContainText(`Game version: ${config.game_version}`);
   await expect(alert).toContainText('pack.json');
   expect(await page.evaluate(() => window.game?.scene)).toBe('error');
   await page.screenshot({ path: 'production/qa/evidence/pack-format-ac20-invalid-pack.png' });
@@ -1773,7 +1774,7 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
   await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
   await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
@@ -1783,7 +1784,7 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await page.locator('.lobby .change').click();
-  await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');

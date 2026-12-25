@@ -329,7 +329,7 @@ export const HAND_CSS = `
   .hand .say::after { display: none; }
 }
 @media (max-width: 700px) {
-  .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((100vw / var(--text-scale, 1) - 8px) / 3)); bottom: 24px; }
+  .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((100vw / var(--text-scale, 1) - 22px) / 3)); bottom: 24px; }
   .hand .pcard { margin: 0 -4px; }
   .hand .say { font-size: 13px; }
   /* The whole width under the pause button's row; the players start under it. */

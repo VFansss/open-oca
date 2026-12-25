@@ -1,0 +1,217 @@
+// "The fox's den" (design/gdd/card-mode.md, GDD 36): the hand opens as a fan and a card is played
+// with two taps or two keys, its die rolls by itself, the rage burns, the fox falls, and whoever
+// arrives loses for everybody. Evidence for rules 7, 9–13.
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+const DAY = '2026-12-25';
+/** The cards still move when the match stops stepping: they settle before the picture. */
+const shot = async (page: Page, name: string): Promise<void> => {
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `production/qa/evidence/den-${name}-${DAY}.png` });
+};
+
+interface DenCard { option: number; resting: boolean; loses: number[]; wins: number[] }
+interface DenState { scene: string; humanTurn: boolean; enemyLife: number; rage: Record<string, number>; hand: { up: number | null; fury: number; cards: DenCard[] } | null }
+
+/** What a check changes of the den, so that it comes to its point at once: the balance is the simulation's (AC-10). */
+interface Changes { life?: number; rage?: number; seats?: number }
+
+async function open(page: Page, o: Changes = {}, settings: Record<string, unknown> = {}, query = 'ai=2'): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.addInitScript(s => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ...s })), settings);
+  await page.addInitScript(c => {
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files), path = 'attributes/den.json';
+      const list = JSON.parse(new TextDecoder().decode(out.get(path)!)) as { id: string; initial?: number; by_players?: number[] }[];
+      for (const a of list) {
+        if (a.id === 'life' && c.life !== undefined) a.by_players = a.by_players!.map(() => c.life!);
+        if (a.id === 'rage' && c.rage !== undefined) a.initial = c.rage;
+      }
+      out.set(path, new TextEncoder().encode(JSON.stringify(list)));
+      return out;
+    };
+  }, o);
+  await page.goto(build(`manual=1&cheap=1&lang=en&scene=menu&seed=7&${query}`));
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  return errors;
+}
+
+/** From the main menu to the den: Local match, the Mode, its Ruleset, Next, Start. */
+async function startDen(page: Page, ruleset = 'Open hand'): Promise<void> {
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pill.mode', { hasText: "The fox's den" }).click();
+  await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .next').click();
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, false));
+  await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
+}
+
+const state = (page: Page): Promise<DenState> => page.evaluate(() => window.game!.state as unknown as DenState);
+
+/** Steps until the fan is open for the player here. */
+function toHand(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 12000; n++) {
+      if ((g.state as unknown as DenState).hand) { g.step(20); return true; }
+      if (g.scene !== 'play') return false;
+      g.step(1, false);
+    }
+    return false;
+  });
+}
+
+/** Plays to the end, always the last card that can be played (Charge when it is there); how it ended. */
+function playOut(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 60000; n++) {
+      if (g.scene === 'results') { g.step(60); return true; }
+      const h = (g.state as unknown as DenState).hand;
+      if (h) g.press(`Digit${h.cards.filter(c => !c.resting).at(-1)!.option + 1}`);
+      g.step(1, false);
+    }
+    return false;
+  });
+}
+
+test('two taps play a card, and its die rolls by itself (GDD 36 rules 9-10)', async ({ page }) => {
+  const errors = await open(page);
+  await startDen(page);
+  expect(await toHand(page)).toBe(true);
+  const cards = page.locator('.hand .pcard');
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator('.enemy .life .n')).toHaveText('132/132');
+  await shot(page, 'fan');
+  await cards.nth(1).click();
+  await expect(cards.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  expect((await state(page)).hand!.up).toBe(1);
+  await cards.nth(0).click(); // another card is raised instead, nothing is played
+  expect((await state(page)).hand!.up).toBe(0);
+  await cards.nth(1).click();
+  await shot(page, 'raised');
+  await cards.nth(1).click();
+  await page.evaluate(() => window.game!.step(2));
+  await expect(page.locator('.hand')).toHaveClass(/hidden/);
+  await expect(page.locator('.played .nm')).toHaveText('Peck');
+  // Nothing more is pressed: the die, the blow, then the steps.
+  await page.evaluate(() => { const g = window.game!; for (let n = 0; n < 600 && !g.events.some(e => (e as { type: string }).type === 'strike'); n++) g.step(1, false); });
+  const strike = await page.evaluate(() => window.game!.events.find(e => (e as { type: string }).type === 'strike') as unknown as { damage: number; steps: number; total: number });
+  expect(strike.damage).toBe(strike.total);
+  expect(strike.steps).toBe(strike.total);
+  // The next hand: the card played lies face down and does not answer.
+  expect(await toHand(page)).toBe(true);
+  await expect(cards.nth(1)).toBeDisabled();
+  await page.evaluate(() => { const g = window.game!; g.press('Digit2'); g.step(2); });
+  expect((await state(page)).hand!.up).toBeNull();
+  await shot(page, 'resting');
+  expect(errors).toEqual([]);
+});
+
+test('the keyboard raises, lowers and plays a card (GDD 36 rule 9)', async ({ page }) => {
+  const errors = await open(page);
+  await startDen(page);
+  expect(await toHand(page)).toBe(true);
+  const press = (code: string): Promise<void> => page.evaluate(k => { const g = window.game!; g.press(k); g.step(2); }, code);
+  await press('Digit3');
+  expect((await state(page)).hand!.up).toBe(2);
+  await press('Escape'); // lowers the card, does not pause
+  expect((await state(page)).hand!.up).toBeNull();
+  await press('Enter');
+  expect((await state(page)).hand!.up).toBe(0);
+  await press('Enter');
+  expect((await state(page)).hand).toBeNull();
+  const chose = await page.evaluate(() => window.game!.events.filter(e => (e as { type: string }).type === 'chose').at(-1));
+  expect(chose).toMatchObject({ option: 0 });
+  expect(errors).toEqual([]);
+});
+
+test('with the counted hand a used card is gone from the fan (GDD 36 rule 5)', async ({ page }) => {
+  const errors = await open(page);
+  await startDen(page, 'Counted hand');
+  expect(await toHand(page)).toBe(true);
+  await page.evaluate(() => { const g = window.game!; g.press('Digit1'); g.step(1); g.press('Digit1'); g.step(1); });
+  expect(await toHand(page)).toBe(true);
+  await expect(page.locator('.hand .pcard .nm')).toHaveText(['Peck', 'Charge']);
+  await shot(page, 'counted');
+  expect(errors).toEqual([]);
+});
+
+test('at 3 Rage the pawn burns and the blow counts double (GDD 36 rule 7)', async ({ page }) => {
+  const errors = await open(page, { rage: 3 }, { lobby: { seats: [{ kind: 'human' }] } }, 'ai=0');
+  await startDen(page);
+  expect(await toHand(page)).toBe(true);
+  const s = await state(page);
+  expect(s.hand!.fury).toBe(2);
+  expect(Object.values(s.rage)[0]).toBe(1);
+  await expect(page.locator('.hand')).toHaveClass(/fury/);
+  await shot(page, 'fury');
+  await page.evaluate(() => { const g = window.game!; g.press('Digit2'); g.step(1); g.press('Digit2'); for (let n = 0; n < 600 && !g.events.some(e => (e as { type: string }).type === 'strike'); n++) g.step(1, false); });
+  const strike = await page.evaluate(() => window.game!.events.find(e => (e as { type: string }).type === 'strike') as unknown as { damage: number; steps: number; total: number });
+  expect(strike.damage).toBe(strike.total * 2);
+  expect(strike.steps).toBe(strike.total);
+  expect(errors).toEqual([]);
+});
+
+test('the fox falls on the last blow and the team wins (GDD 36 rules 1, 12-13)', async ({ page }) => {
+  const errors = await open(page, { life: 9 });
+  await startDen(page);
+  expect(await toHand(page)).toBe(true);
+  // Before choosing, a card says the rolls that end it.
+  expect((await state(page)).hand!.cards[2].wins).toEqual([5, 6]);
+  await expect(page.locator('.pcard .odds .win')).toHaveText('5, 6: you win');
+  await page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 20000 && (g.state as unknown as DenState).enemyLife > 0; n++) {
+      const h = (g.state as unknown as DenState).hand;
+      if (h) g.press(`Digit${h.cards.filter(c => !c.resting).at(-1)!.option + 1}`);
+      g.step(1, false);
+    }
+    g.step(75);
+  });
+  expect((await state(page)).enemyLife).toBe(0);
+  await shot(page, 'fox-down');
+  expect(await playOut(page)).toBe(true);
+  await expect(page.locator('.results')).toContainText('The fox is down');
+  await shot(page, 'won');
+  expect(errors).toEqual([]);
+});
+
+test('charging on, somebody arrives and everybody loses (GDD 36 rules 1, 11, 13)', async ({ page }) => {
+  const errors = await open(page);
+  await startDen(page);
+  expect(await playOut(page)).toBe(true);
+  const result = await page.evaluate(() => window.game!.events.find(e => (e as { type: string }).type === 'teamResult'));
+  expect(result).toMatchObject({ won: false });
+  await shot(page, 'lost');
+  expect(errors).toEqual([]);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('the fan fits the width and is played with the thumb', async ({ page }) => {
+    const errors = await open(page, {}, { ui_theme: 'dark' });
+    await startDen(page);
+    expect(await toHand(page)).toBe(true);
+    const cards = page.locator('.hand .pcard');
+    for (let k = 0; k < 3; k++) {
+      const box = (await cards.nth(k).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      expect(box.width).toBeGreaterThanOrEqual(48);
+    }
+    await shot(page, 'phone');
+    await cards.nth(0).tap();
+    await cards.nth(0).tap();
+    await page.evaluate(() => window.game!.step(2));
+    expect((await state(page)).hand).toBeNull();
+    expect(errors).toEqual([]);
+  });
+});

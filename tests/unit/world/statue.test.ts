@@ -131,6 +131,8 @@ describe('Statue', () => {
     s.update(0.7, false);
     expect(s.down).toBe(true);
     expect(s.moving).toBe(false);
+    s.lookAt(1, 0); // the player of the turn no longer matters
+    expect(s.moving).toBe(false);
     s.fall(); // told again by the end of the match: it does not get up to fall twice
     expect(s.down).toBe(true);
   });

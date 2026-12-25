@@ -38,6 +38,12 @@ const PEDESTAL_TOP = 1.41;
 /** The leap, as shares of its time: crouching until `off`, in the air until `land`, then settling. */
 const LEAP = { off: 0.28, land: 0.84, squash: 0.2, lean: 0.75 } as const;
 
+/**
+ * The fall: over on her side, seen from the front, by the share `land` of its time, then one small
+ * bounce; how far she turns, slides and rests over the pedestal's top (figure units).
+ */
+const FALL = { land: 0.7, turn: 1.72, bounce: 0.13, slide: 2, rest: 0.42 } as const;
+
 /** A statue's two parts: what stays still and what leaps. */
 export interface StatueFigure { readonly pedestal: THREE.Group; readonly fox: THREE.Group }
 
@@ -217,7 +223,7 @@ export class Statue {
 
   /** Turns toward the point (x, z) of the table: the player of the turn. */
   lookAt(x: number, z: number): void {
-    if (Math.hypot(x, z) < 1e-3) return;
+    if (Math.hypot(x, z) < 1e-3 || this.fallen >= 0) return;
     this.wantYaw = Math.atan2(x, z);
   }
 
@@ -234,8 +240,12 @@ export class Statue {
     this.force = Math.min(1, Math.max(0.25, force));
   }
 
-  /** The fox topples off her pedestal and stays down (GDD 36 rule 12). */
-  fall(): void { if (this.fallen < 0) this.fallen = 0; }
+  /** The fox topples over on her pedestal and stays down, looking at nobody any more (GDD 36 rule 12). */
+  fall(): void {
+    if (this.fallen >= 0) return;
+    this.fallen = 0;
+    this.wantYaw = null;
+  }
 
   /** True once the fox is down (for the checks). */
   get down(): boolean { return this.fallen >= this.tuning.fallSeconds; }
@@ -312,10 +322,11 @@ export class Statue {
       this.fox.rotation.z = this.force * 0.22 * left * Math.sin(k * Math.PI * 7);
     }
     if (this.fallen >= 0) {
-      const k = this.fallen / this.tuning.fallSeconds;
-      this.fox.rotation.x = -Math.PI / 2 * k * k; // faster and faster, onto her back
-      this.fox.position.y = PEDESTAL_TOP + 0.35 * k * k;
-      this.fox.position.z = 1.6 * k * k;
+      const k = this.fallen / this.tuning.fallSeconds, t = k / FALL.land;
+      const over = t < 1 ? t * t : 1 - FALL.bounce * Math.sin((k - FALL.land) / (1 - FALL.land) * Math.PI); // faster and faster, then the bounce
+      this.fox.rotation.x = 0;
+      this.fox.rotation.z = FALL.turn * over;
+      this.fox.position.set(FALL.slide * over, PEDESTAL_TOP + FALL.rest * over, 0);
     }
   }
 
