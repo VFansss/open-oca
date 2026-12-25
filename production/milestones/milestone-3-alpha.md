@@ -25,6 +25,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 - [~] Chi ospita gestisce la stanza: espelle ✅ e fa giocare l'IA al posto di chi è uscito ✅ (GDD 6 regola 8d); **mette in pausa per tutti** da fare
 - [-] L'oca master lancia un evento durante la partita (sistema 29) e passa il ruolo. *Spostati alla Full Vision (2026-12-14).*
 - [ ] Una partita registrata si rigioca come ghost e dà lo stesso log (sistema 33; il record e il replay ci sono già, ADR-0001)
+- [ ] Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2): le due domande per iscritto. *Dal Vertical Slice (decisione dell'utente 2026-12-25).*
 - [ ] Nessun bug S1 aperto; i bug S2 hanno un piano
 - [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati
 
@@ -44,6 +45,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 |---------|-----------|-------|--------------|-----------|--------|
 | Server dedicato headless (opzionale) | GDD 6 | utente + Claude | da pianificare | si resta P2P | da progettare nel GDD 6 |
 | Temi aggiuntivi | themes.md | utente | da pianificare | meno varietà | da fare |
+| Modalità 3: carte in mano, PvP (3 carte, una prima del tiro: spingi, scambia, scudo, dado doppio, ruba) | — (da scrivere, GDD 36) | utente + Claude | da pianificare | restano classica, sprint, quiz e coop | decisa a grandi linee il 2026-12-22; spostata dal Vertical Slice (utente, 2026-12-25) |
 
 ### Stretch Goals (Only if Ahead of Schedule)
 
