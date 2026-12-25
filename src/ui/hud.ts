@@ -27,7 +27,8 @@ import { groupLook } from './group-look';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
-import { SETUP_CSS, setupExplain, type SetupInfo } from './setup-explain';
+import type { OutcomeLine } from '../play/card-outcome';
+import { SETUP_CSS, howToPlayList, setupExplain, type HowToPlayView, type SetupInfo } from './setup-explain';
 import { EventLogView, LOG_CSS, type LogViewHandlers } from './event-log-view';
 import { copyText, pageCopyWays } from './clipboard';
 import type { Segment } from './event-log';
@@ -193,6 +194,8 @@ export interface TrackCredit extends TrackInfo {
 export interface LobbyView {
   /** What the first step chose (GDD 31 rule 1b): "Classic · With the director", or the playlist's name. */
   readonly chosen: { readonly title: string; readonly detail: string };
+  /** The chosen Mode's "How to play", behind a button beside "Change" (GDD 31 rule 1c); null hides it. */
+  readonly howToPlay: HowToPlayView | null;
   /** In an online room, the guests without a seat: they will watch (GDD 6 rule 4b). 0 hides the line. */
   readonly spectators: number;
   /** True in an online room's lobby: the title says so. */
@@ -913,7 +916,7 @@ export class Hud {
         <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
         ${view.room ? roomBar(view.room.bar, t) : ''}
         <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
-          <button class="entry change">${t('lobby_change')}</button></div>
+          <div class="chosenbtns">${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}<button class="entry change">${t('lobby_change')}</button></div></div>
         <div class="cols">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
@@ -965,6 +968,8 @@ export class Hud {
     if (open !== null && setup.seats[open] && setup.seats[open].kind !== 'empty' && setup.seats[open].kind !== 'online') this.openLook(open);
     this.screen.querySelector<HTMLSelectElement>('.theme')?.addEventListener('change', e => this.cb.onTheme((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.lobby .change')!.addEventListener('click', () => this.cb.onChangeMode());
+    const how = view.howToPlay;
+    if (how) this.screen.querySelector('.lobby .howtobtn')!.addEventListener('click', () => this.showHowToPlay(how));
     wireClock(this.screen, view.clock, k => this.cb.onClockKind(k), c => this.cb.onClock(c));
     this.screen.querySelector('.lobby .turbo')?.addEventListener('click', () => this.cb.onTurbo());
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
@@ -1246,8 +1251,22 @@ export class Hud {
   showMatchInfo(rows: readonly { readonly label: string; readonly value: string }[], info: SetupInfo, seconds: number): void {
     const t = this.tr.t.bind(this.tr);
     setHtml(this.info, html`<div class="panel"><h2>${t('info_title')}</h2>
-      ${setupExplain(info, t)}
+      ${setupExplain(info, t, true)}
       <dl><dt>${t('info_elapsed')}</dt><dd class="elapsed">${formatDuration(seconds)}</dd>${rows.map(r => html`<dt>${r.label}</dt><dd>${r.value}</dd>`)}</dl>
+      <button class="primary close">${t('info_close')}</button></div>`);
+    this.info.querySelector('.close')!.addEventListener('click', () => this.closeMatchInfo());
+    this.info.classList.remove('hidden');
+    this.info.querySelector<HTMLElement>('.close')!.focus({ preventScroll: true });
+  }
+
+  /**
+   * A Mode's "How to play" (GDD 31 rule 1c), over the screen it is opened from: its paragraphs,
+   * each under its title. "Close", Esc or a click outside closes it.
+   */
+  showHowToPlay(view: HowToPlayView): void {
+    const t = this.tr.t.bind(this.tr);
+    setHtml(this.info, html`<div class="panel howtopanel"><h2>${t('howto_title', { mode: view.name })}</h2>
+      ${howToPlayList(view.items)}
       <button class="primary close">${t('info_close')}</button></div>`);
     this.info.querySelector('.close')!.addEventListener('click', () => this.closeMatchInfo());
     this.info.classList.remove('hidden');
@@ -1461,8 +1480,9 @@ export class Hud {
    * the archetype's drawing. An event for everyone has none. A `question` (GDD 34) has its countdown;
    * `note`, a line under its title (what a token already held puts at stake, GDD 34 rules 15b, 17b).
    */
-  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null, question = false, note: string | null = null): void {
-    this.lastCard = [card, mode, color, warnings, subject, question, note];
+  showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null, question = false, note: string | null = null,
+    outcome: readonly OutcomeLine[] = []): void {
+    this.lastCard = [card, mode, color, warnings, subject, question, note, outcome];
     const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
@@ -1502,7 +1522,7 @@ export class Hud {
     const face = s ? html`<div class="face">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}</div>` : '';
     this.card.classList.toggle('withface', s !== undefined);
     // The body scrolls on a short screen, not the card: a scrolling card would cut the face over its edge.
-    setHtml(this.card, html`${face}<div class="body"><h3>${read(card.title)}${secs}</h3>${note ? html`<p class="note">${note}</p>` : ''}<p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}</div>`);
+    setHtml(this.card, html`${face}<div class="body"><h3>${read(card.title)}${secs}</h3>${note ? html`<p class="note">${note}</p>` : ''}<p>${read(card.text)}</p>${outcome.length ? html`<ul class="outcome">${outcome.map(l => html`<li class="${l.danger}">${l.text}</li>`)}</ul>` : ''}${choices}${who}<div class="opts"></div>${bar}</div>`);
     this.card.classList.toggle('question', question);
     this.renderActions(actions, question);
     this.card.classList.remove('hidden');
@@ -1554,8 +1574,8 @@ export class Hud {
   /** Back from the players to the card's options. */
   private closeTargets(): void {
     if (!this.targetStep || !this.lastCard) return;
-    const [card, mode, color, warnings, subject, question, note] = this.lastCard;
-    this.showCard(card, mode, color, warnings, subject, question, note);
+    const [card, mode, color, warnings, subject, question, note, outcome] = this.lastCard;
+    this.showCard(card, mode, color, warnings, subject, question, note, outcome);
   }
 
   /**

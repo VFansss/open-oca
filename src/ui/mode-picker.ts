@@ -182,7 +182,8 @@ export const PICKER_CSS = `
 .lobby .chosenrow { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: var(--field); border: 2px solid var(--line2); border-radius: 12px; padding: 6px 10px; margin-bottom: 10px; text-align: left; }
 .lobby .chosenrow b { font-size: 16px; }
 .lobby .chosenrow small { display: block; color: var(--muted); font-size: 12px; }
-.lobby .chosenrow .change { min-height: 36px; padding: 4px 14px; font-size: 14px; }
+.lobby .chosenrow .chosenbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.lobby .chosenrow .change, .lobby .chosenrow .howtobtn { min-height: 36px; padding: 4px 14px; font-size: 14px; }
 @media (max-width: 700px) {
   .online-entry .ways { grid-template-columns: 1fr; }
   .picker .about { min-height: 0; }

@@ -85,6 +85,8 @@ export interface PackMode {
   readonly id: string;
   readonly name: Text;
   readonly description: Text | undefined;
+  /** GDD 14 rule 20b: "How to play", in order; empty when the pack gives none. */
+  readonly howToPlay: readonly HowToPlay[];
   /** The Mode's file and its parents', and its resource files (GDD 14, F2). */
   readonly files: readonly string[];
   /** The Mode's own rules, before any Ruleset. */
@@ -377,11 +379,18 @@ interface Layout {
   readonly categories: string | null;
 }
 
+/** One paragraph of a Mode's "How to play" (GDD 14 rule 20b). */
+export interface HowToPlay {
+  readonly title: Text;
+  readonly text: Text;
+}
+
 /** A Mode before its resources are checked: where they are, and its own files. */
 interface ModeSource {
   readonly id: string;
   readonly name: Text;
   readonly description: Text | undefined;
+  readonly howToPlay: readonly HowToPlay[];
   /** GDD 19 rule 3: the Mode's clock, or null when the lobby chooses. */
   readonly time: ClockSetting | null;
   readonly layout: Layout;
@@ -398,7 +407,7 @@ type Obj = Record<string, JsonValue>;
 /** GDD 14 rule 24: the root files of a pack without `modes/`, as the Mode `default`. */
 function implicitMode(manifest: Manifest, themes: ReadonlyMap<string, Theme>): ModeSource {
   return {
-    id: IMPLICIT_ID, name: manifest.name, description: undefined, time: null, own: [], lapsAttribute: null, kind: 'pvp',
+    id: IMPLICIT_ID, name: manifest.name, description: undefined, howToPlay: [], time: null, own: [], lapsAttribute: null, kind: 'pvp',
     layout: { board: FILES.board, rules: FILES.rules, tiles: [FILES.tileTypes], attributes: [FILES.attributes], events: [FILES.events], themes: [...themes.keys()].sort(), categories: null },
   };
 }
@@ -414,6 +423,11 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     const def = parse(ModeDef, file, new Map([[file, chain.doc]]), problems);
     if (!def) continue;
     checkText(problems, file, 'name', def.name, lang, true);
+    def.how_to_play?.forEach((h, i) => {
+      const at = joinPath('how_to_play', i);
+      checkText(problems, file, joinPath(at, 'title'), h.title, lang, true);
+      checkText(problems, file, joinPath(at, 'text'), h.text, lang, false);
+    });
     const one = (ref: string, folder: string, key: string): string | null => refFiles(ref, folder, readable, problems, file, key)?.[0] ?? null;
     const board = one(def.board, 'boards', 'board');
     const rules = one(def.rules, 'rules', 'rules');
@@ -424,7 +438,7 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     const categories = def.categories === undefined ? null : one(def.categories, 'categories', 'categories');
     if (!board || !rules || !tiles || !attributes || !events || !themeIds || (def.categories !== undefined && !categories)) continue;
     out.push({
-      id, name: def.name, description: def.description, time: def.time ?? null, own: chain.files, lapsAttribute: def.laps_attribute ?? null, kind: def.kind ?? 'pvp',
+      id, name: def.name, description: def.description, howToPlay: def.how_to_play ?? [], time: def.time ?? null, own: chain.files, lapsAttribute: def.laps_attribute ?? null, kind: def.kind ?? 'pvp',
       layout: { board, rules, tiles, attributes, events, themes: themeIds, categories },
     });
   }
@@ -698,7 +712,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     themeFiles.set(t, [...own, ...(themes.get(t)?.music?.tracks ?? []).map(tr => musicPath(t, tr.file))]);
   }
   return {
-    id: src.id, name: src.name, description: src.description,
+    id: src.id, name: src.name, description: src.description, howToPlay: src.howToPlay,
     files: [...src.own, L.board, L.rules, ...L.tiles, ...L.attributes, ...L.events, ...(L.categories ? [L.categories] : []), commonQuestions].filter(f => readable.has(f)),
     rules, time: src.time, attributes, position,
     tileTypes: new Map(Object.entries(tileTypes)),

@@ -137,6 +137,19 @@ secondi: è da giocare tra una partita seria e l'altra.
 7. **Il log.** `directorPresence { presence, fired, launched }` diventa
    `actorPresence { actor, presence, fired, launched }`. L'interfaccia dice
    "{nome} prepara qualcosa…".
+7b. **La carta dice cosa ha fatto, coi numeri** (richiesta del 2026-12-25). Sotto
+   il testo di una carta senza soggetto (un attore, o una carta per tutti) una
+   riga per ciò che è cambiato, letta dalle voci del log che il suo giro ha
+   scritto dopo `eventShown`: l'attributo dell'attore e dove è arrivato
+   ("L'acqua: sale a 5 su 8"; il "su" è la soglia della sconfitta del
+   Regolamento, 5 in *Oca per tutti*); se la carta è della piena e l'acqua resta
+   ferma, dove sta; le caselle a rischio, sparite o di nuovo asciutte, in ordine
+   di tabellone; ogni giocatore spostato (da dove a dove, una volta sola), chi
+   finisce in trappola e chi ne esce. Vicino alla sconfitta la riga avvisa: a
+   `lose_warning_steps` passi o meno "pericolo sconfitta" su fondo giallo, a un
+   passo "ancora uno e la squadra perde" su fondo rosso. Al massimo 6 righe; il
+   tempo di lettura della carta conta anche le loro parole. Gli attributi dei
+   giocatori (le monete del regista) non hanno riga: li dice già il testo.
 8. **La classica e la Sprint con gli attori.** Il blocco `director` di oggi
    diventa un solo attore `director`, con nome **"Il regista"**, la stessa
    presenza, la stessa cadenza e lo stesso gruppo. Il gioco è identico,
@@ -562,6 +575,7 @@ GDD 31 (etichetta).
 | `win.lose.at_least` | `rules.json` / Regolamento | 8 (tutti), 5 (uno) | 4–10 | quanto dura la partita prima della sconfitta per acqua (C3) |
 | `rules.flood.per_level` | `rules.json` / Regolamento | [1,2,2,2,3,3,3,4] / [2,3,3,4,4,5,5,6] | valori 1–10 | quanto colpisce la piena (C1, C2) |
 | livello iniziale | `attributes/coop.json` | 1 | 1 – `at_least − 2` | difficoltà di partenza |
+| `hud.lose_warning_steps` | `data/config.json` | 2 | 0–5 | da quanti passi dalla sconfitta la carta avvisa (7b); 0 avvisa solo all'ultimo passo |
 | `rules.flood.ahead_span` | `rules.json` / Regolamento | 8 / 6 | 4–15 | quanto lontano davanti al primo colpisce |
 | `max_rounds` | `rules.json` | 40 | 20–60 | sconfitta per tempo, rete di sicurezza |
 | caselle del contadino | `boards/coop-30.json` | 4 | 2–6 | quanto aiuto c'è sul percorso |
@@ -639,6 +653,8 @@ non le caselle sparite (abbassare `per_level` cambiava poco).
 | AC-16 | Con "Movimento ridotto" acceso le caselle a rischio non lampeggiano e le strisce restano | e2e + screenshot |
 | AC-17 | Una partita a 4 giocatori dura tra 3 e 7 minuti a velocità normale | playtest |
 | AC-18 | La statua della volpe sta al centro, la sua testa è nell'inquadratura su desktop e telefono, guarda il giocatore del turno, e una pedina dietro di lei si vede attraverso il buco | e2e + screenshot in 9 temi, giorno e notte |
+| AC-19 | Una carta della piena dice dove è arrivata l'acqua "su" la soglia del Regolamento, e avvisa a 2 passi (giallo) e a 1 (rosso); dice le caselle cambiate, chi è stato spostato, chi è in trappola | unit `card-outcome.test.ts` + e2e + screenshot giorno e notte, desktop e telefono |
+| AC-20 | Ogni Mode del pack openoca ha il suo "Come si gioca" in inglese e in italiano, che si apre dalla lobby e dalla "i"; quello cooperativo nomina la squadra, la piena, le caselle, la volpe, il contadino e gli aiuti | unit `bundled-pack.test.ts` + e2e `how-to-play.spec.ts` + screenshot |
 
 ## Open Questions
 

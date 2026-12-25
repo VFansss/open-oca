@@ -194,6 +194,11 @@ export const HUD_CSS = `
 .card .choices li.picked { border: 3px solid var(--c); color: var(--ink); font-weight: 700; background: var(--surface); }
 .hud .warn { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--w); color: #fff; font: 700 12px/1.5 system-ui, sans-serif; white-space: nowrap; }
 .card .who { font-style: italic; color: var(--muted); margin: 0; }
+/* GDD 35 rule 7b: what the card did, in numbers; near the team's defeat the line warns, red one step away. */
+.card .outcome { list-style: none; margin: 8px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.card .outcome li { font-weight: 700; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.card .outcome li.near { align-self: flex-start; padding: 2px 9px; border-radius: 8px; background: #f2c14e; color: #2a2230; }
+.card .outcome li.last, .card .outcome li.lost { align-self: flex-start; padding: 2px 9px; border-radius: 8px; background: #b23a48; color: #fff; }
 .card .bar { height: 6px; margin: 12px -20px -18px; background: rgba(74,68,88,.12); border-radius: 0 0 18px 18px; overflow: hidden; }
 .card .bar span { display: block; height: 100%; width: 0; background: var(--c); }
 /* The quiz's question (GDD 34 rules 13–16): the answers in the card, one under the other, full width, also on a

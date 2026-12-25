@@ -3,6 +3,20 @@
   "extends": "classic",
   "name": "Sprint",
   "description": "A short run of 40 tiles: no exact finish, the first past the end wins. At night the director wakes up.",
+  "how_to_play": [
+    {
+      "title": "The race",
+      "text": "The same goose on a short board of 40 tiles. No exact finish: the first to reach or pass the end wins."
+    },
+    {
+      "title": "The tiles and the coins",
+      "text": "The tiles work as in the classic game: goose, lucky die, jumps, rest, the well. You start with 100 coins; at 0 you go bankrupt and back to the start."
+    },
+    {
+      "title": "The night",
+      "text": "The match runs on a clock. At night the director wakes up: at the start of every other round, half the time, it throws a surprise on the table, on top of its usual cards."
+    }
+  ],
   "board": "boards/sprint-40.json",
   "rules": "rules/sprint.json"
 }

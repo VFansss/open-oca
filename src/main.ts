@@ -27,7 +27,7 @@ import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { actorName, actorOfEvent, describe } from './ui/describe';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
-import type { SetupInfo } from './ui/setup-explain';
+import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
@@ -39,6 +39,7 @@ import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './p
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
+import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
@@ -349,6 +350,7 @@ function setupInfo(p: Pack, ruleset: string, playlist: string | null): SetupInfo
     playlist: list ? read(list.name) : null,
     mode: { name: read(m.name), text: m.description ? read(m.description) : '' },
     ruleset: { name: read(r.name), text: r.description ? read(r.description) : '' },
+    how: m.howToPlay.map(h => ({ title: read(h.title), text: read(h.text) })),
   };
 }
 /** The themes a Ruleset can be played with, in lobby order: its default first, else the pack's own (GDD 32 rule 1). */
@@ -448,6 +450,18 @@ function chosenView(): { title: string; detail: string } {
     : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
 }
 
+/**
+ * The chosen Mode's "How to play", for the lobby's button (GDD 31 rule 1c); a playlist's is its
+ * first match's Mode. Null when the pack gives none.
+ */
+function lobbyHowToPlay(): HowToPlayView | null {
+  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
+  const first = list ? list.entries[0]?.ruleset : setup.ruleset;
+  if (!first || !pack.rulesets.has(first)) return null;
+  const info = setupInfo(pack, first, null);
+  return info.how.length ? { name: info.mode.name, items: info.how } : null;
+}
+
 /** What each seat can choose from with the pack in play (GDD 31 rule 6b): its figures, then the archetypes. */
 function lookChoicesNow(): LookChoices {
   return lookChoices(pack.figures.map(f => f.id), PLAYER_COLOR_COUNT, ARCHETYPE_COUNT);
@@ -525,6 +539,7 @@ function showLobby(): void {
   hud.showLobby(setup, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
     chosen: chosenView(),
+    howToPlay: lobbyHowToPlay(),
     spectators: lobbyOnline ? spectators() : 0,
     online: lobbyOnline,
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
@@ -897,6 +912,50 @@ function localHuman(id: string | undefined): boolean {
 
 /** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
 /** GDD 35 rule 25: why the team lost, under the title: the losing attribute at its mark, the last round, or all stuck. */
+/** The last card's outcome lines, by the seq of its `eventShown`: drawn and timed from the same lines. */
+let outcomeCache: { seq: number; lines: OutcomeLine[] } | null = null;
+/**
+ * What a card for nobody in particular did, in numbers (GDD 35 rule 7b), read from the entries
+ * its loop wrote after it: "Water rises to 5 of 8: danger of defeat". Empty for a card with a
+ * subject, which says what it does in its options, and for any other entry.
+ */
+function outcomeOf(e: GameEvent): OutcomeLine[] {
+  const d = director;
+  if (e.type !== 'eventShown' || !d || e.targets.length === 1 && d.eventOf(e.loopId)?.target !== 'all') return [];
+  if (outcomeCache?.seq === e.seq) return outcomeCache.lines;
+  const p = played ?? pack;
+  const ev = d.eventOf(e.loopId);
+  if (!ev || d.questionOf(e.loopId)) return [];
+  const at = d.log[e.seq] === e ? e.seq : d.log.indexOf(e);
+  const lose = p.rules.win.type === 'team' && p.rules.win.lose
+    ? { actor: p.rules.win.lose.actor, attribute: p.rules.win.lose.attribute, atLeast: p.rules.win.lose.at_least } : null;
+  const lines = cardOutcome(cardEntries(d.log, at), {
+    lose, actor: actorOfEvent(p, ev.id)?.id ?? null,
+    loseValue: lose ? valueAfter(d.log, at, lose) : null,
+    warnSteps: config.hud.loseWarningSteps,
+    attributeLabel: a => { const def = p.attributes.get(a); return def ? read(def.label) : a; },
+    attributeMax: a => p.attributes.get(a)?.max ?? null,
+    name: nameOf,
+    t: (k, params) => i18n.t(k, params),
+  });
+  outcomeCache = { seq: e.seq, lines };
+  return lines;
+}
+/**
+ * The defeat's attribute as it stood once the card at `log[at]` had played: its last value
+ * written up to the card's loop end, else the director's value now when nothing wrote it yet.
+ */
+function valueAfter(log: readonly GameEvent[], at: number, lose: { actor: string; attribute: string }): number | null {
+  let value: number | null = null;
+  const entity = `actor:${lose.actor}`;
+  for (let i = 0; i < log.length; i++) {
+    const x = log[i];
+    if (i > at && x.loopId === log[at].loopId && x.type === 'loopEnded') break;
+    if (x.type === 'attribute' && x.entity === entity && x.attribute === lose.attribute) value = x.value;
+  }
+  return value ?? director?.actorAttribute(lose.actor, lose.attribute) ?? null;
+}
+
 function teamLossWhy(d: Director): string | null {
   if (d.teamWon !== false) return null;
   const over = d.log.findLast(e => e.type === 'matchOver');
@@ -1030,7 +1089,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   board = makeBoard(played);
   if (!board) return;
   resizer.fit();
-  controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show }, net);
+  controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show, cardWords: e => outcomeOf(e).reduce((n, l) => n + l.text.split(/\s+/).length, 0) }, net);
   controller.speed = speed();
   controller.readingScale = settings.value.reading_scale;
   hud.setTurbo(speed(), !playingOnline());
@@ -1814,7 +1873,7 @@ function show(e: GameEvent): void {
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
       const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
         : forHuman ? { kind: 'answer', targets: cardTargets(d) } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
-      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null, heldNote(d, e.loopId));
+      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null, heldNote(d, e.loopId), outcomeOf(e));
       tone(392, 0.15);
       break;
     }
@@ -1988,7 +2047,8 @@ function step(): void {
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
-    if (pressed('Escape') && hud.lookOpen) hud.closeLook(); // GDD 31 rule 6b: Esc closes the look panel first
+    if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo(); // the "How to play" first (GDD 31 rule 1c)
+    else if (pressed('Escape') && hud.lookOpen) hud.closeLook(); // GDD 31 rule 6b: Esc closes the look panel first
     else if (pressed('Escape')) lobbyBack();
     else if (pressed('Enter') && !buttonFocused()) requestStart();
   } else if (scene === 'room' || scene === 'join') {

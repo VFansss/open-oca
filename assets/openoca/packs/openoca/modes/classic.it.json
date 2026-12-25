@@ -1,5 +1,23 @@
 {
   "id": "classic",
   "name": "Classica",
-  "description": "Il gioco dell'oca di sempre: 63 caselle, imprevisti, monete."
+  "description": "Il gioco dell'oca di sempre: 63 caselle, imprevisti, monete.",
+  "how_to_play": [
+    {
+      "title": "La corsa",
+      "text": "Tira il dado e muovi la tua oca. Vince chi arriva per primo esattamente sull'ultima casella: con un tiro troppo alto rimbalzi indietro dei passi in più."
+    },
+    {
+      "title": "Le caselle",
+      "text": "Oca: avanzi di nuovo dello stesso numero. Dado fortunato: tiri ancora. Ponte e salti: vai su un'altra casella. Spinta e Ostacolo: una casella avanti o indietro. Sosta: salti un turno. Il pozzo: esci con un numero pari, o quando ci cade qualcun altro."
+    },
+    {
+      "title": "Le monete",
+      "text": "Tutti partono con 100 monete. Le caselle di guadagno e di spesa ne danno o ne tolgono, e quelle dell'Imprevisto pescano una sorpresa. Chi resta senza monete va in bancarotta: torna alla partenza, di nuovo con 100 monete."
+    },
+    {
+      "title": "Il regista",
+      "text": "Con il regista, ogni qualche round può arrivare una carta per tutti: una pioggia di monete, il vento contrario, un passaggio in carrozza. Nessuno la ferma: è la fortuna del tavolo. Senza regista contano solo il dado e le caselle."
+    }
+  ]
 }
