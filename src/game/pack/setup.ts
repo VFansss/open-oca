@@ -81,7 +81,7 @@ export function resolveSetup(pack: Pack, choice: SetupChoice): Setup {
   const resolved: Pack = Object.freeze({
     ...pack,
     rules: rs.rules,
-    attributes: attributesFor(mode.attributes, choice.players),
+    attributes: attributesFor(mode.attributes, choice.players, rs.rules.cards?.target),
     position: mode.position,
     tileTypes: mode.tileTypes,
     board: mode.board,
@@ -103,12 +103,17 @@ export function resolveSetup(pack: Pack, choice: SetupChoice): Setup {
   };
 }
 
-/** GDD 36 rule 8: the attributes of a match of `players`: one with `by_players` starts, and is full, at its value for them. */
-export function attributesFor(attributes: Pack['attributes'], players: number): Pack['attributes'] {
-  if (![...attributes.values()].some(a => a.by_players)) return attributes;
+/**
+ * GDD 36 rule 8: the attributes of a match of `players`: one with `by_players` starts, and is full,
+ * at its value for them. `target`, the Ruleset's `cards.target`, may bring its own values.
+ */
+export function attributesFor(attributes: Pack['attributes'], players: number, target?: { readonly attribute: string; readonly by_players?: readonly number[] }): Pack['attributes'] {
+  const values = (id: string, own: readonly number[] | undefined): readonly number[] | undefined => (target?.attribute === id ? target.by_players : undefined) ?? own;
+  if (![...attributes].some(([id, a]) => values(id, a.by_players))) return attributes;
   return new Map([...attributes].map(([id, a]) => {
-    if (!a.by_players) return [id, a];
-    const full = a.by_players[Math.min(Math.max(1, players), a.by_players.length) - 1];
+    const by = values(id, a.by_players);
+    if (!by) return [id, a];
+    const full = by[Math.min(Math.max(1, players), by.length) - 1];
     return [id, Object.freeze({ ...a, initial: full, max: full })];
   }));
 }

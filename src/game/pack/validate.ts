@@ -304,7 +304,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   }
 
   // Stage 5: references and meaning, Mode by Mode (GDD 14).
-  const sources = library ? readModes(docs, readable, themes, problems, lang) : [implicitMode(manifest, themes)];
+  const sources = library ? inOrder(readModes(docs, readable, themes, problems, lang), manifest.play?.modes ?? [], problems) : [implicitMode(manifest, themes)];
   if (library) for (const f of ROOT_FILES) if (root.has(f)) problems.warn(f, '', 'root_file_unused', { file: f });
   const modes = new Map<string, PackMode>();
   const ledger = new UnknownLedger();
@@ -412,6 +412,15 @@ function implicitMode(manifest: Manifest, themes: ReadonlyMap<string, Theme>): M
     id: IMPLICIT_ID, name: manifest.name, description: undefined, howToPlay: [], time: null, own: [], lapsAttribute: null, kind: 'pvp',
     layout: { board: FILES.board, rules: FILES.rules, tiles: [FILES.tileTypes], attributes: [FILES.attributes], events: [FILES.events], themes: [...themes.keys()].sort(), categories: null },
   };
+}
+
+/** GDD 14 rule 23: the Modes in the order the pack lists them (`play.modes`), then the ones it does not name, by id. */
+function inOrder(sources: readonly ModeSource[], order: readonly string[], problems: ProblemList): readonly ModeSource[] {
+  order.forEach((id, i) => {
+    if (!sources.some(s => s.id === id) && !problems.hasErrors()) problems.error(FILES.pack, joinPath(joinPath('play', 'modes'), i), 'unknown_mode', { id });
+  });
+  const place = (s: ModeSource): number => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
+  return [...sources].sort((a, b) => place(a) - place(b));
 }
 
 /** The pack's `modes/*.json`, each with its `extends` applied and its references resolved (GDD 14 rules 19, 20, 22). */

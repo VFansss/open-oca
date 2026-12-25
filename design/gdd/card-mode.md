@@ -94,7 +94,10 @@ sfortuna: è benzina.
    prendono fuoco ai bordi e i danni stampati sono già raddoppiati.
 8. **La vita della volpe** dipende dai giocatori all'inizio (`by_players`,
    GDD 4 regola 11): 48, 90, 132, 170, 206, 240 da 1 a 6. Chi entra a partita
-   iniziata non la cambia.
+   iniziata non la cambia. Un Regolamento può darle un'altra scala con
+   `rules.cards.target.by_players`, che vale al posto di quella dell'attributo: la
+   **Mano contata** ha 45, 83, 119, 153, 186, 216, perché con meno carte pronte si
+   colpisce meno (prova dell'utente del 2026-12-25: era quasi impossibile).
 9. **Il ventaglio.** Un tocco (o 1–3) alza la carta, un altro la gioca; un'altra
    carta alzata abbassa la prima. Invio o Spazio (A sul gamepad) alzano la
    prima carta pronta o giocano quella alzata, Esc la abbassa. Con le tacche,
@@ -186,8 +189,22 @@ Partite vinte su 100 (600 partite per caso, 2026-12-25), Mano aperta:
 *Sempre Zampe* gioca la carta più prudente fra quelle pronte, *sempre Carica* la
 più forte.
 Con due compagni normali conta anche **un solo** giocatore: se gioca a caso si
-vince il 24%, sempre Carica 2%, normale 49%, difficile 56%. Mano contata in 3 è
-più dura: 8 / 29 / 38.
+vince il 24%, sempre Carica 2%, normale 49%, difficile 56%.
+
+Mano contata, con la sua vita (600 partite per caso, 2026-12-25):
+
+| Giocatori | IA facile | normale | difficile | sempre Carica | sempre Zampe |
+|---|---|---|---|---|---|
+| 1 | 37 | 65 | 73 | 38 | 42 |
+| 2 | 35 | 67 | 74 | 26 | 47 |
+| 3 | 28 | 57 | 65 | 18 | 42 |
+| 4 | 25 | 57 | 63 | 18 | 43 |
+| 5 | 23 | 51 | 61 | 18 | 42 |
+| 6 | 25 | 56 | 63 | 18 | 42 |
+
+Con la vita della Mano aperta, in 3, erano 8 / 29 / 38. Resta un po' più larga
+della Mano aperta per chi gioca a caso, perché finire la mano obbliga a usare
+tutte e tre le carte.
 
 **Durata** con sole IA normali: 2,8 minuti da soli, 5,2 in 3, 8 in 6 (circa 10
 round); un umano aggiunge il tempo di pensare.
@@ -217,6 +234,7 @@ round); un umano aggiunge il tempo di pensare.
 | Manopola | Dove | Valore | Se sale |
 |---|---|---|---|
 | vita per giocatori | `attributes/den.json` `by_players` | 48…240 | partita più lunga e più difficile |
+| vita nella Mano contata | `rulesets/den-count.json` `cards.target.by_players` | 45…216 | uguale, solo per quel Regolamento |
 | lunghezza del tabellone | `boards/den-40.json` | 40 | più facile |
 | spinta della volpe | `events/den.json` | +3 / +2 | più difficile |
 | soglia e moltiplicatore della furia | `rules/den.json` | 3 / ×2 | colpi più rari / più forti |

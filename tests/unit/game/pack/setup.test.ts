@@ -37,11 +37,19 @@ function play(pack: Pack, ruleset: string, theme: string, seed: number): Directo
 describe('openoca in the library format (GDD 14 rule 29)', () => {
   it('has the Modes classic, coop (GDD 35), den (GDD 36, 2026-12-25), quiz (GDD 34, 2026-12-19) and sprint (the second map, 2026-12-13) and their Rulesets, director the default', () => {
     const pack = openoca();
-    expect([...pack.modes.keys()]).toEqual(['classic', 'coop', 'den', 'quiz', 'sprint']);
+    expect([...pack.modes.keys()]).toEqual(['classic', 'den', 'quiz', 'coop', 'sprint']);
     expect(pack.defaultRuleset).toBe('director');
     expect([...pack.rulesets.keys()].sort()).toEqual(['coop-all', 'coop-one', 'den', 'den-count', 'director', 'night-run', 'original', 'quiz', 'quiz-risk', 'sprint']);
     expect([...pack.playlists.keys()]).toEqual(['grand-tour', 'quick-mix']);
     expect(pack.rulesets.get('original')!.rules.director).toBeUndefined();
+  });
+
+  it('the counted hand has a fox with less life than the open one, at every number of players (GDD 36 rule 8)', () => {
+    const pack = openoca();
+    const life = (ruleset: string, players: number) => resolveSetup(pack, { ruleset, theme: 'openoca', players }).pack.attributes.get('life')!;
+    expect(life('den', 3)).toMatchObject({ initial: 132, max: 132 });
+    expect(life('den-count', 3)).toMatchObject({ initial: 119, max: 119 });
+    for (let n = 1; n <= 6; n++) expect(life('den-count', n).initial).toBeLessThan(life('den', n).initial!);
   });
 
   it('F1: Japan counts 25 events with the director, 17 without', () => {

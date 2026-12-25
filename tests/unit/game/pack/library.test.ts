@@ -241,6 +241,28 @@ describe('a theme declares its events (GDD 14 rules 12–14, 25)', () => {
   });
 });
 
+describe('the order of the Modes (GDD 14 rule 23)', () => {
+  /** A library with two more Modes, `lunga` and `alba`, copies of the first. */
+  const three = (): Json => {
+    const docs = library() as Json;
+    for (const id of ['lunga', 'alba']) docs[`modes/${id}.json`] = { ...(docs['modes/classic.json'] as Json), id };
+    return docs;
+  };
+
+  it('is the one `play.modes` gives, then the Modes it does not name, by id', () => {
+    const docs = three();
+    expect([...valid(docs).modes.keys()]).toEqual(['alba', 'classic', 'lunga']);
+    docs['pack.json'] = { ...(docs['pack.json'] as Json), play: { ruleset: 'director', modes: ['lunga'] } };
+    expect([...valid(docs).modes.keys()]).toEqual(['lunga', 'alba', 'classic']);
+  });
+
+  it('a Mode the pack does not have is an error on its place in the list', () => {
+    const docs = three();
+    docs['pack.json'] = { ...(docs['pack.json'] as Json), play: { ruleset: 'director', modes: ['classic', 'nessuna'] } };
+    expect(errors(check(docs)).map(p => [p.code, p.path])).toEqual([['unknown_mode', 'play.modes[1]']]);
+  });
+});
+
 describe('a pack without modes/ (GDD 14 rule 24, AC-11)', () => {
   it('has the Mode and the Ruleset "default", made of its root files', () => {
     const pack = valid(fixture());

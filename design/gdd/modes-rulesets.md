@@ -244,6 +244,12 @@ con `null`). Al massimo `max_extends_depth` livelli; un ciclo è un errore
 `"play": { "ruleset": "<id>" }`: è quello che la lobby propone la prima volta.
 Senza `play`, il primo Ruleset in ordine di nome.
 
+**23b. L'ordine delle Modalità** (2026-12-25). `pack.json` può dichiarare
+`"play": { "modes": ["<id>", …] }`: le Modalità si propongono in quest'ordine;
+quelle non nominate seguono, per id. Un id che non c'è è l'errore `unknown_mode`
+con percorso `play.modes[i]`. openoca: `classic`, `den`, `quiz`, `coop`, `sprint`,
+così PvP e PvE si alternano (richiesta dell'utente).
+
 **24. Il Mode implicito.** Un pack **senza** `modes/` (i pack piccoli e i
 derivati di oggi) ha un Mode `default` e un Ruleset `default` fatti dai suoi
 file in radice (`board.json`, `tile_types.json`, `attributes.json`,
@@ -467,6 +473,7 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
 | `max_extends_depth` | costante del validatore (come `MAX_DERIVED_LEVELS`) | 3 | 1–5 | quanto si può stratificare un Mode o un Ruleset; più alto = errori più difficili da leggere |
 | `setup_fingerprint_hex` | costante del codice setup | 8 | 8–16 | lunghezza dell'impronta; più corta di 8 confonde pack diversi, più lunga allunga il codice senza vantaggio per il Ghost |
 | `play.ruleset` | `pack.json` | `director` per openoca | un Ruleset del pack | il Regolamento proposto la prima volta |
+| `play.modes` | `pack.json` | `classic, den, quiz, coop, sprint` per openoca | Mode del pack | l'ordine nel primo passo della lobby (regola 23b) |
 | `players`, `theme` di un Ruleset | `rulesets/<id>.json` | — | dentro i limiti del gioco e i temi del Mode | per chi scrive un pack, non per il giocatore |
 
 ## Acceptance Criteria

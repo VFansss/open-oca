@@ -1,12 +1,20 @@
 {
   "id": "den-count",
   "name": "Counted hand",
-  "description": "A used card is gone: it comes back on a cards tile, or once all three are used.",
+  "description": "A used card is gone until all three are used, or you land on a cards tile. The fox has less life.",
   "mode": "den",
   "cards": {
     "target": {
       "actor": "fox",
-      "attribute": "life"
+      "attribute": "life",
+      "by_players": [
+        45,
+        83,
+        119,
+        153,
+        186,
+        216
+      ]
     },
     "rest": "until_empty",
     "fury": {

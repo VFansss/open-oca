@@ -1,4 +1,4 @@
 {
   "name": "Mano contata",
-  "description": "La carta usata sparisce: torna su una casella carte, o quando le hai usate tutte e tre."
+  "description": "La carta usata sparisce finché non le hai usate tutte e tre, o su una casella carte. La volpe ha meno vita."
 }

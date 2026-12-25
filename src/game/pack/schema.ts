@@ -92,8 +92,8 @@ export const Manifest = z.strictObject({
   license: z.string().check(z.minLength(1)),
   default_language: z.string().check(z.regex(/^[a-z]{2,3}$/)),
   base: z.optional(z.strictObject({ id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)), min_version: semver })),
-  /** GDD 14 rule 23: the Ruleset the lobby offers first. */
-  play: z.optional(z.strictObject({ ruleset: id })),
+  /** GDD 14 rule 23: the Ruleset the lobby offers first, and the order it lists the Modes in. */
+  play: z.optional(z.strictObject({ ruleset: id, modes: z.optional(z.array(id)) })),
 });
 export type Manifest = z.infer<typeof Manifest>;
 
@@ -206,8 +206,10 @@ const Flood = z.strictObject({
  * comes back when the whole hand is used, or with a `deal`. `fury`: a strike of a player whose
  * `attribute` is `at_least` that much hits `times` as hard, then the attribute goes to `set`.
  */
+const ByPlayers = z.array(int(1, LIMIT)).check(z.minLength(1), z.maxLength(12));
 const Cards = z.strictObject({
-  target: z.strictObject({ actor: id, attribute: id }),
+  /** GDD 36 rule 8: `by_players`, the target's life for 1, 2, … players in this Ruleset, over the attribute's own. */
+  target: z.strictObject({ actor: id, attribute: id, by_players: z.optional(ByPlayers) }),
   rest: z.union([int(0, 3), z.literal('until_empty')]),
   fury: z.optional(z.strictObject({ attribute: id, at_least: int(-LIMIT, LIMIT), times: int(2, 5), set: int(-LIMIT, LIMIT) })),
 });
@@ -268,7 +270,7 @@ export const Attribute = z.strictObject({
   /** GDD 4 rule 10: how the screen draws it: a number (the default), one notch per point, or a full bar; `max` is 100%. */
   show: z.optional(z.enum(ATTRIBUTE_SHOWS)),
   /** GDD 4 rule 11, GDD 36 rule 8: the starting value and the max with 1, 2, 3… players (the last one holds for more). */
-  by_players: z.optional(z.array(int(1, LIMIT)).check(z.minLength(1), z.maxLength(12))),
+  by_players: z.optional(ByPlayers),
   // GDD 35 rule 1: `actor:<id>` is an actor of the Ruleset.
   entities: z.optional(z.array(z.union([z.enum(['player', 'director']), z.string().check(z.regex(/^actor:[a-z0-9_-]{1,40}$/))]))),
 });

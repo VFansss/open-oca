@@ -44,16 +44,17 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * and two engine rules off by default: the log entries without their hashes are identical for seeds 1–20 on every
  * other Ruleset and theme, 1080 matches). Re-pinned
  * 2026-12-25 for the card Mode (GDD 36: pack content and engine rules off by default; the log entries without their
- * hashes are identical for seeds 1–20 on every other Ruleset and theme, 1440 matches). A change of
+ * hashes are identical for seeds 1–20 on every other Ruleset and theme, 1440 matches); re-pinned the same day for its
+ * first playtest (the Modes' order, the counted hand's life: the other Rulesets' entries identical again). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'be6f5f9311c4b53e';
+export const PINNED_SEED7_HASH = 'e50b7c85aa7303d4';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
  * (src/play/determinism-check.ts, coopCheckMatch). Pinned 2026-12-22; re-pinned 2026-12-23 for the fox's statue
  * (pack content only, rule 27j: the coop log entries without their hashes are identical with and without it);
  * re-pinned 2026-12-25 for the first playtest's changes (rules 17b–17c, the fox's bite, the flood at 60–70%): the
- * coop match itself changes; re-pinned 2026-12-25 for the card Mode (GDD 36: pack content only for this match).
+ * coop match itself changes; re-pinned 2026-12-25 for the card Mode (GDD 36: pack content only for this match), and again for its first playtest (the same).
  */
-export const PINNED_COOP_SEED7_HASH = '86fce5e566d8e912';
+export const PINNED_COOP_SEED7_HASH = 'be65b4dbba0b71de';
