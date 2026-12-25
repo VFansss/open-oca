@@ -157,6 +157,9 @@
   "flood_without_table": "\"count\": \"level\" reads the level in a table: \"flood\" needs \"level\" and \"per_level\".",
   "unknown_actor": "No actor has the id \"{id}\".",
   "actor_event_options": "The actor \"{id}\" plays its events at once and asks nobody: the events of \"{group}\" cannot have options.",
-  "coop_without_team_win": "A \"coop\" Mode is won as a team: \"win\" must be of type \"team\".",
-  "team_win_in_pvp": "\"win\" of type \"team\" is for \"coop\" Modes: give the Mode \"kind\": \"coop\"."
+  "coop_without_team_win": "A \"coop\" Mode is won as a team: \"win\" must be of type \"team\" or \"defeat\".",
+  "team_win_in_pvp": "\"win\" of type \"team\" or \"defeat\" is for \"coop\" Modes: give the Mode \"kind\": \"coop\".",
+  "strike_outside_option": "\"strike\" waits for a player's roll: use it only in an option of an event.",
+  "cards_without_options": "\"cards\" shows the options as a hand of cards: the event needs \"options\".",
+  "cards_without_rules": "A hand of cards, \"strike\" and \"deal\" need a \"cards\" block in the rules, with its \"target\"."
 }

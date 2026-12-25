@@ -1,0 +1,34 @@
+{
+  "id": "den",
+  "name": "The fox's den",
+  "description": "One team against the fox: bring her down before anybody reaches the end of the board.",
+  "how_to_play": [
+    {
+      "title": "The goal",
+      "text": "Bring the fox down before anybody reaches the last tile. One arrives, all lose."
+    },
+    {
+      "title": "A card, then the die",
+      "text": "Pick a card and roll: the die hits the fox, and moves you ahead too."
+    },
+    {
+      "title": "Three cards",
+      "text": "Dig in: half damage, no steps. Peck: die and die. Charge: double both. The card you use rests a turn."
+    },
+    {
+      "title": "Rage",
+      "text": "Each time the fox gets you, +1 Rage. At 3 you catch fire: your next hit counts double."
+    },
+    {
+      "title": "The tiles",
+      "text": "Nest: 3 back, a breather. Brambles: +1 Rage. Cards: your whole hand back."
+    }
+  ],
+  "board": "boards/den-40.json",
+  "tiles": "tiles/den.json",
+  "attributes": "attributes/den.json",
+  "rules": "rules/den.json",
+  "events": "events/den.json",
+  "themes": "themes/",
+  "kind": "coop"
+}

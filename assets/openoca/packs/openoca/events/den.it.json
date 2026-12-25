@@ -1,0 +1,37 @@
+{
+  "hand": [
+    {
+      "id": "hand",
+      "title": "La tua mano",
+      "text": "Scegli una carta: il dado colpisce la volpe, e ti fa avanzare.",
+      "options": [
+        {
+          "label": "Zampe piantate"
+        },
+        {
+          "label": "Beccata"
+        },
+        {
+          "label": "Carica"
+        }
+      ]
+    }
+  ],
+  "hunt": [
+    {
+      "id": "fox-chase",
+      "title": "La volpe insegue",
+      "text": "Corre dietro a chi è più avanti: 3 caselle avanti, +1 Rabbia."
+    },
+    {
+      "id": "fox-ambush",
+      "title": "La volpe sbuca fuori",
+      "text": "Salta addosso all'ultimo: 3 caselle avanti, +1 Rabbia."
+    },
+    {
+      "id": "fox-growl",
+      "title": "La volpe ringhia",
+      "text": "Ringhia a tutti: 2 caselle avanti e +1 Rabbia a testa."
+    }
+  ]
+}

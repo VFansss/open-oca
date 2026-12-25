@@ -1,0 +1,14 @@
+{
+  "nest": {
+    "name": "Il nido",
+    "text": "Tre caselle indietro: si respira."
+  },
+  "brambles": {
+    "name": "I rovi",
+    "text": "Ahia: +1 Rabbia."
+  },
+  "deck": {
+    "name": "Carte fresche",
+    "text": "Tutta la mano è di nuovo tua."
+  }
+}

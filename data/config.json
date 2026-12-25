@@ -64,7 +64,10 @@
     "quiz_hard_max": { "value": 95, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: highest precision of a hard AI." },
     "coop_progress": { "value": 1, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of the team's steps forward." },
     "coop_rescue": { "value": 4, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of a trapped teammate freed." },
-    "coop_cost": { "value": 1, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of the steps the chooser gives up." }
+    "coop_cost": { "value": 1, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of the steps the chooser gives up." },
+    "cards_tile_damage": { "value": 1.6, "min": 0, "max": 6, "step": 0.1, "note": "GDD 36, K4: damage the team still deals for each tile left before the finish." },
+    "cards_margin": { "value": 2, "min": 0, "max": 10, "step": 0.5, "note": "GDD 36, K4: tiles before the finish that count as already lost." },
+    "cards_danger": { "value": 0.6, "min": 0, "max": 1, "step": 0.05, "note": "GDD 36, K4: how much a pawn within one roll of the finish lowers the odds." }
   },
   "layout": {
     "spacing": { "value": 1.25, "min": 0.8, "max": 2, "step": 0.05 },

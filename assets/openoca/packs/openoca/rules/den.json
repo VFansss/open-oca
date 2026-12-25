@@ -1,0 +1,59 @@
+{
+  "dice": {
+    "count": 1,
+    "faces": 6
+  },
+  "win": {
+    "type": "defeat",
+    "actor": "fox",
+    "attribute": "life",
+    "at_most": 0
+  },
+  "max_rounds": 40,
+  "exact_finish": false,
+  "max_chain": 6,
+  "min_lead_loops": 1,
+  "triggers": [
+    {
+      "id": "hand",
+      "at": "loop_start",
+      "loop": "turn",
+      "subject": "free",
+      "group": "hand",
+      "launch": "now"
+    }
+  ],
+  "actors": [
+    {
+      "id": "fox",
+      "name": "The fox",
+      "icon": "bankrupt",
+      "presence": {
+        "chance": {
+          "min": 100,
+          "max": 100
+        },
+        "every": 1,
+        "per": "round"
+      },
+      "group": "hunt",
+      "statue": {
+        "figure": "fox",
+        "height": 9
+      }
+    }
+  ],
+  "cards": {
+    "target": {
+      "actor": "fox",
+      "attribute": "life"
+    },
+    "rest": 1,
+    "fury": {
+      "attribute": "rage",
+      "at_least": 3,
+      "times": 2,
+      "set": 0
+    }
+  }
+}

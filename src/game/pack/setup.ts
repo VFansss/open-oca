@@ -81,7 +81,7 @@ export function resolveSetup(pack: Pack, choice: SetupChoice): Setup {
   const resolved: Pack = Object.freeze({
     ...pack,
     rules: rs.rules,
-    attributes: mode.attributes,
+    attributes: attributesFor(mode.attributes, choice.players),
     position: mode.position,
     tileTypes: mode.tileTypes,
     board: mode.board,
@@ -101,6 +101,16 @@ export function resolveSetup(pack: Pack, choice: SetupChoice): Setup {
     fingerprint,
     eventCount: eventCount(pack, rs.id, theme),
   };
+}
+
+/** GDD 36 rule 8: the attributes of a match of `players`: one with `by_players` starts, and is full, at its value for them. */
+export function attributesFor(attributes: Pack['attributes'], players: number): Pack['attributes'] {
+  if (![...attributes.values()].some(a => a.by_players)) return attributes;
+  return new Map([...attributes].map(([id, a]) => {
+    if (!a.by_players) return [id, a];
+    const full = a.by_players[Math.min(Math.max(1, players), a.by_players.length) - 1];
+    return [id, Object.freeze({ ...a, initial: full, max: full })];
+  }));
 }
 
 /** Writes a setup code (GDD 14 rule 27). */

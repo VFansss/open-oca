@@ -1,0 +1,19 @@
+{
+  "id": "den-count",
+  "name": "Counted hand",
+  "description": "A used card is gone: it comes back on a cards tile, or once all three are used.",
+  "mode": "den",
+  "cards": {
+    "target": {
+      "actor": "fox",
+      "attribute": "life"
+    },
+    "rest": "until_empty",
+    "fury": {
+      "attribute": "rage",
+      "at_least": 3,
+      "times": 2,
+      "set": 0
+    }
+  }
+}

@@ -2,7 +2,7 @@
 // Implements design/game-brief.md (Features: "N AI configurabili a livello normale";
 // three levels exist, only "normal" is required by the prototype).
 
-import type { Action, AiLevel, Director } from '../director';
+import { strikeDamage, type Action, type AiLevel, type Director } from '../director';
 import type { Effect, EventDef } from '../pack';
 import type { Rng } from '../rng';
 
@@ -21,6 +21,8 @@ export interface AiTuning {
   quizHard: readonly [number, number];
   /** GDD 35, C4: the weights of a team's progress, of a rescue and of the cost to the chooser (default 1, 4, 1). */
   coop?: { readonly progress: number; readonly rescue: number; readonly cost: number };
+  /** GDD 36, K4: the damage a tile still to walk is worth, the tiles at the end worth nothing, the weight of a near defeat. */
+  cards?: { readonly tileDamage: number; readonly margin: number; readonly danger: number };
 }
 
 /** An option of the pending choice and, for a `who: chosen` option, the player it is for. */
@@ -32,6 +34,7 @@ export function offers(d: Director): Offer[] {
   if (!ev?.options) return [];
   const out: Offer[] = [];
   ev.options.forEach((_, option) => {
+    if (!d.optionReady(option)) return; // a card at rest (GDD 36 rule 5)
     const targets = d.optionTargets(option);
     if (targets === null) out.push({ option });
     else for (const target of targets) out.push({ option, target });
@@ -91,12 +94,76 @@ export function coopScore(d: Director, by: string, offer: Offer, t: AiTuning): n
   return w.progress * progress + w.rescue * rescue - w.cost * cost;
 }
 
+/** How many ways `count` dice of `faces` faces make each total: `[total, ways]`, with the number of all the ways. */
+function rollTotals(count: number, faces: number): { readonly totals: ReadonlyArray<readonly [number, number]>; readonly all: number } {
+  let ways = new Map<number, number>([[0, 1]]);
+  for (let i = 0; i < count; i++) {
+    const next = new Map<number, number>();
+    for (const [sum, n] of ways) for (let f = 1; f <= faces; f++) next.set(sum + f, (next.get(sum + f) ?? 0) + n);
+    ways = next;
+  }
+  return { totals: [...ways], all: faces ** count };
+}
+
+/** GDD 36 rule 11: the totals of the next roll that end the match with card `option`: the enemy down, or the end reached with it still up. */
+export function strikeOdds(d: Director, by: string, option: number): { readonly wins: number[]; readonly loses: number[] } | null {
+  const enemy = d.enemy;
+  const strike = d.pendingEvent?.options?.[option]?.effects.find(e => e.type === 'strike');
+  if (!enemy || !strike || strike.type !== 'strike') return null;
+  const left = d.boardLength - d.player(by).pos;
+  const fury = d.furyOf(by);
+  const wins: number[] = [], loses: number[] = [];
+  for (const [total] of rollTotals(d.dice.count, d.dice.faces).totals) {
+    if (strikeDamage(total, strike.hit, fury) >= enemy.left) wins.push(total);
+    else if (total * strike.steps >= left) loses.push(total);
+  }
+  return { wins, loses };
+}
+
+/**
+ * GDD 36, K4: what playing a card is worth against the enemy. Over every roll: a roll that brings it
+ * down is worth 1, one that arrives with it still up 0; any other the odds the team seems to have
+ * after it, from the damage the tiles still to walk can carry against what the enemy has left. A
+ * player so near the end that their next roll may arrive counts against it.
+ */
+export function defeatScore(d: Director, by: string, option: number, t: AiTuning): number {
+  const w = t.cards ?? { tileDamage: 1.6, margin: 2, danger: 0.6 };
+  const enemy = d.enemy!;
+  const strike = d.pendingEvent!.options![option].effects.find(e => e.type === 'strike');
+  const hit = strike?.type === 'strike' ? strike.hit : 0;
+  const pace = strike?.type === 'strike' ? strike.steps : 1;
+  const fury = d.furyOf(by);
+  const me = d.player(by);
+  const others = d.racing().filter(p => p.id !== by).map(p => d.boardLength - p.pos);
+  const { totals, all } = rollTotals(d.dice.count, d.dice.faces);
+  const carried = (left: number): number => Math.max(0, left - w.margin) * w.tileDamage;
+  const base = others.reduce((sum, left) => sum + carried(left), 0);
+  const faces = d.dice.count * d.dice.faces;
+  let score = 0;
+  for (const [total, ways] of totals) {
+    const enemyLeft = enemy.left - strikeDamage(total, hit, fury);
+    const left = d.boardLength - me.pos - total * pace;
+    let odds: number;
+    if (enemyLeft <= 0) odds = 1;
+    else if (left <= 0) odds = 0;
+    else {
+      // The fury kept for a harder card is damage still in hand.
+      const kept = fury > 1 && hit === 0 ? d.dice.faces : 0;
+      const power = base + carried(left) + kept;
+      odds = power / (power + enemyLeft);
+      if (left < faces) odds *= 1 - w.danger * (1 - left / faces);
+    }
+    score += odds * ways;
+  }
+  return score / all;
+}
+
 /** GDD 35 rule 26: a team AI's choice: easy at random, normal the best with a chance of a mistake, hard the best. */
 function coopChoice(d: Director, by: string, level: AiLevel, rng: Rng | null, t: AiTuning): Action {
   const all = offers(d);
   const pick = (o: Offer): Action => ({ type: 'choose', by, option: o.option, ...(o.target !== undefined ? { target: o.target } : {}) });
   if (rng && (level === 'easy' || (level === 'normal' && rng() < t.normalMistake))) return pick(all[Math.floor(rng() * all.length)]);
-  const scores = all.map(o => coopScore(d, by, o, t));
+  const scores = all.map(o => (d.enemy ? defeatScore(d, by, o.option, t) : coopScore(d, by, o, t)));
   return pick(all[bestOption(scores)]);
 }
 
@@ -137,15 +204,17 @@ export function aiAction(d: Director, rng: Rng, t: AiTuning): Action | null {
   const q = d.pendingQuestion;
   if (q) return { type: 'choose', by, option: answerQuestion(level, q.answers, q.right, rng, t) };
   if (d.team) return coopChoice(d, by, level, rng, t);
-  if (level === 'easy') return { type: 'choose', by, option: Math.floor(rng() * options.length) };
+  // Only the cards in hand (GDD 36 rule 5): outside a hand, every option.
+  const ready = options.map((_, k) => k).filter(k => d.optionReady(k));
+  if (level === 'easy') return { type: 'choose', by, option: ready[Math.floor(rng() * ready.length)] };
   // Normal and hard see the threshold rules an option sets off (bankruptcy) and add what that
   // group's events are worth to them; a mistake never picks an option that sets off a loss
   // (GDD 12; user request 2026-12-06: "difficile pensare che uno si fotta da solo così").
   const ahead = d.optionThresholds(ev, by).map(groups => groups.reduce((sum, g) => sum + groupWorth(d.groupEvents(g), p.pos, d.boardLength, t), 0));
-  const scores = options.map((o, k) => scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k]);
+  const scores = options.map((o, k) => (ready.includes(k) ? scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k] : -Infinity));
   if (level === 'normal' && rng() < t.normalMistake) {
-    const safe = options.map((_, k) => k).filter(k => ahead[k] >= 0);
-    const pool = safe.length > 0 ? safe : options.map((_, k) => k);
+    const safe = ready.filter(k => ahead[k] >= 0);
+    const pool = safe.length > 0 ? safe : ready;
     return { type: 'choose', by, option: pool[Math.floor(rng() * pool.length)] };
   }
   return { type: 'choose', by, option: bestOption(scores) };
@@ -182,7 +251,7 @@ export function standInAction(d: Director, t: AiTuning): Action | null {
   if (d.team) return coopChoice(d, by, 'hard', null, t);
   const ev = d.pendingEvent!;
   const ahead = d.optionThresholds(ev, by).map(groups => groups.reduce((sum, g) => sum + groupWorth(d.groupEvents(g), p.pos, d.boardLength, t), 0));
-  return { type: 'choose', by, option: bestOption(ev.options!.map((o, k) => scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k])) };
+  return { type: 'choose', by, option: bestOption(ev.options!.map((o, k) => (d.optionReady(k) ? scoreEffects(o.effects, p.pos, d.boardLength, t) + ahead[k] : -Infinity))) };
 }
 
 /**

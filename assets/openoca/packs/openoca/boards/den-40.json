@@ -1,0 +1,41 @@
+{
+  "length": 40,
+  "tiles": {
+    "9": {
+      "type": "nest"
+    },
+    "18": {
+      "type": "nest"
+    },
+    "27": {
+      "type": "nest"
+    },
+    "36": {
+      "type": "nest"
+    },
+    "5": {
+      "type": "brambles"
+    },
+    "13": {
+      "type": "brambles"
+    },
+    "22": {
+      "type": "brambles"
+    },
+    "31": {
+      "type": "brambles"
+    },
+    "7": {
+      "type": "deck"
+    },
+    "16": {
+      "type": "deck"
+    },
+    "25": {
+      "type": "deck"
+    },
+    "34": {
+      "type": "deck"
+    }
+  }
+}

@@ -193,6 +193,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
       quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
       coop: { progress: r.ai.coop_progress.value, rescue: r.ai.coop_rescue.value, cost: r.ai.coop_cost.value },
+      cards: { tileDamage: r.ai.cards_tile_damage.value, margin: r.ai.cards_margin.value, danger: r.ai.cards_danger.value },
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,
