@@ -68,7 +68,7 @@ campo per campo, con `event_groups: { <gruppo>: { icon?, color?, label? } }`:
 
 | Campo | Valore | Controllo del validatore |
 |---|---|---|
-| `icon` | un nome del catalogo del motore: `star`, `chance`, `bankrupt` | sconosciuto → errore `event_group_icon_unknown` |
+| `icon` | un nome del catalogo del motore: `star`, `chance`, `bankrupt`, `fox` (GDD 36) | sconosciuto → errore `event_group_icon_unknown` |
 | `color` | `#rrggbb` | contrasto ≥ 3 con `panel_light` |
 | `label` | testo del pack (GDD 5) | come ogni testo |
 

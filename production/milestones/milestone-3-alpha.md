@@ -50,7 +50,8 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 |---------|-----------|-------|--------------|-----------|--------|
 | Server dedicato headless (opzionale) | GDD 6, ADR-0013 | utente + Claude | dopo i Must Ship | resta il relay di ADR-0013 (con il self-hosting su Bun) | da progettare nel GDD 6 |
 | Temi aggiuntivi | themes.md | utente | quando vuoi | meno varietà | da fare |
-| Modalità 3: carte in mano, PvP (3 carte, una prima del tiro: spingi, scambia, scudo, dado doppio, ruba) | — (da scrivere, GDD 36) | utente + Claude | dopo i Must Ship | restano classica, sprint, quiz e coop | decisa a grandi linee il 2026-12-22; spostata dal Vertical Slice (utente, 2026-12-25) |
+| La tana della volpe: carte in mano, tutti contro la volpe | GDD 36 | utente + Claude | — | — | Fatta (2026-12-25), da provare insieme |
+| Modalità 3: carte in mano, PvP (3 carte, una prima del tiro: spingi, scambia, scudo, dado doppio, ruba) | — (da scrivere; la base delle carte è nel GDD 36) | utente + Claude | dopo i Must Ship | restano classica, sprint, quiz e coop | decisa a grandi linee il 2026-12-22; spostata dal Vertical Slice (utente, 2026-12-25) |
 
 ### Stretch Goals (Only if Ahead of Schedule)
 

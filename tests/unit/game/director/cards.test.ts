@@ -135,7 +135,7 @@ describe('the enemy down, or somebody home (GDD 36 rule 1)', () => {
   });
 });
 
-describe('the AI with a hand (GDD 36 rule 12, K4)', () => {
+describe('the AI with a hand (GDD 36, K4)', () => {
   it('is offered only the cards in hand', () => {
     const d = play(cardPack(), 1, scriptedRng([0, die(1), 0]));
     turn(d, CHARGE);

@@ -10,7 +10,7 @@ export interface AttributeChip {
   label?: string;
   value: number;
   icon: string;
-  /** GDD 4 rule 12: drawn as notches or as a bar toward `max`; a number without it. */
+  /** GDD 4 rule 10: drawn as notches or as a bar toward `max`; a number without it. */
   gauge?: GaugeLook;
 }
 

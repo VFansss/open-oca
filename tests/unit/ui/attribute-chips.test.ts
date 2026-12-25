@@ -63,7 +63,7 @@ describe('the quiz tokens strip (GDD 34 rule 7)', () => {
     expect(chips.map(c => c.id)).toEqual(['luck']);
   });
 
-  it('GDD 4 rule 12: an attribute to show as notches or as a bar says how, and up to what', () => {
+  it('GDD 4 rule 10: an attribute to show as notches or as a bar says how, and up to what', () => {
     const drawn: Attribute[] = [
       { id: 'rage', label: 'Rage', initial: 0, min: 0, max: 3, icon: 'flame', show: 'steps' },
       { id: 'life', label: 'Life', initial: 50, min: 0, max: 50, icon: 'heart', show: 'bar' },

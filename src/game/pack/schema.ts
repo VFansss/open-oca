@@ -253,7 +253,7 @@ export function isTeamWin(win: Rules['win']): boolean {
   return win.type === 'team' || win.type === 'defeat';
 }
 
-/** GDD 36 rule 9: how an attribute is drawn. */
+/** GDD 4 rule 10: how an attribute is drawn. */
 export const ATTRIBUTE_SHOWS = ['number', 'steps', 'bar'] as const;
 
 export const Attribute = z.strictObject({
@@ -265,9 +265,9 @@ export const Attribute = z.strictObject({
   icon: id,
   model: z.optional(id),
   visible: z.optional(z.boolean()),
-  /** GDD 36 rule 9: how the screen draws it: a number (the default), one notch per point, or a full bar; `max` is 100%. */
+  /** GDD 4 rule 10: how the screen draws it: a number (the default), one notch per point, or a full bar; `max` is 100%. */
   show: z.optional(z.enum(ATTRIBUTE_SHOWS)),
-  /** GDD 36 rule 8: the starting value and the max with 1, 2, 3… players (the last one holds for more). */
+  /** GDD 4 rule 11, GDD 36 rule 8: the starting value and the max with 1, 2, 3… players (the last one holds for more). */
   by_players: z.optional(z.array(int(1, LIMIT)).check(z.minLength(1), z.maxLength(12))),
   // GDD 35 rule 1: `actor:<id>` is an actor of the Ruleset.
   entities: z.optional(z.array(z.union([z.enum(['player', 'director']), z.string().check(z.regex(/^actor:[a-z0-9_-]{1,40}$/))]))),

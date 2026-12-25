@@ -22,8 +22,8 @@ ogni versione* (2, 4, 10). Il prototipo (commit `3488a93`) copre in forma grezza
 quasi tutti i sistemi MVP: il lavoro MVP è soprattutto formalizzare e
 rinforzare, non ripartire da zero.
 
-**Conteggio**: 35 sistemi — Core 8, Gameplay 15, Economy 1, Persistence 1, UI 6,
-Audio 1, Meta 3. Priorità: MVP 24, Vertical Slice 6 (con quiz e coop), Alpha 3,
+**Conteggio**: 36 sistemi — Core 8, Gameplay 16, Economy 1, Persistence 1, UI 6,
+Audio 1, Meta 3. Priorità: MVP 24, Vertical Slice 6 (con quiz e coop), Alpha 4,
 Full Vision 2.
 
 **Stato al 2026-12-25:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
@@ -127,6 +127,9 @@ Vision 15 Endless e 29 Lancio dell'oca master.
 34. **Modalità quiz** *(in openoca "L'oca sapiente", 2026-12-20)* — Una seconda modalità
     del pack openoca: tabellone che gira, domande a 4 risposte sulle caselle di
     categoria, uno spicchio per categoria, vince chi li ha tutti.
+36. **Modalità a carte contro un nemico** *(in openoca "La tana della volpe", 2026-12-25)* —
+    Cooperativa: ogni turno si sceglie una di tre carte e il dado fa danni alla
+    volpe ma anche avanzare; si vince se cade prima che qualcuno arrivi in fondo.
 
 ---
 
@@ -169,6 +172,7 @@ Vision 15 Endless e 29 Lancio dell'oca master.
 | 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
 | 34 | Modalità quiz (L'oca sapiente) | Gameplay | Vertical Slice (decisione 2026-12-19) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
 | 35 | Modalità cooperativa e attori (Tutti per oca / Oca per tutti) | Gameplay | Vertical Slice (decisione 2026-12-22) | Implemented | [coop-mode.md](coop-mode.md) | 1, 2, 4, 6, 7, 9, 10, 11, 12, 14 |
+| 36 | Modalità a carte contro un nemico (La tana della volpe) | Gameplay | Alpha (decisione 2026-12-25) | Implemented | [card-mode.md](card-mode.md) | 1, 2, 4, 6, 9, 11, 12, 14, 35 |
 
 ---
 
@@ -177,7 +181,7 @@ Vision 15 Endless e 29 Lancio dell'oca master.
 | Category | Description | Systems here |
 |----------|-------------|--------------|
 | **Core** | Fondamenta da cui dipende tutto: motore, dati, rete, scena | 1, 2, 3, 5, 6, 17, 18, 19 |
-| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33, 34, 35 |
+| **Gameplay** | I sistemi che rendono il gioco divertente | 7–16, 28, 29, 33–36 |
 | **Economy** | Risorse create e consumate | 4 |
 | **Persistence** | Stato salvato e continuità | 25 |
 | **UI** | Informazioni mostrate al giocatore e ritmo con cui arrivano | 20, 21, 22, 30, 31, 32 |
