@@ -113,6 +113,35 @@
             "need"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "defeat"
+            },
+            "actor": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            },
+            "attribute": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            },
+            "at_most": {
+              "type": "integer",
+              "minimum": -9999,
+              "maximum": 9999
+            }
+          },
+          "required": [
+            "type",
+            "actor",
+            "attribute",
+            "at_most"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -969,6 +998,64 @@
                   "count"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "strike"
+                  },
+                  "hit": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "multipleOf": 0.5
+                  },
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  }
+                },
+                "required": [
+                  "type",
+                  "hit",
+                  "steps"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "deal"
+                  },
+                  "who": {
+                    "type": "string",
+                    "enum": [
+                      "self",
+                      "chosen",
+                      "others",
+                      "all",
+                      "leader",
+                      "last"
+                    ]
+                  },
+                  "among": {
+                    "type": "string",
+                    "enum": [
+                      "free",
+                      "trapped",
+                      "any"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -984,6 +1071,78 @@
       },
       "required": [
         "gone_effects"
+      ],
+      "additionalProperties": false
+    },
+    "cards": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "object",
+          "properties": {
+            "actor": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            },
+            "attribute": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            }
+          },
+          "required": [
+            "actor",
+            "attribute"
+          ],
+          "additionalProperties": false
+        },
+        "rest": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            {
+              "type": "string",
+              "const": "until_empty"
+            }
+          ]
+        },
+        "fury": {
+          "type": "object",
+          "properties": {
+            "attribute": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,40}$"
+            },
+            "at_least": {
+              "type": "integer",
+              "minimum": -9999,
+              "maximum": 9999
+            },
+            "times": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 5
+            },
+            "set": {
+              "type": "integer",
+              "minimum": -9999,
+              "maximum": 9999
+            }
+          },
+          "required": [
+            "attribute",
+            "at_least",
+            "times",
+            "set"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "target",
+        "rest"
       ],
       "additionalProperties": false
     },

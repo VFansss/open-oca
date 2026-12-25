@@ -14,7 +14,7 @@ const TIMING: Timing = {
   loopSeconds: 0.3, attributeSeconds: 0.3, thinkSeconds: 0.5, endSeconds: 1,
   readingWordsPerSecond: 3, readingExtraSeconds: 1.5, turboSpeed: 4, aiChoiceSeconds: 2,
   tileWordsPerSecond: 2, tileMaxSeconds: 4,
-  questionWordsPerSecond: 3, answerRevealSeconds: 1.5, aiAnswerSeconds: 3,
+  questionWordsPerSecond: 3, answerRevealSeconds: 1.5, aiAnswerSeconds: 3, handSeconds: 0.7, cardPlaySeconds: 1, strikeSeconds: 1.4,
 };
 const AI: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75] as const, quizHard: [70, 95] as const };
 const DT = 1 / 60;

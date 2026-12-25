@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { angleTo, holeFor, Statue } from '../../../src/world/components/statue';
 import { statueFit } from '../../../src/world/components/board-scene';
 
-const TUNING = { turnSpeed: 2.5, leapSeconds: 1, leapDistance: 1.1, leapHeight: 0.5 };
+const TUNING = { turnSpeed: 2.5, leapSeconds: 1, leapDistance: 1.1, leapHeight: 0.5, hitSeconds: 0.6, fallSeconds: 1.2 };
 const CAMERA = { fov: 42, distance: 8.5, height: 7.5 };
 
 function lookingDown(): THREE.PerspectiveCamera {
@@ -116,5 +116,29 @@ describe('Statue', () => {
     const s = new Statue(3, 1, TUNING);
     s.setHoles(Array.from({ length: 12 }, () => ({ x: 1, y: 1, r: 1, depth: 1 })));
     expect(s.openHoles).toBe(8);
+  });
+
+  it('GDD 36 rule 12: reels from a blow and comes upright; the last blow topples it for good', () => {
+    const s = new Statue(3, 1, TUNING);
+    s.hit(1);
+    expect(s.moving).toBe(true);
+    for (let n = 0; n < 60; n++) s.update(0.016, false);
+    expect(s.moving).toBe(false);
+    expect(s.down).toBe(false);
+    s.fall();
+    s.update(0.6, false);
+    expect(s.down).toBe(false);
+    s.update(0.7, false);
+    expect(s.down).toBe(true);
+    expect(s.moving).toBe(false);
+    s.fall(); // told again by the end of the match: it does not get up to fall twice
+    expect(s.down).toBe(true);
+  });
+
+  it('GDD 36 rule 12: with reduced motion it lies down at once', () => {
+    const s = new Statue(3, 1, TUNING);
+    s.fall();
+    s.update(0.016, true);
+    expect(s.down).toBe(true);
   });
 });

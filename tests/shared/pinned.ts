@@ -47,7 +47,7 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * hashes are identical for seeds 1–20 on every other Ruleset and theme, 1440 matches). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'f4172273cd8540d6';
+export const PINNED_SEED7_HASH = '4c04578b8e3c88cb';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
@@ -56,4 +56,4 @@ export const PINNED_SEED7_HASH = 'f4172273cd8540d6';
  * re-pinned 2026-12-25 for the first playtest's changes (rules 17b–17c, the fox's bite, the flood at 60–70%): the
  * coop match itself changes; re-pinned 2026-12-25 for the card Mode (GDD 36: pack content only for this match).
  */
-export const PINNED_COOP_SEED7_HASH = 'e79af25381d00c92';
+export const PINNED_COOP_SEED7_HASH = '865592acaede0d4d';

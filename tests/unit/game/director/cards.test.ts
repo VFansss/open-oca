@@ -3,38 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { Director, replay, strikeDamage, verify, type GameEvent } from '../../../../src/game/director';
 import { aiAction, defeatScore, offers, standInAction, strikeOdds, type AiTuning } from '../../../../src/game/ai';
-import { resolveSetup, type Effect, type EventDef, type Pack, type Rules } from '../../../../src/game/pack';
+import { resolveSetup, type Pack } from '../../../../src/game/pack';
 import { makeRng, type Rng } from '../../../../src/game/rng';
-import { classicPack, die, makePack, scriptedRng, seats } from '../fixtures';
+import { cardPack, classicPack, die, scriptedRng, seats } from '../fixtures';
 
 const T: AiTuning = { tileWorth: 10, skipCost: 30, rerollWorth: 25, normalMistake: 0.2, quizNormal: [40, 75], quizHard: [70, 95] };
 const DIG = 0, PECK = 1, CHARGE = 2;
-const HAND: EventDef = {
-  id: 'hand', title: 'hand', text: 'hand', target: 'current', cards: true, default: PECK,
-  options: [
-    { label: 'dig', effects: [{ type: 'strike', hit: 0.5, steps: 0 }] },
-    { label: 'peck', effects: [{ type: 'strike', hit: 1, steps: 1 }] },
-    { label: 'charge', effects: [{ type: 'strike', hit: 2, steps: 2 }] },
-  ],
-};
-
-function cardPack(o: { life?: number; length?: number; rest?: number | 'until_empty'; rounds?: number; rage?: number; tiles?: Record<number, Effect[]> } = {}): Pack {
-  const life = o.life ?? 30;
-  return makePack({
-    length: o.length ?? 30, tiles: o.tiles,
-    attributes: [
-      { id: 'rage', label: 'Rage', initial: o.rage ?? 0, min: 0, max: 3, icon: 'flame', show: 'steps' },
-      { id: 'life', label: 'Fox', initial: life, min: 0, max: life, icon: 'heart', show: 'bar', entities: ['actor:fox'] },
-    ],
-    events: { hand: [HAND], hunt: [{ id: 'growl', title: 'g', text: 'g', target: 'all', effects: [] }] },
-    triggers: [{ id: 'hand', at: 'loop_start', loop: 'turn', group: 'hand', launch: 'now' }],
-    rules: {
-      win: { type: 'defeat', actor: 'fox', attribute: 'life', at_most: 0 }, exact_finish: false, max_rounds: o.rounds ?? null,
-      actors: [{ id: 'fox', name: 'Fox', icon: 'star', group: 'hunt' }],
-      cards: { target: { actor: 'fox', attribute: 'life' }, rest: o.rest ?? 1, fury: { attribute: 'rage', at_least: 3, times: 2, set: 0 } },
-    } as Partial<Rules>,
-  });
-}
 
 function play(pack: Pack, n: number, rng: Rng): Director {
   const d = new Director({ pack, players: seats(n), seed: 7, rng, matchId: 'cards' });

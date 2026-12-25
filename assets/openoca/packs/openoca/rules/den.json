@@ -27,7 +27,7 @@
     {
       "id": "fox",
       "name": "The fox",
-      "icon": "bankrupt",
+      "icon": "fox",
       "presence": {
         "chance": {
           "min": 100,

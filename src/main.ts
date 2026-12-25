@@ -41,6 +41,8 @@ import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
+import { handOf, rollsText, spanText } from './play/hand';
+import type { EnemyView } from './ui/hand-view';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
@@ -918,7 +920,6 @@ function localHuman(id: string | undefined): boolean {
 }
 
 /** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
-/** GDD 35 rule 25: why the team lost, under the title: the losing attribute at its mark, the last round, or all stuck. */
 /** The last card's outcome lines, by the seq of its `eventShown`: drawn and timed from the same lines. */
 let outcomeCache: { seq: number; lines: OutcomeLine[] } | null = null;
 /**
@@ -963,6 +964,30 @@ function valueAfter(log: readonly GameEvent[], at: number, lose: { actor: string
   return value ?? director?.actorAttribute(lose.actor, lose.attribute) ?? null;
 }
 
+/** GDD 36 rule 13: what each player took from the enemy, for the results; empty in a match without one. */
+function damageDone(d: Director): Map<string, string> {
+  if (!d.enemy) return new Map();
+  const sum = new Map(d.players.map(p => [p.id, 0]));
+  for (const e of d.log) if (e.type === 'strike') sum.set(e.playerId, (sum.get(e.playerId) ?? 0) + e.damage);
+  return new Map([...sum].map(([id, n]) => [id, i18n.t(n === 1 ? 'strike_damage_one' : 'strike_damage', { n })]));
+}
+
+/** Why the match ended as it did, under the results' title: a team's defeat, or how the enemy went (GDD 36 rule 13). */
+function teamWhy(d: Director): string | null {
+  const win = (played ?? pack).rules.win;
+  if (d.teamWon === null) return null;
+  if (win.type === 'defeat') {
+    const p = played ?? pack;
+    const max = p.attributes.get(win.attribute)?.max ?? 0;
+    const actor = actorName(p, win.actor, read, k => i18n.t(k)), value = d.enemy?.left ?? 0;
+    if (d.teamWon) return i18n.t('results_why_beaten', { actor, n: d.round });
+    const first = d.players.find(x => x.finishedRank !== null);
+    return first ? i18n.t('results_why_arrived', { name: nameOf(first.id), actor, value, max }) : i18n.t('results_why_too_long', { actor, value, max, n: d.round });
+  }
+  return teamLossWhy(d);
+}
+
+/** GDD 35 rule 25: why the team lost: the losing attribute at its mark, the last round, or all stuck. */
 function teamLossWhy(d: Director): string | null {
   if (d.teamWon !== false) return null;
   const over = d.log.findLast(e => e.type === 'matchOver');
@@ -991,8 +1016,67 @@ function humanAct(type: 'roll' | 'ack' | 'choose', option = 0, target?: string):
  */
 function chooseOption(option: number, target?: string): void {
   const question = director?.pendingQuestion != null;
+  if (director && !director.optionReady(option)) return; // a card at rest (GDD 36 rule 5)
   if (!humanAct('choose', option, target)) return;
+  if (hud.cards.open) { hud.cards.hide(); handSent = HAND_AGAIN_SECONDS; return; }
   if (question) hud.lockAnswers(); else hud.hideCard();
+}
+
+/** How long a guest's fan stays closed waiting for the host to play the card sent, before it opens again. */
+const HAND_AGAIN_SECONDS = 3;
+/** Seconds left of that wait; 0 when no card is on its way. */
+let handSent = 0;
+
+/** Opens the fan of the hand the director waits a card from (GDD 36 rule 9). */
+function openHand(d: Director): void {
+  const hand = handOf(d);
+  if (!hand) return;
+  const seat = seats.find(s => s.id === hand.playerId);
+  const certain = d.dice.count * (d.dice.faces - 1) + 1; // how many totals the die has: all of them is a sure thing
+  const odds = (rolls: readonly number[], some: string, all: string): string | null =>
+    rolls.length === 0 ? null : rolls.length === certain ? i18n.t(all) : i18n.t(some, { rolls: rollsText(rolls) });
+  hud.hideCard();
+  hud.cards.clear();
+  hud.cards.show({
+    color: seat?.color ?? seats[0].color, dark: seat?.dark ?? seats[0].dark, fury: hand.fury,
+    cards: hand.cards.map(c => ({
+      option: c.option, name: read(c.name), art: c.art, resting: c.resting, damage: spanText(c.damage), steps: spanText(c.steps),
+      wins: odds(c.wins, 'card_wins', 'card_wins_any'), loses: odds(c.loses, 'card_loses', 'card_loses_any'),
+    })),
+  });
+}
+
+/** The enemy's life as the screen has shown it so far: the director runs ahead of the screen. */
+let enemyLife = 0;
+
+/** GDD 36 rule 11: the enemy's life and the first player's way to the end; null in a match without an enemy. */
+function enemyView(d: Director): EnemyView | null {
+  const p = played ?? pack, win = p.rules.win;
+  if (win.type !== 'defeat') return null;
+  const actor = p.rules.actors?.find(a => a.id === win.actor);
+  const group = actor?.group ?? '';
+  const first = shownRows.rows.reduce<PlayerRow | null>((a, r) => (r.pos > (a?.pos ?? 0) ? r : a), null);
+  const of = p.board.length, at = first?.pos ?? 0;
+  return {
+    name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group), color: actor?.color ?? hud.groupColor(group),
+    value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
+    lead: { name: first ? nameOf(first.id) : null, at, of, danger: of - at <= config.hud.dangerTiles },
+  };
+}
+
+/** The card match on the screen, from what it has shown: the bars, and each pawn's rage (GDD 36 rules 7, 11). */
+function showCardMatch(d: Director): void {
+  hud.cards.setEnemy(enemyView(d));
+  const fury = (played ?? pack).rules.cards?.fury;
+  if (fury) for (const r of shownRows.rows) board?.setRage(r.id, (r.attrs[fury.attribute] ?? 0) / fury.at_least);
+}
+
+/** Follows the enemy's life through an entry of the log, as it is shown. */
+function followEnemy(e: GameEvent): void {
+  const win = (played ?? pack).rules.win;
+  if (win.type !== 'defeat') return;
+  if (e.type === 'strike') enemyLife = Math.max(0, enemyLife - e.damage);
+  if (e.type === 'attribute' && e.entity === `actor:${win.actor}` && e.attribute === win.attribute) enemyLife = e.value;
 }
 
 /** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
@@ -1111,6 +1195,9 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   if (d.log.length === 0) d.start();
   started();
   shownRows = new ShownRows(rows());
+  handSent = 0;
+  if (played.rules.win.type === 'defeat') enemyLife = played.attributes.get(played.rules.win.attribute)?.initial ?? 0;
+  showCardMatch(d);
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
@@ -1845,6 +1932,8 @@ function show(e: GameEvent): void {
   switch (e.type) {
     case 'loopStarted':
       hud.hideCard();
+      hud.cards.hide();
+      hud.cards.clear();
       hud.showDie(null);
       if (e.subject) b.setFocus(e.subject);
       break;
@@ -1869,6 +1958,13 @@ function show(e: GameEvent): void {
       const ev = d.eventOf(e.loopId);
       if (!ev || quiet) break;
       const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && localHuman(d.actor?.id);
+      if (ev.cards) {
+        // GDD 36 rules 9–10: the fan for the player here, a card face down for anybody else.
+        const s = seats.find(x => x.id === e.targets[0]);
+        if (forHuman) openHand(d); else if (s) { hud.hideCard(); hud.cards.play(s, null); }
+        tone(392, 0.1);
+        break;
+      }
       const all = ev.target === 'all';
       const subject = all ? null : e.targets[0] ?? null;
       // A question wears its category's colour (GDD 34 rule 7).
@@ -1913,11 +2009,33 @@ function show(e: GameEvent): void {
       if (quiet) break;
       const ev = d.eventOf(e.loopId);
       const label = ev?.options?.[e.option]?.label;
+      if (ev?.cards) {
+        const s = seats.find(x => x.id === e.playerId);
+        hud.cards.hide();
+        handSent = 0;
+        if (s && label) hud.cards.play(s, { name: read(label), art: ev.options![e.option].art ?? null });
+        tone(330, 0.09, 'triangle', 0.25);
+        break;
+      }
       const said = i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' });
       hud.markChoice(e.option, e.target !== undefined ? i18n.t('event_chose_for', { said, target: nameOf(e.target) }) : said);
       break;
     }
+    case 'strike': {
+      // GDD 36 rule 10: the numbers beside the die, the blow on the enemy.
+      const times = e.fury ? (played ?? pack).rules.cards?.fury?.times ?? 1 : 1;
+      hud.cards.strike(e.damage, e.steps, times);
+      hud.cards.hit();
+      b.statueHit(e.damage, e.fury);
+      if (e.damage >= enemyLife) b.statueFall(); // the blow that takes the last of its life
+      tone(e.fury ? 82 : 110, e.fury ? 0.4 : 0.22, 'sawtooth', e.fury ? 0.3 : 0.18);
+      break;
+    }
+    case 'teamResult':
+      if (e.won && (played ?? pack).rules.win.type === 'defeat') b.statueFall();
+      break;
     case 'attribute': {
+      if (e.cause === 'fury') break; // spent on the blow the screen just showed
       const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
@@ -1946,6 +2064,8 @@ function show(e: GameEvent): void {
       break;
   }
   shownRows.show(e);
+  followEnemy(e);
+  showCardMatch(d);
   say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   hud.setTeamMeter(teamMeter(d));
@@ -2000,6 +2120,8 @@ function catchUpShow(e: GameEvent): void {
   if (e.type === 'timeOfDay') { if (onlineGuest) dayClock?.sync(e.minute); shownPeriod = e.period; }
   if (e.type === 'kicked') b.removePawn(e.playerId);
   shownRows.show(e);
+  followEnemy(e);
+  showCardMatch(d);
   hud.updatePlayers(shownRows.rows, null);
 }
 
@@ -2012,8 +2134,9 @@ function updateTimeline(): void {
 
 /** The player whose turn the screen is showing, or null on an event. */
 function currentViewPlayer(): string | null {
-  const id = controller?.viewLoopId;
-  if (id === undefined) return null;
+  const view = controller?.viewLoopId;
+  if (view === undefined) return null;
+  const id = director!.turnLoop(view); // a hand of cards is its player's turn (GDD 36 rule 10)
   const started = director!.log.find(x => x.type === 'loopStarted' && x.loopId === id);
   return started && started.type === 'loopStarted' && started.kind === 'turn' ? started.subject : null;
 }
@@ -2029,14 +2152,16 @@ function playInput(c: MatchController, d: Director): void {
   if (pressed('KeyT')) toggleTurbo();
   if ((pressed('Space') || pressed('Enter')) && hud.skippableCard && readingHold(c.hold)) c.skip();
   if (pressed('Space') || pressed('Enter')) {
-    if (d.phase === 'await_roll') humanAct('roll');
+    if (hud.cards.open) hud.cards.confirm();
+    else if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
   }
   // Up to four answers to a question (GDD 34 rule 13); an event has two to four options (GDD 9 rule 11).
   // An option that chooses a player opens the players, up to the most a match seats (GDD 35 rule 13).
   for (let k = 0; k < 9; k++) {
     if (!pressed(`Digit${k + 1}`) && !pressed(`Numpad${k + 1}`)) continue;
-    if (!hud.pickKey(k) && k < 4) chooseOption(k);
+    if (hud.cards.open) hud.cards.tap(k);
+    else if (!hud.pickKey(k) && k < 4) chooseOption(k);
   }
 }
 
@@ -2078,6 +2203,8 @@ function step(): void {
     if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
     // Esc on a card's players goes back to its options (GDD 35 rule 13).
     else if (pressed('Escape') && !paused && hud.targetBack()) { /* back to the options */ }
+    // Esc lowers the raised card (GDD 36 rule 9).
+    else if (pressed('Escape') && !paused && hud.cards.lower()) { /* the fan stays open */ }
     // Esc over the match's settings closes them (the "i" beside the clock).
     else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
@@ -2096,7 +2223,7 @@ function step(): void {
     nudgeHost(c, d);
     const hold = c.hold;
     // A row shows the tile of arrival once the pawn is there (GDD 21 AC-05).
-    if (shownRows.settle(hold?.event ?? null)) hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null);
+    if (shownRows.settle(hold?.event ?? null)) { hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null); showCardMatch(d); }
     // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
     // A question's countdown, the same on every screen (GDD 34 rule 14).
     const clock = c.answerClock;
@@ -2110,8 +2237,12 @@ function step(): void {
       hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling, dieEdge);
     }
     if (dieTimer <= 0) flushRoll();
-    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
-    if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
+    // A card's die rolls by itself (GDD 36 rule 10): no button for it.
+    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll' && !d.cardPlayed, d.actor?.name ?? '');
+    if (handSent > 0) handSent -= STEP;
+    if (c.humanTurn && d.pendingEvent?.cards) {
+      if (!hud.cards.open && handSent <= 0) openHand(d);
+    } else if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       const qColor = questionColor(d, d.current?.id ?? null);
       hud.showCard(d.pendingEvent, { kind: 'answer', targets: cardTargets(d) }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null, heldNote(d, d.current?.id ?? null));
     }
@@ -2123,7 +2254,7 @@ function step(): void {
       hud.hideCard();
       if (!onlineGuest) countWin(d);
       flushRoll();
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamLossWhy(d));
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamWhy(d), damageDone(d));
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
@@ -2235,6 +2366,8 @@ install({
       get tileMarks() { return board?.tileMarks ?? null; },
       // GDD 35 rules 27g–27i: the statue at the centre.
       statue: board?.statueLook ?? null,
+      // GDD 36: the fan (its hand and the raised card) and each pawn's rage as the table draws it.
+      hand: hud.cards.open && director ? { up: hud.cards.up, ...handOf(director) } : null, rage: board?.rageLevels ?? null, enemyLife,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, zoom: board?.zoom ?? 1, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,

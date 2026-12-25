@@ -460,6 +460,14 @@ export class Director {
     return w && !this.paused ? this.player(w.actor) : null;
   }
 
+  /** GDD 36 rule 5: how long a used card rests, in hands, or until the hand is empty; null in a match without cards. */
+  get cardsRest(): number | 'until_empty' | null { return this.pack.rules.cards?.rest ?? null; }
+
+  /** GDD 36 rule 10: a card was played this turn and its die is the next thing: true until the roll. */
+  get cardPlayed(): boolean {
+    return this.top?.wait?.kind === 'roll' && this.top.strike !== undefined;
+  }
+
   /** The event waiting for a choice or an ack, or null. */
   get pendingEvent(): EventDef | null {
     const t = this.top;
@@ -557,6 +565,21 @@ export class Director {
   /** The planned loops after the current one, in order. */
   get planned(): LoopInfo[] { return this.queue.map(info); }
 
+  /** GDD 36 rule 10: a loop that only deals a hand of cards: a part of its player's turn, not a stop of its own. */
+  private isHand(r: Run): boolean {
+    return r.kind === 'event' && r.group !== undefined && (this.pack.events.get(r.group)?.some(e => e.cards) ?? false);
+  }
+
+  /** The turn a hand's loop belongs to (GDD 36 rule 10); any other loop is itself. */
+  turnLoop(loopId: number): number {
+    const at = this.history.findIndex(r => r.id === loopId);
+    const hand = at >= 0 ? this.history[at] : this.stack.find(r => r.id === loopId);
+    if (!hand || !this.isHand(hand)) return loopId;
+    // The hand is played over its turn: the turn ends after it, or is still under way.
+    const turn = [...(at >= 0 ? this.history.slice(at + 1) : []), ...[...this.stack].reverse()].find(r => r.kind === 'turn' && r.subject === hand.subject);
+    return turn?.id ?? loopId;
+  }
+
   /**
    * The timeline: past loops, the current one, what is suspended, the queue, the
    * heads of later rounds and the projected loops, and the end when `max_rounds` is set.
@@ -581,17 +604,19 @@ export class Director {
       ...(willSkip(r) ? { skipped: true } : {}),
     });
     // The screen may lag behind the rules: loops it has not shown yet are still future.
-    const k = view === undefined ? -1 : this.history.findIndex(r => r.id === view);
+    const history = this.history.filter(r => !this.isHand(r)), stack = this.stack.filter(r => !this.isHand(r)), top = stack.at(-1);
+    const seen = view === undefined ? undefined : this.turnLoop(view);
+    const k = seen === undefined ? -1 : history.findIndex(r => r.id === seen);
     const items: TimelineItem[] = [];
     if (k >= 0) {
-      for (const r of this.history.slice(Math.max(0, k - pastCount), k)) items.push(row(r, 'past'));
-      items.push(row(this.history[k], 'current'));
-      for (const r of this.history.slice(k + 1)) items.push(row(r, 'future', false));
-      for (const r of [...this.stack].reverse()) items.push(row(r, 'future', false));
+      for (const r of history.slice(Math.max(0, k - pastCount), k)) items.push(row(r, 'past'));
+      items.push(row(history[k], 'current'));
+      for (const r of history.slice(k + 1)) items.push(row(r, 'future', false));
+      for (const r of [...stack].reverse()) items.push(row(r, 'future', false));
     } else {
-      for (const r of this.history.slice(-pastCount)) items.push(row(r, 'past'));
-      if (this.top) items.push(row(this.top, 'current'));
-      for (const r of this.stack.slice(0, -1).reverse()) items.push(row(r, 'suspended'));
+      for (const r of history.slice(-pastCount)) items.push(row(r, 'past'));
+      if (top) items.push(row(top, 'current'));
+      for (const r of stack.slice(0, -1).reverse()) items.push(row(r, 'suspended'));
     }
     const max = this.pack.rules.max_rounds;
     const heads = [...this.roundHead.entries()].sort(([a], [b]) => a - b);

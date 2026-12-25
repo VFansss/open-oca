@@ -32,7 +32,7 @@
         "type": "deal"
       }
     ],
-    "look": "chance",
+    "look": "cards",
     "relief": "bonus"
   }
 }

@@ -15,6 +15,8 @@ import { keepPlace } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
 import { attributeChips, tokenSlots } from './attribute-chips';
 import { attributeLabel } from './describe';
+import { attributeGauge, GAUGE_CSS } from './gauge';
+import { HAND_CSS, HandView } from './hand-view';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
@@ -353,6 +355,8 @@ export class Hud {
   private readonly toastEl: HTMLElement;
   /** The event log at the top right of a wide screen (GDD 21 rule 7b); made by `initLog`. */
   private log: EventLogView | null = null;
+  /** The hand of cards, the card on the table and the enemy's bars (GDD 36). */
+  readonly cards: HandView;
   /** Read aloud by a screen reader only: whose turn it is (GDD 24 rule 9). */
   private readonly live: HTMLElement;
   private readonly perfHint: HTMLElement;
@@ -409,7 +413,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -445,6 +449,7 @@ export class Hud {
     this.roll = el('button', 'roll hidden', this.actions);
     setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`);
     this.roll.addEventListener('click', () => this.cb.onRoll());
+    this.cards = new HandView(this.root, tr, option => this.cb.onChoose(option));
     this.card = el('div', 'card hidden', this.root);
     this.toastEl = el('div', 'toast hidden', this.root);
     // A screen reader hears the messages and the cards as they come (GDD 24 rule 9).
@@ -720,7 +725,7 @@ export class Hud {
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     this.teamChip.classList.toggle('hidden', !on || !this.teamShown);
     if (!on) this.showPauseMenu(false);
-    if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
+    if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); this.cards.hide(); this.cards.clear(); this.cards.setEnemy(null); }
   }
 
   // ── Screens ──────────────────────────────────────────────────────────────────────
@@ -1190,9 +1195,11 @@ export class Hud {
    * The end of a match. `teamWon`, in a team's match (GDD 35 rule 25), is its result: the title says
    * it, and the players are listed with no places, each home or where they stopped.
    */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false, teamWon: boolean | null = null, why: string | null = null): void {
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false, teamWon: boolean | null = null, why: string | null = null, did: ReadonlyMap<string, string> = new Map()): void {
     const t = this.tr.t.bind(this.tr);
     const team = teamWon !== null;
+    // Against an enemy nobody is home at the end of the board: there all lose (GDD 36 rule 1).
+    const safe = this.pack.rules.win.type !== 'defeat';
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     // In the quiz the tokens take the first attribute's place (GDD 34 rule 24).
     const quiz = this.pack.categories.length > 0;
@@ -1200,8 +1207,10 @@ export class Hud {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
       const score = quiz ? this.tokensStrip(r.attrs) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
       if (team) {
-        const where = r.finishedRank !== null ? t('results_team_home') : r.trapped !== null ? t('results_team_trapped', { pos: r.pos }) : t('tile_label', { pos: r.pos });
-        return html`<li style="--c:${s.color}"${r.finishedRank !== null ? html` class="home"` : ''}><b>${r.finishedRank !== null ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}</span>
+        const home = safe && r.finishedRank !== null;
+        const at = home ? t('results_team_home') : r.trapped !== null ? t('results_team_trapped', { pos: r.pos }) : t('tile_label', { pos: r.pos });
+        const where = did.has(id) ? `${did.get(id)} · ${at}` : at;
+        return html`<li style="--c:${s.color}"${home ? html` class="home"` : ''}><b>${home ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}</span>
         <em>${where}</em></li>`;
       }
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
@@ -1358,7 +1367,7 @@ export class Hud {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
       const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
-      const attrs = html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label ? html`<span class="lb">${c.label}</span> ` : ''}<b>${c.value}</b>${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
+      const attrs = html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label && !c.gauge ? html`<span class="lb">${c.label}</span> ` : ''}${c.gauge ? attributeGauge(c.value, c.gauge, t('attribute_gauge', { label: c.label ?? this.read(this.pack.attributes.get(c.id)!.label), value: c.value, max: c.gauge.max })) : html`<b>${c.value}</b>`}${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
@@ -1865,6 +1874,9 @@ export class Hud {
 
   /** An event group's colour: core default, then the theme's own (GDD 32, rule 2b). */
   groupColor(group: string): string { return this.groupInfo(group).color; }
+
+  /** An event group's icon, by name. */
+  groupIcon(group: string): string { return this.groupInfo(group).icon; }
 
   /** An event group's name as the player reads it ("Bankruptcy", or the theme's own). */
   groupLabel(group: string): string { return this.groupInfo(group).label; }

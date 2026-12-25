@@ -26,6 +26,8 @@ export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip
 
 /** GDD 36 rule 3: the drawings a card of a hand can wear (built by the game, never files). */
 export const CARD_ARTS = ['feet', 'beak', 'charge'] as const;
+/** The picture of a card (GDD 36 rule 9). */
+export type CardArt = (typeof CARD_ARTS)[number];
 
 /** GDD 35 rule 13: who a player effect touches; `self` (the default) is the loop's subject. */
 export const WHO = ['self', 'chosen', 'others', 'all', 'leader', 'last'] as const;

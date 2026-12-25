@@ -147,6 +147,10 @@ export class Statue {
   private readonly holes = { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
   private readonly holeCount = { value: 0 };
   private readonly glow = { value: 0 };
+  /** GDD 36 rule 12: seconds into the reeling from a blow (-1: none) and how hard it was (0–1); the fall, -1 while it stands. */
+  private reel = -1;
+  private force = 0;
+  private fallen = -1;
   private yaw = 0;
   private wantYaw: number | null = null;
   /** Seconds into the leap, or -1 when it stands. */
@@ -164,7 +168,7 @@ export class Statue {
    * @param footRadius the widest the pedestal may be, so it stays off the innermost tiles
    * @param tuning turn speed and leap (data/config.json `statue`)
    */
-  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number }) {
+  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; hitSeconds: number; fallSeconds: number }) {
     const bake = (part: THREE.Group): THREE.BufferGeometry => {
       const geo = bakeColored(part);
       part.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
@@ -224,6 +228,18 @@ export class Statue {
     this.leapYaw = Math.hypot(x, z) < 1e-3 ? this.yaw : Math.atan2(x, z);
   }
 
+  /** The fox reels from a blow of `force` (0–1), back and to the sides (GDD 36 rule 12). */
+  hit(force: number): void {
+    this.reel = 0;
+    this.force = Math.min(1, Math.max(0.25, force));
+  }
+
+  /** The fox topples off her pedestal and stays down (GDD 36 rule 12). */
+  fall(): void { if (this.fallen < 0) this.fallen = 0; }
+
+  /** True once the fox is down (for the checks). */
+  get down(): boolean { return this.fallen >= this.tuning.fallSeconds; }
+
   /** Whether both parts cast and take shadows. */
   setShadows(on: boolean): void { for (const m of [this.pedestal, this.fox]) m.castShadow = m.receiveShadow = on; }
 
@@ -249,16 +265,22 @@ export class Statue {
   get facing(): number { return this.yaw; }
 
   /** True while it turns or leaps: the table must keep drawing. */
-  get moving(): boolean { return this.react >= 0 || (this.wantYaw !== null && Math.abs(angleTo(this.yaw, this.wantYaw)) > 1e-3); }
+  get moving(): boolean { return this.react >= 0 || this.reel >= 0 || (this.fallen >= 0 && !this.down) || (this.wantYaw !== null && Math.abs(angleTo(this.yaw, this.wantYaw)) > 1e-3); }
 
   /** Moves the turn and the leap on by `dt` seconds; `still` (reduced motion) turns at once and does not leap. */
   update(dt: number, still: boolean): void {
-    if (still) this.react = -1;
+    if (still) { this.react = -1; this.reel = -1; }
+    if (this.reel >= 0) {
+      this.reel += dt;
+      if (this.reel >= this.tuning.hitSeconds) this.reel = -1;
+    }
+    if (this.fallen >= 0) this.fallen = still ? this.tuning.fallSeconds : Math.min(this.tuning.fallSeconds, this.fallen + dt);
     if (this.react >= 0) {
       this.react += dt;
       if (this.react >= this.tuning.leapSeconds) this.react = -1;
     }
     this.pose(this.react < 0 ? 0 : this.react / this.tuning.leapSeconds);
+    this.suffer();
     if (this.react >= 0) {
       // It turns to its prey while it crouches, and only after the leap back to the player of the turn.
       const k = Math.min(1, this.react / this.tuning.leapSeconds / LEAP.off);
@@ -279,6 +301,22 @@ export class Statue {
     this.fox.position.set(0, PEDESTAL_TOP + air * this.tuning.leapHeight / this.baseScale, air * this.tuning.leapDistance / this.wideScale);
     this.fox.rotation.x = air * LEAP.lean;
     this.fox.scale.set(1 + low * LEAP.squash / 2, 1 - low * LEAP.squash, 1 + low * LEAP.squash / 2);
+  }
+
+  /** Over the pose: thrown back by a blow, shaking as it comes upright; and the fall, which it does not come back from. */
+  private suffer(): void {
+    this.fox.rotation.z = 0;
+    if (this.reel >= 0) {
+      const k = this.reel / this.tuning.hitSeconds, left = (1 - k) * (1 - k);
+      this.fox.rotation.x -= this.force * 0.5 * left * Math.min(1, k * 8);
+      this.fox.rotation.z = this.force * 0.22 * left * Math.sin(k * Math.PI * 7);
+    }
+    if (this.fallen >= 0) {
+      const k = this.fallen / this.tuning.fallSeconds;
+      this.fox.rotation.x = -Math.PI / 2 * k * k; // faster and faster, onto her back
+      this.fox.position.y = PEDESTAL_TOP + 0.35 * k * k;
+      this.fox.position.z = 1.6 * k * k;
+    }
   }
 
   /** Frees its geometry and material. */

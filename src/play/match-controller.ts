@@ -46,6 +46,12 @@ export interface Timing {
   answerRevealSeconds: number;
   /** GDD 34 rule 26: an AI answers a question this long after it appears. */
   aiAnswerSeconds: number;
+  /** GDD 36 rule 10: an AI plays a card this long after its hand opens. */
+  handSeconds: number;
+  /** GDD 36 rule 10: the card played stays on the table this long, then the die rolls by itself. */
+  cardPlaySeconds: number;
+  /** GDD 36 rule 10: the damage and the steps of a card's roll stay this long. */
+  strikeSeconds: number;
 }
 
 /** GDD 34 rule 14: the time left to answer the question on screen, and its whole length. */
@@ -96,6 +102,9 @@ export interface NetHooks {
   readonly cardSeconds?: number;
 }
 
+/** How long a guest waits for the host's answer to a card's own roll before it sends it again. */
+const ROLL_AGAIN_SECONDS = 3;
+
 /** Paces a match for the screen. */
 export class MatchController {
   private cursor = 0;
@@ -109,6 +118,9 @@ export class MatchController {
   private viewSubject: string | null = null;
   /** The number of events shown when the timed OK was sent: a guest sends it once, not on every step until the host answers. */
   private ackedAt = -1;
+  /** The same for the roll that follows a played card (GDD 36 rule 10), and the seconds since: a roll lost on the way goes again. */
+  private rolledAt = -1;
+  private rolledAgo = 0;
   /** The question's countdown (GDD 34 rule 14), from its card on screen to the answer. */
   private clock: { loopId: number; left: number; total: number } | null = null;
   /**
@@ -217,6 +229,13 @@ export class MatchController {
     if (this.net.cardSeconds && this.humanTurn && this.director.phase === 'await_ack' && this.ackedAt !== this.cursor) {
       this.ackedAt = this.cursor;
       this.send({ type: 'ack', by: this.director.actor!.id });
+    }
+    // GDD 36 rule 10: the card is the decision; its die rolls by itself, nothing more to press.
+    this.rolledAgo += realDt;
+    if (this.humanTurn && this.director.cardPlayed && (this.rolledAt !== this.cursor || this.rolledAgo > ROLL_AGAIN_SECONDS)) {
+      this.rolledAt = this.cursor;
+      this.rolledAgo = 0;
+      this.send({ type: 'roll', by: this.director.actor!.id });
     }
     if (this.state !== 'caughtUp' || this.net.ai === false) return;
     const actor = this.director.actor;
@@ -328,7 +347,7 @@ export class MatchController {
         // An AI's answer to a question comes after ai_answer_seconds, so the others read it (GDD 34 rule 26).
         if (this.aiChoice(e) && this.director.questionOf(e.loopId)) return t.aiAnswerSeconds;
         // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
-        if (this.aiChoice(e)) return t.aiChoiceSeconds;
+        if (this.aiChoice(e)) return ev.cards ? t.handSeconds : t.aiChoiceSeconds;
         // Online, a card to OK holds every screen alike, then closes by itself.
         if (this.timedCard(e)) return this.net.cardSeconds!;
         // A card a human must answer waits for the answer, not for a countdown: the buttons work at once.
@@ -342,6 +361,8 @@ export class MatchController {
         // After an AI's pick, or a pick made on another device, the card and the pick stay for
         // their reading time, with the bar: a quick answer there never hides the card here (BUG-008).
         const ev = this.director.eventOf(e.loopId);
+        // A hand is the same every turn: the card played shows, nobody reads it again (GDD 36 rule 10).
+        if (ev?.cards) return t.cardPlaySeconds;
         if (!ev || !(this.playsAi(e.playerId) || this.remoteHuman(e.playerId))) return t.eventSeconds;
         return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
@@ -354,7 +375,9 @@ export class MatchController {
       // The right answer shown, and a wrong pick (GDD 34 rule 16).
       case 'answered': return t.answerRevealSeconds;
       case 'loopStarted': return t.loopSeconds;
-      case 'attribute': return t.attributeSeconds;
+      case 'strike': return t.strikeSeconds;
+      // A blow and the fury spent on it are told by the strike itself (GDD 36 rule 10).
+      case 'attribute': return e.cause === 'strike' || e.cause === 'fury' ? 0 : t.attributeSeconds;
       case 'matchOver': return t.endSeconds;
       case 'landed': {
         // A special tile holds the screen long enough to read what it does (feedback request, 2026-12-06).

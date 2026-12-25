@@ -17,6 +17,9 @@
     "question_words_per_second": { "value": 3, "min": 1, "max": 8, "step": 0.25, "note": "Quiz (GDD 34 Q2): reading speed of a question and its answers. The time to answer is words / this value plus the Ruleset's answer_think_seconds. Turbo does not shorten it." },
     "answer_reveal_seconds": { "value": 1.5, "min": 0.5, "max": 5, "step": 0.25, "note": "Quiz (GDD 34 rule 16): how long the right answer stays green, and a wrong pick red, after the answer." },
     "ai_answer_seconds": { "value": 3, "min": 1, "max": 8, "step": 0.25, "note": "Quiz (GDD 34 rule 26): an AI answers a question this long after it appears, so the others read it." },
+    "hand_seconds": { "value": 0.7, "min": 0.1, "max": 3, "step": 0.1, "note": "Cards (GDD 36 rule 10): how long an AI looks at its hand before it plays a card." },
+    "card_play_seconds": { "value": 1, "min": 0.2, "max": 3, "step": 0.1, "note": "Cards (GDD 36 rule 10): the card played lies on the table this long, then the die rolls by itself." },
+    "strike_seconds": { "value": 1.4, "min": 0.3, "max": 4, "step": 0.1, "note": "Cards (GDD 36 rule 10): the damage and the steps of the roll stay this long before the pawn moves." },
     "end_seconds": { "value": 1.5, "min": 0, "max": 5, "step": 0.1, "note": "Pause on the end of the match before the ranking." },
     "turbo_speed": { "value": 3, "min": 1.5, "max": 8, "step": 0.5, "note": "In turbo the times above run this many times faster (except roll_seconds). It applies to your own screen only." }
   },

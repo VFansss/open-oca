@@ -177,7 +177,7 @@ export const PLAYER_COLOR_COUNT = 12;
 const PLAYER_COUNT = PLAYER_COLOR_COUNT;
 
 /** The icons an event group may use in the timeline (GDD 32 rule 2b): drawn by the engine, named by packs. */
-export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
+export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt', 'fox'] as const;
 
 /**
  * Format migrations, each tied to the game version that changed the format
