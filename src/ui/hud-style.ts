@@ -173,7 +173,9 @@ export const HUD_CSS = `
 @keyframes shake { from { transform: translateX(-50%) rotate(-12deg); } to { transform: translateX(-50%) rotate(12deg); } }
 
 .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); width: min(420px, calc(100vw - 32px));
-  background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto; }
+  background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto;
+  /* Over the player rows and their YOU and NOW tags, under the log and the menus (playtest of 2026-12-25). */
+  z-index: 3; }
 .card h3 { margin: 0 0 8px; font-size: 21px; }
 .card p { margin: 0 0 12px; }
 .card .opts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
@@ -188,6 +190,12 @@ export const HUD_CSS = `
 @media (max-width: 700px), (max-height: 480px) { .card .face { display: none; } .card.withface { padding-top: 18px; } }
 /* A phone, or a short landscape screen: the answers only in the action zone (GDD 22 rule 5, 2026-12-14). */
 @media (max-width: 700px), (max-height: 480px) { .card .opts { display: none; } }
+/* A short wide screen (a handheld, M-13): the answers are only in the action zone, on the right; the card
+   goes in the room on its left instead of covering them (playtest of 2026-12-25). 400px: the zone and its margin;
+   480px: those, the card's paddings and a margin on each side. */
+@media (min-width: 701px) and (max-height: 480px) {
+  .hud:has(.actions .act) .card { left: calc((100vw - 400px) / 2); width: min(420px, calc(100vw - 480px)); }
+}
 .card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .card .choices li { display: flex; align-items: center; gap: 8px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--muted); }
@@ -355,8 +363,11 @@ export const HUD_CSS = `
 .lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
 .lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 .lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
-.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
+.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
 .lookcard h3 { margin: 0 0 8px; }
+/* "Done" stays in sight at the card's foot, with room under it, however many figures a pack has; dvh: a phone's
+   browser bars do not hide it (playtest of 2026-12-25). */
+.lookcard .lookdone { position: sticky; bottom: 12px; margin: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
 .lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
 .lookbody { display: flex; gap: 14px; align-items: flex-start; }
 .lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }

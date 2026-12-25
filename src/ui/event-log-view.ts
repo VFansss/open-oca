@@ -29,7 +29,7 @@ export interface LogViewHandlers {
 }
 
 /** The screens the log is drawn on; on a narrower or shorter one it is hidden (the CSS below). */
-const WIDE_QUERY = '(min-width: 701px) and (min-height: 481px)';
+const WIDE_QUERY = '(min-width: 701px)';
 
 /** True on a screen wide enough for the log; on a phone the toasts stay, and they read short. */
 export function logFits(): boolean {
@@ -324,7 +324,13 @@ export const LOG_CSS = `
   .hud:has(> .eventlog:not(.hidden):not(.off)) > .fps { right: calc(min(var(--logw, 320px), 60vw) + 20px); }
   .hud:has(> .eventlog:not(.hidden).off) > .fps { right: 56px; }
 }
-@media (max-width: 700px), (max-height: 480px) { .eventlog { display: none; } }
+@media (max-width: 700px) { .eventlog { display: none; } }
+/* A short wide screen (a handheld, M-13, playtest of 2026-12-25): the log too, lower, out of the action zone;
+   while two choices or more are on screen it makes room for them. */
+@media (min-width: 701px) and (max-height: 480px) {
+  .eventlog { height: min(var(--logh, 38vh), 30vh); }
+  .hud:has(.actions .act + .act) > .eventlog { visibility: hidden; }
+}
 /* The results screen (rule 7c): in debug mode, "Event log" opens the match's log on the right of
    the ranking, to read and copy. Closed, the ranking stands alone. */
 .results .matchlog[hidden] { display: none; }

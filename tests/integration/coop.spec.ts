@@ -457,3 +457,50 @@ test('a flood card says where the water went and warns when the defeat is near, 
     }
   }
 });
+
+/** Steps until this screen's human has a card with choices, read from the action zone. */
+function untilOwnChoice(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const g = window.game!;
+    for (let n = 0; n < 20000; n++) {
+      const s = g.state as CoopState;
+      if (s.humanTurn && s.cardShown && document.querySelectorAll('.actions .act').length >= 2) { g.step(1); return true; }
+      g.step(1, false);
+    }
+    return false;
+  });
+}
+
+test('on a short wide screen (a handheld) the card leaves the choices free, YOU stays under it, the log is there (M-13, playtest of 2026-12-25)', async ({ page }) => {
+  await page.setViewportSize({ width: 853, height: 480 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=1');
+  await startCoop(page);
+  // Before the first card: the log is drawn, as on a tablet.
+  await expect(page.locator('.eventlog')).toBeVisible();
+  expect(await untilOwnChoice(page)).toBe(true);
+  const box = async (s: string) => (await page.locator(s).boundingBox())!;
+  const card = await box('.card');
+  const actions = await box('.actions');
+  expect(card.x + card.width).toBeLessThanOrEqual(actions.x);
+  await shot(page, 'handheld-choice');
+  expect(errors).toEqual([]);
+});
+
+test('a card covers the YOU tag, not the other way round (playtest of 2026-12-25)', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=1');
+  await startCoop(page);
+  expect(await untilOwnChoice(page)).toBe(true);
+  const covered = await page.evaluate(() => {
+    const mark = document.querySelector<HTMLElement>('.mark.you')!;
+    mark.style.pointerEvents = 'auto'; // the tag lets clicks through: hit-testing needs it to count
+    const you = mark.getBoundingClientRect();
+    const card = document.querySelector('.card')!.getBoundingClientRect();
+    const x = you.left + you.width / 2, y = you.top + you.height / 2;
+    const under = x > card.left && x < card.right && y > card.top && y < card.bottom;
+    return { under, top: document.elementFromPoint(x, y)?.closest('.card') !== null };
+  });
+  expect(covered.under).toBe(true);
+  expect(covered.top).toBe(true);
+  expect(errors).toEqual([]);
+});

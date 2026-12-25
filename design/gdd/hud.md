@@ -134,8 +134,14 @@ veda la presa) si trascina, con il mouse o con il dito, per allargarlo o
 allungarlo. La **maniglia ↕ in alto a sinistra** lo sposta **solo in
 verticale** (anche con le frecce ↑ ↓ quando ha il focus); il registro resta
 tutto sullo schermo. Stato, misura e posizione restano nelle impostazioni
-(`event_log`, `event_log_size`, `event_log_top`). Sul telefono (≤ 700 px) e
-sugli schermi bassi (≤ 480 px) il registro non c'è e restano i messaggi in alto.
+(`event_log`, `event_log_size`, `event_log_top`). Sul telefono (≤ 700 px) il
+registro non c'è e restano i messaggi in alto. Su uno schermo basso e largo
+(≤ 480 px di altezza, oltre 700 di larghezza: una console portatile come il
+Retroid) il registro c'è, alto al più il 30% dello schermo, e si fa da parte
+mentre sullo schermo ci sono due scelte o più; la card di una scelta va nello
+spazio a sinistra della zona delle azioni, senza coprirla (playtest del
+2026-12-25, BUG-013 e BUG-014). Una card sta sopra le righe dei giocatori e i
+loro segni "TU" e "ORA" (BUG-012).
 Si svuota a ogni nuova partita.
 
 Il registro **tiene ogni riga della partita** (fino a `log_kept_lines`), anche
