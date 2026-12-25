@@ -103,10 +103,10 @@ describe('JSON and texts', () => {
 });
 
 describe('effects, tiles, board, events, attributes', () => {
-  it('AC-12: an unknown effect type lists all ten known effects', () => {
+  it('AC-12: an unknown effect type lists all twelve known effects (GDD 35 adds flood and drain)', () => {
     const r = check(edit<Json>(fixture(), 'tile_types.json', t => { t.goose.effects = [{ type: 'teleport' }]; }));
     expect(codes(errors(r))).toEqual(['bad_effect_type']);
-    expect(EFFECT_TYPES).toHaveLength(10);
+    expect(EFFECT_TYPES).toHaveLength(12);
     const listed = String(errors(r)[0].params.allowed).split(', ');
     expect(listed).toEqual([...EFFECT_TYPES]);
     for (const e of EFFECT_TYPES) expect(errors(r)[0].message).toContain(e);
@@ -117,6 +117,7 @@ describe('effects, tiles, board, events, attributes', () => {
       attribute: { type: 'attribute', attribute: 'money', delta: 1 }, move: { type: 'move', by: 2 }, move_to: { type: 'move_to', to: 3 },
       move_again: { type: 'move_again' }, skip: { type: 'skip', turns: 1 }, trap: { type: 'trap' }, release: { type: 'release' },
       reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' }, question: { type: 'question', category: 'history' },
+      flood: { type: 'flood', count: 'level' }, drain: { type: 'drain', count: 2, where: 'near_subject' },
     };
     expect(Object.keys(samples).sort()).toEqual([...EFFECT_TYPES].sort());
     for (const [type, sample] of Object.entries(samples)) expect(EffectSchema.safeParse(sample).success, type).toBe(true);
@@ -340,12 +341,38 @@ describe('rules and triggers', () => {
     expect(codes(warnings(r))).toEqual(['trigger_never', 'trigger_round_range', 'trigger_no_subject']);
   });
 
-  it('the director presence: min above max and an unknown group are errors, a window of 0 a warning', () => {
-    const bad = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 80, max: 50 }, every_loops: 4, group: 'nope' }; }));
-    expect(codes(errors(bad)).sort()).toEqual(['director_presence_range', 'unknown_group']);
-    const never = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 0, max: 0 }, every_loops: 4, group: 'director' }; }));
+  it('actors: a window with min above max, an unknown group and a repeated id are errors, a window of 0 a warning', () => {
+    const a = (id: string, group: string, min: number, max: number) => ({ id, name: id, icon: 'director', presence: { chance: { min, max }, every: 4 }, group });
+    const bad = check(edit<Json>(fixture(), 'rules.json', r => { r.actors = [a('x', 'nope', 80, 50), a('x', 'director', 10, 20)]; }));
+    expect(codes(errors(bad)).sort()).toEqual(['actor_presence_range', 'duplicate_actor', 'unknown_group']);
+    const never = check(edit<Json>(fixture(), 'rules.json', r => { r.actors = [a('x', 'director', 0, 0)]; }));
     expect(never.ok).toBe(true);
-    expect(codes(warnings(never))).toEqual(['director_never']);
+    expect(codes(warnings(never))).toEqual(['actor_never']);
+  });
+
+  it('the statue of an actor: a fox from 2 to 20 tall loads; another figure or a height out of range is an error (GDD 35 rule 27g)', () => {
+    const withStatue = (statue: Json) => check(edit<Json>(fixture(), 'rules.json', r => { r.actors = [{ id: 'fox', name: 'Fox', icon: 'director', group: 'director', statue }]; }));
+    const ok = withStatue({ figure: 'fox', height: 9 });
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) throw new Error('not valid');
+    expect(ok.pack.rules.actors?.[0].statue).toEqual({ figure: 'fox', height: 9 });
+    expect(withStatue({ figure: 'dragon', height: 9 }).ok).toBe(false);
+    expect(codes(errors(withStatue({ figure: 'fox', height: 1 })))).toEqual(['too_small']);
+    expect(withStatue({ figure: 'fox', height: 21 }).ok).toBe(false);
+  });
+
+  it('an older director block loads as the actor "director" with a warning; with actors too it is an error (GDD 35 rule 9)', () => {
+    const old = check(edit<Json>(fixture(), 'rules.json', r => { r.director = { presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' }; }));
+    expect(old.ok).toBe(true);
+    expect(codes(warnings(old))).toEqual(['director_renamed']);
+    if (!old.ok) throw new Error('not valid');
+    expect(old.pack.rules.actors).toEqual([{ id: 'director', name: '', icon: 'director', presence: { chance: { min: 20, max: 40 }, every: 4 }, group: 'director' }]);
+    expect(old.pack.rules.director).toBeUndefined();
+    const both = check(edit<Json>(fixture(), 'rules.json', r => {
+      r.director = { presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' };
+      r.actors = [{ id: 'x', name: 'x', icon: 'director', group: 'director' }];
+    }));
+    expect(codes(errors(both))).toEqual(['director_and_actors']);
   });
 
   it('a group nobody uses is a warning', () => {

@@ -170,6 +170,8 @@ per `turbo_speed`.
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** il vocabolario degli effetti ha anche `flood` e `drain`; gli effetti per i giocatori hanno `who` (`self`, `chosen`, `others`, `all`, `leader`, `last`) e `among`; un'opzione con `who: chosen` chiede un giocatore (regola 13 del GDD 35).
+
 **A monte:** 1 Regista, 2 Formato dei pack, 4 Attributi, 7 Tabellone, 8 Movimento
 (significato degli effetti).
 

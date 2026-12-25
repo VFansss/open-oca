@@ -47,6 +47,15 @@ export const HUD_CSS = `
 .clockchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 4px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
 .clockchip svg { width: 18px; height: 18px; }
+.teamchip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 4px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; }
+.teamchip svg { width: 18px; height: 18px; }
+.teamchip .steps { display: inline-flex; gap: 2px; }
+.teamchip .steps i { width: 6px; height: 14px; border-radius: 2px; border: 1px solid var(--line2); background: transparent; }
+.teamchip .steps i.on { background: #4a90d9; border-color: #1f4f86; }
+.teamchip.danger { border-color: #ffd000; box-shadow: 0 0 0 2px #141414 inset; }
+.teamchip.danger .steps i.on { background: #e0503a; border-color: #8a2a1c; }
+@media (max-width: 600px) { .teamchip .lb, .teamchip .steps { display: none; } }
 .lobby .clockfields { flex-direction: row !important; flex-wrap: wrap; gap: 8px !important; }
 .lobby .clockfield { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
 .lobby .clockfield input { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 6px; font: 600 15px var(--font); color: var(--ink); background: var(--field); }
@@ -365,6 +374,12 @@ export const HUD_CSS = `
 .results li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-left: 5px solid var(--c); margin-bottom: 6px; background: var(--surface); border-radius: 10px; }
 .results li span { flex: 1; font-weight: 600; }
 .results li em { font-size: 12px; color: var(--muted); font-style: normal; }
+/* GDD 35 rule 25: a team's result, no places; who got home is marked. */
+.results.team.won h2 { color: #2f7d4a; }
+.results.team.lost h2 { color: #b03a2e; }
+.hud[data-ui="dark"] .results.team.won h2 { color: #7fd39c; }
+.hud[data-ui="dark"] .results.team.lost h2 { color: #f09a8a; }
+.results.team li.home em { color: var(--ink); font-weight: 700; }
 
 @media (max-width: 700px) {
   .hud { font-size: 13px; }

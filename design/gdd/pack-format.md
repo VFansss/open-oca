@@ -606,6 +606,8 @@ significato è del GDD indicato)
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** lo schema ha `rules.actors` (al posto del blocco `director`, che si legge ancora con l'avviso `director_renamed`), `rules.flood`, `win.type: "team"`, il `kind` della Modalità (`pvp`/`coop`), `who`/`among` sugli effetti per i giocatori, gli effetti `flood` e `drain`, `subject` negli inneschi; i codici nuovi del validatore sono negli Edge Cases del GDD 35.
+
 **A monte: nessuna dipendenza forte.** Il formato definisce i contenitori; il
 significato di ogni blocco lo danno i GDD proprietari. Tre sistemi
 **completano** il formato senza bloccarlo:

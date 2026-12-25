@@ -219,6 +219,8 @@ posti → 5 IA.
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** nel primo passo ogni Modalità porta l'etichetta PvP o Coop; in coop il minimo è 1 posto.
+
 **A monte:** 3 Caricamento pack, 5 Localizzazione, 13 Giocatori, 14 Mode e
 Ruleset (Modalità, Regolamento, limiti dei giocatori, "· N eventi" accanto al
 tema: [modes-rulesets.md](modes-rulesets.md) regola 28), 25 Impostazioni, 32 Temi.

@@ -32,7 +32,21 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * (themes without player symbols, GDD 13 rule 6: pack content only, the log entries without their hashes are identical
  * for seeds 1–20 before and after the merge); re-pinned 2026-12-22 for the quiz's held feathers and the Ruleset
  * quiz-risk (pack content only: without them the hash ab849dd798e6845c comes back), and the same day for the quiz's
- * skip_idle_questions (pack content only: without it in rules/quiz.json the hash 4c7cb50b1e5fcf64 comes back). A change of the engine's rules changes it: update it
- * only together with the game version (ADR-0001, Consequences).
+ * skip_idle_questions (pack content only: without it in rules/quiz.json the hash 4c7cb50b1e5fcf64 comes back); re-pinned
+ * 2026-12-22 for the actors (GDD 35 rules 1–9): the director block became the actor `director` and the log entry
+ * `directorPresence` became `actorPresence { actor }`; the log entries without their hashes, with that one renamed,
+ * are identical for seeds 1–20 on every Ruleset and theme of the pack (1080 matches); re-pinned 2026-12-22 for the
+ * cooperative Mode (GDD 35: pack content only, without its 15 files the hash 400c89af12548f9b comes back, and the log
+ * entries without their hashes are identical for seeds 1–20 on every other Ruleset and theme, 1080 matches); re-pinned
+ * 2026-12-23 for the fox's statue in rules/coop.json (GDD 35 rule 27g: pack content only, the log entries without their
+ * hashes are identical for seeds 1–20 on every other Ruleset and theme, 1080 matches). A change of
+ * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '3eedbf2d22762ae6';
+export const PINNED_SEED7_HASH = '0f89b9ad9c8d7480';
+
+/**
+ * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
+ * (src/play/determinism-check.ts, coopCheckMatch). Pinned 2026-12-22; re-pinned 2026-12-23 for the fox's statue
+ * (pack content only, rule 27j: the coop log entries without their hashes are identical with and without it).
+ */
+export const PINNED_COOP_SEED7_HASH = 'e2ee099b84ef5e74';

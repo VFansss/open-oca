@@ -12,18 +12,19 @@ describe('bundled packs', () => {
       // the playlists (rule 30), each theme with its events; GDD 2 rule 3b: English in each file, Italian beside it.
       // GDD 34 (2026-12-19): the Mode quiz with its categories and questions; each Mode's content under modes/<mode>/.
       // GDD 32 (2026-12-21): the themes marina, downtown and mountain, with no music yet.
-      'attributes/base.it.json', 'attributes/base.json', 'attributes/quiz.it.json', 'attributes/quiz.json', 'boards/classic-63.it.json',
-      'boards/classic-63.json', 'boards/quiz-42.json', 'boards/sprint-40.it.json', 'boards/sprint-40.json', 'categories/quiz.it.json',
-      'categories/quiz.json', 'events/classic.it.json', 'events/classic.json', 'events/quiz.it.json', 'events/quiz.json', 'modes/classic.it.json',
+      // GDD 35 (2026-12-22): the Mode coop, its two Rulesets, board, tiles, attribute and events.
+      'attributes/base.it.json', 'attributes/base.json', 'attributes/coop.it.json', 'attributes/coop.json', 'attributes/quiz.it.json', 'attributes/quiz.json', 'boards/classic-63.it.json',
+      'boards/classic-63.json', 'boards/coop-30.json', 'boards/quiz-42.json', 'boards/sprint-40.it.json', 'boards/sprint-40.json', 'categories/quiz.it.json',
+      'categories/quiz.json', 'events/classic.it.json', 'events/classic.json', 'events/coop.it.json', 'events/coop.json', 'events/quiz.it.json', 'events/quiz.json', 'modes/classic.it.json',
       'modes/classic.json', 'modes/classic/christmas/events.it.json', 'modes/classic/christmas/events.json', 'modes/classic/cyberpunk/events.it.json',
       'modes/classic/cyberpunk/events.json', 'modes/classic/downtown/events.it.json', 'modes/classic/downtown/events.json',
       'modes/classic/fantasy/events.it.json', 'modes/classic/fantasy/events.json', 'modes/classic/japan/events.it.json',
       'modes/classic/japan/events.json', 'modes/classic/marina/events.it.json', 'modes/classic/marina/events.json',
       'modes/classic/mountain/events.it.json', 'modes/classic/mountain/events.json', 'modes/classic/openoca/events.json',
-      'modes/classic/space/events.it.json', 'modes/classic/space/events.json', 'modes/quiz.it.json', 'modes/quiz.json',
+      'modes/classic/space/events.it.json', 'modes/classic/space/events.json', 'modes/coop.it.json', 'modes/coop.json', 'modes/quiz.it.json', 'modes/quiz.json',
       'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
-      'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.json',
-      'rules/quiz.json', 'rules/sprint.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
+      'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.it.json', 'rules/classic.json',
+      'rules/coop.it.json', 'rules/coop.json', 'rules/quiz.json', 'rules/sprint.it.json', 'rules/sprint.json', 'rulesets/coop-all.it.json', 'rulesets/coop-all.json', 'rulesets/coop-one.it.json', 'rulesets/coop-one.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
       'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz-risk.it.json', 'rulesets/quiz-risk.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
       'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
@@ -34,7 +35,7 @@ describe('bundled packs', () => {
       'themes/mountain/music/mountain-peak.ogg', 'themes/mountain/theme.it.json', 'themes/mountain/theme.json',
       'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.it.json', 'themes/openoca/theme.json',
       'themes/space/music/weltherrscher-theme-1.ogg', 'themes/space/theme.it.json', 'themes/space/theme.json', 'tiles/classic.it.json',
-      'tiles/classic.json', 'tiles/quiz.it.json', 'tiles/quiz.json',
+      'tiles/classic.json', 'tiles/coop.it.json', 'tiles/coop.json', 'tiles/quiz.it.json', 'tiles/quiz.json',
     ]);
   });
 
@@ -53,14 +54,14 @@ describe('bundled packs', () => {
     }
   });
 
-  it('the openoca pack is valid with no warnings, and carries the GDD 10 triggers and director presence', () => {
+  it('the openoca pack is valid with no warnings, and carries the GDD 10 triggers and the director as an actor (GDD 35 rule 8)', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     expect(r.problems).toEqual([]);
     if (!r.ok) return;
     expect(r.pack.manifest.id).toBe('openoca');
     expect(r.pack.board.length).toBe(63);
     expect(r.pack.rules.triggers.map(t => t.id)).toEqual(['bankruptcy']);
-    expect(r.pack.rules.director).toEqual({ presence: { min: 20, max: 40 }, every_loops: 4, group: 'director' });
+    expect(r.pack.rules.actors).toEqual([{ id: 'director', name: { en: 'The director', it: 'Il regista' }, icon: 'director', presence: { chance: { min: 20, max: 40 }, every: 4 }, group: 'director' }]);
     expect([...r.pack.events.keys()]).toEqual(['events', 'director', 'bankruptcy']);
     expect(r.pack.board.tiles.get(6)!.relief).toBe('bonus');
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');

@@ -52,7 +52,8 @@ export interface PlayerRow { id: string; pos: number; skip: number; trapped: num
 /** What the player asked for. */
 export interface HudCallbacks {
   onRoll(): void;
-  onChoose(option: number): void;
+  /** An option picked; `target`, the player an option with `who: chosen` is given to (GDD 35 rule 13). */
+  onChoose(option: number, target?: string): void;
   onAck(): void;
   onReturnFocus(): void;
   /** Starts the match with the lobby's setup. */
@@ -286,7 +287,16 @@ export interface MenuView {
  * How a card is shown: to answer (buttons), to read (a bar fills, "Next" skips; `timed`, online,
  * a card to OK that closes by itself for everyone at once: no button) or waiting for another device.
  */
-export type CardMode = { kind: 'answer' } | { kind: 'read'; who: string; timed?: boolean } | { kind: 'wait'; who: string };
+/** One button of a card: its look, and what it does; `off`, shown but not pressable. */
+interface CardAction { html: SafeHtml; cls: string; act: () => void; off?: boolean }
+
+/** A player an option may be given to (GDD 35 rule 13). */
+export interface CardTarget { readonly id: string; readonly name: string }
+/**
+ * How a card is shown. To answer, `targets[k]` lists the players option k may be given to: null
+ * for an option that chooses nobody, empty for one with nobody to choose (then not pressable).
+ */
+export type CardMode = { kind: 'answer'; targets?: readonly (readonly CardTarget[] | null)[] } | { kind: 'read'; who: string; timed?: boolean } | { kind: 'wait'; who: string };
 
 /** True on a phone-sized screen, where attributes take the short form (GDD 4, UI rule 2; hud-style.ts's breakpoint). */
 export function compactScreen(): boolean {
@@ -312,6 +322,9 @@ export class Hud {
   private readonly pauseBtn: HTMLElement;
   /** The match's hour (GDD 19 rule 9), beside the pause button; hidden without a clock. */
   private readonly clockChip: HTMLElement;
+  /** GDD 35 rule 27: the team's danger, as a row of steps (the flood's water toward its mark). */
+  private readonly teamChip: HTMLElement;
+  private teamShown = false;
   private readonly topInfo: HTMLElement;
   private readonly infoBtn: HTMLElement;
   /** The match's settings, to read (the "i" beside the clock). */
@@ -363,6 +376,12 @@ export class Hud {
   private musicLevel = 0;
   /** The level the mute button turns the music back on at: the last one above 0, else the default. */
   private musicRestore = 0;
+  /** GDD 35 rule 13: per option of the card to answer, the players it may be given to. */
+  private cardTargets: readonly (readonly CardTarget[] | null)[] = [];
+  /** The players' step of a card, while open: the option and its players. */
+  private targetStep: { option: number; list: readonly CardTarget[] } | null = null;
+  private cardColor = '';
+  private lastCard: Parameters<Hud['showCard']> | null = null;
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
   /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
@@ -450,6 +469,7 @@ export class Hud {
     // Beside the pause button: the match's hour (GDD 19 rule 9) and the "i" of the match's settings.
     this.topInfo = el('div', 'topinfo hidden', this.root);
     this.clockChip = el('div', 'clockchip hidden', this.topInfo);
+    this.teamChip = el('div', 'teamchip hidden', this.topInfo);
     this.infoBtn = el('button', 'infobtn', this.topInfo);
     setHtml(this.infoBtn, infoSvg());
     this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
@@ -693,6 +713,7 @@ export class Hud {
     this.log?.show(on);
     if (!on) this.closeMatchInfo();
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
+    this.teamChip.classList.toggle('hidden', !on || !this.teamShown);
     if (!on) this.showPauseMenu(false);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); }
   }
@@ -1146,14 +1167,24 @@ export class Hud {
   }
 
   /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false): void {
+  /**
+   * The end of a match. `teamWon`, in a team's match (GDD 35 rule 25), is its result: the title says
+   * it, and the players are listed with no places, each home or where they stopped.
+   */
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false, teamWon: boolean | null = null): void {
     const t = this.tr.t.bind(this.tr);
+    const team = teamWon !== null;
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
     // In the quiz the tokens take the first attribute's place (GDD 34 rule 24).
     const quiz = this.pack.categories.length > 0;
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
       const score = quiz ? this.tokensStrip(r.attrs) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
+      if (team) {
+        const where = r.finishedRank !== null ? t('results_team_home') : r.trapped !== null ? t('results_team_trapped', { pos: r.pos }) : t('tile_label', { pos: r.pos });
+        return html`<li style="--c:${s.color}"${r.finishedRank !== null ? html` class="home"` : ''}><b>${r.finishedRank !== null ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}</span>
+        <em>${where}</em></li>`;
+      }
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${score} · ${t('tile_label', { pos: r.pos })}</em></li>`;
     });
@@ -1161,7 +1192,8 @@ export class Hud {
     // copy (GDD 21 rule 7c, playtest of 2026-12-15): closed until "Event log" is pressed.
     const log = debug && this.log?.plainText() ? this.log : null;
     const standings = html`<ol>${list}</ol>`;
-    setHtml(this.screen, html`<div class="panel results${log ? ' haslog' : ''}"><h2>${t('results_title')}</h2>
+    const title = team ? t(teamWon ? 'results_team_won' : 'results_team_lost') : t('results_title');
+    setHtml(this.screen, html`<div class="panel results${log ? ' haslog' : ''}${team ? (teamWon ? ' team won' : ' team lost') : ''}"><h2>${title}</h2>
       ${playlist ? html`<p class="playlistpos">${t('results_playlist', { n: playlist.n, total: playlist.total, name: playlist.name })}</p>` : ''}
       <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p>
       ${log ? html`<div class="resultcols"><div>${standings}</div><section class="matchlog" hidden><header><small>${t('log_title')}</small>
@@ -1429,6 +1461,7 @@ export class Hud {
    * `note`, a line under its title (what a token already held puts at stake, GDD 34 rules 15b, 17b).
    */
   showCard(card: EventDef, mode: CardMode, color: string, warnings: readonly (readonly string[])[] = [], subject: string | null = null, question = false, note: string | null = null): void {
+    this.lastCard = [card, mode, color, warnings, subject, question, note];
     const read = (x: Text): string => this.read(x);
     const t = this.tr.t.bind(this.tr);
     // An option that sets off a threshold rule says so, with that group's name and colour (GDD 9; cross-review D2-1).
@@ -1437,9 +1470,17 @@ export class Hud {
       return html`<span class="warn" style="--w:${look.color}" title="${t('option_warning', { group: look.label })}">⚠ ${look.label}</span>`;
     });
     this.card.style.setProperty('--c', color);
-    const actions: { html: SafeHtml; cls: string; act: () => void }[] = mode.kind === 'answer'
+    const targets = mode.kind === 'answer' ? mode.targets ?? [] : [];
+    this.cardTargets = targets;
+    this.targetStep = null;
+    this.cardColor = color;
+    const actions: CardAction[] = mode.kind === 'answer'
       ? card.options
-        ? card.options.map((o, k) => ({ html: html`<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt', act: () => this.cb.onChoose(k) }))
+        ? card.options.map((o, k) => ({
+          html: html`<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt',
+          off: targets[k]?.length === 0,
+          act: () => { if (targets[k]) this.openTargets(k, read(o.label)); else this.cb.onChoose(k); },
+        }))
         : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
       // Another device's player answers it: nothing to press here.
       : mode.kind === 'wait' ? []
@@ -1462,21 +1503,86 @@ export class Hud {
     // The body scrolls on a short screen, not the card: a scrolling card would cut the face over its edge.
     setHtml(this.card, html`${face}<div class="body"><h3>${read(card.title)}${secs}</h3>${note ? html`<p class="note">${note}</p>` : ''}<p>${read(card.text)}</p>${choices}${who}<div class="opts"></div>${bar}</div>`);
     this.card.classList.toggle('question', question);
+    this.renderActions(actions, question);
+    this.card.classList.remove('hidden');
+  }
+
+  /**
+   * Puts a card's actions in the card and in the action zone, bottom right (2026-12-06); on a narrow or
+   * short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).
+   */
+  private renderActions(actions: readonly CardAction[], question: boolean): void {
     this.clearAnswers();
-    // Each answer is in the card and in the action zone, bottom right (2026-12-06); on a narrow or
-    // short screen the card's copy is hidden: twice took too much of a phone (GDD 22 rule 5, 2026-12-14).
     const inCard = this.card.querySelector<HTMLElement>('.opts')!;
+    inCard.replaceChildren();
     actions.forEach((a, k) => {
       // A question's answers stay in the card only, one under the other, also on a phone (GDD 34 Edge Cases).
       for (const host of question ? [inCard] : [inCard, this.actions]) {
-        const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 ? ' main' : ''}`, host);
-        b.style.setProperty('--c', color);
+        const b = el('button', `${host === this.actions ? 'act ' : ''}${a.cls}${k === 0 && !a.off ? ' main' : ''}`, host);
+        b.style.setProperty('--c', this.cardColor);
         setHtml(b, a.html);
-        b.addEventListener('click', a.act);
+        if (a.off) b.disabled = true;
+        else b.addEventListener('click', a.act);
       }
     });
-    this.card.classList.remove('hidden');
   }
+
+  /**
+   * GDD 35 rule 13: option `k` gives something to a player of the team's choice; the card's buttons
+   * become those players, with "Back" to the options. `label`, the option's words, stays as the title of the step.
+   */
+  private openTargets(k: number, label: string): void {
+    const list = this.cardTargets[k];
+    if (!list?.length) return;
+    const t = this.tr.t.bind(this.tr);
+    this.targetStep = { option: k, list };
+    this.card.querySelector('.pickfor')?.remove();
+    const opts = this.card.querySelector<HTMLElement>('.opts')!;
+    const head = document.createElement('p');
+    head.className = 'pickfor';
+    head.textContent = t('card_pick_target', { option: label });
+    opts.before(head);
+    const actions: CardAction[] = list.map((p, n) => ({
+      html: html`<kbd>${n + 1}</kbd>${p.name}`, cls: 'opt target', act: () => this.cb.onChoose(k, p.id),
+    }));
+    actions.push({ html: html`<kbd>${t('back_hint')}</kbd>${t('back')}`, cls: 'opt back', act: () => this.closeTargets() });
+    this.renderActions(actions, false);
+    this.card.querySelector<HTMLButtonElement>('.opts button')?.focus({ preventScroll: true });
+  }
+
+  /** Back from the players to the card's options. */
+  private closeTargets(): void {
+    if (!this.targetStep || !this.lastCard) return;
+    const [card, mode, color, warnings, subject, question, note] = this.lastCard;
+    this.showCard(card, mode, color, warnings, subject, question, note);
+  }
+
+  /**
+   * A number key on a card to answer whose options choose a player (GDD 35 rule 13): on the
+   * players' step it picks the n-th player, on the options it opens that option's players. False
+   * when the key is not for this step, so the caller treats it as a plain option.
+   */
+  pickKey(n: number): boolean {
+    if (this.cardHidden()) return false;
+    if (this.targetStep) {
+      const p = this.targetStep.list[n];
+      if (p) this.cb.onChoose(this.targetStep.option, p.id);
+      return true;
+    }
+    const list = this.cardTargets[n];
+    if (list === undefined || list === null) return false;
+    this.card.querySelectorAll<HTMLButtonElement>('.opts button')[n]?.click();
+    return true;
+  }
+
+  /** "Back" on the players' step (Escape): true when it went back. */
+  targetBack(): boolean {
+    if (!this.targetStep || this.cardHidden()) return false;
+    this.closeTargets();
+    return true;
+  }
+
+  private cardHidden(): boolean { return this.card.classList.contains('hidden'); }
 
   /** Marks the option an AI picked on a card shown to read, and says who picked what. */
   markChoice(option: number, label: string): void {
@@ -1553,7 +1659,7 @@ export class Hud {
   get skippableCard(): boolean { return this.cardShown && this.card.querySelector('.skip') !== null; }
 
   /** Hides the card and its answers. */
-  hideCard(): void { this.card.classList.add('hidden'); this.card.classList.remove('question', 'revealed', 'hurry'); this.clearAnswers(); }
+  hideCard(): void { this.targetStep = null; this.card.classList.add('hidden'); this.card.classList.remove('question', 'revealed', 'hurry'); this.clearAnswers(); }
 
   private clearAnswers(): void {
     this.actions.querySelectorAll('.act').forEach(b => b.remove());
@@ -1575,6 +1681,26 @@ export class Hud {
     this.clockChip.dataset.time = `${time}${night}`;
     this.clockChip.setAttribute('aria-label', this.tr.t('clock_chip', { time }));
     setHtml(this.clockChip, html`${night ? moonSvg() : sunSvg()}<span>${time}</span>`);
+  }
+
+  /**
+   * GDD 35 rule 27: the danger the team plays against, beside the clock: the attribute's icon and
+   * label, `value` of `max` steps filled; the last step before the mark wears the warning. Null hides it.
+   */
+  setTeamMeter(view: { icon: string; label: string; value: number; max: number } | null): void {
+    this.teamShown = view !== null;
+    const table = !this.pauseBtn.classList.contains('hidden');
+    this.teamChip.classList.toggle('hidden', !this.teamShown || !table);
+    if (!view) return;
+    const key = `${view.icon}|${view.label}|${view.value}|${view.max}`;
+    if (this.teamChip.dataset.key === key) return;
+    this.teamChip.dataset.key = key;
+    const value = Math.max(0, Math.min(view.max, view.value));
+    this.teamChip.classList.toggle('danger', value >= view.max - 1);
+    this.teamChip.setAttribute('aria-label', this.tr.t('team_meter', { label: view.label, value, max: view.max }));
+    this.teamChip.title = this.tr.t('team_meter', { label: view.label, value, max: view.max });
+    const steps = Array.from({ length: view.max }, (_, k) => html`<i class="${k < value ? 'on' : ''}"></i>`);
+    setHtml(this.teamChip, html`${attributeSvg(view.icon)}<span class="lb">${view.label}</span><span class="steps" aria-hidden="true">${steps}</span><span class="n">${value}/${view.max}</span>`);
   }
 
   /**
@@ -1701,6 +1827,9 @@ export class Hud {
     const s = this.seat(it.subject!);
     return { color: s.color, icon: pawnIcon(s.styleIndex, s.color, s.dark, s.photo), label: s.name };
   }
+
+  /** An event group's colour: core default, then the theme's own (GDD 32, rule 2b). */
+  groupColor(group: string): string { return this.groupInfo(group).color; }
 
   /** An event group's name as the player reads it ("Bankruptcy", or the theme's own). */
   groupLabel(group: string): string { return this.groupInfo(group).label; }

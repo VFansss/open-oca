@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import { parseSetupCode, resolveSetup, setupFingerprint, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
+import { parseSetupCode, resolveSetup, setupFingerprint, type Actor, type ActorPresence, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -98,13 +98,17 @@ export type Command =
 /** An input (rule 10). `by` is the author; a `timeout` comes from whoever holds the clock. */
 export type Action =
   | { readonly type: 'roll'; readonly by: string }
-  | { readonly type: 'choose'; readonly by: string; readonly option: number }
+  /** `target`: the player an option with `who: chosen` effects was chosen for (GDD 35 rule 13). */
+  | { readonly type: 'choose'; readonly by: string; readonly option: number; readonly target?: string }
   | { readonly type: 'ack'; readonly by: string }
   | { readonly type: 'timeout' }
   | { readonly type: 'command'; readonly by: string; readonly command: Command };
 
 /** Why the match ended. */
-export type EndReason = 'win' | 'rounds' | 'allFinished' | 'empty';
+export type EndReason = 'win' | 'rounds' | 'allFinished' | 'empty' | 'lost';
+
+/** GDD 35 rule 14: a tile's state; a tile not in the map is healthy. */
+export type TileState = 'at_risk' | 'gone';
 
 /** A trigger point (GDD 10, rule 2). */
 export type TriggerPoint = TriggerRule['at'];
@@ -178,7 +182,7 @@ export type LogBody =
   | { type: 'rolled'; playerId: string; dice: number[]; total: number }
   | { type: 'moved'; playerId: string; from: number; to: number; path: number[]; bounced: boolean; cause: string }
   | { type: 'landed'; playerId: string; index: number; tileType: string | null }
-  | { type: 'chose'; playerId: string; eventId: string; option: number }
+  | { type: 'chose'; playerId: string; eventId: string; option: number; target?: string }
   | { type: 'attribute'; entity: string; attribute: string; requested: number; applied: number; value: number; cause: string }
   | { type: 'skipNext'; playerId: string; turns: number }
   | { type: 'skipped'; playerId: string; left: number }
@@ -198,8 +202,12 @@ export type LogBody =
   | { type: 'questionSkipped'; category: string; subject: string }
   /** GDD 34 rule 13: the answer shown at `index` (null: the time ran out), and whether it was the right one. */
   | { type: 'answered'; playerId: string; questionId: string; index: number | null; correct: boolean }
-  /** GDD 10, presence of the director: the chance drawn in the window, and the event it planned. */
-  | { type: 'directorPresence'; presence: number; fired: boolean; launched: number | null }
+  /** GDD 35 rule 7: an actor's presence, the chance drawn in its window, and the event it planned. */
+  | { type: 'actorPresence'; actor: string; presence: number; fired: boolean; launched: number | null }
+  /** GDD 35 rule 15: a tile changed state (`ok`: healthy again). */
+  | { type: 'tileState'; tile: number; state: TileState | 'ok' }
+  /** GDD 35 rule 25: the team's result, just before `matchOver`. */
+  | { type: 'teamResult'; won: boolean }
   | { type: 'chainStopped'; playerId: string }
   | { type: 'finished'; playerId: string; rank: number }
   | { type: 'kicked'; playerId: string }
@@ -277,8 +285,9 @@ type Task =
   | { k: 'begin' }
   | { k: 'roll' }
   | { k: 'land'; pid: string; depth: number; scope: Scope | null }
-  | { k: 'list'; pid: string; effects: readonly Effect[]; i: number; source: Source; depth: number; scope: Scope | null; events: string[]; questions: string[] }
-  | { k: 'boundary'; pid: string; source: Source; events: string[]; questions: string[]; scope: Scope | null }
+  // `chosen`: the player an option was chosen for; `sub`: a list a `who` made for another player (no tile rules at its end).
+  | { k: 'list'; pid: string; effects: readonly Effect[]; i: number; source: Source; depth: number; scope: Scope | null; events: string[]; questions: string[]; chosen?: string; sub?: boolean }
+  | { k: 'boundary'; pid: string; source: Source; events: string[]; questions: string[]; scope: Scope | null; sub?: boolean }
   | { k: 'step2'; pid: string; source: Source }
   | { k: 'thresholds' }
   | { k: 'allEnd'; scope: Scope }
@@ -317,6 +326,8 @@ interface Run {
   heldRerolls?: number;
   /** GDD 34 rule 8: a question loop's category. */
   readonly category?: string;
+  /** GDD 35 rule 5: the actor whose event this is; its effects without `who` have the actor as subject. */
+  actor?: string;
   /** GDD 34 rule 12: the drawn question and the pack index of the answer shown at each place. */
   question?: { readonly q: Question; readonly order: readonly number[]; readonly held: HeldStakes | null };
 }
@@ -330,6 +341,10 @@ export class Director {
   readonly players: readonly PlayerState[];
   /** The director's own attributes (entities: ["director"]). */
   readonly directorAttrs = new Map<string, number>();
+  /** GDD 35 rule 1: each actor's attributes (entities: ["actor:<id>"]), by actor id. */
+  readonly actorAttrs = new Map<string, Map<string, number>>();
+  /** GDD 35 rule 14: the tiles that are not healthy. */
+  private readonly tileStates = new Map<number, TileState>();
   readonly log: GameEvent[] = [];
 
   private readonly pack: Pack;
@@ -351,7 +366,7 @@ export class Director {
   private nextBatch = 0;
   /** Extra turns already put after the current loop, so the next one goes after them (GDD 8, rule 8). */
   private bonusQueued = 0;
-  /** Player loops ended since the match started, for the director's presence (GDD 10). */
+  /** Player loops ended since the match started, for the actors' presence (GDD 35 rule 3). */
   private playerLoops = 0;
   /** The steps of each pawn's last walk, for `move_again` outside a turn (GDD 8, rule 7); 0 after a jump. */
   private readonly lastSteps = new Map<string, number>();
@@ -387,13 +402,14 @@ export class Director {
     this.setups = opts.players.map(p => Object.freeze({ id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal' }));
     this.setup = opts.setup ?? null;
     this.chain = chainStart(this.seed, this.pack.hash, this.config(), this.setup);
-    const initial = (entity: 'player' | 'director'): Map<string, number> =>
+    const initial = (entity: string): Map<string, number> =>
       new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes(entity)).map(a => [a.id, a.initial]));
     this.players = opts.players.map(p => ({
       id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal',
       pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs: initial('player'),
     }));
     for (const [k, v] of initial('director')) this.directorAttrs.set(k, v);
+    for (const a of this.pack.rules.actors ?? []) this.actorAttrs.set(a.id, initial(`actor:${a.id}`));
     this.pack.rules.triggers.forEach((rule, i) => {
       if (rule.at !== 'attribute_threshold' || rule.attribute === undefined) return;
       const threshold = rule.at_most !== undefined ? { at_most: rule.at_most } : { at_least: rule.at_least! };
@@ -503,6 +519,9 @@ export class Director {
 
   /** The events of a group, as the pack lists them (for the AI's look ahead); empty for an unknown group. */
   groupEvents(group: string): readonly EventDef[] { return this.pack.events.get(group) ?? []; }
+
+  /** The Ruleset's dice (GDD 8), for the AI's sense of a turn's worth of steps. */
+  get dice(): { readonly count: number; readonly faces: number } { return this.pack.rules.dice; }
 
   /** The event an event loop drew, by loop id (for the screen and the log reader). */
   eventOf(loopId: number | null): EventDef | undefined {
@@ -628,6 +647,7 @@ export class Director {
       queue: this.queue.map(r => r.id), projected: this.projected.map(p => [p.run.id, p.rest]),
       players: this.players.map(p => ({ id: p.id, pos: p.pos, skip: p.skip, trapped: p.trapped, finishedRank: p.finishedRank, left: p.left, attrs: Object.fromEntries(p.attrs) })),
       director: Object.fromEntries(this.directorAttrs), ranking: this.rankingValue, lastSeq: this.log.length - 1,
+      actors: Object.fromEntries([...this.actorAttrs].map(([id, a]) => [id, Object.fromEntries(a)])), tiles: Object.fromEntries(this.tileStates),
     };
   }
 
@@ -681,7 +701,25 @@ export class Director {
     if (a.type === 'roll') return w.kind === 'roll';
     if (a.type === 'ack') return w.kind === 'ack';
     const options = this.top!.event?.options;
-    return w.kind === 'choice' && !!options && Number.isInteger(a.option) && a.option >= 0 && a.option < options.length;
+    if (!(w.kind === 'choice' && !!options && Number.isInteger(a.option) && a.option >= 0 && a.option < options.length)) return false;
+    if (this.top!.question) return a.target === undefined;
+    // GDD 35 rules 13 and 31: an option with `who: chosen` needs a target it admits; another option none.
+    const targets = this.optionTargets(a.option);
+    return targets === null ? a.target === undefined : a.target !== undefined && targets.includes(a.target);
+  }
+
+  /**
+   * GDD 35 rule 13: for option `k` of the pending choice, the players a `who: chosen` effect may
+   * be given to, in seat order (empty: the option is not offered); null when it chooses nobody.
+   */
+  optionTargets(k: number): string[] | null {
+    const run = this.top;
+    const ev = run?.event;
+    if (!run || !ev?.options || run.question || !ev.options[k]) return null;
+    const chosen = ev.options[k].effects.find(e => 'who' in e && e.who === 'chosen');
+    if (!chosen) return null;
+    const among = ('among' in chosen ? chosen.among : undefined) ?? 'free';
+    return this.racing().filter(p => p.id !== run.subject && (among === 'any' || (among === 'trapped') === (p.trapped !== null))).map(p => p.id);
   }
 
   /** Closes the current wait: roll, choice, ack, or the default on timeout (rule 11). */
@@ -695,9 +733,18 @@ export class Director {
     if (w.kind === 'choice' && run.question) {
       effects = this.answerQuestion(run, w.actor, a.type === 'choose' ? a.option : null);
     } else if (w.kind === 'choice') {
-      const option = a.type === 'choose' ? a.option : (ev.default ?? 0);
-      this.emit({ type: 'chose', playerId: w.actor, eventId: ev.id, option });
+      let option = a.type === 'choose' ? a.option : (ev.default ?? 0);
+      let target = a.type === 'choose' ? a.target : undefined;
+      if (a.type !== 'choose') {
+        // A timeout takes the default; an option with nobody to choose is not offered, so the first one that is (GDD 35 rule 13).
+        const offered = (k: number): boolean => { const t = this.optionTargets(k); return t === null || t.length > 0; };
+        if (!offered(option)) option = ev.options!.findIndex((_, k) => offered(k));
+        target = this.optionTargets(option)?.[0];
+      }
+      this.emit({ type: 'chose', playerId: w.actor, eventId: ev.id, option, target });
       effects = ev.options![option].effects;
+      run.tasks.push({ ...this.list(w.actor, effects, { kind: 'event', id: ev.id }, 0, null), ...(target !== undefined ? { chosen: target } : {}) });
+      return;
     } else {
       effects = ev.effects ?? [];
     }
@@ -769,6 +816,7 @@ export class Director {
       // Rule 14: round_end rules, then their "now" loops, then the end check.
       this.roundEndDone = true;
       for (const l of this.evaluate('round_end', { ref: 'none' })) this.insertAt(this.queue, 0, l);
+      this.roundPresence();
       return true;
     }
     if (this.checkEnd(true)) return false;
@@ -819,7 +867,7 @@ export class Director {
       const index = drawIndex(this.rng(), list.length);
       run.event = list[index];
       this.emit({ type: 'eventDrawn', group: run.group!, eventId: run.event.id, index, subject: run.subject });
-      if (run.event.target === 'current' && !this.isRacing(run.subject)) {
+      if (run.event.target === 'current' && run.actor === undefined && !this.isRacing(run.subject)) {
         this.drop(run, run.subject === null ? 'no_subject' : 'actor_gone');
         return;
       }
@@ -900,7 +948,8 @@ export class Director {
       case 'list': return this.step(run, t);
       case 'boundary': return this.boundary(run, t);
       case 'step2': {
-        const nows = t.source.kind === 'tile' ? this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }) : [];
+        // GDD 35 rule 17: a gone tile has lost its type, and the rules that read it.
+        const nows = t.source.kind === 'tile' && this.tileStates.get(t.source.index) !== 'gone' ? this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }) : [];
         run.tasks.push({ k: 'thresholds' });
         for (const l of [...nows].reverse()) run.tasks.push({ k: 'runLoop', run: l });
         return;
@@ -946,6 +995,12 @@ export class Director {
         for (const p of [...targets].reverse()) run.tasks.push(this.list(p.id, ev.effects ?? [], { kind: 'event', id: ev.id }, 0, scope));
         return;
       }
+      if (run.actor !== undefined) {
+        // GDD 35 rule 5: an actor's own event plays at once, with the actor as its subject.
+        this.emit({ type: 'eventShown', eventId: ev.id, targets: [] });
+        run.tasks.push(this.list(`actor:${run.actor}`, ev.effects ?? [], { kind: 'event', id: ev.id }, 0, null));
+        return;
+      }
       this.emit({ type: 'eventShown', eventId: ev.id, targets: [run.subject!] });
       run.wait = { kind: ev.options ? 'choice' : 'ack', actor: run.subject! };
       return;
@@ -986,7 +1041,7 @@ export class Director {
 
   /** The escape roll of the trap on tile `index` (GDD 2, `trap.escape`), or undefined when only another player frees it. */
   private trapEscape(index: number): 'even' | 'odd' | undefined {
-    for (const e of this.pack.board.tiles.get(index)?.effects ?? []) if (e.type === 'trap') return e.escape;
+    for (const e of this.tileEffects(index)) if (e.type === 'trap') return e.escape;
     return undefined;
   }
 
@@ -996,23 +1051,51 @@ export class Director {
     if (t.depth > this.pack.rules.max_chain) { this.emit({ type: 'chainStopped', playerId: p.id }); return; }
     const tile = this.pack.board.tiles.get(p.pos);
     this.emit({ type: 'landed', playerId: p.id, index: p.pos, tileType: tile?.type ?? null });
-    run.tasks.push(this.list(p.id, tile?.effects ?? [], { kind: 'tile', index: p.pos }, t.depth, t.scope));
+    run.tasks.push(this.list(p.id, this.tileEffects(p.pos), { kind: 'tile', index: p.pos }, t.depth, t.scope));
   }
 
-  private list(pid: string, effects: readonly Effect[], source: Source, depth: number, scope: Scope | null): Task {
+  /** A tile's effects; a gone tile has the Ruleset's `gone_effects` instead (GDD 35 rule 17). */
+  private tileEffects(index: number): readonly Effect[] {
+    if (this.tileStates.get(index) === 'gone') return this.pack.rules.flood?.gone_effects ?? [];
+    return this.pack.board.tiles.get(index)?.effects ?? [];
+  }
+
+  private list(pid: string, effects: readonly Effect[], source: Source, depth: number, scope: Scope | null): Extract<Task, { k: 'list' }> {
     return { k: 'list', pid, effects, i: 0, source, depth, scope, events: [], questions: [] };
   }
 
   /** Rule 8: one effect at a time, each to the end (a move lands before the next effect). */
   private step(run: Run, t: Extract<Task, { k: 'list' }>): void {
     if (t.i >= t.effects.length) {
-      run.tasks.push({ k: 'boundary', pid: t.pid, source: t.source, events: t.events, questions: t.questions, scope: t.scope });
+      run.tasks.push({ k: 'boundary', pid: t.pid, source: t.source, events: t.events, questions: t.questions, scope: t.scope, ...(t.sub ? { sub: true } : {}) });
       return;
     }
     const e = t.effects[t.i];
     run.tasks.push({ ...t, i: t.i + 1 });
-    const p = this.player(t.pid);
     const cause = t.source.kind === 'tile' ? `tile:${t.source.index}` : `event:${t.source.id}`;
+    // GDD 35: the tiles' state, and an actor's own attributes, have no player subject.
+    if (e.type === 'flood' || e.type === 'drain') { this.changeTiles(e, t.pid); return; }
+    if (e.type === 'attribute' && e.actor !== undefined) {
+      const def = this.pack.attributes.get(e.attribute)!;
+      const attrs = this.actorAttrs.get(e.actor);
+      if (!attrs) return;
+      const old = attrs.get(e.attribute) ?? def.initial;
+      const c = e.set !== undefined ? applySet(old, e.set, def) : applyDelta(old, e.delta ?? randomDelta(e.min!, e.max!, this.rng()), def);
+      attrs.set(e.attribute, c.value);
+      this.emit({ type: 'attribute', entity: `actor:${e.actor}`, attribute: e.attribute, ...c, cause });
+      return;
+    }
+    const who = e.who ?? 'self';
+    if (who !== 'self') {
+      // GDD 35 rule 13: the effect, without its `who`, in a list of its own for each player it names, in order.
+      const one = { ...e, who: undefined, among: undefined } as Effect;
+      const targets = this.targets(who, t.pid, t.chosen);
+      if (targets.length === 0) return;
+      for (const pid of [...targets].reverse()) run.tasks.push({ ...this.list(pid, [one], t.source, t.depth, t.scope), sub: true });
+      return;
+    }
+    const p = this.players.find(q => q.id === t.pid);
+    if (!p) return; // an actor's own event: a player effect needs a `who`
     const landNext = (): void => { run.tasks.push({ k: 'land', pid: p.id, depth: t.depth + 1, scope: t.scope }); };
     // A move a trap holds back; in an `all` event's own list it waits for a release in that event.
     const held = (effect: Effect): boolean => {
@@ -1098,10 +1181,10 @@ export class Director {
       // Inside an `all` event: set aside what would play "now"; tile rules still fire on arrival.
       for (const g of t.events) t.scope.deferredEvents.push({ group: g, subject: t.pid });
       for (const c of t.questions) t.scope.deferredQuestions.push({ category: c, subject: t.pid });
-      if (t.source.kind === 'tile') t.scope.deferredNow.push(...this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }));
+      if (t.source.kind === 'tile' && !t.sub && this.tileStates.get(t.source.index) !== 'gone') t.scope.deferredNow.push(...this.evaluate('tile_landed', { ref: 'current', subject: t.pid, tile: t.source.index }));
       return;
     }
-    run.tasks.push({ k: 'step2', pid: t.pid, source: t.source });
+    run.tasks.push(t.sub ? { k: 'thresholds' } : { k: 'step2', pid: t.pid, source: t.source });
     for (const g of [...t.events].reverse()) run.tasks.push({ k: 'eventEffect', group: g, subject: t.pid });
     for (const c of [...t.questions].reverse()) run.tasks.push({ k: 'questionEffect', category: c, subject: t.pid });
   }
@@ -1139,24 +1222,50 @@ export class Director {
   }
 
   /**
-   * The director's presence (GDD 10, user decision 2026-12-06): every `every_loops` player loops,
-   * a chance drawn inside the pack's window; on a hit, an event of its group right after the
-   * next loop, so the timeline shows it one loop ahead.
+   * The actors' presence (GDD 35 rules 2–4; GDD 10 rule 11 before): at the end of a turn loop, each
+   * actor counted per player loop whose `every` divides the loops so far draws a chance inside its
+   * window; on a hit, an event of its group right after the next loop, so the timeline shows it one
+   * loop ahead. Actors draw in list order, each on its own.
    */
   private presence(): void {
-    const dir = this.pack.rules.director;
-    if (!dir || ++this.playerLoops % dir.every_loops !== 0) return;
-    const { min, max } = dir.presence;
-    const presence = min + Math.floor(this.rng() * (max - min + 1)); // a whole percent: the log hashes integers only
+    const actors = this.pack.rules.actors;
+    if (!actors || actors.length === 0) return;
+    const loops = ++this.playerLoops;
+    let placed = 0;
+    for (const a of actors) {
+      const p = a.presence;
+      if (p && (p.per ?? 'player_loop') === 'player_loop' && loops % p.every === 0 && this.roundValue >= (a.from_round ?? 1)) placed += this.actorDraw(a, p, placed);
+    }
+  }
+
+  /** GDD 35 rule 3: at `round_end`, the actors counted per round whose `every` divides the round. */
+  private roundPresence(): void {
+    let placed = 0;
+    for (const a of this.pack.rules.actors ?? []) {
+      const p = a.presence;
+      if (p && p.per === 'round' && this.roundValue % p.every === 0 && this.roundValue >= (a.from_round ?? 1)) placed += this.actorDraw(a, p, placed);
+    }
+  }
+
+  /**
+   * One actor's draw: the presence (a whole percent: the log hashes integers only), then the chance.
+   * `placed` events of earlier actors at this point already wait after the next loop: this one goes
+   * after them (rule 4). Returns 1 when it planned an event.
+   */
+  private actorDraw(a: Actor, p: ActorPresence, placed: number): number {
+    const { min, max } = p.chance;
+    const presence = min + Math.floor(this.rng() * (max - min + 1));
     const fired = this.rng() * 100 < presence;
     let launched: number | null = null;
     if (fired) {
-      const run = this.newRun('event', null, dir.group, this.newBatch());
+      const run = this.newRun('event', null, a.group, this.newBatch());
+      run.actor = a.id;
       launched = run.id;
-      if (this.queue.length > 0) this.queue.splice(1, 0, run);
-      else this.projected.push({ run, rest: 2 });
+      if (this.queue.length > 0) this.queue.splice(1 + placed, 0, run);
+      else this.projected.push({ run, rest: 2 + placed });
     }
-    this.emit({ type: 'directorPresence', presence, fired, launched });
+    this.emit({ type: 'actorPresence', actor: a.id, presence, fired, launched });
+    return fired ? 1 : 0;
   }
 
   /** The `attribute_threshold` point at an end-of-list boundary (GDD 4, F4; rule 8 step 2). */
@@ -1167,9 +1276,10 @@ export class Director {
       if (rule.at !== 'attribute_threshold') return;
       for (const [entity, attrs] of this.entities()) {
         const w = this.watches.get(`${i}:${entity}`);
-        if (!w || (entity !== DIRECTOR_ENTITY && !this.isRacing(entity))) continue;
+        const player = entity !== DIRECTOR_ENTITY && !entity.startsWith('actor:');
+        if (!w || (player && !this.isRacing(entity))) continue;
         // Arriving wins: a pawn on the finish has arrived at this loop's end, no threshold sends it back (user, cross-review S2-3).
-        if (entity !== DIRECTOR_ENTITY && !this.pack.board.wrap && this.player(entity).pos === this.pack.board.length) continue;
+        if (player && !this.pack.board.wrap && this.player(entity).pos === this.pack.board.length) continue;
         if (!w.evaluate(attrs.get(rule.attribute!)!)) continue;
         const run = this.fire(rule, entity, { ref: 'current' }, batch, false);
         if (run) nows.push(run);
@@ -1185,6 +1295,11 @@ export class Director {
       if (rule.tile_types && !rule.tile_types.includes(this.pack.board.tiles.get(ctx.tile!)?.type ?? '')) return false;
     }
     if ((rule.at === 'loop_start' || rule.at === 'loop_end') && (rule.loop ?? 'turn') !== ctx.loopKind) return false;
+    if (rule.subject && rule.subject !== 'any') {
+      // GDD 35 rule 20: only a subject in the race, free or trapped.
+      const p = subject === null ? undefined : this.players.find(q => q.id === subject);
+      if (!p || !this.isRacing(p.id) || (rule.subject === 'trapped') !== (p.trapped !== null)) return false;
+    }
     if (rule.time_of_day && (this.period === undefined || !rule.time_of_day.includes(this.period))) return false;
     if (rule.cooldown_rounds !== undefined) {
       const last = this.lastFired.get(cooldownKey(rule, subject));
@@ -1241,6 +1356,16 @@ export class Director {
   /** At `loop_end` only arrivals and `empty` end the match; `max_rounds` only before planning a round. */
   private checkEnd(beforeRound: boolean): boolean {
     const win = this.pack.rules.win;
+    if (win.type === 'team') {
+      // GDD 35 rules 22–25: everyone (or one) arrived wins; the losing attribute, or the last round, loses.
+      const needed = win.need === 'one' ? 1 : Math.max(1, this.players.filter(p => !p.left || p.finishedRank !== null).length);
+      if (this.finishedCount >= needed) return this.endMatch('win');
+      if (win.lose && (this.actorAttrs.get(win.lose.actor)?.get(win.lose.attribute) ?? -Infinity) >= win.lose.at_least) return this.endMatch('lost');
+      if (this.racing().length === 0) return this.endMatch(this.finishedCount > 0 ? 'win' : 'empty');
+      const last = this.pack.rules.max_rounds;
+      if (beforeRound && last !== null && this.roundValue >= last) return this.endMatch('rounds');
+      return false;
+    }
     const needed = win.type === 'percent' ? Math.max(1, Math.ceil(win.value * this.players.length)) : 1;
     if (this.finishedCount >= needed) return this.endMatch('win');
     if (this.racing().length === 0) return this.endMatch(this.finishedCount === 0 ? 'empty' : 'allFinished');
@@ -1266,6 +1391,7 @@ export class Director {
       ...this.stack, ...this.queue, ...[...this.roundHead.values()].flat(), ...this.projected.map(p => p.run),
     ].map(r => r.id).sort((a, b) => a - b);
     this.over = true;
+    if (this.pack.rules.win.type === 'team') this.emit({ type: 'teamResult', won: reason === 'win' });
     this.emit({ type: 'matchOver', reason, ranking: this.rankingValue, dropped });
     return true;
   }
@@ -1351,6 +1477,99 @@ export class Director {
     return !this.pack.rules.final_question || this.finalists.has(p.id);
   }
 
+  // ── Targets and tiles (GDD 35) ───────────────────────────────────────────────────
+
+  /**
+   * Rule 13: the players a `who` names, in seat order. `others` and `all` are the players in the
+   * race; `leader` the one furthest on (the first seat on a tie); `last` the free one furthest back
+   * (the last seat on a tie); `chosen` the player chosen with the option, while in the race.
+   */
+  private targets(who: Exclude<NonNullable<Extract<Effect, { type: 'move' }>['who']>, 'self'>, subject: string, chosen: string | undefined): string[] {
+    const racing = this.racing();
+    switch (who) {
+      case 'chosen': return chosen !== undefined && this.isRacing(chosen) ? [chosen] : [];
+      case 'all': return racing.map(p => p.id);
+      case 'others': return racing.filter(p => p.id !== subject).map(p => p.id);
+      case 'leader': {
+        let best: PlayerState | undefined;
+        for (const p of racing) if (!best || p.pos > best.pos) best = p;
+        return best ? [best.id] : [];
+      }
+      case 'last': {
+        let worst: PlayerState | undefined;
+        for (const p of racing) if (p.trapped === null && (!worst || p.pos <= worst.pos)) worst = p;
+        return worst ? [worst.id] : [];
+      }
+    }
+  }
+
+  /**
+   * Rules 15–16: `flood` takes `count` tiles one step down (healthy → at risk → gone), `drain` takes
+   * `count` tiles at risk back to healthy. Never the start or the finish. `where` picks among the
+   * tiles it may change: at random (the director's generator, tiles in number order), the `ahead_span`
+   * tiles ahead of the leader, or the nearest to the subject (forward first on a tie, no draw).
+   */
+  private changeTiles(e: Extract<Effect, { type: 'flood' | 'drain' }>, subject: string): void {
+    const flood = this.pack.rules.flood;
+    let count: number;
+    if (e.type === 'flood' && e.count === 'level') {
+      const lv = flood?.level;
+      const value = lv ? this.actorAttrs.get(lv.actor)?.get(lv.attribute) ?? 1 : 1;
+      const table = flood?.per_level ?? [1];
+      count = table[Math.min(table.length, Math.max(1, value)) - 1];
+    } else count = e.count as number;
+    const length = this.pack.board.length;
+    const may = (i: number): boolean => e.type === 'flood' ? this.tileStates.get(i) !== 'gone' : this.tileStates.get(i) === 'at_risk';
+    let pool = Array.from({ length: Math.max(0, length - 1) }, (_, k) => k + 1).filter(may);
+    const where = e.where ?? 'random';
+    const chosen: number[] = [];
+    if (where === 'near_subject') {
+      const from = this.players.find(p => p.id === subject)?.pos ?? 0;
+      pool.sort((a, b) => Math.abs(a - from) - Math.abs(b - from) || b - a);
+      chosen.push(...pool.slice(0, count));
+    } else {
+      if (where === 'ahead') {
+        const lead = Math.max(0, ...this.racing().map(p => p.pos));
+        const span = flood?.ahead_span ?? 8;
+        pool = pool.filter(i => i > lead && i <= lead + span);
+      }
+      for (let k = 0; k < count && pool.length > 0; k++) chosen.push(pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
+    }
+    for (const i of chosen.sort((a, b) => a - b)) {
+      const now = this.tileStates.get(i);
+      const next: TileState | 'ok' = e.type === 'drain' ? 'ok' : now === 'at_risk' ? 'gone' : 'at_risk';
+      if (next === 'ok') this.tileStates.delete(i); else this.tileStates.set(i, next);
+      this.emit({ type: 'tileState', tile: i, state: next });
+    }
+  }
+
+  /** Rule 14: the state of tile `index` (`ok` when healthy). */
+  tileState(index: number): TileState | 'ok' {
+    return this.tileStates.get(index) ?? 'ok';
+  }
+
+  /** Rule 14: every tile that is not healthy, in tile order. */
+  get unhealthyTiles(): ReadonlyArray<readonly [number, TileState]> {
+    return [...this.tileStates].sort((a, b) => a[0] - b[0]);
+  }
+
+  /** Rules 23–24: what the team needs, everyone or one arrived; null in a match that is not a team's. */
+  get teamNeed(): 'all' | 'one' | null {
+    const w = this.pack.rules.win;
+    return w.type === 'team' ? w.need : null;
+  }
+
+  /** Rule 10: the match is played as one team (`win.type: "team"`). */
+  get team(): boolean {
+    return this.pack.rules.win.type === 'team';
+  }
+
+  /** Rule 25: the team's result once the match is over; null before, or in a match that is not a team's. */
+  get teamWon(): boolean | null {
+    const e = this.log.findLast(x => x.type === 'teamResult');
+    return e && e.type === 'teamResult' ? e.won : null;
+  }
+
   // ── Small helpers ────────────────────────────────────────────────────────────────
 
   private get top(): Run | undefined { return this.stack[this.stack.length - 1]; }
@@ -1362,7 +1581,8 @@ export class Director {
   }
 
   private entities(): Array<[string, Map<string, number>]> {
-    return [...this.players.map(p => [p.id, p.attrs] as [string, Map<string, number>]), [DIRECTOR_ENTITY, this.directorAttrs]];
+    return [...this.players.map(p => [p.id, p.attrs] as [string, Map<string, number>]), [DIRECTOR_ENTITY, this.directorAttrs],
+      ...[...this.actorAttrs].map(([id, attrs]) => [`actor:${id}`, attrs] as [string, Map<string, number>])];
   }
 
   private newBatch(): number { return this.nextBatch++; }

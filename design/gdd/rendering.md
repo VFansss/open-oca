@@ -143,6 +143,8 @@ angolo `2π · k / n`.
 
 ## Dependencies
 
+**Modalità cooperativa (GDD 35, [coop-mode.md](coop-mode.md)):** gli stati a rischio (fascia a strisce giallo-nere che lampeggia) e sparita (tratteggio chiaro e scuro) sono globali, unlit, sotto i numeri delle caselle (regole 27b–27f).
+
 **A monte:** 4 Attributi, 7 Tabellone, 13 Giocatori, 26 Asset, 30 Ritmo, 32 Temi.
 
 **A valle:** 18 Telecamera, 19 Illuminazione (VS), 27 Prestazioni.

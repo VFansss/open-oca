@@ -1,0 +1,9 @@
+{
+  "farmer": {
+    "name": "The farmer",
+    "text": "The farmer lends a hand: choose how.",
+    "effects": [],
+    "look": "inn",
+    "relief": "bonus"
+  }
+}

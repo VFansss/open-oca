@@ -16,7 +16,8 @@ export interface PickItem {
 
 /** What the picker shows: the Modes with their Rulesets, the playlists, and the choice so far. */
 export interface PickerView {
-  readonly modes: readonly (PickItem & { readonly rulesets: readonly PickItem[] })[];
+  /** `kind`, how the Mode is played: against each other or as one team (GDD 35 rule 26). */
+  readonly modes: readonly (PickItem & { readonly kind: 'pvp' | 'coop'; readonly rulesets: readonly PickItem[] })[];
   readonly playlists: readonly (PickItem & { readonly matches: readonly string[]; readonly shuffle: boolean })[];
   /** The choice: a Mode, possibly with its Ruleset; or a playlist. */
   readonly mode: string | null;
@@ -42,10 +43,12 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
   const t = tr.t.bind(tr);
   // A pill that had the focus (keyboard, gamepad) gives it to the new choice after the redraw.
   const hadFocus = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('pill') && screen.contains(document.activeElement);
-  const pill = (kind: string, item: PickItem, chosen: boolean, extra = ''): SafeHtml =>
-    html`<button class="pill ${kind}${chosen ? ' chosen' : ''}" data-kind="${kind}" data-id="${item.id}"${extra ? html` data-mode="${extra}"` : ''} aria-pressed="${chosen ? 'true' : 'false'}">${item.name}</button>`;
+  const pill = (kind: string, item: PickItem, chosen: boolean, extra = '', tag: SafeHtml | '' = ''): SafeHtml =>
+    html`<button class="pill ${kind}${chosen ? ' chosen' : ''}" data-kind="${kind}" data-id="${item.id}"${extra ? html` data-mode="${extra}"` : ''} aria-pressed="${chosen ? 'true' : 'false'}">${item.name}${tag}</button>`;
+  // Every Mode says how it is played: PvP or Coop (GDD 35 rule 26).
+  const kindTag = (k: 'pvp' | 'coop'): SafeHtml => html`<span class="kindtag ${k}">${t(`mode_kind_${k}`)}</span>`;
   const modes = view.modes.map(m => html`<li class="group">
-      ${pill('mode', m, !view.playlist && view.mode === m.id)}
+      ${pill('mode', m, !view.playlist && view.mode === m.id, '', kindTag(m.kind))}
       <ul class="children">${m.rulesets.map(r => html`<li>${pill('ruleset', r, !view.playlist && view.ruleset === r.id, m.id)}</li>`)}</ul>
     </li>`);
   const lists = view.playlists.length
@@ -135,7 +138,13 @@ export const PICKER_CSS = `
 .picker .tree { display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .picker .children { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0 22px; padding-left: 12px; border-left: 3px solid var(--line2); }
 .picker .pill { min-height: 40px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; padding: 6px 18px; cursor: pointer; pointer-events: auto; }
-.picker .pill.mode { font-size: 17px; }
+.picker .pill.mode { font-size: 17px; display: inline-flex; align-items: center; gap: 8px; }
+.picker .kindtag { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1.5px solid currentColor; }
+.picker .kindtag.coop { color: #2f7d4a; }
+.picker .kindtag.pvp { color: #9a3b2e; }
+.hud[data-ui="dark"] .picker .kindtag.coop { color: #7fd39c; }
+.hud[data-ui="dark"] .picker .kindtag.pvp { color: #f09a8a; }
+.picker .pill.chosen .kindtag, .hud[data-ui="dark"] .picker .pill.chosen .kindtag { color: inherit; }
 .picker .pill.ruleset, .picker .pill.playlist { font-size: 14px; font-weight: 600; min-height: 34px; padding: 4px 14px; }
 .picker .pill:hover { background: var(--hover); }
 .picker .pill.chosen { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-edge); }
