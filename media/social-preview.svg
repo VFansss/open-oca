@@ -1,19 +1,252 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Open Oca, the game of the goose, with surprises">
-  <title>Open Oca — social preview</title>
-  <!-- GitHub social preview (Settings > Social preview), 2:1: the banner's look with more room. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Open Oca — 3D browser Game of the Goose with a Director, multiple themes, online rooms, and custom packs">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f1dd"/><stop offset="1" stop-color="#c7dbbb"/></linearGradient>
+    <!-- Outer rich tabletop plum-walnut frame -->
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#352c47"/>
+      <stop offset="55%" stop-color="#282136"/>
+      <stop offset="100%" stop-color="#1c1726"/>
+    </linearGradient>
+
+    <!-- Warm meadow-diorama sky & tabletop interior -->
+    <linearGradient id="boardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e3f0d9"/>
+      <stop offset="52%" stop-color="#cfe2c5"/>
+      <stop offset="100%" stop-color="#bad2b8"/>
+    </linearGradient>
+
+    <!-- Warm wood spiral table surface -->
+    <radialGradient id="tableWood" cx="50%" cy="100%" r="85%">
+      <stop offset="0%" stop-color="#f5e2be"/>
+      <stop offset="65%" stop-color="#e4c695"/>
+      <stop offset="100%" stop-color="#cfa972"/>
+    </radialGradient>
+
+    <!-- Brass / gold inlay frame gradient -->
+    <linearGradient id="goldBorder" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7da8e"/>
+      <stop offset="50%" stop-color="#dfae52"/>
+      <stop offset="100%" stop-color="#b58333"/>
+    </linearGradient>
+
+    <!-- Title card parchment surface -->
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffcf5"/>
+      <stop offset="100%" stop-color="#f7eee0"/>
+    </linearGradient>
+
+    <!-- Coral-rose accent gradient -->
+    <linearGradient id="coralGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ee8a95"/>
+      <stop offset="100%" stop-color="#d46373"/>
+    </linearGradient>
+
+    <!-- Logo gradients -->
+    <radialGradient id="logoFace" cx="46%" cy="38%" r="64%">
+      <stop offset="0%" stop-color="#473c5e"/>
+      <stop offset="65%" stop-color="#302842"/>
+      <stop offset="100%" stop-color="#211b2e"/>
+    </radialGradient>
+    <linearGradient id="logoGoose" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="#f7efe2"/>
+      <stop offset="100%" stop-color="#e5d5bc"/>
+    </linearGradient>
+    <linearGradient id="logoWing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#efe3cf"/>
+      <stop offset="100%" stop-color="#d5c0a0"/>
+    </linearGradient>
+    <linearGradient id="logoBeak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f69464"/>
+      <stop offset="100%" stop-color="#d9604a"/>
+    </linearGradient>
+
+    <!-- Subtle tabletop dot-grid pattern -->
+    <pattern id="dotPattern" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1.5" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+
+    <!-- Diagonal brass-wood bezel -->
+    <pattern id="brassRail" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="28" height="28" fill="#d9a84e"/>
+      <rect x="0" y="0" width="9" height="28" fill="#b98733"/>
+      <rect x="19" y="0" width="5" height="28" fill="#f5d98e"/>
+    </pattern>
+
+    <clipPath id="stageClip">
+      <rect x="34" y="34" width="1212" height="476" rx="18"/>
+    </clipPath>
   </defs>
-  <rect width="1280" height="640" fill="url(#sky)"/>
-  <ellipse cx="640" cy="860" rx="980" ry="470" fill="#e4c99b"/>
-  <ellipse cx="640" cy="860" rx="720" ry="330" fill="#ead6ae"/>
-  <polygon points="57.1,633.3 33.3,647.6 -0.4,647.6 -24.2,633.3 -24.2,613.1 -0.4,598.8 33.3,598.8 57.1,613.1" fill="#c8ae86"/><polygon points="57.1,623.3 33.3,637.6 -0.4,637.6 -24.2,623.3 -24.2,603.1 -0.4,588.8 33.3,588.8 57.1,603.1" fill="#cfe5c8" stroke="#bfa77f" stroke-width="2"/><polygon points="158.0,587.3 134.2,601.6 100.5,601.6 76.7,587.3 76.7,567.1 100.5,552.8 134.2,552.8 158.0,567.1" fill="#c8ae86"/><polygon points="158.0,577.3 134.2,591.6 100.5,591.6 76.7,577.3 76.7,557.1 100.5,542.8 134.2,542.8 158.0,557.1" fill="#f3dfa0" stroke="#bfa77f" stroke-width="2"/><polygon points="274.4,550.0 250.6,564.3 216.9,564.3 193.1,550.0 193.1,529.8 216.9,515.5 250.6,515.5 274.4,529.8" fill="#c8ae86"/><polygon points="274.4,540.0 250.6,554.3 216.9,554.3 193.1,540.0 193.1,519.8 216.9,505.5 250.6,505.5 274.4,519.8" fill="#c9dcef" stroke="#bfa77f" stroke-width="2"/><polygon points="402.9,522.6 379.1,536.9 345.4,536.9 321.6,522.6 321.6,502.4 345.4,488.1 379.1,488.1 402.9,502.4" fill="#c8ae86"/><polygon points="402.9,512.6 379.1,526.9 345.4,526.9 321.6,512.6 321.6,492.4 345.4,478.1 379.1,478.1 402.9,492.4" fill="#f6e3c1" stroke="#bfa77f" stroke-width="2"/><polygon points="539.7,505.8 515.9,520.0 482.2,520.0 458.4,505.8 458.4,485.6 482.2,471.3 515.9,471.3 539.7,485.6" fill="#c8ae86"/><polygon points="539.7,495.8 515.9,510.0 482.2,510.0 458.4,495.8 458.4,475.6 482.2,461.3 515.9,461.3 539.7,475.6" fill="#d9cdea" stroke="#bfa77f" stroke-width="2"/><polygon points="680.7,500.1 656.8,514.4 623.2,514.4 599.3,500.1 599.3,479.9 623.2,465.6 656.8,465.6 680.7,479.9" fill="#c8ae86"/><polygon points="680.7,490.1 656.8,504.4 623.2,504.4 599.3,490.1 599.3,469.9 623.2,455.6 656.8,455.6 680.7,469.9" fill="#f2c6c0" stroke="#bfa77f" stroke-width="2"/><polygon points="821.6,505.8 797.8,520.0 764.1,520.0 740.3,505.8 740.3,485.6 764.1,471.3 797.8,471.3 821.6,485.6" fill="#c8ae86"/><polygon points="821.6,495.8 797.8,510.0 764.1,510.0 740.3,495.8 740.3,475.6 764.1,461.3 797.8,461.3 821.6,475.6" fill="#cfe5c8" stroke="#bfa77f" stroke-width="2"/><polygon points="958.4,522.6 934.6,536.9 900.9,536.9 877.1,522.6 877.1,502.4 900.9,488.1 934.6,488.1 958.4,502.4" fill="#c8ae86"/><polygon points="958.4,512.6 934.6,526.9 900.9,526.9 877.1,512.6 877.1,492.4 900.9,478.1 934.6,478.1 958.4,492.4" fill="#f3dfa0" stroke="#bfa77f" stroke-width="2"/><polygon points="1086.9,550.0 1063.1,564.3 1029.4,564.3 1005.6,550.0 1005.6,529.8 1029.4,515.5 1063.1,515.5 1086.9,529.8" fill="#c8ae86"/><polygon points="1086.9,540.0 1063.1,554.3 1029.4,554.3 1005.6,540.0 1005.6,519.8 1029.4,505.5 1063.1,505.5 1086.9,519.8" fill="#c9dcef" stroke="#bfa77f" stroke-width="2"/><polygon points="1203.3,587.3 1179.5,601.6 1145.8,601.6 1122.0,587.3 1122.0,567.1 1145.8,552.8 1179.5,552.8 1203.3,567.1" fill="#c8ae86"/><polygon points="1203.3,577.3 1179.5,591.6 1145.8,591.6 1122.0,577.3 1122.0,557.1 1145.8,542.8 1179.5,542.8 1203.3,557.1" fill="#f6e3c1" stroke="#bfa77f" stroke-width="2"/><polygon points="1304.2,633.3 1280.4,647.6 1246.7,647.6 1222.9,633.3 1222.9,613.1 1246.7,598.8 1280.4,598.8 1304.2,613.1" fill="#c8ae86"/><polygon points="1304.2,623.3 1280.4,637.6 1246.7,637.6 1222.9,623.3 1222.9,603.1 1246.7,588.8 1280.4,588.8 1304.2,603.1" fill="#d9cdea" stroke="#bfa77f" stroke-width="2"/><polygon points="426.1,654.8 405.5,667.1 376.5,667.1 355.9,654.8 355.9,637.3 376.5,625.0 405.5,625.0 426.1,637.3" fill="#c8ae86"/><polygon points="426.1,644.8 405.5,657.1 376.5,657.1 355.9,644.8 355.9,627.3 376.5,615.0 405.5,615.0 426.1,627.3" fill="#d9cdea" stroke="#bfa77f" stroke-width="2"/><polygon points="547.2,635.3 526.7,647.7 497.6,647.7 477.0,635.3 477.0,617.9 497.6,605.5 526.7,605.5 547.2,617.9" fill="#c8ae86"/><polygon points="547.2,625.3 526.7,637.7 497.6,637.7 477.0,625.3 477.0,607.9 497.6,595.5 526.7,595.5 547.2,607.9" fill="#f2c6c0" stroke="#bfa77f" stroke-width="2"/><polygon points="675.1,628.7 654.5,641.1 625.5,641.1 604.9,628.7 604.9,611.3 625.5,598.9 654.5,598.9 675.1,611.3" fill="#c8ae86"/><polygon points="675.1,618.7 654.5,631.1 625.5,631.1 604.9,618.7 604.9,601.3 625.5,588.9 654.5,588.9 675.1,601.3" fill="#cfe5c8" stroke="#bfa77f" stroke-width="2"/><polygon points="803.0,635.3 782.4,647.7 753.3,647.7 732.8,635.3 732.8,617.9 753.3,605.5 782.4,605.5 803.0,617.9" fill="#c8ae86"/><polygon points="803.0,625.3 782.4,637.7 753.3,637.7 732.8,625.3 732.8,607.9 753.3,595.5 782.4,595.5 803.0,607.9" fill="#f3dfa0" stroke="#bfa77f" stroke-width="2"/><polygon points="924.1,654.8 903.5,667.1 874.5,667.1 853.9,654.8 853.9,637.3 874.5,625.0 903.5,625.0 924.1,637.3" fill="#c8ae86"/><polygon points="924.1,644.8 903.5,657.1 874.5,657.1 853.9,644.8 853.9,627.3 874.5,615.0 903.5,615.0 924.1,627.3" fill="#c9dcef" stroke="#bfa77f" stroke-width="2"/>
-  <svg x="520" y="70" width="58" height="58" viewBox="0 0 32 32"><ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#a14b5b"></ellipse><path d="M10 28 L12 14 H20 L22 28Z" fill="#e06070"></path><circle cx="16" cy="10" r="5" fill="#c9cdd6"></circle>
-      <rect x="15" y="2" width="2" height="5" fill="#a14b5b"></rect><rect x="21" y="15" width="4" height="8" rx="1" fill="#a14b5b"></rect></svg><svg x="582" y="70" width="58" height="58" viewBox="0 0 32 32"><ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#4a669e"></ellipse><path d="M9 28 L16 12 L23 28Z" fill="#5a8ad8"></path><circle cx="16" cy="11" r="4" fill="#f3d3b8"></circle>
-      <rect x="10" y="8" width="12" height="2" fill="#4a669e"></rect><path d="M12 8 L16 0 L20 8Z" fill="#4a669e"></path></svg><svg x="644" y="70" width="58" height="58" viewBox="0 0 32 32"><ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#81751c"></ellipse><ellipse cx="16" cy="21" rx="7" ry="7" fill="#b0a010"></ellipse><circle cx="16" cy="11" r="4" fill="#f3d3b8"></circle>
-      <ellipse cx="16" cy="8" rx="9" ry="2" fill="#e9d48f"></ellipse><rect x="13" y="4" width="6" height="4" rx="1" fill="#e9d48f"></rect></svg><svg x="706" y="70" width="58" height="58" viewBox="0 0 32 32"><ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#4b845d"></ellipse><path d="M9 28 L12 14 H20 L23 28Z" fill="#5cb874"></path><circle cx="16" cy="11" r="4.5" fill="#f3d3b8"></circle>
-      <path d="M11 7 L11 3 L13.5 5 L16 2 L18.5 5 L21 3 L21 7Z" fill="#e8c14d"></path></svg>
-  <text x="640" y="250" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="124" font-weight="700" fill="#463f55">Open Oca</text>
-  <text x="640" y="308" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="36" fill="#6a6278">The game of the goose, with surprises</text>
-  <text x="640" y="360" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="600" fill="#8a7f70">Play in your browser · online rooms · six themes</text>
+
+  <!-- Outer game-box chassis (no rounded outer corners so GitHub social card fills 1280x640 edge-to-edge) -->
+  <rect x="0" y="0" width="1280" height="640" fill="url(#frameGrad)"/>
+  <rect x="0" y="0" width="1280" height="640" fill="url(#dotPattern)"/>
+
+  <!-- Brass-wood ornamental frame around the diorama stage -->
+  <rect x="22" y="22" width="1236" height="500" rx="22" fill="url(#brassRail)"/>
+  <rect x="22" y="22" width="1236" height="500" rx="22" fill="none" stroke="#1c1726" stroke-width="2"/>
+
+  <!-- Diorama Stage Interior -->
+  <g clip-path="url(#stageClip)">
+    <rect x="34" y="34" width="1212" height="476" fill="url(#boardBg)"/>
+
+    <!-- Soft ambient clouds -->
+    <circle cx="170" cy="100" r="140" fill="#eef6e6" fill-opacity="0.55"/>
+    <circle cx="1110" cy="95" r="160" fill="#eef6e6" fill-opacity="0.48"/>
+
+    <!-- Stylized low-poly pine trees -->
+    <g opacity="0.86">
+      <polygon points="82,190 48,258 116,258" fill="#8cb484"/>
+      <polygon points="82,152 54,210 110,210" fill="#a2c898"/>
+      <polygon points="1196,204 1162,272 1230,272" fill="#8cb484"/>
+      <polygon points="1196,166 1168,224 1224,224" fill="#a2c898"/>
+    </g>
+
+    <!-- Curved 3D wooden game board table (two spiral rings visible!) -->
+    <ellipse cx="640" cy="610" rx="760" ry="270" fill="#bfa070"/>
+    <ellipse cx="640" cy="598" rx="750" ry="260" fill="url(#tableWood)" stroke="#b8935c" stroke-width="2.5"/>
+    <ellipse cx="640" cy="610" rx="540" ry="175" fill="#f7e8ca" fill-opacity="0.72"/>
+
+    <!-- Outer spiral arc of 3D octagonal pastel tiles -->
+    <g stroke="#b6986d" stroke-width="1.6" stroke-linejoin="round">
+      <polygon points="122,456 102,469 72,469 52,456 52,438 72,425 102,425 122,438" fill="#c2a378" stroke="none"/>
+      <polygon points="122,447 102,460 72,460 52,447 52,429 72,416 102,416 122,429" fill="#f6e3c1"/>
+
+      <polygon points="246,426 226,439 196,439 176,426 176,408 196,395 226,395 246,408" fill="#c2a378" stroke="none"/>
+      <polygon points="246,417 226,430 196,430 176,417 176,399 196,386 226,386 246,399" fill="#d9cdea"/>
+
+      <polygon points="378,404 358,417 328,417 308,404 308,386 328,373 358,373 378,386" fill="#c2a378" stroke="none"/>
+      <polygon points="378,395 358,408 328,408 308,395 308,377 328,364 358,364 378,377" fill="#f2c6c0"/>
+
+      <polygon points="514,390 494,403 464,403 444,390 444,372 464,359 494,359 514,372" fill="#c2a378" stroke="none"/>
+      <polygon points="514,381 494,394 464,394 444,381 444,363 464,350 494,350 514,363" fill="#cfe5c8"/>
+
+      <polygon points="654,385 634,398 604,398 584,385 584,367 604,354 634,354 654,367" fill="#c2a378" stroke="none"/>
+      <polygon points="654,376 634,389 604,389 584,376 584,358 604,345 634,345 654,358" fill="#f3dfa0"/>
+
+      <polygon points="794,390 774,403 744,403 724,390 724,372 744,359 774,359 794,372" fill="#c2a378" stroke="none"/>
+      <polygon points="794,381 774,394 744,394 724,381 724,363 744,350 774,350 794,363" fill="#c9dcef"/>
+
+      <polygon points="930,404 910,417 880,417 860,404 860,386 880,373 910,373 930,386" fill="#c2a378" stroke="none"/>
+      <polygon points="930,395 910,408 880,408 860,395 860,377 880,364 910,364 930,377" fill="#f6e3c1"/>
+
+      <polygon points="1062,426 1042,439 1012,439 992,426 992,408 1012,395 1042,395 1062,408" fill="#c2a378" stroke="none"/>
+      <polygon points="1062,417 1042,430 1012,430 992,417 992,399 1012,386 1042,386 1062,399" fill="#d9cdea"/>
+
+      <polygon points="1186,456 1166,469 1136,469 1116,456 1116,438 1136,425 1166,425 1186,438" fill="#c2a378" stroke="none"/>
+      <polygon points="1186,447 1166,460 1136,460 1116,447 1116,429 1136,416 1166,416 1186,429" fill="#f2c6c0"/>
+
+      <!-- Inner spiral row of tiles -->
+      <polygon points="392,494 374,505 348,505 330,494 330,478 348,467 374,467 392,478" fill="#c2a378" stroke="none"/>
+      <polygon points="392,486 374,497 348,497 330,486 330,470 348,459 374,459 392,470" fill="#c9dcef"/>
+
+      <polygon points="528,476 510,487 484,487 466,476 466,460 484,449 510,449 528,460" fill="#c2a378" stroke="none"/>
+      <polygon points="528,468 510,479 484,479 466,468 466,452 484,441 510,441 528,452" fill="#f2c6c0"/>
+
+      <polygon points="671,470 653,481 627,481 609,470 609,454 627,443 653,443 671,454" fill="#c2a378" stroke="none"/>
+      <polygon points="671,462 653,473 627,473 609,462 609,446 627,435 653,435 671,446" fill="#cfe5c8"/>
+
+      <polygon points="814,476 796,487 770,487 752,476 752,460 770,449 796,449 814,460" fill="#c2a378" stroke="none"/>
+      <polygon points="814,468 796,479 770,479 752,468 752,452 770,441 796,441 814,452" fill="#f3dfa0"/>
+
+      <polygon points="950,494 932,505 906,505 888,494 888,478 906,467 932,467 950,478" fill="#c2a378" stroke="none"/>
+      <polygon points="950,486 932,497 906,497 888,486 888,470 906,459 932,459 950,470" fill="#d9cdea"/>
+    </g>
+
+    <!-- Left: Large Master Logo Medallion -->
+    <g transform="translate(88, 92) scale(1.14)">
+      <ellipse cx="128" cy="242" rx="92" ry="18" fill="#5e4c36" fill-opacity="0.22"/>
+      <polygon points="82,18 174,18 242,86 242,178 174,246 82,246 14,178 14,86" fill="#7d5620"/>
+      <polygon points="82,10 174,10 242,78 242,170 174,238 82,238 14,170 14,78" fill="url(#goldBorder)" stroke="#211b2e" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="89,25 167,25 227,85 227,163 167,223 89,223 29,163 29,85" fill="url(#logoFace)" stroke="#f6d88c" stroke-opacity="0.38" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 52 152 A 80 80 0 1 1 204 148" fill="none" stroke="#f6d88c" stroke-opacity="0.16" stroke-width="6" stroke-linecap="round" stroke-dasharray="18 14"/>
+      <circle cx="128" cy="40" r="6" fill="#e8838f"/>
+      <circle cx="212" cy="124" r="6" fill="#7fb8e0"/>
+      <circle cx="128" cy="208" r="6" fill="#9ccf8a"/>
+      <circle cx="44" cy="124" r="6" fill="#f2c46d"/>
+      <ellipse cx="126" cy="184" rx="58" ry="13" fill="#181322" fill-opacity="0.55"/>
+      <path d="M 74 176 Q 126 190 178 176" fill="none" stroke="#f2c46d" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 164 78 L 194 85 Q 197 87 194 91 L 166 95 Z" fill="url(#logoBeak)" stroke="#211b2e" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M 64 142 C 56 126, 66 116, 82 124 C 94 130, 108 130, 122 122 C 132 116, 134 98, 132 82 C 130 62, 145 50, 161 54 C 175 58, 178 73, 172 86 C 167 96, 161 104, 163 118 C 166 135, 174 145, 166 161 C 158 176, 136 182, 112 182 C 84 182, 70 165, 64 142 Z" fill="url(#logoGoose)" stroke="#211b2e" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M 86 140 C 102 132, 132 134, 148 148 C 134 166, 102 168, 86 154 Z" fill="url(#logoWing)" stroke="#c5ab86" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 96 149 C 110 146, 126 148, 138 153" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="155" cy="73" r="5.2" fill="#211b2e"/>
+      <circle cx="156.8" cy="71.2" r="1.8" fill="#ffffff"/>
+      <path d="M 145 50 L 143 39 L 151 44 L 156 36 L 161 44 L 169 39 L 167 50 Z" fill="#f6d068" stroke="#211b2e" stroke-width="2.4" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Right: Elevated Tabletop Title Card -->
+    <g transform="translate(414, 92)">
+      <rect x="7" y="12" width="768" height="278" rx="20" fill="#2b2338" fill-opacity="0.16"/>
+      <rect x="0" y="0" width="768" height="278" rx="20" fill="url(#cardGrad)" stroke="#d9c3a3" stroke-width="2"/>
+      <!-- Coral-rose header strip -->
+      <path d="M 20 0 H 748 Q 768 0 768 20 V 24 H 0 V 20 Q 0 0 20 0 Z" fill="url(#coralGrad)"/>
+
+      <!-- Title -->
+      <text x="36" y="116" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="82" font-weight="900" fill="#2f2740" letter-spacing="-2.6">Open Oca</text>
+
+      <!-- Four signature pawns badge cluster -->
+      <g transform="translate(546, 48)">
+        <rect x="0" y="0" width="188" height="70" rx="12" fill="#2f2740"/>
+        <g transform="translate(12, 15) scale(1.25)">
+          <ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#a14b5b"/>
+          <path d="M10 28 L12 14 H20 L22 28Z" fill="#e8838f"/>
+          <circle cx="16" cy="10" r="5" fill="#d8dce3"/>
+          <rect x="15" y="2" width="2" height="5" fill="#e8838f"/>
+          <rect x="21" y="15" width="4" height="8" rx="1" fill="#c95d6d"/>
+        </g>
+        <g transform="translate(54, 15) scale(1.25)">
+          <ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#4a669e"/>
+          <path d="M9 28 L16 12 L23 28Z" fill="#6ca4e8"/>
+          <circle cx="16" cy="11" r="4" fill="#f3d3b8"/>
+          <rect x="10" y="8" width="12" height="2" fill="#4a669e"/>
+          <path d="M12 8 L16 0 L20 8Z" fill="#4a669e"/>
+        </g>
+        <g transform="translate(96, 15) scale(1.25)">
+          <ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#9a8422"/>
+          <ellipse cx="16" cy="21" rx="7" ry="7" fill="#d4b838"/>
+          <circle cx="16" cy="11" r="4" fill="#f3d3b8"/>
+          <ellipse cx="16" cy="8" rx="9" ry="2" fill="#f2d988"/>
+          <rect x="13" y="4" width="6" height="4" rx="1" fill="#f2d988"/>
+        </g>
+        <g transform="translate(138, 15) scale(1.25)">
+          <ellipse cx="16" cy="29" rx="9" ry="2.5" fill="#4b845d"/>
+          <path d="M9 28 L12 14 H20 L23 28Z" fill="#64c47d"/>
+          <circle cx="16" cy="11" r="4.5" fill="#f3d3b8"/>
+          <path d="M11 7 L11 3 L13.5 5 L16 2 L18.5 5 L21 3 L21 7Z" fill="#f2ca58"/>
+        </g>
+      </g>
+
+      <!-- Subtitle & secondary descriptor -->
+      <text x="38" y="164" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="700" fill="#433959">The 3D Game of the Goose — with Surprises</text>
+      <text x="38" y="196" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="500" fill="#6b617d">Play in your browser · Local or Online Rooms · Quiz &amp; Playlists</text>
+
+      <!-- Feature chips -->
+      <g transform="translate(36, 218)" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="700">
+        <rect x="0" y="0" width="266" height="38" rx="8" fill="#2f2740"/>
+        <text x="133" y="24" text-anchor="middle" fill="#f6d88c">MULTIPLE THEMES · DAY &amp; NIGHT</text>
+
+        <rect x="276" y="0" width="214" height="38" rx="8" fill="#2f2740"/>
+        <text x="383" y="24" text-anchor="middle" fill="#f2a0ab">ONLINE · 2–6 PLAYERS</text>
+
+        <rect x="500" y="0" width="196" height="38" rx="8" fill="#2f2740"/>
+        <text x="598" y="24" text-anchor="middle" fill="#9ccf8a">CUSTOM PACKS</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Crisp dark inner bezel around diorama stage -->
+  <rect x="34" y="34" width="1212" height="476" rx="18" fill="none" stroke="#1c1726" stroke-width="3"/>
+
+  <!-- Bottom dark tabletop rail bar -->
+  <rect x="22" y="544" width="1236" height="72" rx="12" fill="#211b2e" stroke="#5b4e73" stroke-width="1.5"/>
+  <rect x="34" y="556" width="1212" height="48" rx="8" fill="#181322"/>
+
+  <!-- Four player-seat color pills -->
+  <rect x="52" y="574" width="28" height="12" rx="6" fill="#e8838f"/>
+  <rect x="88" y="574" width="28" height="12" rx="6" fill="#7fb8e0"/>
+  <rect x="124" y="574" width="28" height="12" rx="6" fill="#f2c46d"/>
+  <rect x="160" y="574" width="28" height="12" rx="6" fill="#9ccf8a"/>
+
+  <text x="212" y="586" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#e5ddf0" letter-spacing="1.2">THREE.JS  ·  OPEN SOURCE (AGPL-3.0)  ·  EN / IT</text>
+  <text x="1228" y="586" text-anchor="end" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#f6d88c" letter-spacing="0.8">github.com/VFansss/open-oca</text>
 </svg>
