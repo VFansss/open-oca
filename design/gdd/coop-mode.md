@@ -364,7 +364,10 @@ secondi: è da giocare tra una partita seria e l'altra.
      tozza (fino a 1,4 volte più larga), e il piedistallo resta sempre dentro
      il giro di caselle più interno. Una statua sola per partita: se più
      attori ne hanno una, vale la prima della lista.
-27h. **La statua è una volpe in piedi a braccia aperte** su un piedistallo di
+27h. **La statua è una volpe ladra e beffarda** (decisione dell'utente,
+     2026-12-25: basta braccia aperte): tiene in alto un uovo d'oro su una
+     zampa, l'altra è sul fianco, un piede sta su un uovo rubato, la testa è
+     inclinata e la coda si arriccia dietro. Sta su un piedistallo di
      pietra a gradoni, low-poly a facce piatte come il resto del tavolo, con i
      colori della volpe (arancio, petto e punta della coda chiari, zampe
      scure). Guarda sempre il giocatore del turno, girandosi piano; con

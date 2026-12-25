@@ -21,6 +21,7 @@ const STOCKY = 1.4;
 const COLORS = {
   stone: '#b8b0a2', stoneDark: '#9c9486', stoneTop: '#cfc8bb',
   fur: '#d9692b', furDark: '#b8521c', cream: '#f4ecdc', paw: '#3b2a20', ink: '#1b1410',
+  egg: '#f6f1e4', gold: '#f2b51d', eye: '#ffc83a',
 } as const;
 
 function part(geo: THREE.BufferGeometry, color: string, at: [number, number, number], rot: [number, number, number] = [0, 0, 0], scale: [number, number, number] = [1, 1, 1]): THREE.Mesh {
@@ -31,9 +32,35 @@ function part(geo: THREE.BufferGeometry, color: string, at: [number, number, num
   return m;
 }
 
+type Point = [number, number, number];
+
+/** A limb from `a` to `b`, `ra` thick at `a` and `rb` at `b`. */
+function limb(a: Point, b: Point, ra: number, rb: number, color: string, seg = 6): THREE.Mesh {
+  const from = new THREE.Vector3(...a), way = new THREE.Vector3(...b).sub(from);
+  const m = part(new THREE.CylinderGeometry(rb, ra, way.length(), seg), color, [0, 0, 0]);
+  m.position.copy(from).addScaledVector(way, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize());
+  return m;
+}
+
+/** A rounded joint, or a paw when stretched by `scale`. */
+function knob(at: Point, r: number, color: string, scale: Point = [1, 1, 1]): THREE.Mesh {
+  return part(new THREE.IcosahedronGeometry(r, 1), color, at, [0, 0, 0], scale);
+}
+
+/** An egg standing at `at` (its middle), `r` wide: rounder below, pointed above. */
+function egg(at: Point, r: number, color: string, tilt = 0): THREE.Mesh {
+  const geo = new THREE.SphereGeometry(r, 8, 7);
+  const p = geo.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (p.getY(i) > 0 ? 1.55 : 1.05));
+  geo.computeVertexNormals();
+  return part(geo, color, at, [0, 0, tilt]);
+}
+
 /**
- * A fox standing on its hind legs, arms open, on a stepped stone pedestal: low-poly, flat
- * faces, facing +Z, its pedestal on the ground at the origin.
+ * The fox as a smug thief: a golden egg held up on one paw, the other on its hip, a foot on a
+ * stolen egg, the head cocked, the tail curling up behind. It stands on a stepped stone
+ * pedestal: low-poly, flat faces, facing +Z, its pedestal on the ground at the origin.
  */
 export function foxFigure(): THREE.Group {
   const g = new THREE.Group();
@@ -42,35 +69,57 @@ export function foxFigure(): THREE.Group {
   g.add(part(cyl(0.95, 1.0, 0.35), COLORS.stoneDark, [0, 0.175, 0]));
   g.add(part(cyl(0.72, 0.78, 0.9), COLORS.stone, [0, 0.8, 0]));
   g.add(part(cyl(0.82, 0.82, 0.16), COLORS.stoneTop, [0, 1.33, 0]));
-  // Legs: dark paws, fur above.
-  for (const side of [-1, 1]) {
-    g.add(part(new THREE.BoxGeometry(0.3, 0.16, 0.46), COLORS.paw, [side * 0.26, 1.49, 0.1]));
-    g.add(part(cyl(0.13, 0.15, 0.7, 6), COLORS.paw, [side * 0.26, 1.9, 0]));
-    g.add(part(cyl(0.2, 0.15, 1.1, 6), COLORS.fur, [side * 0.26, 2.8, 0]));
-  }
-  // The body, its cream chest, and the tail sweeping down to the pedestal behind.
-  g.add(part(cyl(0.5, 0.62, 2.3), COLORS.fur, [0, 4.4, 0]));
-  g.add(part(new THREE.SphereGeometry(0.46, 7, 5), COLORS.cream, [0, 4.6, 0.3], [0, 0, 0], [0.9, 1.6, 0.55]));
-  g.add(part(new THREE.ConeGeometry(0.58, 2.4, 7), COLORS.fur, [0.35, 2.55, -0.75], [-0.55, 0, 0.35]));
-  g.add(part(new THREE.ConeGeometry(0.42, 0.7, 7), COLORS.cream, [0.72, 1.62, -1.25], [Math.PI - 0.55, 0, 0.35]));
-  // Arms wide open, the redeemer's pose, dark paws at the ends.
-  for (const side of [-1, 1]) {
-    g.add(part(new THREE.SphereGeometry(0.28, 6, 4), COLORS.fur, [side * 0.55, 5.35, 0]));
-    g.add(part(cyl(0.15, 0.18, 2.1, 6), COLORS.fur, [side * 1.6, 5.38, 0], [0, 0, Math.PI / 2]));
-    g.add(part(new THREE.SphereGeometry(0.2, 6, 4), COLORS.paw, [side * 2.72, 5.38, 0], [0, 0, 0], [1.2, 0.9, 0.9]));
-  }
-  // The head: skull, cream cheeks, the long snout with its black nose, eyes, ears with dark tips.
-  g.add(part(cyl(0.3, 0.42, 0.45), COLORS.fur, [0, 5.75, 0]));
-  g.add(part(new THREE.IcosahedronGeometry(0.55, 0), COLORS.fur, [0, 6.35, 0], [0, 0, 0], [1, 0.95, 0.95]));
-  for (const side of [-1, 1]) g.add(part(new THREE.IcosahedronGeometry(0.26, 0), COLORS.cream, [side * 0.32, 6.12, 0.28]));
-  g.add(part(new THREE.ConeGeometry(0.27, 0.85, 6), COLORS.cream, [0, 6.2, 0.82], [Math.PI / 2, 0, 0]));
-  g.add(part(new THREE.SphereGeometry(0.1, 5, 4), COLORS.ink, [0, 6.2, 1.25]));
-  for (const side of [-1, 1]) {
-    g.add(part(new THREE.SphereGeometry(0.075, 5, 4), COLORS.ink, [side * 0.22, 6.48, 0.46]));
-    g.add(part(new THREE.ConeGeometry(0.22, 0.6, 5), COLORS.fur, [side * 0.3, 6.98, -0.05], [0, 0, -side * 0.25]));
-    g.add(part(new THREE.ConeGeometry(0.1, 0.22, 5), COLORS.paw, [side * 0.37, 7.25, -0.05], [0, 0, -side * 0.25]));
-  }
+  // The leg it stands on, and the one with its foot on the stolen egg.
+  g.add(limb([-0.24, 3.4, 0], [-0.4, 2.5, 0.12], 0.32, 0.2, COLORS.fur), knob([-0.4, 2.5, 0.12], 0.2, COLORS.fur));
+  g.add(limb([-0.4, 2.5, 0.12], [-0.36, 1.55, -0.1], 0.18, 0.13, COLORS.paw), part(new THREE.BoxGeometry(0.32, 0.18, 0.52), COLORS.paw, [-0.36, 1.5, 0.05]));
+  g.add(egg([0.36, 1.7, 0.38], 0.29, COLORS.egg));
+  g.add(limb([0.24, 3.4, 0.05], [0.52, 3.1, 0.85], 0.32, 0.2, COLORS.fur), knob([0.52, 3.1, 0.85], 0.21, COLORS.fur));
+  g.add(limb([0.52, 3.1, 0.85], [0.38, 2.28, 0.4], 0.18, 0.13, COLORS.paw), part(new THREE.BoxGeometry(0.32, 0.18, 0.52), COLORS.paw, [0.38, 2.2, 0.52], [0.15, 0, 0]));
+  // The body: hips pushed to one side, the chest out, cream down the front.
+  g.add(knob([-0.05, 3.5, 0], 0.55, COLORS.fur, [1, 0.8, 0.9]));
+  g.add(limb([-0.06, 3.5, 0], [0.05, 5.2, 0.12], 0.5, 0.56, COLORS.fur, 8), knob([0.05, 5.2, 0.12], 0.56, COLORS.fur, [1.1, 0.65, 0.9]));
+  g.add(part(new THREE.SphereGeometry(0.46, 7, 5), COLORS.cream, [0, 4.5, 0.42], [0.06, 0, -0.06], [0.85, 1.9, 0.8]));
+  // The tail: out behind, then up in a big curl, its tip cream.
+  const tail: [Point, number, string][] = [
+    [[-0.05, 3.35, -0.35], 0.16, COLORS.fur], [[-0.35, 2.75, -0.85], 0.3, COLORS.fur], [[-0.9, 2.85, -1.15], 0.42, COLORS.fur],
+    [[-1.3, 3.5, -1.2], 0.5, COLORS.fur], [[-1.35, 4.3, -1.1], 0.46, COLORS.cream], [[-1.05, 4.95, -1.0], 0.26, COLORS.cream], [[-0.7, 5.2, -0.95], 0.04, COLORS.cream],
+  ];
+  tail.forEach(([at, r, color], i) => {
+    g.add(knob(at, r, color));
+    if (i > 0) g.add(limb(tail[i - 1][0], at, tail[i - 1][1], r, tail[i - 1][2], 7));
+  });
+  // One paw on its hip, the elbow out.
+  g.add(knob([-0.5, 5.2, 0.12], 0.28, COLORS.fur), limb([-0.5, 5.2, 0.12], [-1.25, 4.5, -0.1], 0.22, 0.17, COLORS.fur), knob([-1.25, 4.5, -0.1], 0.18, COLORS.fur));
+  g.add(limb([-1.25, 4.5, -0.1], [-0.62, 3.8, 0.22], 0.16, 0.13, COLORS.paw), knob([-0.58, 3.76, 0.24], 0.2, COLORS.paw));
+  // The other holds the golden egg up beside its head.
+  g.add(knob([0.6, 5.2, 0.12], 0.28, COLORS.fur), limb([0.6, 5.2, 0.12], [1.3, 4.7, 0.45], 0.22, 0.17, COLORS.fur), knob([1.3, 4.7, 0.45], 0.18, COLORS.fur));
+  g.add(limb([1.3, 4.7, 0.45], [1.6, 5.6, 0.7], 0.16, 0.13, COLORS.paw), knob([1.6, 5.68, 0.72], 0.26, COLORS.paw, [1.2, 0.5, 1.2]));
+  g.add(egg([1.6, 6.18, 0.72], 0.42, COLORS.gold, -0.12));
+  g.add(limb([0.06, 5.4, 0.14], [0.08, 6.1, 0.22], 0.42, 0.32, COLORS.fur, 8));
+  g.add(foxHead());
   return g;
+}
+
+/** The head, cocked toward the golden egg: cream cheeks, a long snout, half-closed amber eyes, a fang. */
+function foxHead(): THREE.Group {
+  const h = new THREE.Group();
+  h.add(part(new THREE.IcosahedronGeometry(0.6, 1), COLORS.fur, [0, 0, 0], [0, 0, 0], [1.05, 0.9, 0.95]));
+  for (const side of [-1, 1]) {
+    h.add(knob([side * 0.36, -0.2, 0.24], 0.3, COLORS.cream, [1, 0.85, 1]));
+    h.add(part(new THREE.ConeGeometry(0.24, 0.5, 5), COLORS.cream, [side * 0.58, -0.24, 0.12], [0, 0, -side * 1.95])); // the cheek's tuft
+    h.add(part(new THREE.SphereGeometry(0.13, 6, 5), COLORS.eye, [side * 0.27, 0.12, 0.48], [0, 0, side * 0.35], [1.25, 0.75, 0.6]));
+    h.add(part(new THREE.SphereGeometry(0.06, 5, 4), COLORS.ink, [side * 0.25, 0.11, 0.56]));
+    h.add(part(new THREE.BoxGeometry(0.32, 0.08, 0.16), COLORS.furDark, [side * 0.26, 0.23, 0.46], [0, 0, side * 0.38])); // the sly brow
+    h.add(part(new THREE.ConeGeometry(0.26, 0.75, 5), COLORS.fur, [side * 0.36, 0.7, -0.05], [0, 0, -side * 0.25]));
+    h.add(part(new THREE.ConeGeometry(0.13, 0.36, 5), COLORS.paw, [side * 0.415, 0.915, -0.05], [0, 0, -side * 0.25]));
+  }
+  h.add(part(new THREE.CylinderGeometry(0.09, 0.3, 0.8, 6), COLORS.fur, [0, -0.08, 0.8], [Math.PI / 2, 0, 0]));
+  h.add(part(new THREE.ConeGeometry(0.24, 0.7, 6), COLORS.cream, [0, -0.2, 0.74], [Math.PI / 2, 0, 0])); // the jaw
+  h.add(part(new THREE.SphereGeometry(0.11, 6, 4), COLORS.ink, [0, -0.03, 1.22]));
+  h.add(part(new THREE.ConeGeometry(0.045, 0.16, 4), COLORS.egg, [-0.14, -0.27, 0.92], [Math.PI, 0, 0]));
+  h.position.set(0.1, 6.4, 0.3);
+  h.rotation.set(0.08, 0.12, -0.16);
+  return h;
 }
 
 /** A hole in the statue: where on the drawing buffer (pixels), its radius there, and the pawn's view depth. */
