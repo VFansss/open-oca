@@ -32,22 +32,60 @@ async function toLobby(page: Page, mode: string, ruleset: string): Promise<void>
   await expect(page.locator('.lobby')).toBeVisible();
 }
 
-test('every Mode explains how it is played from the lobby, and Esc closes it (GDD 31 rule 1c)', async ({ page }) => {
+const COOP_EN = ['One team', 'The flood', 'Tiles at risk and gone', 'The fox', 'The farmer', 'Your turn'];
+const COOP_IT = ['Una squadra', 'La piena', 'Caselle a rischio e sparite', 'La volpe', 'Il contadino', 'Il tuo turno'];
+
+test('on a desktop every Mode\'s "How to play" stands in the lobby\'s right column, with no button (GDD 31 rule 1c)', async ({ page }) => {
   test.setTimeout(240_000);
   for (const m of MODES) {
     const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+    await page.setViewportSize({ width: 1280, height: 720 });
     await toLobby(page, m.name, m.ruleset);
-    await page.locator('.lobby .howtobtn').click();
-    const panel = page.locator('.matchinfo .howtopanel');
-    await expect(panel.locator('h2')).toHaveText(`How to play: ${m.name}`);
-    expect(await panel.locator('.howto section').count(), m.slug).toBeGreaterThanOrEqual(3);
+    const col = page.locator('.lobby .howto-col');
+    await expect(col).toBeVisible();
+    expect(await col.locator('.howto section').count(), m.slug).toBeGreaterThanOrEqual(3);
+    // Right of the options, at their height.
+    const opts = (await page.locator('.lobby .options-col').boundingBox())!, box = (await col.boundingBox())!;
+    expect(box.x, m.slug).toBeGreaterThan(opts.x + opts.width - 1);
+    expect(Math.abs(box.y - opts.y), m.slug).toBeLessThan(4);
+    await expect(page.locator('.lobby .howtobtn')).toBeHidden();
     await page.screenshot({ path: `production/qa/evidence/howto-lobby-${m.slug}-${DAY}.png` });
-    await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1); });
-    await expect(page.locator('.matchinfo')).toBeHidden();
-    // Esc closed the panel only: the lobby is still there.
-    await expect(page.locator('.lobby')).toBeVisible();
     expect(errors, m.slug).toEqual([]);
   }
+});
+
+test('on a tablet the "How to play" is in view too: on the right held flat, under the columns held upright (GDD 31 rule 1c)', async ({ page }) => {
+  for (const [w, h, where] of [[1180, 820, 'right'], [1024, 768, 'right'], [820, 1180, 'under']] as const) {
+    const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+    await page.setViewportSize({ width: w, height: h });
+    await toLobby(page, MODES[3].name, MODES[3].ruleset);
+    const col = page.locator('.lobby .howto-col');
+    await expect(col).toBeVisible();
+    await expect(page.locator('.lobby .howtobtn')).toBeHidden();
+    const players = (await page.locator('.lobby .players-col').boundingBox())!, box = (await col.boundingBox())!;
+    if (where === 'right') expect(box.x, `${w}x${h}`).toBeGreaterThan(players.x + players.width);
+    else expect(box.y, `${w}x${h}`).toBeGreaterThan(players.y + players.height);
+    await page.screenshot({ path: `production/qa/evidence/howto-lobby-tablet-${w}x${h}-${DAY}.png` });
+    expect(errors, `${w}x${h}`).toEqual([]);
+  }
+});
+
+test('on a phone the "How to play" is behind a button, and Esc closes it back to the lobby (GDD 31 rule 1c)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toLobby(page, MODES[3].name, MODES[3].ruleset);
+  await expect(page.locator('.lobby .howto-col')).toBeHidden();
+  await page.locator('.lobby .howtobtn').click();
+  const panel = page.locator('.matchinfo .howtopanel');
+  await expect(panel.locator('h2')).toHaveText(`How to play: ${MODES[3].name}`);
+  await expect(panel.locator('.howto h3')).toHaveText(COOP_EN);
+  // The panel scrolls: its last paragraph and "Close" can be reached.
+  await panel.locator('.close').scrollIntoViewIfNeeded();
+  await expect(panel.locator('.close')).toBeInViewport();
+  await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1); });
+  await expect(page.locator('.matchinfo')).toBeHidden();
+  await expect(page.locator('.lobby')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('the cooperative "How to play" names the roles, in Italian too, by day and by night, on a desktop and a phone', async ({ page }) => {
@@ -57,17 +95,11 @@ test('the cooperative "How to play" names the roles, in Italian too, by day and 
       const errors = await open(page, 'manual=1&cheap=1&scene=menu&seed=5&ai=3', { ui_theme: ui, language: lang });
       await page.setViewportSize({ width: 1280, height: 720 });
       await toLobby(page, lang === 'en' ? MODES[3].name : MODES[3].it, lang === 'en' ? MODES[3].ruleset : MODES[3].rulesetIt!);
-      await page.locator('.lobby .howtobtn').click();
-      const titles = page.locator('.matchinfo .howto h3');
-      await expect(titles).toHaveText(lang === 'en'
-        ? ['One team', 'The flood', 'Tiles at risk and gone', 'The fox', 'The farmer', 'Your turn']
-        : ['Una squadra', 'La piena', 'Caselle a rischio e sparite', 'La volpe', 'Il contadino', 'Il tuo turno']);
+      await expect(page.locator('.lobby .howto-col .howto h3')).toHaveText(lang === 'en' ? COOP_EN : COOP_IT);
       await page.screenshot({ path: `production/qa/evidence/howto-coop-${lang}-${ui}-desktop-${DAY}.png` });
       await page.setViewportSize({ width: 390, height: 844 });
-      // On a phone the panel scrolls: its last paragraph and "Close" can be reached.
-      await page.locator('.matchinfo .howtopanel .close').scrollIntoViewIfNeeded();
-      await expect(page.locator('.matchinfo .howtopanel .close')).toBeInViewport();
-      await page.locator('.matchinfo .howtopanel').evaluate(e => { e.scrollTop = 0; });
+      await page.locator('.lobby .howtobtn').click();
+      await expect(page.locator('.matchinfo .howto h3')).toHaveText(lang === 'en' ? COOP_EN : COOP_IT);
       await page.screenshot({ path: `production/qa/evidence/howto-coop-${lang}-${ui}-phone-${DAY}.png` });
       expect(errors, `${lang} ${ui}`).toEqual([]);
     }

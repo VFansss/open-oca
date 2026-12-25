@@ -917,7 +917,7 @@ export class Hud {
         ${view.room ? roomBar(view.room.bar, t) : ''}
         <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
           <div class="chosenbtns">${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}<button class="entry change">${t('lobby_change')}</button></div></div>
-        <div class="cols">
+        <div class="cols${view.howToPlay ? ' withhow' : ''}">
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
             ${view.lookPicker ? html`<p class="lookhint">${t('lobby_look_hint')}</p>` : ''}
@@ -933,6 +933,7 @@ export class Hud {
             ${rotation}${themeRow}
             ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
+          ${view.howToPlay ? html`<section class="col howto-col"><h2>${t('howto_open')}</h2><div class="howtobox" tabindex="0">${howToPlayList(view.howToPlay.items)}</div></section>` : ''}
         </div>
         <div class="startrow">
           <button class="entry back">${t('back')}</button>
