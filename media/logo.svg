@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Open Oca logo">
+  <defs>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6d88c"/>
+      <stop offset="50%" stop-color="#dfae52"/>
+      <stop offset="100%" stop-color="#a8762c"/>
+    </linearGradient>
+    <radialGradient id="faceGrad" cx="46%" cy="38%" r="64%">
+      <stop offset="0%" stop-color="#473c5e"/>
+      <stop offset="65%" stop-color="#302842"/>
+      <stop offset="100%" stop-color="#211b2e"/>
+    </radialGradient>
+    <linearGradient id="gooseGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="#f7efe2"/>
+      <stop offset="100%" stop-color="#e5d5bc"/>
+    </linearGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#efe3cf"/>
+      <stop offset="100%" stop-color="#d5c0a0"/>
+    </linearGradient>
+    <linearGradient id="beakGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f69464"/>
+      <stop offset="100%" stop-color="#d9604a"/>
+    </linearGradient>
+  </defs>
+  <polygon points="82,18 174,18 242,86 242,178 174,246 82,246 14,178 14,86" fill="#7d5620"/>
+  <polygon points="82,10 174,10 242,78 242,170 174,238 82,238 14,170 14,78" fill="url(#rimGrad)" stroke="#211b2e" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="89,25 167,25 227,85 227,163 167,223 89,223 29,163 29,85" fill="url(#faceGrad)" stroke="#f6d88c" stroke-opacity="0.38" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M52 152A80 80 0 1 1 204 148" fill="none" stroke="#f6d88c" stroke-opacity="0.16" stroke-width="6" stroke-linecap="round" stroke-dasharray="18 14"/>
+  <circle cx="128" cy="40" r="6" fill="#e8838f"/>
+  <circle cx="212" cy="124" r="6" fill="#7fb8e0"/>
+  <circle cx="128" cy="208" r="6" fill="#9ccf8a"/>
+  <circle cx="44" cy="124" r="6" fill="#f2c46d"/>
+  <ellipse cx="126" cy="184" rx="58" ry="13" fill="#181322" fill-opacity="0.55"/>
+  <path d="M74 176Q126 190 178 176" fill="none" stroke="#f2c46d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M164 78L194 85Q197 87 194 91L166 95Z" fill="url(#beakGrad)" stroke="#211b2e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M64 142C56 126 66 116 82 124C94 130 108 130 122 122C132 116 134 98 132 82C130 62 145 50 161 54C175 58 178 73 172 86C167 96 161 104 163 118C166 135 174 145 166 161C158 176 136 182 112 182C84 182 70 165 64 142Z" fill="url(#gooseGrad)" stroke="#211b2e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M86 140C102 132 132 134 148 148C134 166 102 168 86 154Z" fill="url(#wingGrad)" stroke="#c5ab86" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M96 149C110 146 126 148 138 153" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="155" cy="73" r="5.2" fill="#211b2e"/>
+  <circle cx="156.8" cy="71.2" r="1.8" fill="#ffffff"/>
+  <path d="M145 50L143 39L151 44L156 36L161 44L169 39L167 50Z" fill="#f6d068" stroke="#211b2e" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>
