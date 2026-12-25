@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { angleTo, holeFor, Statue } from '../../../src/world/components/statue';
 import { statueFit } from '../../../src/world/components/board-scene';
 
-const TUNING = { turnSpeed: 2.5, reactSeconds: 0.6, reactScale: 0.06 };
+const TUNING = { turnSpeed: 2.5, leapSeconds: 1, leapDistance: 1.1, leapHeight: 0.5 };
 const CAMERA = { fov: 42, distance: 8.5, height: 7.5 };
 
 function lookingDown(): THREE.PerspectiveCamera {
@@ -68,9 +68,7 @@ describe('Statue', () => {
   it('is as tall as asked, and its pedestal no wider than the room it is given', () => {
     const s = new Statue(3, 0.5, TUNING);
     expect(s.height).toBeCloseTo(3);
-    s.object.geometry.computeBoundingBox();
-    const box = s.object.geometry.boundingBox!.clone().applyMatrix4(s.object.matrix.compose(s.object.position, s.object.quaternion, s.object.scale));
-    expect(box.max.y).toBeCloseTo(3, 1);
+    expect(new THREE.Box3().setFromObject(s.object, true).max.y).toBeCloseTo(3, 1);
     s.dispose();
   });
 
@@ -88,15 +86,30 @@ describe('Statue', () => {
     expect(still.moving).toBe(false);
   });
 
-  it('its jolt ends after the configured time and leaves the size as it was', () => {
+  it('leaps at its prey, farthest where it is highest, and lands back on the pedestal', () => {
     const s = new Statue(3, 1, TUNING);
-    const before = s.object.scale.clone();
-    s.jolt();
-    s.update(0.3, false);
-    expect(s.object.scale.x).toBeGreaterThan(before.x);
-    s.update(0.4, false);
+    s.lookAt(0, 1);
+    s.leap(1, 0);
+    let far = { ahead: 0, up: 0 }, facing = 0;
+    for (let n = 0; n < 50; n++) {
+      s.update(0.016, false);
+      if (s.offset.ahead > far.ahead) { far = s.offset; facing = s.facing; }
+    }
+    expect(far.ahead).toBeCloseTo(TUNING.leapDistance, 1);
+    expect(far.up).toBeCloseTo(TUNING.leapHeight, 1);
+    expect(facing).toBeCloseTo(Math.PI / 2);
+    for (let n = 0; n < 300; n++) s.update(0.016, false);
+    expect(s.offset).toEqual({ ahead: 0, up: 0 });
+    expect(s.facing).toBeCloseTo(0, 2); // back to the player of the turn
     expect(s.moving).toBe(false);
-    expect(s.object.scale.toArray()).toEqual(before.toArray());
+  });
+
+  it('does not leap with reduced motion', () => {
+    const s = new Statue(3, 1, TUNING);
+    s.leap(1, 0);
+    s.update(0.4, true);
+    expect(s.offset).toEqual({ ahead: 0, up: 0 });
+    expect(s.moving).toBe(false);
   });
 
   it('keeps at most one hole for each seat', () => {

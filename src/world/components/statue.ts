@@ -2,7 +2,7 @@
 // seen from every side. Today the game builds a fox; a pack's GLB may take its place later.
 // Drawing only: it reads the match through the board, never the director.
 // - It turns toward the player of the turn (at once with reduced motion).
-// - It gives a jolt when its actor acts.
+// - Its fox leaps off the pedestal at the prey when its actor strikes, and lands back on it.
 // - Where it stands in front of a pawn it opens a round hole, so no pawn is ever hidden.
 
 import * as THREE from 'three';
@@ -31,6 +31,15 @@ function part(geo: THREE.BufferGeometry, color: string, at: [number, number, num
   m.scale.set(...scale);
   return m;
 }
+
+/** The top of the pedestal before scaling: where the fox stands, and what it leaps from. */
+const PEDESTAL_TOP = 1.41;
+
+/** The leap, as shares of its time: crouching until `off`, in the air until `land`, then settling. */
+const LEAP = { off: 0.28, land: 0.84, squash: 0.2, lean: 0.75 } as const;
+
+/** A statue's two parts: what stays still and what leaps. */
+export interface StatueFigure { readonly pedestal: THREE.Group; readonly fox: THREE.Group }
 
 type Point = [number, number, number];
 
@@ -62,17 +71,19 @@ function egg(at: Point, r: number, color: string, tilt = 0): THREE.Mesh {
  * stolen egg, the head cocked, the tail curling up behind. It stands on a stepped stone
  * pedestal: low-poly, flat faces, facing +Z, its pedestal on the ground at the origin.
  */
-export function foxFigure(): THREE.Group {
-  const g = new THREE.Group();
+export function foxFigure(): StatueFigure {
+  const pedestal = new THREE.Group();
   const cyl = (top: number, bottom: number, h: number, seg = 8): THREE.CylinderGeometry => new THREE.CylinderGeometry(top, bottom, h, seg);
   // The pedestal, three steps of stone.
-  g.add(part(cyl(0.95, 1.0, 0.35), COLORS.stoneDark, [0, 0.175, 0]));
-  g.add(part(cyl(0.72, 0.78, 0.9), COLORS.stone, [0, 0.8, 0]));
-  g.add(part(cyl(0.82, 0.82, 0.16), COLORS.stoneTop, [0, 1.33, 0]));
+  pedestal.add(part(cyl(0.95, 1.0, 0.35), COLORS.stoneDark, [0, 0.175, 0]));
+  pedestal.add(part(cyl(0.72, 0.78, 0.9), COLORS.stone, [0, 0.8, 0]));
+  pedestal.add(part(cyl(0.82, 0.82, 0.16), COLORS.stoneTop, [0, 1.33, 0]));
+  // The stolen egg under its foot stays here when the fox leaps.
+  pedestal.add(egg([0.36, 1.7, 0.38], 0.29, COLORS.egg));
+  const g = new THREE.Group();
   // The leg it stands on, and the one with its foot on the stolen egg.
   g.add(limb([-0.24, 3.4, 0], [-0.4, 2.5, 0.12], 0.32, 0.2, COLORS.fur), knob([-0.4, 2.5, 0.12], 0.2, COLORS.fur));
   g.add(limb([-0.4, 2.5, 0.12], [-0.36, 1.55, -0.1], 0.18, 0.13, COLORS.paw), part(new THREE.BoxGeometry(0.32, 0.18, 0.52), COLORS.paw, [-0.36, 1.5, 0.05]));
-  g.add(egg([0.36, 1.7, 0.38], 0.29, COLORS.egg));
   g.add(limb([0.24, 3.4, 0.05], [0.52, 3.1, 0.85], 0.32, 0.2, COLORS.fur), knob([0.52, 3.1, 0.85], 0.21, COLORS.fur));
   g.add(limb([0.52, 3.1, 0.85], [0.38, 2.28, 0.4], 0.18, 0.13, COLORS.paw), part(new THREE.BoxGeometry(0.32, 0.18, 0.52), COLORS.paw, [0.38, 2.2, 0.52], [0.15, 0, 0]));
   // The body: hips pushed to one side, the chest out, cream down the front.
@@ -97,7 +108,7 @@ export function foxFigure(): THREE.Group {
   g.add(egg([1.6, 6.18, 0.72], 0.42, COLORS.gold, -0.12));
   g.add(limb([0.06, 5.4, 0.14], [0.08, 6.1, 0.22], 0.42, 0.32, COLORS.fur, 8));
   g.add(foxHead());
-  return g;
+  return { pedestal, fox: g };
 }
 
 /** The head, cocked toward the golden egg: cream cheeks, a long snout, half-closed amber eyes, a fang. */
@@ -126,17 +137,22 @@ function foxHead(): THREE.Group {
 export interface Hole { x: number; y: number; r: number; depth: number }
 
 /**
- * The statue: one mesh, its colours baked, a shader that cuts the holes and adds its night glow.
- * `update` turns it and plays its jolt; `setHoles` takes the pawns' holes each frame.
+ * The statue: two meshes (pedestal and fox), their colours baked, one shader that cuts the holes and
+ * adds the night glow. `update` turns it and plays its leap; `setHoles` takes the pawns' holes each frame.
  */
 export class Statue {
-  readonly object: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  readonly object = new THREE.Group();
+  private readonly pedestal: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  private readonly fox: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   private readonly holes = { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
   private readonly holeCount = { value: 0 };
   private readonly glow = { value: 0 };
   private yaw = 0;
   private wantYaw: number | null = null;
+  /** Seconds into the leap, or -1 when it stands. */
   private react = -1;
+  private leapFrom = 0;
+  private leapYaw = 0;
   private readonly baseScale: number;
   /** The figure's own height before scaling: the ground to the tips of the ears. */
   private readonly figureHeight: number;
@@ -146,12 +162,17 @@ export class Statue {
   /**
    * @param height the statue's height in table units (GDD 35 rule 27g)
    * @param footRadius the widest the pedestal may be, so it stays off the innermost tiles
-   * @param tuning turn speed, jolt and glow (data/config.json `statue`)
+   * @param tuning turn speed and leap (data/config.json `statue`)
    */
-  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; reactSeconds: number; reactScale: number }) {
+  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number }) {
+    const bake = (part: THREE.Group): THREE.BufferGeometry => {
+      const geo = bakeColored(part);
+      part.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
+      return geo;
+    };
     const figure = foxFigure();
-    const geo = bakeColored(figure);
-    figure.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
+    // The fox's own origin is under its feet, so it crouches and leans from there.
+    const foxGeo = bake(figure.fox).translate(0, -PEDESTAL_TOP, 0);
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     material.onBeforeCompile = shader => {
       shader.uniforms.holes = this.holes;
@@ -174,12 +195,15 @@ export class Statue {
   }`)
         .replace('#include <opaque_fragment>', '  outgoingLight += diffuseColor.rgb * nightGlow;\n#include <opaque_fragment>');
     };
-    geo.computeBoundingBox();
-    this.figureHeight = geo.boundingBox!.max.y;
+    foxGeo.computeBoundingBox();
+    this.figureHeight = foxGeo.boundingBox!.max.y + PEDESTAL_TOP;
     this.baseScale = height / this.figureHeight;
     // A statue the view keeps short stands stockier, up to the room the innermost tiles leave.
     this.wideScale = Math.min(this.baseScale * STOCKY, Math.max(0.2, footRadius) / PEDESTAL_RADIUS);
-    this.object = new THREE.Mesh(geo, material);
+    this.pedestal = new THREE.Mesh(bake(figure.pedestal), material);
+    this.fox = new THREE.Mesh(foxGeo, material);
+    this.fox.position.y = PEDESTAL_TOP;
+    this.object.add(this.pedestal, this.fox);
     this.object.scale.set(this.wideScale, this.baseScale, this.wideScale);
     this.object.name = 'statue';
   }
@@ -193,8 +217,20 @@ export class Statue {
     this.wantYaw = Math.atan2(x, z);
   }
 
-  /** The jolt when the statue's actor acts (GDD 35 rule 27h). */
-  jolt(): void { this.react = 0; }
+  /** The fox leaps toward the point (x, z) of the table, its prey (GDD 35 rule 27h); straight ahead without one. */
+  leap(x = 0, z = 0): void {
+    this.react = 0;
+    this.leapFrom = this.yaw;
+    this.leapYaw = Math.hypot(x, z) < 1e-3 ? this.yaw : Math.atan2(x, z);
+  }
+
+  /** Whether both parts cast and take shadows. */
+  setShadows(on: boolean): void { for (const m of [this.pedestal, this.fox]) m.castShadow = m.receiveShadow = on; }
+
+  /** How far off the pedestal the fox is, in table units: ahead and up (for the checks). */
+  get offset(): { ahead: number; up: number } {
+    return { ahead: this.fox.position.z * this.wideScale, up: (this.fox.position.y - PEDESTAL_TOP) * this.baseScale };
+  }
 
   /** The night glow: 0 by day, up to the tuning's share at night. */
   setGlow(v: number): void { this.glow.value = v; }
@@ -212,30 +248,44 @@ export class Statue {
   /** The direction it faces, in radians around the vertical axis (for the checks). */
   get facing(): number { return this.yaw; }
 
-  /** True while it turns or jolts: the table must keep drawing. */
+  /** True while it turns or leaps: the table must keep drawing. */
   get moving(): boolean { return this.react >= 0 || (this.wantYaw !== null && Math.abs(angleTo(this.yaw, this.wantYaw)) > 1e-3); }
 
-  /** Moves the turn and the jolt on by `dt` seconds; `still` (reduced motion) turns at once and does not jolt. */
+  /** Moves the turn and the leap on by `dt` seconds; `still` (reduced motion) turns at once and does not leap. */
   update(dt: number, still: boolean): void {
-    if (this.wantYaw !== null) {
+    if (still) this.react = -1;
+    if (this.react >= 0) {
+      this.react += dt;
+      if (this.react >= this.tuning.leapSeconds) this.react = -1;
+    }
+    this.pose(this.react < 0 ? 0 : this.react / this.tuning.leapSeconds);
+    if (this.react >= 0) {
+      // It turns to its prey while it crouches, and only after the leap back to the player of the turn.
+      const k = Math.min(1, this.react / this.tuning.leapSeconds / LEAP.off);
+      this.yaw = this.leapFrom + angleTo(this.leapFrom, this.leapYaw) * k * k * (3 - 2 * k);
+      this.object.rotation.y = this.yaw;
+    } else if (this.wantYaw !== null) {
       const delta = angleTo(this.yaw, this.wantYaw);
       const step = still ? delta : Math.sign(delta) * Math.min(Math.abs(delta), Math.max(Math.abs(delta) * this.tuning.turnSpeed * dt, 0.15 * dt));
       this.yaw += step;
       this.object.rotation.y = this.yaw;
     }
-    if (this.react >= 0) {
-      this.react += dt;
-      const t = this.react / this.tuning.reactSeconds;
-      const swell = still || t >= 1 ? 0 : Math.sin(t * Math.PI) * this.tuning.reactScale;
-      this.object.scale.set(this.wideScale * (1 + swell), this.baseScale * (1 + swell * 0.5), this.wideScale * (1 + swell));
-      if (t >= 1 || still) { this.react = -1; this.object.scale.set(this.wideScale, this.baseScale, this.wideScale); }
-    }
+  }
+
+  /** The fox at share `t` of its leap: crouched, out over the tiles (farthest where it is highest), back, settled. */
+  private pose(t: number): void {
+    const bump = (from: number, to: number): number => t <= from || t >= to ? 0 : Math.sin((t - from) / (to - from) * Math.PI);
+    const air = bump(LEAP.off, LEAP.land), low = bump(0, LEAP.off) + 0.6 * bump(LEAP.land, 1);
+    this.fox.position.set(0, PEDESTAL_TOP + air * this.tuning.leapHeight / this.baseScale, air * this.tuning.leapDistance / this.wideScale);
+    this.fox.rotation.x = air * LEAP.lean;
+    this.fox.scale.set(1 + low * LEAP.squash / 2, 1 - low * LEAP.squash, 1 + low * LEAP.squash / 2);
   }
 
   /** Frees its geometry and material. */
   dispose(): void {
-    this.object.geometry.dispose();
-    this.object.material.dispose();
+    this.pedestal.geometry.dispose();
+    this.fox.geometry.dispose();
+    this.fox.material.dispose();
     this.object.removeFromParent();
   }
 }

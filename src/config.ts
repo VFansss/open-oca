@@ -27,7 +27,7 @@ export interface CameraTuning {
 }
 
 /** GDD 35 rules 27g–27i: the statue at the centre of the table. */
-export interface StatueTuning { frameShare: number; holeRadius: number; turnSpeed: number; reactSeconds: number; reactScale: number; nightGlow: number }
+export interface StatueTuning { frameShare: number; holeRadius: number; turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; nightGlow: number }
 
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
 export interface FeedbackTuning {
@@ -230,7 +230,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     },
     statue: {
       frameShare: r.statue.frame_share.value, holeRadius: r.statue.hole_radius.value, turnSpeed: r.statue.turn_speed.value,
-      reactSeconds: r.statue.react_seconds.value, reactScale: r.statue.react_scale.value, nightGlow: r.statue.night_glow.value,
+      leapSeconds: r.statue.leap_seconds.value, leapDistance: r.statue.leap_distance.value, leapHeight: r.statue.leap_height.value, nightGlow: r.statue.night_glow.value,
     },
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,

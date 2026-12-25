@@ -371,8 +371,13 @@ secondi: è da giocare tra una partita seria e l'altra.
      pietra a gradoni, low-poly a facce piatte come il resto del tavolo, con i
      colori della volpe (arancio, petto e punta della coda chiari, zampe
      scure). Guarda sempre il giocatore del turno, girandosi piano; con
-     "Movimento ridotto" si gira di colpo. Quando il suo attore agisce, fa un
-     piccolo scatto (con "Movimento ridotto", niente scatto). Di notte ha un
+     "Movimento ridotto" si gira di colpo. Quando il suo attore trascina
+     indietro qualcuno, chiusa la carta **la volpe balza verso la vittima**
+     (decisione dell'utente, 2026-12-25): si accuccia girandosi verso di lei,
+     salta in avanti oltre il giro di caselle più interno e ricade sul
+     piedistallo, che resta fermo con l'uovo rubato. Se la carta non muove
+     nessuno balza subito, diritto davanti a sé. Con "Movimento ridotto"
+     niente balzo. Di notte ha un
      leggero bagliore suo, così resta visibile.
 27i. **Il buco.** Dove la statua copre una pedina, nella statua si apre un buco
      rotondo attorno alla pedina, con il bordo sfumato, e si vede attraverso:
@@ -586,6 +591,7 @@ GDD 31 (etichetta).
 | pesi dell'IA | `config.json` `ai.coop_*` | 1, 4, 1 | 0–10 | quanto l'IA aiuta invece di correre (C4) |
 | altezza della statua | `rules.json` `actors[].statue.height` | 9 | 2–20 | quanto domina il tavolo, entro l'inquadratura (27g) |
 | inquadratura della statua | `data/config.json` `statue.frame_share` | 0,85 | 0,4–1 | quota dell'altezza visibile al centro che la statua può occupare (27g) |
+| balzo della statua | `data/config.json` `statue.leap_seconds`, `leap_distance`, `leap_height` | 1,1 s; 1,1; 0,5 | 0,4–2; 0–2; 0–1 | quanto dura, quanto lontano e quanto in alto salta la volpe (27h) |
 | buco nella statua | `data/config.json` `statue.hole_radius` | 0,85 | 0,3–2 | quanto si vede attorno a una pedina coperta (27i) |
 | lampi al secondo | `data/config_timing.json` `tile_risk_blink_hz` | 1,5 | 0,5–2 | quanto si nota "a rischio" (mai sopra 2: regola 27d) |
 

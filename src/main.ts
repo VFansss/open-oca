@@ -1826,6 +1826,9 @@ function showDayClock(instant: boolean): void {
   hud.setClock(formatMinute(dayClock.minute), night >= 0.5);
 }
 
+/** The loop of the statue's actor whose card was shown and whose prey has not moved yet (GDD 35 rule 27h). */
+let statueLoop: GameEvent['loopId'] | null = null;
+
 /** Puts one event on screen, when the controller says its turn has come. */
 function show(e: GameEvent): void {
   const d = director!, b = board!;
@@ -1856,6 +1859,8 @@ function show(e: GameEvent): void {
       // In turbo the pawn hops as fast as the screen goes on, so it lands before the next event.
       b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (speed() !== 'off' ? config.timing.turboSpeed : 1), e.cause);
       b.movePill(e.from, e.to);
+      // GDD 35 rule 27h: the statue leaps at whom its actor drags back, now that the card has closed.
+      if (e.loopId === statueLoop) { b.statueLeap(e.playerId); statueLoop = null; }
       break;
     case 'landed':
       if (e.tileType) { b.pulseTile(e.index); tone(660, 0.1); }
@@ -1870,8 +1875,12 @@ function show(e: GameEvent): void {
       const qColor = questionColor(d, e.loopId);
       // A card for nobody in particular comes from an actor: its name and its group's colour (GDD 35 rule 7).
       const actor = subject ? null : actorOfEvent(played ?? pack, ev.id);
-      // GDD 35 rule 27h: the statue of the actor that acts gives its jolt.
-      if (actor && (played ?? pack).rules.actors?.find(a => a.id === actor.id)?.statue) board?.statueJolt();
+      // GDD 35 rule 27h: the statue of the actor that acts leaps at its prey when the prey moves; with no prey, at once.
+      statueLoop = null;
+      if (actor && (played ?? pack).rules.actors?.find(a => a.id === actor.id)?.statue) {
+        if (cardEntries(d.log, d.log.indexOf(e)).some(x => x.type === 'moved')) statueLoop = e.loopId;
+        else b.statueLeap(null);
+      }
       const color = qColor ?? (subject ? seats.find(s => s.id === subject)?.color ?? directorColor
         : actor ? actor.color ?? hud.groupColor(actor.group) : directorColor);
       const who = !subject ? (actor ? actorName(played ?? pack, actor.id, read, k => i18n.t(k)) : i18n.t('director')) : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
