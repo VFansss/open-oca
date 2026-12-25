@@ -40,3 +40,26 @@ describe('coop balance smoke (GDD 35 AC-12)', () => {
     }
   }
 });
+
+describe('the help cards of the turn (GDD 35 rule 21)', () => {
+  it('"you skip this turn" costs the turn about to be played: nobody rolls or skips before', () => {
+    const setup = resolveSetup(classicPack(), { ruleset: 'coop-one', theme: 'openoca', players: 3 });
+    const saysThisTurn = (label: unknown): boolean => JSON.stringify(label).includes('you skip this turn');
+    let helped = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const seats = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, controller: 'ai' as const, aiLevel: 'normal' as const }));
+      const d = new Director({ pack: setup.pack, players: seats, seed, matchId: 'help' });
+      const rng = makeRng(seed + 5);
+      d.start();
+      for (let i = 0; i < MAX_STEPS && d.phase !== 'over'; i++) d.act(aiAction(d, rng, T)!);
+      d.log.forEach((e, at) => {
+        if (e.type !== 'chose' || !saysThisTurn(d.eventOf(e.loopId)?.options?.[e.option]?.label ?? '')) return;
+        const next = d.log.slice(at).find(x => x.type === 'rolled' || x.type === 'skipped' || x.type === 'matchOver')!;
+        if (next.type === 'matchOver') return; // the push won the match
+        expect([next.type, 'playerId' in next ? next.playerId : null], `seed ${seed}`).toEqual(['skipped', e.playerId]);
+        helped++;
+      });
+    }
+    expect(helped).toBeGreaterThan(0);
+  });
+});

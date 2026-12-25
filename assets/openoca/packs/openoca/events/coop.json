@@ -160,7 +160,7 @@
           "effects": []
         },
         {
-          "label": "Push a teammate 3 ahead (you skip your next turn)",
+          "label": "Push a teammate 3 ahead (you skip this turn)",
           "effects": [
             {
               "type": "move",
@@ -188,7 +188,7 @@
           ]
         },
         {
-          "label": "Dive in and free a teammate (you skip your next turn)",
+          "label": "Dive in and free a teammate (you skip this turn)",
           "effects": [
             {
               "type": "release",

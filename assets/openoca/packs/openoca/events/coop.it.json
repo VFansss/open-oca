@@ -66,13 +66,13 @@
           "label": "Tira e basta"
         },
         {
-          "label": "Spingi un compagno di 3 (salti il prossimo turno)"
+          "label": "Spingi un compagno di 3 (salti questo turno)"
         },
         {
           "label": "Tutti gli altri avanti di 1, tu indietro di 2"
         },
         {
-          "label": "Tuffati e libera un compagno (salti il prossimo turno)"
+          "label": "Tuffati e libera un compagno (salti questo turno)"
         }
       ]
     }
