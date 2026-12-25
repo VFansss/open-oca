@@ -279,6 +279,8 @@ export interface MenuView {
   readonly packProblems: readonly string[];
   /** The hidden debug mode is on: the version line says so (GDD 22 rule 5d). */
   readonly debug: boolean;
+  /** What is not as usual, under "Options" (GDD 22 rule 5e): empty hides the line. */
+  readonly notes: readonly string[];
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -747,6 +749,7 @@ export class Hud {
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="primary toonline">${t('menu_online')}</button>
           <button class="entry tooptions">${t('menu_options')}</button>
+          <button class="menunotes${view.notes.length ? '' : ' hidden'}">${view.notes.join(' · ')}</button>
           <button class="entry toloadpack">${t('menu_load_pack')}</button>
           <button class="entry tocredits">${t('menu_credits')}</button>
         </nav>
@@ -763,9 +766,19 @@ export class Hud {
     this.screen.querySelector('.toonline')!.addEventListener('click', () => this.cb.onOnline());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
+    this.screen.querySelector('.mainmenu .menunotes')!.addEventListener('click', () => this.cb.onOptions());
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.toloadpack')!.addEventListener('click', () => this.cb.onLoadPackScreen());
     this.screen.classList.remove('hidden');
+  }
+
+  /** Redraws the main menu's note under "Options" (GDD 22 rule 5e), when the menu is on screen. */
+  setMenuNotes(notes: readonly string[]): void {
+    const line = this.screen.querySelector<HTMLElement>('.mainmenu .menunotes');
+    if (!line) return;
+    const text = notes.join(' · ');
+    if (line.textContent !== text) line.textContent = text;
+    line.classList.toggle('hidden', notes.length === 0);
   }
 
   /**

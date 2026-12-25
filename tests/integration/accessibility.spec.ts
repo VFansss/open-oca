@@ -124,3 +124,38 @@ test('a gamepad plays the match: A rolls, the d-pad moves the focus, B opens the
   await page.screenshot({ path: 'production/qa/evidence/pause-pad-focus-2026-12-13.png' });
   expect(errors).toEqual([]);
 });
+
+test('under "Options" the main menu says what is not as usual: motion reduced by the device, the sound off (GDD 22 rule 5e)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu&lang=en');
+  const note = page.locator('.mainmenu .menunotes');
+  await expect(note).toHaveText('Reduced motion: on (from the device)');
+  // Right under "Options".
+  const opts = (await page.locator('.mainmenu .tooptions').boundingBox())!, box = (await note.boundingBox())!;
+  expect(box.y).toBeGreaterThan(opts.y + opts.height - 1);
+  expect(box.y - (opts.y + opts.height)).toBeLessThan(20);
+  await page.evaluate(() => { window.game!.press('KeyM'); window.game!.step(1); });
+  await expect(note).toHaveText('Reduced motion: on (from the device) · Sound off');
+  await page.screenshot({ path: 'production/qa/evidence/menu-notes-desktop-2026-12-25.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'production/qa/evidence/menu-notes-phone-2026-12-25.png' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // A tap opens the options; motion turned off there, only the sound is left.
+  await note.click();
+  await expect(page.locator('.optionspanel')).toBeVisible();
+  await page.locator('select[data-kind="reduce_motion"]').selectOption('off');
+  await page.locator('.optionspanel .back').click();
+  await expect(note).toHaveText('Sound off');
+  await page.evaluate(() => { window.game!.press('KeyM'); window.game!.step(1); });
+  await expect(note).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('with everything as usual the main menu shows no note (GDD 22 rule 5e)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu&lang=en');
+  await expect(page.locator('.mainmenu .tooptions')).toBeVisible();
+  await expect(page.locator('.mainmenu .menunotes')).toBeHidden();
+  expect(errors).toEqual([]);
+});

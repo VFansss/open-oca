@@ -100,6 +100,24 @@ finisce con "· **Debug**" e le schermate online mostrano il diario della
 connessione con "Copia il log" (GDD 6 regola 12). Nessun pulsante e nessuna
 voce di menu la annunciano: è per chi prova la rete.
 
+**5e. Cosa non è come al solito** *(richiesta dell'utente del 2026-12-25)*. Sotto
+"Opzioni" nel menu principale una riga piccola, in grigio, dice cosa sta
+cambiando il gioco rispetto al solito (`src/ui/menu-notes.ts`), in quest'ordine:
+- **Movimento ridotto: attivo (dal dispositivo)**: l'opzione è su "Come il
+  dispositivo" e il sistema chiede meno movimento (`prefers-reduced-motion`, GDD 24
+  regola 3). Con "Sì" scelto dal giocatore si legge solo "Movimento ridotto:
+  attivo"; con "No" non c'è;
+- **Audio disattivato** (`muted`, anche dal tasto `M`);
+- **Modalità performance**.
+
+Le voci stanno su una riga, separate da " · ". Con tutto come al solito la riga non c'è.
+Toccarla apre le Opzioni. Si aggiorna da sola se il sistema cambia idea, o al tasto `M`.
+Non elenca ciò che si vede già da sé: testo grande, colori per daltonici,
+contrasto alto, interfaccia chiara o scura. Perché c'è: il sistema chiede meno
+movimento anche senza che il giocatore lo sappia, per esempio in Desktop remoto o
+su una macchina virtuale, dove Windows spegne gli "Effetti animazione". Il dado
+che non rotola sembrava allora un guasto (playtest del 2026-12-25).
+
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
 sua in fondo con "Indietro". Tasti: Invio = Gioca (se avviabile), `Esc` =
@@ -291,6 +309,13 @@ riprendere").
   pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il
   formato).
+
+- **AC-14** — **GIVEN** il sistema che chiede meno movimento e l'opzione su "Come
+  il dispositivo", **WHEN** si apre il menu principale, **THEN** sotto "Opzioni" si
+  legge "Movimento ridotto: attivo (dal dispositivo)". Con `M` si aggiunge
+  "· Audio disattivato"; con "No" nelle Opzioni il movimento sparisce dalla riga;
+  con tutto come al solito la riga non c'è. *(unit `menu-notes.test.ts`, e2e
+  `accessibility.spec.ts`, screenshot desktop e telefono)*
 
 ## Open Questions
 
