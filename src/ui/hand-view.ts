@@ -263,11 +263,13 @@ export const HAND_CSS = `
 .pcard .nm { font-size: calc(var(--h) * .084); line-height: 1.1; text-align: center; max-width: 100%; }
 .hand .pcard .nm { padding: 0 14px; min-height: 2.2em; display: grid; place-items: center; }
 .pcard .art { flex: 1 1 0; min-height: 0; width: 100%; }
-.pcard .stats { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-top: 2px solid rgba(58,44,37,.35); padding-top: 4px; }
-.pcard .stats > span { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 3px; }
+/* Two halves of one width; where a sign and its number do not fit side by side (a wide font, a
+   furious card on a phone) the sign goes over the number, and nothing leaves the card. */
+.pcard .stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; border-top: 2px solid rgba(58,44,37,.35); padding-top: 4px; }
+.pcard .stats > span { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; align-content: end; column-gap: 3px; }
 .pcard .stats .stp { border-left: 2px solid rgba(58,44,37,.35); }
 .pcard .stats b { font-size: calc(var(--h) * .086); line-height: 1; white-space: nowrap; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
-.pcard .stats small { grid-column: 1 / -1; text-align: center; font-size: 12px; line-height: 1.2; color: #5a4a40; }
+.pcard .stats small { flex: 1 0 100%; text-align: center; font-size: 12px; line-height: 1.2; color: #5a4a40; }
 .pcard .sign { width: calc(var(--h) * .072); height: calc(var(--h) * .072); }
 /* The rolls that end the match, over the card's top edge: seen before choosing (GDD 36 rule 11). */
 .pcard .odds { position: absolute; left: -4px; right: -4px; bottom: calc(100% - 12px); display: flex; flex-direction: column; gap: 2px; align-items: center; }

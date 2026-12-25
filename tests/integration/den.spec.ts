@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { FONT_STACKS } from '../../src/ui/theme-css';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 const DAY = '2026-12-25';
@@ -196,6 +197,29 @@ test('charging on, somebody arrives and everybody loses (GDD 36 rules 1, 11, 13)
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  // Playtest build of 2026-12-25: with a serif theme "2–12" ran over the card's edge.
+  test('the widest numbers stay inside their half of the card, in every theme font', async ({ page }) => {
+    await open(page);
+    await startDen(page);
+    expect(await toHand(page)).toBe(true);
+    const over = await page.evaluate(fonts => {
+      const card = document.querySelectorAll<HTMLElement>('.hand .pcard')[2];
+      card.style.animation = 'none';
+      card.style.transform = 'none';
+      card.querySelectorAll('.stats b').forEach(b => { b.textContent = '4–24'; }); // a furious Charge
+      const box = card.getBoundingClientRect(), middle = box.left + box.width / 2;
+      return Object.entries(fonts).flatMap(([name, stack]) => {
+        card.style.fontFamily = stack;
+        return [...card.querySelectorAll('.stats b')].map(b => {
+          const text = document.createRange();
+          text.selectNodeContents(b);
+          const r = text.getBoundingClientRect(), damage = !!b.closest('.dmg');
+          return { name, over: Math.max(r.right - (damage ? middle : box.right), (damage ? box.left : middle) - r.left) };
+        });
+      }).filter(x => x.over > 0);
+    }, FONT_STACKS);
+    expect(over).toEqual([]);
+  });
   test('the fan fits the width and is played with the thumb', async ({ page }) => {
     const errors = await open(page, {}, { ui_theme: 'dark' });
     await startDen(page);
