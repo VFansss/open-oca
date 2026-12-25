@@ -46,6 +46,9 @@ dopo. Chi gioca col gamepad dal divano non deve mai prendere il mouse.
    subito la sua faccia senza rotolare, la luce del tavolo cambia di colpo
    invece di sfumare (GDD 19). I pedoni camminano ancora: il cammino è
    un'informazione, non decorazione.
+   Il sistema chiede meno movimento anche quando il giocatore non lo sa (Desktop
+   remoto, macchine virtuali, "prestazioni migliori" in Windows): il menu
+   principale lo dice sotto "Opzioni" (GDD 22 regola 5e).
 4. **Colori per daltonici** (`colorblind`): i colori dei giocatori del tema sono
    sostituiti dalla tavolozza Okabe–Ito (`accessibility.colorblind_players`, in
    ordine di posto), distinguibile con protanopia, deuteranopia e tritanopia. Le

@@ -39,6 +39,7 @@ import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './p
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
+import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
@@ -290,7 +291,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     applyVolumes();
     if (kind === 'music_volume') hud.setMusicQuick(v);
   },
-  onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); },
+  onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); hud.setMenuNotes(menuNotesNow()); },
   onGraphics: (kind, on) => {
     settings.set({ [kind]: on });
     if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
@@ -439,7 +440,12 @@ function menuView(): MenuView {
     packName: read(pack.manifest.name), presents: pack.manifest.id !== config.pack,
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
     debug: settings.value.debug,
+    notes: menuNotesNow(),
   };
+}
+/** The main menu's note under "Options", in the player's language (GDD 22 rule 5e). */
+function menuNotesNow(): string[] {
+  return menuNotes(settings.value, reducedMotion.matches).map(k => i18n.t(k));
 }
 
 
@@ -716,6 +722,7 @@ function applyAccess(): void {
   const s = settings.value;
   hud.setAccess(s.text_scale, still(), s.high_contrast);
   board?.setStill(still());
+  hud.setMenuNotes(menuNotesNow());
   if (controller) controller.readingScale = s.reading_scale;
 }
 /** One accessibility setting changed in the options: saved, and shown at once (GDD 24 rule 8). */
@@ -2029,6 +2036,7 @@ function step(): void {
   publishRoom();
   if (pressed('KeyM')) {
     muted = !muted; settings.set({ muted }); applyVolumes();
+    hud.setMenuNotes(menuNotesNow());
     if (hud.optionsFrom) openOptions();
   }
   if (tickCountdown()) {

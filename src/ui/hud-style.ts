@@ -314,6 +314,10 @@ export const HUD_CSS = `
 .entry { min-height: 44px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 700; padding: 8px 22px; cursor: pointer; }
 .entry:hover { background: var(--hover); }
 .mainmenu .entries { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 6px auto 0; width: min(300px, 100%); }
+/* GDD 22 rule 5e: what is not as usual, right under "Options"; a tap opens the options. */
+.mainmenu .menunotes { margin: -4px 0 0; padding: 2px 6px; border: 0; background: none; font: 12px/1.35 var(--font); color: var(--muted); cursor: pointer; text-align: center; }
+.mainmenu .menunotes:hover, .mainmenu .menunotes:focus-visible { color: var(--ink); text-decoration: underline; }
+.mainmenu .menunotes.hidden { display: none; }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .creditspanel { text-align: left; width: min(820px, calc(100vw - 32px)); }
