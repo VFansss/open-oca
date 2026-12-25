@@ -183,6 +183,10 @@ const Flood = z.strictObject({
   per_level: z.optional(z.array(int(0, 10)).check(z.minLength(1), z.maxLength(20))),
   ahead_span: z.optional(int(1, 99)),
   gone_effects: z.array(Effect),
+  /** Rule 18b: the steps it takes to cross a gone tile (1, the default, as any tile). */
+  cross_cost: z.optional(int(1, 6)),
+  /** Rule 18c: a tile at risk gives way, gone, under whoever stops on it. */
+  collapse_on_landing: z.optional(z.boolean()),
 });
 const MaxRounds = z.nullable(int(1, 9999));
 const MaxChain = int(1, 20);

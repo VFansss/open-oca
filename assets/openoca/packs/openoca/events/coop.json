@@ -69,30 +69,38 @@
     {
       "id": "fox-bite",
       "title": "The fox bites",
-      "text": "The fox catches whoever lags behind: stuck until a teammate frees them.",
+      "text": "The fox bites whoever lags behind and drags them back 3 tiles.",
       "target": "current",
       "effects": [
         {
-          "type": "trap",
+          "type": "move",
+          "by": -3,
           "who": "last"
         }
       ]
     },
     {
       "id": "fox-lurks",
-      "title": "The fox lurks",
-      "text": "The fox sniffs the air and waits in the reeds.",
+      "title": "The fox nips",
+      "text": "The fox nips at the heels of whoever lags behind: back 1 tile.",
       "target": "current",
-      "effects": []
+      "effects": [
+        {
+          "type": "move",
+          "by": -1,
+          "who": "last"
+        }
+      ]
     },
     {
       "id": "fox-pounce",
       "title": "The fox pounces",
-      "text": "The fox leaps at whoever lags behind.",
+      "text": "The fox leaps at whoever lags behind: back 3 tiles.",
       "target": "current",
       "effects": [
         {
-          "type": "trap",
+          "type": "move",
+          "by": -3,
           "who": "last"
         }
       ]

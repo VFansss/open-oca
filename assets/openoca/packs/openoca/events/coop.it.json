@@ -25,17 +25,17 @@
     {
       "id": "fox-bite",
       "title": "La volpe morde",
-      "text": "La volpe acchiappa chi è rimasto indietro: resta fermo finché un compagno non lo libera."
+      "text": "La volpe morde chi è rimasto indietro e lo trascina indietro di 3 caselle."
     },
     {
       "id": "fox-lurks",
-      "title": "La volpe si apposta",
-      "text": "La volpe annusa l'aria e aspetta tra le canne."
+      "title": "La volpe pizzica",
+      "text": "La volpe morde i talloni di chi è rimasto indietro: 1 casella indietro."
     },
     {
       "id": "fox-pounce",
       "title": "La volpe balza",
-      "text": "La volpe salta addosso a chi è rimasto indietro."
+      "text": "La volpe salta addosso a chi è rimasto indietro: 3 caselle indietro."
     }
   ],
   "farmer": [

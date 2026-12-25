@@ -1171,7 +1171,7 @@ export class Hud {
    * The end of a match. `teamWon`, in a team's match (GDD 35 rule 25), is its result: the title says
    * it, and the players are listed with no places, each home or where they stopped.
    */
-  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false, teamWon: boolean | null = null): void {
+  showResults(ranking: string[], rows: PlayerRow[], seconds: number, playlist: PlaylistView | null = null, wins: ReadonlyMap<string, number> = new Map(), debug = false, teamWon: boolean | null = null, why: string | null = null): void {
     const t = this.tr.t.bind(this.tr);
     const team = teamWon !== null;
     const attr = [...this.pack.attributes.values()].find(a => a.visible !== false);
@@ -1194,6 +1194,7 @@ export class Hud {
     const standings = html`<ol>${list}</ol>`;
     const title = team ? t(teamWon ? 'results_team_won' : 'results_team_lost') : t('results_title');
     setHtml(this.screen, html`<div class="panel results${log ? ' haslog' : ''}${team ? (teamWon ? ' team won' : ' team lost') : ''}"><h2>${title}</h2>
+      ${why ? html`<p class="why">${why}</p>` : ''}
       ${playlist ? html`<p class="playlistpos">${t('results_playlist', { n: playlist.n, total: playlist.total, name: playlist.name })}</p>` : ''}
       <p class="duration">${t('match_duration', { time: formatDuration(seconds) })}</p>
       ${log ? html`<div class="resultcols"><div>${standings}</div><section class="matchlog" hidden><header><small>${t('log_title')}</small>

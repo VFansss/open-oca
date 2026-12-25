@@ -42,8 +42,8 @@
       "icon": "star",
       "presence": {
         "chance": {
-          "min": 100,
-          "max": 100
+          "min": 60,
+          "max": 70
         },
         "every": 1,
         "per": "round"
@@ -96,6 +96,8 @@
       {
         "type": "trap"
       }
-    ]
+    ],
+    "cross_cost": 2,
+    "collapse_on_landing": true
   }
 }

@@ -93,6 +93,51 @@ describe('a gone tile is a trap (GDD 35 rule 18, AC-05)', () => {
   });
 });
 
+describe('water slows and at-risk tiles give way (GDD 35 rules 18b–18c, AC-05b)', () => {
+  const sink = { 2: [{ type: 'flood', count: 1, where: 'near_subject' }, { type: 'flood', count: 1, where: 'near_subject' }] } as Record<number, Effects>;
+  const wet = (o: { cross?: number; collapse?: boolean; tiles?: Record<number, Effects> }): Pack => {
+    const pack = coopPack({ tiles: o.tiles ?? sink });
+    const flood = { ...pack.rules.flood!, ...(o.cross ? { cross_cost: o.cross } : {}), ...(o.collapse ? { collapse_on_landing: true } : {}) };
+    return { ...pack, rules: { ...pack.rules, flood } };
+  };
+
+  it('crossing a gone tile takes two steps of the roll', () => {
+    const d = play(wet({ cross: 2 }), 2, scriptedRng([die(2), die(4)]));
+    roll(d); // a sinks 2
+    roll(d); // b rolls 4 from 0: 1, then 2 in the water (two steps), then 3
+    expect(d.player('b').pos).toBe(3);
+    expect(of(d, 'moved').at(-1)!.path).toEqual([1, 2, 3]);
+    expect(d.player('b').trapped).toBeNull();
+  });
+
+  it('a roll that runs out in the water stops there: trapped', () => {
+    const d = play(wet({ cross: 2 }), 2, scriptedRng([die(2), die(3)]));
+    roll(d);
+    roll(d); // b rolls 3: 1, then 2 takes the last two steps
+    expect(d.player('b').pos).toBe(2);
+    expect(d.player('b').trapped).toBe(2);
+  });
+
+  it('whoever stops on a tile at risk sinks it and falls in', () => {
+    const d = play(wet({ collapse: true, tiles: { 2: [{ type: 'flood', count: 1, where: 'near_subject' }] } }), 2, scriptedRng([die(2), die(2)]));
+    roll(d); // a lands on 2: healthy, then the flood puts it at risk
+    expect(d.tileState(2)).toBe('at_risk');
+    expect(d.player('a').trapped).toBeNull();
+    roll(d); // b stops on 2, at risk: it gives way
+    expect(d.tileState(2)).toBe('gone');
+    expect(d.player('b').trapped).toBe(2);
+    expect(of(d, 'tileState').at(-1)).toMatchObject({ tile: 2, state: 'gone' });
+  });
+
+  it('without the rules, water and tiles at risk change nothing of a move', () => {
+    const d = play(wet({ tiles: { 2: [{ type: 'flood', count: 1, where: 'near_subject' }] } }), 2, scriptedRng([die(2), die(2)]));
+    roll(d);
+    roll(d); // b stops on 2, at risk: it holds, and the flood on it sinks it under b, who stays dry
+    expect(d.player('b').pos).toBe(2);
+    expect(d.player('b').trapped).toBeNull();
+  });
+});
+
 describe('who an effect reaches (GDD 35 rules 11–13, AC-06)', () => {
   it('`who: last` traps the free player furthest behind', () => {
     const bite: EventDef = { id: 'bite', title: 'bite', text: 'bite', target: 'current', effects: [{ type: 'trap', who: 'last' }] };

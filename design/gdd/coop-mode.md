@@ -206,8 +206,19 @@ secondi: è da giocare tra una partita seria e l'altra.
 17. **Una casella sparita** perde gli effetti del suo tipo e ha invece quelli di
     `rules.flood.gone_effects` (openoca: `[{ "type": "trap" }]`). Chi ci si
     **ferma** cade in acqua: è in trappola, con le regole di oggi (GDD 7 regola
-    6). Passarci sopra non fa niente. Chi è già fermo su una casella quando
-    sparisce non cade: la trappola scatta solo all'arrivo.
+    6). Chi è già fermo su una casella quando sparisce non cade: la trappola
+    scatta solo all'arrivo.
+17b. **L'acqua rallenta** (`rules.flood.cross_cost`, openoca 2; playtest del
+    2026-12-25: "ci siamo passati sopra senza troppi cazzi"). Entrare in una
+    casella sparita costa `cross_cost` passi invece di uno, avanti e indietro,
+    con il dado o con un effetto. Se i passi finiscono dentro l'acqua, ci si
+    ferma lì e si cade in trappola: un 3 da due caselle prima dell'acqua ci
+    finisce dentro (1 + 2), un 4 la attraversa. Con 1, il valore di prima,
+    l'acqua si attraversa come una casella qualunque.
+17c. **Una casella a rischio cede** (`rules.flood.collapse_on_landing`, openoca
+    sì): chi ci si **ferma** la fa sparire (voce `tileState gone`) e cade in
+    acqua, con gli effetti di `gone_effects`. Passarci sopra no. "A rischio"
+    vuol dire "non fermarti qui".
 18. **Ripescare** è l'effetto `release` con `who: chosen, among: trapped`: il
     ripescato è libero e al suo turno riparte da lì. Vale anche la regola di
     oggi: chi si ferma sulla casella di un giocatore in trappola lo libera e ci
@@ -248,7 +259,9 @@ secondi: è da giocare tra una partita seria e l'altra.
     senza via d'uscita si apre già da sola se nessuno può liberarla (GDD 7
     regola 6), quindi la partita non si blocca mai. La schermata dei risultati
     (GDD 22) dice **"Ce l'avete fatta, insieme!"** o **"La squadra ha perso"**
-    (testi del gioco), senza posti: per ogni giocatore "In salvo", "In trappola
+    (testi del gioco) e, se ha perso, **perché**, sotto il titolo: "La piena:
+    Acqua 8 su 8", "Tempo scaduto: 40 round giocati" o "Sono tutti in
+    trappola" (playtest del 2026-12-25: "ho perso e non so perché"). Senza posti: per ogni giocatore "In salvo", "In trappola
     sulla casella N" o la casella dove si è fermato. Niente titoli né numeri
     della partita (versione snella). Il log ha `teamResult { won }`, e in coop
     la riga "vince X" non c'è; le vittorie per posto della lobby non contano
@@ -261,15 +274,23 @@ secondi: è da giocare tra una partita seria e l'altra.
     - **Tabellone** `coop-30`: 30 caselle in linea, senza arrivo esatto; 4
       caselle del contadino (alle 7, 14, 21, 26); il resto normali.
     - **Attori**, in quest'ordine:
-      1. `flood`, "La piena": `per: round`, `every: 1`, `chance 100–100`
-         (agisce sempre, a ogni fine round: per round e non per turno, così non
-         corre più forte con più giocatori). Gruppo `flood`, quattro eventi:
+      1. `flood`, "La piena": `per: round`, `every: 1`, `chance 60–70`
+         (a fine round, per round e non per turno, così non corre più forte con
+         più giocatori; era 100–100, abbassata il 2026-12-25 quando acqua e
+         caselle a rischio sono diventate pericolose, regole 17b–17c). Gruppo `flood`, quattro eventi:
          "Pioggia" (`flood level ahead`), "Infiltrazioni" (`flood level
          random`), "Temporale" e "Acquazzone" (`level +1`, poi `flood level`
          `random` e `ahead`).
       2. `fox`, "La volpe": `per: round`, `every: 1`, `chance 50–70`,
-         `from_round 3`. Gruppo `fox`: `trap` a `last` ("La volpe morde chi è
-         rimasto indietro"); a volte invece fiuta e non fa niente.
+         `from_round 3`. Gruppo `fox`: `move −3` a `last` ("La volpe morde
+         chi è rimasto indietro e lo trascina indietro di 3", due eventi) e
+         `move −1` a `last` ("La volpe pizzica"). Prima era una trappola a
+         `last`, ma chi è ultimo non ha nessuno dietro che lo liberi e la
+         trappola senza via d'uscita si apre da sola al suo turno (GDD 7
+         regola 6): il morso non costava niente (playtest del 2026-12-25: "la
+         volpe attacca ma non vedo succedere niente"). Trascinato indietro, si
+         vede: la pedina torna indietro con la pillola "−3", e può finire in
+         acqua o su una casella a rischio.
       3. `farmer`, "Il contadino": senza presenza. Un innesco `tile_landed` sul
          tipo `farmer` lancia il gruppo `farmer` con il giocatore come
          soggetto: un evento a scelta tra "Asciuga 2 caselle" (`drain 2
@@ -532,7 +553,10 @@ GDD 31 (etichetta).
 
 | Manopola | Dove | openoca | Range sicuro | Effetto |
 |---|---|---|---|---|
-| `actors[].presence.chance` | `rules.json` | piena 100, volpe 50–70 | 0–100 | quanto spesso agisce un attore |
+| `actors[].presence.chance` | `rules.json` | piena 60–70, volpe 50–70 | 0–100 | quanto spesso agisce un attore |
+| `rules.flood.cross_cost` | `rules.json` / Regolamento | 2 | 1–6 | quanto rallenta l'acqua; 1 la spegne (17b) |
+| `rules.flood.collapse_on_landing` | `rules.json` / Regolamento | sì | sì/no | se una casella a rischio cede sotto chi si ferma (17c) |
+| morso della volpe | `events/coop.json` | −3, −3, −1 | −1 – −6 | quanto fa male la volpe |
 | `actors[].presence.every` | `rules.json` | piena 2, volpe 1 | 1–6 | ogni quanti turni o round estrae |
 | `actors[].from_round` | `rules.json` | volpe 3 | 1–6 | quando entra in gioco |
 | `win.lose.at_least` | `rules.json` / Regolamento | 8 (tutti), 5 (uno) | 4–10 | quanto dura la partita prima della sconfitta per acqua (C3) |
@@ -571,6 +595,27 @@ Nel bersaglio a 4 e 6 giocatori *Tutti per oca*, a 2 *Oca per tutti*; fuori
 il playtest ("lo vedremo"). La prova automatica (`coop-balance.test.ts`)
 controlla solo che nessuna riga sia sempre vinta o sempre persa.
 
+**Misura del 2026-12-25**, dopo il primo playtest (regole 17b–17c, il morso
+che trascina indietro, la piena al 60–70%; 1000 partite per riga):
+
+| Regolamento | Giocatori | Vittorie | Round | Cadute in acqua | Morsi della volpe |
+|---|---|---|---|---|---|
+| Tutti per oca | 1 | 95% | 11,9 | 3,0 | 3,4 |
+| Tutti per oca | 2 | 73% | 17,2 | 7,9 | 6,7 |
+| Tutti per oca | 4 | 53% | 19,8 | 10,3 | 7,0 |
+| Tutti per oca | 6 | 53% | 20,3 | 10,7 | 8,2 |
+| Oca per tutti | 1 | 62% | 10,3 | 3,4 | 2,5 |
+| Oca per tutti | 2 | 68% | 9,4 | 4,7 | 3,3 |
+| Oca per tutti | 4 | 79% | 7,9 | 5,8 | 2,7 |
+| Oca per tutti | 6 | 87% | 7,1 | 6,5 | 2,3 |
+
+Prima le cadute in acqua erano circa 1 a partita a 4 giocatori, e il morso
+teneva fermi in media 1,9 loop prima di aprirsi da solo. *Tutti per oca* ora è
+nel bersaglio da 2 a 6 giocatori, salvo 2 (73%); *Oca per tutti* resta facile
+con molti giocatori, come prima. Con la piena al 100% *Tutti per oca* a 4
+giocatori scendeva all'8%: la causa della sconfitta è il livello dell'acqua,
+non le caselle sparite (abbassare `per_level` cambiava poco).
+
 ## Acceptance Criteria
 
 | # | Criterio | Prova |
@@ -580,6 +625,7 @@ controlla solo che nessuna riga sia sempre vinta o sempre persa.
 | AC-03 | Un pack con il blocco `director` si carica con l'avviso `director_renamed` e gioca come con l'attore equivalente; con `director` e `actors` dà `director_and_actors` | unit |
 | AC-04 | `flood` porta una casella sana a rischio e una a rischio a sparita; `drain` la riporta sana; via e arrivo non cambiano mai | unit |
 | AC-05 | Chi si ferma su una casella sparita è in trappola; chi ci passa sopra no; chi era già sopra quando è sparita no | unit |
+| AC-05b | Con `cross_cost 2` attraversare l'acqua costa due passi e un tiro che finisce dentro ci cade; con `collapse_on_landing` chi si ferma su una casella a rischio la fa sparire e cade; senza, niente cambia | unit `coop.test.ts` |
 | AC-06 | `who: last` tocca il giocatore libero più indietro; `who: chosen` offre solo i bersagli ammessi da `among` e il regista rifiuta un bersaglio non ammesso | unit |
 | AC-07 | *Oca per tutti* finisce con `teamResult won` al primo arrivo | unit |
 | AC-08 | *Tutti per oca* finisce con `teamResult won` solo quando sono arrivati tutti | unit |

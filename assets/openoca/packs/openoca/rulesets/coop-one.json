@@ -32,6 +32,8 @@
       {
         "type": "trap"
       }
-    ]
+    ],
+    "cross_cost": 2,
+    "collapse_on_landing": true
   }
 }

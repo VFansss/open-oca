@@ -269,6 +269,7 @@ export const HUD_CSS = `
 .fsbtn:not(.corner):hover, .fsbtn:not(.corner):focus-visible { color: var(--ink); border-color: var(--line2); }
 .uitoggle svg { width: 100%; height: 100%; display: block; }
 .panel .duration { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.panel.results .why { margin: -4px 0 8px; font-weight: 600; color: var(--ink); }
 .menu .panel .duration { margin: 0; }
 .entry { min-height: 44px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 700; padding: 8px 22px; cursor: pointer; }
 .entry:hover { background: var(--hover); }
