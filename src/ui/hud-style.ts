@@ -267,10 +267,10 @@ export const HUD_CSS = `
     radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 35%, transparent), transparent) center bottom / 100% 14px no-repeat scroll,
     var(--field); }
 .lobby .howtobox:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
-.lobby .howto-col .howto section { padding: 8px 0; border: none; border-radius: 0; background: none; border-bottom: 1px solid var(--line2); }
+.lobby .howto-col .howto section { padding: 6px 0; border: none; border-radius: 0; background: none; border-bottom: 1px solid var(--line2); }
 .lobby .howto-col .howto section:last-child { border-bottom: none; }
 .lobby .howto-col .howto h3 { font-size: 14px; }
-.lobby .howto-col .howto p { font-size: 13px; line-height: 1.4; }
+.lobby .howto-col .howto p { font-size: 13px; line-height: 1.35; margin-top: 2px; }
 .lobby .chosenrow .howtobtn { display: none; }
 @media (min-width: 1000px) {
   .lobby .howtobox { max-height: calc(100dvh / var(--text-scale, 1) - 290px); }

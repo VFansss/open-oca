@@ -4,15 +4,15 @@
   "how_to_play": [
     {
       "title": "Lo scopo",
-      "text": "Il tabellone gira in tondo. Sei categorie, sei piume: vince chi le raccoglie tutte e sei."
+      "text": "Raccogli le sei piume, una per categoria. Il tabellone gira in tondo."
     },
     {
       "title": "Le domande",
-      "text": "Fermati su una casella colorata e rispondi a una domanda della sua categoria. Giusto: prendi la sua piuma. Giusto su una piuma che hai già: tiri ancora una volta. Sbagliato: il turno passa."
+      "text": "Sulle caselle colorate rispondi: giusto prendi la piuma. Giusto su una che hai già: tiri ancora."
     },
     {
-      "title": "Le altre caselle",
-      "text": "Le caselle sorpresa pescano qualcosa che succede per strada. Nel pozzo esci con un numero pari."
+      "title": "Altre caselle",
+      "text": "Sorpresa: succede qualcosa. Pozzo: esci con un pari."
     }
   ]
 }

@@ -337,13 +337,21 @@ export const ClockSetting = z.discriminatedUnion('type', [
 ]);
 export type ClockSetting = z.infer<typeof ClockSetting>;
 
+/**
+ * GDD 14 rule 20b: "How to play" stays short, read at a glance in a lobby column: at most this
+ * many paragraphs, each title and text at most this many characters (longer is a warning).
+ */
+export const HOW_TO_PLAY_MAX = 6;
+export const HOW_TO_PLAY_TITLE_CHARS = 24;
+export const HOW_TO_PLAY_TEXT_CHARS = 140;
+
 /** GDD 14 rule 20: a Mode, what is played. `extends` is resolved before this shape is checked. */
 export const ModeDef = z.strictObject({
   id,
   name: Text,
   description: z.optional(Text),
   /** GDD 14 rule 20b: "How to play", a few short paragraphs, each with its title: the roles and the rules that matter. */
-  how_to_play: z.optional(z.array(z.strictObject({ title: Text, text: Text })).check(z.minLength(1), z.maxLength(8))),
+  how_to_play: z.optional(z.array(z.strictObject({ title: Text, text: Text })).check(z.minLength(1), z.maxLength(HOW_TO_PLAY_MAX))),
   board: refPath,
   tiles: Ref,
   attributes: Ref,

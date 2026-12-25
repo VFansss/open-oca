@@ -32,8 +32,8 @@ async function toLobby(page: Page, mode: string, ruleset: string): Promise<void>
   await expect(page.locator('.lobby')).toBeVisible();
 }
 
-const COOP_EN = ['One team', 'The flood', 'Tiles at risk and gone', 'The fox', 'The farmer', 'Your turn'];
-const COOP_IT = ['Una squadra', 'La piena', 'Caselle a rischio e sparite', 'La volpe', 'Il contadino', 'Il tuo turno'];
+const COOP_EN = ['One team', 'The flood', 'Sinking tiles', 'The fox', 'The farmer', 'Your turn'];
+const COOP_IT = ['Una squadra', 'La piena', 'Caselle che affondano', 'La volpe', 'Il contadino', 'Il tuo turno'];
 
 test('on a desktop every Mode\'s "How to play" stands in the lobby\'s right column, with no button (GDD 31 rule 1c)', async ({ page }) => {
   test.setTimeout(240_000);

@@ -1,30 +1,30 @@
 {
   "name": "Tutti contro la volpe",
-  "description": "Giocate tutti in una squadra contro lo stagno. A ogni round la piena può colpire: l'acqua sale e le caselle affondano, la volpe trascina indietro chi resta indietro, il contadino dà una mano. Arrivate in fondo prima che l'acqua riempia lo stagno.",
+  "description": "Una squadra contro lo stagno: l'acqua sale, le caselle affondano, la volpe trascina indietro chi resta indietro. Arrivate in fondo prima che si riempia.",
   "how_to_play": [
     {
       "title": "Una squadra",
-      "text": "Giocate insieme, contro lo stagno: si vince tutti o si perde tutti. In Tutti per oca dovete arrivare in fondo tutti; in Oca per tutti basta uno."
+      "text": "Si vince o si perde tutti, entro 40 round. Tutti per oca: arrivate tutti. Oca per tutti: ne basta uno."
     },
     {
       "title": "La piena",
-      "text": "A fine round la piena colpisce spesso. Ogni sua carta rovina delle caselle, tante più quanto più l'acqua è alta; il temporale e l'acquazzone alzano anche l'acqua di 1. Quando l'acqua arriva al limite (8, o 5 in Oca per tutti) lo stagno è pieno e la squadra perde."
+      "text": "A fine round può rovinare caselle e alzare l'acqua. Acqua a 8 (5 in Oca per tutti): la squadra perde."
     },
     {
-      "title": "Caselle a rischio e sparite",
-      "text": "Una casella a rischio, gialla e nera, cede se ti fermi sopra: affonda e ci cadi dentro. Una casella sparita, col contorno tratteggiato, costa 2 passi per attraversarla, e se il tuo movimento finisce lì dentro ci cadi. Chi è in acqua aspetta che un compagno si fermi sulla sua casella, o il contadino."
+      "title": "Caselle che affondano",
+      "text": "Giallo-nera: cede se ti fermi sopra. Tratteggiata: costa 2 passi, e chi ci finisce resta lì finché un compagno non si ferma sopra."
     },
     {
       "title": "La volpe",
-      "text": "Dal round 3 la volpe caccia l'ultimo: lo trascina indietro di 3 caselle, o di 1 quando pizzica soltanto. Non lasciate indietro nessuno."
+      "text": "Dal round 3 trascina indietro l'ultimo. Restate vicini."
     },
     {
       "title": "Il contadino",
-      "text": "Le caselle 7, 14, 21 e 26 sono del contadino. Fermati lì e scegli: asciugare due caselle vicino a te, aprire la chiusa per abbassare l'acqua di 1, o ripescare un compagno dall'acqua."
+      "text": "Sulle caselle 7, 14, 21 e 26: asciuga due caselle, abbassa l'acqua di 1 o ripesca un compagno."
     },
     {
       "title": "Il tuo turno",
-      "text": "Prima di tirare puoi aiutare: spingere un compagno di 3 caselle avanti, o tuffarti a liberarne uno, saltando il turno dopo; oppure portare avanti di 1 tutti gli altri mentre tu torni indietro di 2. Dopo 40 round la partita finisce comunque, persa."
+      "text": "Prima di tirare puoi aiutare un compagno: la carta dice come e quanto costa."
     }
   ]
 }

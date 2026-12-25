@@ -5,15 +5,15 @@
   "how_to_play": [
     {
       "title": "The goal",
-      "text": "The board goes round and round. Six categories, six feathers: whoever collects all six wins."
+      "text": "Collect the six feathers, one per category. The board goes round."
     },
     {
-      "title": "The questions",
-      "text": "Stop on a coloured tile and answer a question of its category. Right: you take its feather. Right on a feather you already hold: roll once more. Wrong: the turn passes."
+      "title": "Questions",
+      "text": "On a coloured tile you answer: right takes its feather. Right on one you hold: roll again."
     },
     {
-      "title": "The other tiles",
-      "text": "Surprise tiles draw something that happens on the way. In the well you climb out with an even number."
+      "title": "Other tiles",
+      "text": "Surprise: something happens. Well: an even number gets you out."
     }
   ],
   "board": "boards/quiz-42.json",

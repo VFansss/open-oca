@@ -5,15 +5,15 @@
   "how_to_play": [
     {
       "title": "La corsa",
-      "text": "La stessa oca su un tabellone corto di 40 caselle. Niente arrivo esatto: vince il primo che raggiunge o supera la fine."
+      "text": "40 caselle, niente arrivo esatto: vince il primo che arriva in fondo."
     },
     {
       "title": "Caselle e monete",
-      "text": "Le caselle funzionano come nella classica: oca, dado fortunato, salti, sosta, pozzo. Parti con 100 monete; a 0 vai in bancarotta e torni alla partenza."
+      "text": "Come nella classica: 100 monete, a 0 bancarotta."
     },
     {
       "title": "La notte",
-      "text": "La partita segue un orologio. Di notte il regista si sveglia: all'inizio di un round sì e uno no, una volta su due, butta una sorpresa sul tavolo, oltre alle sue solite carte."
+      "text": "Di notte il regista butta sorprese anche a inizio round."
     }
   ]
 }

@@ -1,31 +1,31 @@
 {
   "id": "coop",
   "name": "Everyone against the fox",
-  "description": "You all play as one team against the pond. Every round the flood may strike: the water rises and the tiles sink, the fox drags back whoever lags behind, the farmer lends a hand. Reach the end before the water fills the pond.",
+  "description": "One team against the pond: the water rises, tiles sink, the fox drags back whoever lags. Reach the end before the pond fills.",
   "how_to_play": [
     {
       "title": "One team",
-      "text": "You play together, against the pond: everyone wins or everyone loses. In All for goose all of you must reach the end; in Goose for all one is enough."
+      "text": "All win or all lose, within 40 rounds. All for goose: everyone home. Goose for all: one is enough."
     },
     {
       "title": "The flood",
-      "text": "At the end of a round the flood often strikes. Every card of it ruins tiles, the more the higher the water; the storm and the downpour also raise the water by 1. When the water reaches its limit (8, or 5 in Goose for all) the pond is full and the team loses."
+      "text": "After a round it may ruin tiles and raise the water. Water at 8 (5 in Goose for all): the team loses."
     },
     {
-      "title": "Tiles at risk and gone",
-      "text": "A tile at risk, yellow and black, gives way if you stop on it: it sinks and you fall in. A gone tile, with a dashed outline, costs 2 steps to cross, and if your move ends inside it you fall in. Whoever is in the water waits for a teammate to stop on their tile, or for the farmer."
+      "title": "Sinking tiles",
+      "text": "Yellow-black: it gives way if you stop on it. Dashed: costs 2 steps, and ending there traps you until a teammate stops there."
     },
     {
       "title": "The fox",
-      "text": "From round 3 the fox hunts whoever is last: it drags them back 3 tiles, or 1 when it only nips. Do not leave anyone behind."
+      "text": "From round 3 it drags the last one back. Stay close."
     },
     {
       "title": "The farmer",
-      "text": "Tiles 7, 14, 21 and 26 are the farmer's. Stop there and choose: dry two tiles near you, open the sluice to lower the water by 1, or fish a teammate out of the water."
+      "text": "On tiles 7, 14, 21 and 26: dry two tiles, lower the water by 1, or fish a teammate out."
     },
     {
       "title": "Your turn",
-      "text": "Before rolling you can help: push a teammate 3 tiles ahead, or dive in and free a teammate, and skip your next turn; or move everyone else 1 ahead while you go 2 back. The match also ends, lost, after 40 rounds."
+      "text": "Before rolling you may help a teammate: the card says how and what it costs."
     }
   ],
   "board": "boards/coop-30.json",
