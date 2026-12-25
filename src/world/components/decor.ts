@@ -472,7 +472,26 @@ function car(d: Decor, x: number, z: number, a: number, color: string): void {
   for (const [wx, wz] of [[0.2, 0.15], [-0.2, 0.15], [0.2, -0.15], [-0.2, -0.15]]) g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8).rotateX(Math.PI / 2), '#1c1e22', wx, 0.06, wz));
   g.position.set(x, -0.1, z);
   g.rotation.y = a;
+  g.name = 'car';
   d.solid.add(g);
+}
+
+/** Downtown's parking lots: how many, their size (`deep` away from the table), and where the cars stand. */
+const LOTS = { count: 6, turn: 0.25, from: 2.4, deep: 1.6, wide: 2.6, bays: 4, bay: 0.6, row: 0.4 } as const;
+
+/** The middle of parking lot `i`: its angle and its distance from the centre of a table of `radius`. */
+function lotSpot(radius: number, i: number): { a: number; r: number } {
+  return { a: (i / LOTS.count) * Math.PI * 2 + LOTS.turn, r: radius + LOTS.from + LOTS.deep / 2 };
+}
+
+/** How far from the centre a building `reach` wide around its middle must stand, at angle `a` and distance `r`, to leave the lots free. */
+function clearOfLots(radius: number, a: number, r: number, reach: number): number {
+  for (let i = 0; i < LOTS.count; i++) {
+    const lot = lotSpot(radius, i), out = r * Math.cos(a - lot.a), along = r * Math.sin(a - lot.a);
+    const edge = lot.r + LOTS.deep / 2 + reach;
+    if (out > 0 && out < edge && Math.abs(along) < LOTS.wide / 2 + reach) return edge / Math.cos(a - lot.a);
+  }
+  return r;
 }
 
 const CAR_COLORS = ['#e8e8ea', '#1c1e22', '#8a9098', '#b8322c', '#2c4c7c', '#e8b23a', '#4a6a54'];
@@ -499,8 +518,10 @@ function downtown(d: Decor, radius: number, rng: () => number, c: DecorColors, n
     // The camera stands about 8.5 out from the table's edge, looking in: between it and the table
     // the blocks stay low (they would hide the board); the skyscrapers rise beyond, the skyline
     // across the table that a zoom out shows.
-    const far = Math.min(1, Math.max(0, (Math.hypot(p.x, p.z) - radius - 7) / radius));
-    const w = 0.8 + rng() * 0.9, deep = 0.8 + rng() * 0.8, h = 0.7 + rng() * 0.9 + 11 * Math.pow(far, 0.8) * (0.6 + rng() * 0.4);
+    const w = 0.8 + rng() * 0.9, deep = 0.8 + rng() * 0.8;
+    const dist = clearOfLots(radius, p.a, Math.hypot(p.x, p.z), Math.hypot(w, deep) / 2 + 0.05), x = Math.cos(p.a) * dist, z = Math.sin(p.a) * dist;
+    const far = Math.min(1, Math.max(0, (dist - radius - 7) / radius));
+    const h = 0.7 + rng() * 0.9 + 11 * Math.pow(far, 0.8) * (0.6 + rng() * 0.4);
     const glass = rng() < 0.65, tower = new THREE.Group(), lit = new THREE.Group();
     tower.add(mesh(new THREE.BoxGeometry(w, h, deep), glass ? c.main : c.second, 0, h / 2 - 0.1, 0));
     // Floors: thin slabs on glass towers, lit office windows at night.
@@ -518,31 +539,32 @@ function downtown(d: Decor, radius: number, rng: () => number, c: DecorColors, n
       tip.position.y = h + 1.4;
       lit.add(tip);
     }
-    for (const g of [tower, lit]) { g.position.set(p.x, 0, p.z); g.rotation.y = -p.a; }
+    for (const g of [tower, lit]) { g.position.set(x, 0, z); g.rotation.y = -p.a; }
+    tower.name = 'tower';
     d.solid.add(tower);
     d.glow.add(lit);
-    if (rng() < 0.35) d.halos.push({ at: new THREE.Vector3(p.x, h * 0.5, p.z), color: neon(i) });
+    if (rng() < 0.35) d.halos.push({ at: new THREE.Vector3(x, h * 0.5, z), color: neon(i) });
   }
-  // Parking lots between the road and the towers: bays, and cars in most of them.
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + 0.25, r = radius + 2.85;
+  // Parking lots between the road and the towers: two rows of bays, nose to nose, and cars in most of them.
+  for (let i = 0; i < LOTS.count; i++) {
+    const { a, r } = lotSpot(radius, i), first = -(LOTS.bays * LOTS.bay) / 2;
     const lot = new THREE.Group();
-    lot.add(mesh(new THREE.BoxGeometry(0.9, 0.02, 2.6), '#5a5e64', 0, 0, 0));
-    for (let k = 0; k < 5; k++) {
-      lot.add(mesh(new THREE.BoxGeometry(0.4, 0.01, 0.03), '#f2f2ee', 0.22, 0.015, -1.2 + k * 0.6), mesh(new THREE.BoxGeometry(0.4, 0.01, 0.03), '#f2f2ee', -0.22, 0.015, -1.2 + k * 0.6));
+    lot.add(mesh(new THREE.BoxGeometry(LOTS.deep, 0.02, LOTS.wide), '#5a5e64', 0, 0, 0));
+    for (let k = 0; k <= LOTS.bays; k++) for (const side of [-1, 1]) {
+      lot.add(mesh(new THREE.BoxGeometry(0.66, 0.01, 0.03), '#f2f2ee', side * LOTS.row, 0.015, first + k * LOTS.bay));
     }
     lot.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r);
     lot.rotation.y = -a;
     d.solid.add(lot);
-    for (let k = 0; k < 4; k++) for (const side of [-1, 1]) {
+    for (let k = 0; k < LOTS.bays; k++) for (const side of [-1, 1]) {
       if (rng() < 0.3) continue;
-      const along = -0.9 + k * 0.6, ca = Math.cos(a), sa = Math.sin(a), rr = r + side * 0.22;
+      const along = first + (k + 0.5) * LOTS.bay, ca = Math.cos(a), sa = Math.sin(a), rr = r + side * LOTS.row;
       car(d, ca * rr - sa * along, sa * rr + ca * along, -a, CAR_COLORS[Math.floor(rng() * CAR_COLORS.length)]);
     }
   }
-  // Cars along the kerb of the ring road.
+  // Cars along the kerb of the ring road, each in its own stretch so no two touch.
   for (let i = 0; i < 14; i++) {
-    const a = rng() * Math.PI * 2, r = radius + 2.12;
+    const a = ((i + 0.2 + rng() * 0.6) / 14) * Math.PI * 2, r = radius + 2.12;
     car(d, Math.cos(a) * r, Math.sin(a) * r, -a + Math.PI / 2, CAR_COLORS[i % CAR_COLORS.length]);
   }
   // Traffic lights and street lamps round the table.

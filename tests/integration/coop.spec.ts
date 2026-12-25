@@ -335,7 +335,7 @@ test('a lost team match says why under its title (GDD 35 rule 25, playtest of 20
   expect(errors).toEqual([]);
 });
 
-interface StatueState { statue: { height: number; facing: number; holes: number; moving: boolean; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null; scene: string; humanTurn: boolean }
+interface StatueState { statue: { height: number; facing: number; holes: number; moving: boolean; offset: { ahead: number; up: number }; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null; scene: string; humanTurn: boolean }
 const STATUE_DAY = '2026-12-23';
 
 test('the fox stands at the centre, seen in every theme by day and by night, on a desktop and a phone (GDD 35 AC-18)', async ({ page }) => {
@@ -402,11 +402,40 @@ test('the fox turns toward the player of the turn, at once with reduced motion (
       const s = g.state as StatueState;
       if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
       g.step(1, false);
-      out.push((g.state as StatueState).statue!.moving);
+      const now = (g.state as StatueState).statue!;
+      out.push(now.moving || now.offset.ahead > 0);
     }
     return out;
   });
   expect(moving.every(m => !m)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('the fox leaps at whom it drags back, once the card has closed (GDD 35 rule 27h)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+  await startCoop(page);
+  const leap = await page.evaluate(() => {
+    const g = window.game!;
+    const st = (): StatueState & { cardShown: boolean } => g.state as StatueState & { cardShown: boolean };
+    for (let n = 0; n < 60000; n++) {
+      if (st().scene !== 'play') return null;
+      if ((st().statue?.offset.ahead ?? 0) > 1) {
+        g.step(1);
+        return { ...st().statue!.offset, card: st().cardShown };
+      }
+      if (st().humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+    }
+    return null;
+  });
+  expect(leap).not.toBeNull();
+  expect(leap!.up).toBeGreaterThan(0.3);
+  expect(leap!.card).toBe(false);
+  await page.screenshot({ path: 'production/qa/evidence/coop-statue-leap-2026-12-25.png' });
+  // It lands back on its pedestal.
+  await page.evaluate(() => window.game!.step(60));
+  expect(await page.evaluate(() => (window.game!.state as StatueState).statue!.offset)).toEqual({ ahead: 0, up: 0 });
   expect(errors).toEqual([]);
 });
 

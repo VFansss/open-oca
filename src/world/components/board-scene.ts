@@ -170,8 +170,7 @@ export class BoardScene {
       // Rule 27g: never taller than the follow camera shows from the farthest tile, so its head is always in view.
       const fit = statueFit(cfg.camera, outer) * cfg.statue.frameShare;
       this.statue = new Statue(Math.min(statueOf.height, fit), inner - TILE_TOP_RADIUS - 0.12, cfg.statue);
-      this.statue.object.castShadow = shadows;
-      this.statue.object.receiveShadow = shadows;
+      this.statue.setShadows(shadows);
       this.scene.add(this.statue.object);
     }
     this.applyNight();
@@ -280,7 +279,7 @@ export class BoardScene {
         const dir = c.clone().sub(this.camera.position);
         ray.set(this.camera.position, dir.clone().normalize());
         ray.far = dir.length();
-        covered = ray.intersectObject(this.statue.object, false).length > 0;
+        covered = ray.intersectObject(this.statue.object, true).length > 0;
       }
       const inside = [...mark, ...ground].every(([x, y]) => x >= css.left && y >= css.top && x < css.right && y < css.bottom);
       out.push({ index, look: look as TileLook, mark, ground, clear: !onPawn && !covered && inside });
@@ -291,11 +290,18 @@ export class BoardScene {
   /** Reduced motion on or off (GDD 24 rule 3): on, a tile at risk keeps its stripes steady. */
   setStill(on: boolean): void { this.still = on; this.viewChanged = true; }
 
-  /** The statue gives its jolt: its actor acts (GDD 35 rule 27h). Nothing without a statue. */
-  statueJolt(): void { this.statue?.jolt(); }
+  /**
+   * The statue leaps at the pawn of `prey`, or straight ahead without one (GDD 35 rule 27h).
+   * Nothing without a statue or with reduced motion.
+   */
+  statueLeap(prey: string | null): void {
+    if (this.still) return;
+    const at = prey === null ? undefined : this.pawns.get(prey)?.group.position;
+    this.statue?.leap(at?.x, at?.z);
+  }
 
   /** The statue as the table shows it, for the checks; null without one. */
-  get statueLook(): { height: number; facing: number; holes: number; moving: boolean; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null {
+  get statueLook(): { height: number; facing: number; holes: number; moving: boolean; offset: { ahead: number; up: number }; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null {
     const s = this.statue;
     if (!s) return null;
     // How many pawns the statue stands in front of: the ones a hole must show (GDD 35 rule 27i).
@@ -309,14 +315,14 @@ export class BoardScene {
       const far = dir.length();
       ray.set(this.camera.position, dir.normalize());
       ray.far = far;
-      if (ray.intersectObject(s.object, false).length > 0) {
+      if (ray.intersectObject(s.object, true).length > 0) {
         hidden++;
         const v = at.clone().project(this.camera);
         hiddenAt.push([css.left + (v.x * 0.5 + 0.5) * css.width, css.top + (0.5 - v.y * 0.5) * css.height]);
       }
     }
     const head = new THREE.Vector3(0, s.height, 0).project(this.camera);
-    return { height: s.height, facing: s.facing, holes: s.openHoles, moving: s.moving, hidden, hiddenAt, headInView: Math.abs(head.x) <= 1 && Math.abs(head.y) <= 1 && head.z < 1 };
+    return { height: s.height, facing: s.facing, holes: s.openHoles, moving: s.moving, offset: s.offset, hidden, hiddenAt, headInView: Math.abs(head.x) <= 1 && Math.abs(head.y) <= 1 && head.z < 1 };
   }
 
   /** A short text rising over a pawn, like "+50". */
