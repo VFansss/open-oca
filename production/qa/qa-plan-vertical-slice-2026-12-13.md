@@ -108,10 +108,14 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 
 Il Vertical Slice è firmabile quando:
 
-- [ ] le suite della sezione 1 sono verdi sulla stessa build;
-- [ ] ogni prova della sezione 2 passa, o ha un bug S3/S4 accettato, o è tagliata
+- [x] le suite della sezione 1 sono verdi sulla stessa build (4210a51); la CI di `master`
+  si vede alla PR;
+- [x] ogni prova della sezione 2 passa, o ha un bug S3/S4 accettato, o è tagliata
   con una decisione scritta;
-- [ ] i tre playtest della sezione 3 sono scritti e passano;
-- [ ] nessun bug S1 o S2 è aperto in `production/qa/bugs.md`.
+- [x] i tre playtest della sezione 3 sono scritti e passano (le due domande per iscritto
+  spostate all'Alpha);
+- [x] nessun bug S1 o S2 è aperto in `production/qa/bugs.md`.
 
-Firma: _utente_ · data: ______ · esito: APPROVED / APPROVED WITH CONDITIONS / NOT APPROVED
+Firma: utente · data: 2026-12-25 · esito: **APPROVED WITH CONDITIONS**. Condizioni: la CI
+di `master` verde sulla PR del Vertical Slice e la pagina pubblicata provata su PC, telefono
+e Retroid dopo il merge. Gate: `production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`.

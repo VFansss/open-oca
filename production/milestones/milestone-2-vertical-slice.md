@@ -1,6 +1,6 @@
 # Milestone: 2 — Vertical Slice
 
-> **Stato**: Attiva (aperta il 2026-12-12; riscritta come checklist il 2026-12-13). Senza date: si chiude quando ogni casella è spuntata, o tagliata con una decisione scritta, e `/gate-check` passa. Si lavora per caselle (decisione dell'utente 2026-12-13: "da ora in poi ragioniamo in checkbox").
+> **Stato**: **Chiusa il 2026-12-25** (gate di milestone, CONCERNS accettati: `production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`). Aperta il 2026-12-12; riscritta come checklist il 2026-12-13. Senza date: si chiude quando ogni casella è spuntata, o tagliata con una decisione scritta, e `/gate-check` passa. Si lavora per caselle (decisione dell'utente 2026-12-13: "da ora in poi ragioniamo in checkbox").
 
 ## Obiettivo
 
@@ -92,10 +92,10 @@ Gli AC automatici sono verdi. Restano le prove a mano del
 - [x] Budget di prestazione in `project.yaml` (blocco `performance`, 2026-12-13).
 - [x] QA plan: [qa-plan-vertical-slice-2026-12-13.md](../qa/qa-plan-vertical-slice-2026-12-13.md) (2026-12-13).
 - [x] Le impostazioni restano dopo un ricaricamento (M-12, 2026-12-14). *Le prestazioni sono la casella M-11 sopra.*
-- [ ] **(tu)** QA sign-off: la sezione 5 del QA plan, dopo le prove a mano e i playtest.
+- [x] **(tu)** QA sign-off: la sezione 5 del QA plan, dopo le prove a mano e i playtest. *APPROVED WITH CONDITIONS (2026-12-25): la CI di `master` alla PR e la pagina pubblicata dopo il merge.*
 
 ### Chiusura
-- [ ] **(Claude)** `/gate-check` del Vertical Slice, dopo tutte le caselle sopra.
+- [x] **(Claude)** `/gate-check` del Vertical Slice, dopo tutte le caselle sopra. *CONCERNS accettati dall'utente (2026-12-25); ADR-0014 scritta, `/architecture-review` e la bozza dell'Alpha sistemati subito dopo.*
 
 ## Facoltativi (non bloccano la chiusura)
 
