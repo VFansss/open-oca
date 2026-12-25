@@ -37,8 +37,8 @@
 #   its fields sit two columns past the dash. Quote a value that holds ": ". A
 #   line in any other shape is reported as unsupported layout, with its number.
 
-version: 2
-last_updated: "2026-12-05"
+version: 3
+last_updated: "2026-12-25"
 
 requirements:
 - id: TR-director-001
@@ -105,6 +105,14 @@ requirements:
   revised: ""
   status: active
 
+- id: TR-director-009
+  system: director
+  gdd: design/gdd/director.md
+  requirement: "Chi entra a partita in corsa è un comando join del regista, nel log e nel record"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
 - id: TR-pack-format-001
   system: pack-format
   gdd: design/gdd/pack-format.md
@@ -140,9 +148,9 @@ requirements:
 - id: TR-pack-format-005
   system: pack-format
   gdd: design/gdd/pack-format.md
-  requirement: "Vocabolario chiuso di 9 effetti"
+  requirement: "Vocabolario chiuso degli effetti del motore (12 tipi al 2026-12-25: i 9 iniziali più question, flood, drain)"
   created: 2026-12-05
-  revised: ""
+  revised: "2026-12-25"
   status: active
 
 - id: TR-pack-format-006
@@ -174,6 +182,14 @@ requirements:
   gdd: design/gdd/pack-format.md
   requirement: "Validazione di un pack completo sotto i 100 ms (AC-28), decompressione esclusa"
   created: 2026-12-05
+  revised: ""
+  status: active
+
+- id: TR-pack-format-010
+  system: pack-format
+  gdd: design/gdd/pack-format.md
+  requirement: "Figure delle pedine in figures.json: .glb entro 3.000 triangoli, una immagine, lato fino a 1.024 px; un pack derivato può portare solo figure"
+  created: 2026-12-25
   revised: ""
   status: active
 
@@ -310,6 +326,150 @@ requirements:
   gdd: design/gdd/modes-rulesets.md
   requirement: "Un pack senza modes/ ha un Mode e un Ruleset impliciti e resta valido"
   created: 2026-12-12
+  revised: ""
+  status: active
+
+- id: TR-modes-rulesets-007
+  system: modes-rulesets
+  gdd: design/gdd/modes-rulesets.md
+  requirement: "Playlist in un file del pack, fuori dal regista; la seconda mappa è un Mode"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-pack-loading-001
+  system: pack-loading
+  gdd: design/gdd/pack-loading.md
+  requirement: "Pack da cartella, zip o URL con limiti di dimensione; pack derivati fusi sopra la base"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-localization-001
+  system: localization
+  gdd: design/gdd/localization.md
+  requirement: "Tabelle JSON piatte per lingua, inglese come base, traduzioni dei pack in file affiancati"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-network-001
+  system: network
+  gdd: design/gdd/network.md
+  requirement: "Lockstep con chi ospita come autorità; stesso log su ogni peer verificato con hash di catena; benvenuto con il record"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-network-002
+  system: network
+  gdd: design/gdd/network.md
+  requirement: "Server della stanza: relay WebSocket su HTTPS, poi collegamento diretto; limiti e monitoraggio"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-lighting-time-of-day-001
+  system: lighting-time-of-day
+  gdd: design/gdd/lighting-time-of-day.md
+  requirement: "Ora del giorno come comando nel log; orologio sigillato nella configurazione"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-performance-001
+  system: performance
+  gdd: design/gdd/performance.md
+  requirement: "60 fps su mobile: un WebGLRenderer, batch statico, tetti di densità, modalità performance"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-presentation-pacing-001
+  system: presentation-pacing
+  gdd: design/gdd/presentation-pacing.md
+  requirement: "Il log è il bus; il controller mostra le voci con i loro tempi, tiene l'orologio e manda timeout"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-quiz-mode-001
+  system: quiz-mode
+  gdd: design/gdd/quiz-mode.md
+  requirement: "Effetto question come ciclo simile a un evento: risposte mescolate e mazzi senza reinserimento col generatore del regista"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-quiz-mode-002
+  system: quiz-mode
+  gdd: design/gdd/quiz-mode.md
+  requirement: "Tabellone ad anello (wrap) e giri contati in un attributo"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-quiz-mode-003
+  system: quiz-mode
+  gdd: design/gdd/quiz-mode.md
+  requirement: "Vittoria collect, domanda finale e classifica"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-quiz-mode-004
+  system: quiz-mode
+  gdd: design/gdd/quiz-mode.md
+  requirement: "Timer della domanda tenuto da chi ha l'orologio; allo zero un timeout, contato come risposta sbagliata"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-quiz-mode-005
+  system: quiz-mode
+  gdd: design/gdd/quiz-mode.md
+  requirement: "Piume già prese come chiavi del Regolamento: ritiro, perdita, domanda saltata se non c'è niente in gioco"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-quiz-mode-006
+  system: quiz-mode
+  gdd: design/gdd/quiz-mode.md
+  requirement: "Precisione dell'IA per categoria dalla configurazione, con il generatore del regista"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-coop-mode-001
+  system: coop-mode
+  gdd: design/gdd/coop-mode.md
+  requirement: "Attori: più presenze del regista dichiarate nel Regolamento, al posto del blocco director"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-coop-mode-002
+  system: coop-mode
+  gdd: design/gdd/coop-mode.md
+  requirement: "Effetti flood e drain, livello dell'acqua e vittoria di squadra"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-coop-mode-003
+  system: coop-mode
+  gdd: design/gdd/coop-mode.md
+  requirement: "Coop online e deterministica: azioni con bersaglio, protocollo 6, stesso hash in ogni browser"
+  created: 2026-12-25
+  revised: ""
+  status: active
+
+- id: TR-coop-mode-004
+  system: coop-mode
+  gdd: design/gdd/coop-mode.md
+  requirement: "Le modalità esistenti restano identiche mossa per mossa con gli attori"
+  created: 2026-12-25
   revised: ""
   status: active
 

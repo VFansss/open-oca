@@ -23,7 +23,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 **(tu)** = serve l'utente; **(Claude)** = codice o documenti.
 
 - [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2): le due domande per iscritto ("lo rigiocheresti?", "racconta un imprevisto che ti è rimasto"). *Prima casella: è la prova del concept (dal Vertical Slice, decisione dell'utente 2026-12-25).*
-- [ ] **(Claude)** `/architecture-review` dopo quiz, coop, attori e figure (gate del Vertical Slice, 2026-12-25): `architecture.md` e la tracciabilità aggiornate.
+- [x] **(Claude)** `/architecture-review` dopo quiz, coop, attori e figure (gate del Vertical Slice, 2026-12-25): `architecture.md` e la tracciabilità aggiornate. Fatto il 2026-12-25: CONCERNS senza bloccanti, 54 requisiti (39 coperti, 15 dai GDD, 0 lacune), [report](../../docs/architecture/architecture-review-2026-12-25.md).
 - [x] **(Claude)** ADR-0014, gli attori (2026-12-25).
 - [ ] **(Claude)** Ogni sistema Alpha (28, 33) ha il suo GDD ed è costruito, in quest'ordine: prima 28 (la stanza: la pausa per tutti), poi 33 (il ghost, che si progetta su ADR-0001 e ADR-0014). *Niente epic né storie: "build over ceremony", decisione 2026-12-07.*
 - [x] Uno spettatore entra in una partita in corso da un link e la segue senza poter agire *(fatto nel Vertical Slice: chi entra senza posto guarda, "Spettatori: N"; GDD 6 AC-24)*
