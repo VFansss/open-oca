@@ -896,6 +896,22 @@ function localHuman(id: string | undefined): boolean {
 }
 
 /** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
+/** GDD 35 rule 25: why the team lost, under the title: the losing attribute at its mark, the last round, or all stuck. */
+function teamLossWhy(d: Director): string | null {
+  if (d.teamWon !== false) return null;
+  const over = d.log.findLast(e => e.type === 'matchOver');
+  const reason = over && over.type === 'matchOver' ? over.reason : null;
+  const p = played ?? pack;
+  const lose = p.rules.win.type === 'team' ? p.rules.win.lose : undefined;
+  if (reason === 'lost' && lose) {
+    const def = p.attributes.get(lose.attribute);
+    return i18n.t('results_why_lost', { actor: actorName(p, lose.actor, read, k => i18n.t(k)), attribute: def ? read(def.label) : lose.attribute, value: d.actorAttribute(lose.actor, lose.attribute) ?? lose.at_least, max: lose.at_least });
+  }
+  if (reason === 'rounds') return i18n.t('results_why_rounds', { n: p.rules.max_rounds ?? 0 });
+  if (reason === 'empty') return i18n.t('results_why_empty');
+  return null;
+}
+
 function humanAct(type: 'roll' | 'ack' | 'choose', option = 0, target?: string): boolean {
   const actor = director?.actor;
   const by = actor?.controller === 'human' ? actor.id : undefined;
@@ -2030,7 +2046,7 @@ function step(): void {
       hud.hideCard();
       if (!onlineGuest) countWin(d);
       flushRoll();
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon);
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamLossWhy(d));
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }

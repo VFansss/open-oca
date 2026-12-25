@@ -1051,6 +1051,11 @@ export class Director {
     if (t.depth > this.pack.rules.max_chain) { this.emit({ type: 'chainStopped', playerId: p.id }); return; }
     const tile = this.pack.board.tiles.get(p.pos);
     this.emit({ type: 'landed', playerId: p.id, index: p.pos, tileType: tile?.type ?? null });
+    // GDD 35 rule 18c: a tile at risk gives way under whoever stops on it.
+    if (this.pack.rules.flood?.collapse_on_landing && this.tileStates.get(p.pos) === 'at_risk') {
+      this.tileStates.set(p.pos, 'gone');
+      this.emit({ type: 'tileState', tile: p.pos, state: 'gone' });
+    }
     run.tasks.push(this.list(p.id, this.tileEffects(p.pos), { kind: 'tile', index: p.pos }, t.depth, t.scope));
   }
 
@@ -1543,6 +1548,11 @@ export class Director {
     }
   }
 
+  /** GDD 35 rule 10: an actor's attribute now; undefined if the actor has none of that name. */
+  actorAttribute(actor: string, attribute: string): number | undefined {
+    return this.actorAttrs.get(actor)?.get(attribute);
+  }
+
   /** Rule 14: the state of tile `index` (`ok` when healthy). */
   tileState(index: number): TileState | 'ok' {
     return this.tileStates.get(index) ?? 'ok';
@@ -1616,7 +1626,10 @@ export class Director {
 
   private moveBy(p: PlayerState, steps: number, cause: string): void {
     const from = p.pos;
-    const w = walk(this.pack.board.length, this.pack.rules.exact_finish, from, steps, this.pack.board.wrap);
+    // GDD 35 rule 18b: a gone tile takes `cross_cost` steps to cross.
+    const cross = this.pack.rules.flood?.cross_cost ?? 1;
+    const cost = cross > 1 ? (i: number): number => (this.tileStates.get(i) === 'gone' ? cross : 1) : undefined;
+    const w = walk(this.pack.board.length, this.pack.rules.exact_finish, from, steps, this.pack.board.wrap, cost);
     p.pos = w.to;
     this.lastSteps.set(p.id, steps);
     p.trapped = null;

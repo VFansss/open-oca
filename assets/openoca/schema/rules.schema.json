@@ -972,6 +972,14 @@
               }
             ]
           }
+        },
+        "cross_cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "collapse_on_landing": {
+          "type": "boolean"
         }
       },
       "required": [

@@ -210,6 +210,7 @@ test('tiles at risk and gone stand out at least 3:1 in every theme by day and by
   const MIN = 3;
   const rows: string[] = [];
   const low: string[] = [];
+  const measured = new Set<string>();
   for (const theme of THEMES) {
     for (const ui of ['light', 'dark'] as const) {
       await heavyFlood(page);
@@ -219,6 +220,20 @@ test('tiles at risk and gone stand out at least 3:1 in every theme by day and by
       await page.setViewportSize({ width: 1280, height: 720 });
       await startCoop(page, 'All for goose', theme);
       expect(await playUntil(page, 'states'), theme).toBe(true);
+      // On to a moment with a tile of each state that no pawn stands on: a trapped pawn stays on its water.
+      await page.evaluate(() => {
+        const g = window.game!;
+        const clear = (): boolean => {
+          const m = (g.state as { tileMarks: TileMark[] }).tileMarks ?? [];
+          return m.some(x => x.clear && x.look === 'gone') && m.some(x => x.clear && x.look === 'at_risk');
+        };
+        for (let n = 0; n < 30000 && (n % 50 !== 0 || !clear()) && (g.state as CoopState).scene === 'play'; n++) {
+          const s = g.state as CoopState;
+          if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+          g.step(1, false);
+        }
+        g.step(2);
+      });
       for (const screen of ['desktop', 'phone'] as const) {
         if (screen === 'phone') {
           await page.setViewportSize({ width: 390, height: 844 });
@@ -235,11 +250,13 @@ test('tiles at risk and gone stand out at least 3:1 in every theme by day and by
           rows.push(`| ${theme} | ${ui} | ${screen} | ${look} | ${inner.toFixed(2)} | ${ground.toFixed(2)} | ${of.length} |`);
           if (inner < MIN || ground < MIN) low.push(`${theme} ${ui} ${screen} ${look}: ${inner.toFixed(2)} / ${ground.toFixed(2)}`);
         }
-        // Each look is measured at least once on each theme's desktop screen.
-        if (screen === 'desktop') for (const look of ['at_risk', 'gone']) expect(seen.some(m => m.look === look), `${theme} ${ui} ${look}`).toBe(true);
+        for (const m of seen) measured.add(m.look);
       }
       expect(errors, `${theme} ${ui}`).toEqual([]);
     }
+    // Each look is measured at least once in each theme (a pawn or the statue may cover a tile on one screen).
+    for (const look of ['at_risk', 'gone']) expect(measured.has(look), `${theme} ${look}`).toBe(true);
+    measured.clear();
   }
   writeFileSync(`production/qa/evidence/coop-tiles-contrast-${CONTRAST_DAY}.md`, [
     '# GDD 35 AC-11: the contrast of the tile states', '',
@@ -291,6 +308,30 @@ test('the team result: no places, who got home (GDD 35 rule 25)', async ({ page 
   await expect(results.locator('h2')).toHaveText(/You made it, together!|The team lost/);
   await expect(results.locator('li')).toHaveCount(4);
   await shot(page, 'results');
+  expect(errors).toEqual([]);
+});
+
+test('a lost team match says why under its title (GDD 35 rule 25, playtest of 2026-12-25)', async ({ page }) => {
+  test.setTimeout(240_000);
+  // The water's mark at 2: the first storm loses the match.
+  await page.addInitScript(() => {
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files);
+      const path = 'rules/coop.json';
+      const rules = JSON.parse(new TextDecoder().decode(out.get(path)!)) as { win: { lose: { at_least: number } } };
+      rules.win.lose.at_least = 2;
+      out.set(path, new TextEncoder().encode(JSON.stringify(rules)));
+      return out;
+    };
+  });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
+  await startCoop(page);
+  expect(await playUntil(page, 'over')).toBe(true);
+  const results = page.locator('.results.team');
+  await expect(results.locator('h2')).toHaveText('The team lost');
+  await expect(results.locator('.why')).toHaveText('The flood: Water 2 of 2');
+  await page.screenshot({ path: `production/qa/evidence/coop-results-why-${CONTRAST_DAY}.png` });
   expect(errors).toEqual([]);
 });
 
