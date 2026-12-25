@@ -25,6 +25,7 @@ import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from '.
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { actorName, actorOfEvent, describe } from './ui/describe';
+import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
@@ -1888,8 +1889,6 @@ const buttonFocused = (): boolean => {
   return el instanceof HTMLButtonElement && el.getClientRects().length > 0;
 };
 
-/** Log entries that belong to a card on screen; any other one closes it. */
-const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'answered', 'triggerFired', 'launched', 'launchDemoted']);
 
 // ---- The time of day (GDD 19) ---------------------------------------------------------------
 // dayClock and shownPeriod are declared with the match state above: applyUiTheme() reads them at boot.
@@ -1928,7 +1927,8 @@ function show(e: GameEvent): void {
   const quiet = controller?.quiet(e) ?? false;
   // A card stays up for its countdown only: when anything else comes on screen (its
   // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
-  if (!CARD_EVENTS.has(e.type)) hud.hideCard();
+  // The clock's hour is no part of the turn: the card stays (rule 6b, playtest of 2026-12-25).
+  if (closesCard(e.type)) hud.hideCard();
   switch (e.type) {
     case 'loopStarted':
       hud.hideCard();

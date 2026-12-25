@@ -112,3 +112,27 @@ test('a Ruleset that fixes the clock shows it in the lobby and keeps it in the m
   await expect(page.locator('.clockchip')).toContainText('19:00');
   expect(errors).toEqual([]);
 });
+
+// Playtest of 2026-12-25: with the day and night cycle the clock's hour closed the card on screen,
+// so an AI's pick was never seen and the match stood still for the card's reading time.
+test('the clock never closes a card: while a card holds the match, the card is on screen (GDD 30 rule 6b)', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=1&ai=2&scene=lobby');
+  await page.locator('.lobby .clockkind').selectOption('cycle');
+  const r = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    let held = 0, blind = 0, hours = 0;
+    for (let n = 0; n < 60 * 60 * 12 && g.scene === 'play' && held < 60 * 60; n++) {
+      const s = g.state as { humanTurn: boolean; cardShown: boolean; hold: { type: string; total: number } | null; time: { entries: number } };
+      if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+      if (s.hold && s.hold.total > 1 && (s.hold.type === 'eventShown' || s.hold.type === 'chose')) { held++; if (!s.cardShown) blind++; }
+      hours = s.time.entries;
+      g.step(1, false);
+    }
+    return { held, blind, hours };
+  });
+  expect(r.hours).toBeGreaterThan(3); // the clock did tick
+  expect(r.held).toBeGreaterThan(60 * 20); // and cards were read meanwhile
+  expect(r.blind).toBe(0);
+  expect(errors).toEqual([]);
+});
