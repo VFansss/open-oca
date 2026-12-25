@@ -2,6 +2,7 @@
 // in the new format, passes the validator with no problems.
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../../src/game/pack/validate';
+import { textIn } from '../../../src/game/pack/text';
 import { bundledPackFiles, bundledPackIds } from '../../../src/play/bundled-pack';
 
 describe('bundled packs', () => {
@@ -65,6 +66,20 @@ describe('bundled packs', () => {
     expect([...r.pack.events.keys()]).toEqual(['events', 'director', 'bankruptcy']);
     expect(r.pack.board.tiles.get(6)!.relief).toBe('bonus');
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');
+  });
+
+  it('GDD 14 rule 20b: every openoca Mode has its "How to play", in English and in Italian, paragraph by paragraph', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'en' });
+    expect(r.problems).toEqual([]);
+    if (!r.ok) return;
+    for (const m of r.pack.modes.values()) {
+      if (m.id === 'default') continue;
+      expect(m.howToPlay.length, m.id).toBeGreaterThan(0);
+      for (const h of m.howToPlay) for (const x of [h.title, h.text]) {
+        expect(textIn(x, 'en', 'en'), m.id).not.toBe('');
+        expect(textIn(x, 'it', 'en'), m.id).not.toBe(textIn(x, 'en', 'en'));
+      }
+    }
   });
 
   it('GDD 32 AC-07: the openoca pack has nine themes, three of them dark, all passing D2–D6', () => {

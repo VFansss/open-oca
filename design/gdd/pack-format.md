@@ -290,6 +290,16 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
 `wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
 
+**20b. "Come si gioca" di un Mode** (richiesta del 2026-12-25). Il Mode ha il
+campo facoltativo `how_to_play`: da 1 a 8 paragrafi `{ "title", "text" }`, due
+Testi (il titolo obbligatorio, come i nomi). Spiegano i ruoli e le regole che
+contano: chi gioca contro chi, gli attori (il regista, la piena, la volpe, il
+contadino), le caselle speciali, come si vince e come si perde. Si traducono per
+indice nel `<mode>.it.json` (regola 3b); un Mode che ne estende un altro prende i
+suoi se non ne dà di propri, altrimenti li sostituisce tutti. Il pack openoca ne
+dà uno a ogni Mode. Lo mostrano la lobby (GDD 31 regola 1c), la "i" in partita
+(GDD 22 regola 10b) e la stanza dell'ospite online.
+
 **13. Figure (`figures.json`)** *(decisione dell'utente del 2026-12-19)*. Un
 pack può portare le **figure** delle pedine: modelli 3D che il gioco appoggia
 sulla pedana di ogni giocatore (GDD 13, regola 7). Il file è facoltativo, e un

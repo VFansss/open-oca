@@ -404,7 +404,7 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
     });
     // A guest passes the room on too: the same code and link as the host's (GDD 6 rule 4).
     body = html`${roomBar({ present: [], room: { status: 'open', code: view.code, link: view.link, error: null, log: null } }, t)}
-      ${view.info ? setupExplain(view.info, t) : ''}
+      ${view.info ? setupExplain(view.info, t, true) : ''}
       <p class="sub${view.waitHost ? ' waithost' : ''}">${t(view.waitHost ? 'join_wait_host' : view.inMatch ? 'join_watch_seat' : mine ? 'join_room_seated' : 'join_room')}</p>
       ${presentRow(view.present, t, view.you)}
       ${mine && view.lookPicker && !view.inMatch ? html`<p class="lookhint">${t('join_look_hint')}</p>` : ''}

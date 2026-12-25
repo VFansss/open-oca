@@ -206,6 +206,9 @@ ospita) e il codice della stanza online. Nessun campo da cambiare; `Esc`, `I` o
 "Chiudi" lo chiudono. Su uno
 schermo verticale ogni valore sta sotto la sua voce, una riga dopo l'altra; su
 uno orizzontale accanto (richiesta del 2026-12-14).
+Sotto la Modalità e il Ruleset, chiuso, il **Come si gioca** del Mode (GDD 14
+regola 20b, richiesta del 2026-12-25): un tocco lo apre lì, senza lasciare il
+pannello.
 
 **10c. Schermi bassi e larghi** (richiesta del 2026-12-13, dal Retroid Pocket 6
 in orizzontale). Un pannello più alto dello schermo (menu, "Gioca online",

@@ -59,6 +59,14 @@ passa da due schermate:
   playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
   lobby locale non ha posti online: un posto online salvato diventa vuoto.
 
+**1c. Come si gioca** (richiesta del 2026-12-25). Nella riga della scelta, accanto a
+**Cambia**, il pulsante **Come si gioca** apre sopra la lobby i paragrafi del Mode
+scelto (GDD 14 regola 20b), ciascuno sotto il suo titolo; per una playlist,
+quelli del Mode della sua prima partita. Senza paragrafi il pulsante non c'è.
+"Chiudi", `Esc` o un clic fuori lo chiudono e si resta in lobby. Su un telefono
+il pannello scorre. Nella stanza di un ospite online gli stessi paragrafi stanno
+chiusi sotto la spiegazione della partita, e si aprono con un tocco.
+
 **2. Posti.** Tanti quanti i nomi in `config.json` `seats` (oggi 6). Ogni posto
 ha `kind` (`human`, `ai`, `empty`), `name` e `aiLevel`.
 

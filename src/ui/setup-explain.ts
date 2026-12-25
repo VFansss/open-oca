@@ -11,22 +11,45 @@ export interface Explained {
   readonly text: string;
 }
 
+/** One paragraph of "How to play" (GDD 14 rule 20b), in the player's language. */
+export interface HowToPlayItem {
+  readonly title: string;
+  readonly text: string;
+}
+
+/** A Mode's "How to play": its name and its paragraphs (GDD 31 rule 1c, GDD 22 rule 8c). */
+export interface HowToPlayView {
+  readonly name: string;
+  readonly items: readonly HowToPlayItem[];
+}
+
 /** The match's choice, in the player's language. */
 export interface SetupInfo {
   /** The playlist's name, or null for a single match. */
   readonly playlist: string | null;
   readonly mode: Explained;
   readonly ruleset: Explained;
+  /** The Mode's "How to play"; empty when the pack gives none. */
+  readonly how: readonly HowToPlayItem[];
 }
 
-/** The playlist (if any), the Mode and the Ruleset, each under its label with its description. */
-export function setupExplain(info: SetupInfo, t: Translator['t']): SafeHtml {
+/** The paragraphs of a "How to play", each under its title. */
+export function howToPlayList(items: readonly HowToPlayItem[]): SafeHtml {
+  return html`<div class="howto">${items.map(i => html`<section><h3>${i.title}</h3><p>${i.text}</p></section>`)}</div>`;
+}
+
+/**
+ * The playlist (if any), the Mode and the Ruleset, each under its label with its description;
+ * with `how`, the Mode's "How to play" under them, folded until opened (GDD 6 rule 4c).
+ */
+export function setupExplain(info: SetupInfo, t: Translator['t'], how = false): SafeHtml {
   const part = (label: string, x: Explained, cls: string): SafeHtml =>
     html`<div class="part ${cls}"><small>${label}</small><b>${x.name}</b>${x.text ? html`<p>${x.text}</p>` : ''}</div>`;
   return html`<div class="explain">
     ${info.playlist ? html`<div class="part playlist"><small>${t('pick_playlist')}</small><b>${info.playlist}</b></div>` : ''}
     ${part(t('lobby_mode'), info.mode, 'mode')}
     ${part(t('lobby_ruleset'), info.ruleset, 'ruleset')}
+    ${how && info.how.length ? html`<details class="part howtofold"><summary>${t('howto_open')}</summary>${howToPlayList(info.how)}</details>` : ''}
   </div>`;
 }
 
@@ -37,6 +60,13 @@ export const SETUP_CSS = `
 .explain small { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .explain b { display: block; font-size: 18px; color: var(--ink); }
 .explain p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--ink2); }
+.explain .howtofold summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 32px; display: flex; align-items: center; }
+.howto { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.howto section { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 8px 12px; }
+.explain .howto section { border: none; padding: 4px 0 0; background: none; }
+.howto h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.howto p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink2); }
+.howtopanel { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .countdown .panel { width: min(720px, calc(100vw - 32px)); }
 .countdown .cols { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr; gap: 18px; align-items: center; }
 .countdown .count { display: flex; flex-direction: column; align-items: center; gap: 6px; }

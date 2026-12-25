@@ -342,6 +342,8 @@ export const ModeDef = z.strictObject({
   id,
   name: Text,
   description: z.optional(Text),
+  /** GDD 14 rule 20b: "How to play", a few short paragraphs, each with its title: the roles and the rules that matter. */
+  how_to_play: z.optional(z.array(z.strictObject({ title: Text, text: Text })).check(z.minLength(1), z.maxLength(8))),
   board: refPath,
   tiles: Ref,
   attributes: Ref,

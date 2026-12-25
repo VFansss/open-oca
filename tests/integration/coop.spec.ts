@@ -416,3 +416,44 @@ test('a match without a statue has none (GDD 35 rule 27g)', async ({ page }) => 
   expect(await page.evaluate(() => (window.game!.state as StatueState).statue)).toBeNull();
   expect(errors).toEqual([]);
 });
+
+test('a flood card says where the water went and warns when the defeat is near, by day and by night, on a desktop and a phone (GDD 35 rule 7b)', async ({ page }) => {
+  test.setTimeout(240_000);
+  // The water starts at 6 of 8: the flood's first card is two steps or one from the defeat.
+  await page.addInitScript(() => {
+    window.GAME_PACK_PATCH = (files, id) => {
+      if (id !== 'openoca') return files;
+      const out = new Map(files);
+      const path = 'attributes/coop.json';
+      const attrs = JSON.parse(new TextDecoder().decode(out.get(path)!)) as { id: string; initial?: number }[];
+      attrs.find(a => a.id === 'level')!.initial = 6;
+      out.set(path, new TextEncoder().encode(JSON.stringify(attrs)));
+      return out;
+    };
+  });
+  for (const ui of ['light', 'dark'] as const) {
+    for (const size of [{ name: 'desktop', width: 1280, height: 720 }, { name: 'phone', width: 390, height: 844 }]) {
+      const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3', { ui_theme: ui });
+      await page.setViewportSize(size);
+      await startCoop(page);
+      // Until a card shows its outcome with a warning on it.
+      const found = await page.evaluate(() => {
+        const g = window.game!;
+        for (let n = 0; n < 60000; n++) {
+          if (document.querySelector('.card:not(.hidden) .outcome li.near, .card:not(.hidden) .outcome li.last')) return true;
+          const s = g.state as { scene: string; humanTurn: boolean };
+          if (s.scene !== 'play') return false;
+          if (s.humanTurn) { g.press('Space'); g.press('Digit1'); }
+          g.step(1, false);
+        }
+        return false;
+      });
+      expect(found, `${ui} ${size.name}`).toBe(true);
+      await page.evaluate(() => window.game!.step(1));
+      const lines = await page.locator('.card:not(.hidden) .outcome li').allTextContents();
+      expect(lines.some(l => /^Water (rises to|at) [67] of 8: (danger of defeat|one more and the team loses)$/.test(l)), lines.join(' | ')).toBe(true);
+      await page.screenshot({ path: `production/qa/evidence/coop-card-outcome-${ui}-${size.name}-${CONTRAST_DAY}.png` });
+      expect(errors, `${ui} ${size.name}`).toEqual([]);
+    }
+  }
+});
