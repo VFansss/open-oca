@@ -1,5 +1,5 @@
 // design/gdd/accessibility.md (GDD 24): the options' accessibility section, what each setting
-// does on screen, and the gamepad, through the game-state hook (src/hook.ts).
+// does on screen, through the game-state hook (src/hook.ts). The gamepad has its own, gamepad.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
 interface AccessState { still: boolean; readingScale: number | null; palette: string[] }
-interface State { scene: string; access: AccessState; humanTurn: boolean }
+interface State { scene: string; access: AccessState }
 const state = (page: Page): Promise<State> => page.evaluate(() => window.game!.state as unknown as State);
 const saved = (page: Page): Promise<Record<string, unknown>> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('open-oca.settings') ?? '{}') as Record<string, unknown>);
@@ -124,45 +124,6 @@ test('colour-blind colours replace the theme\'s player colours in the lobby (GDD
   expect((await state(page)).access.palette).toEqual(after);
   await page.evaluate(() => window.game!.step(4, true));
   await page.screenshot({ path: 'production/qa/evidence/lobby-colorblind-2026-12-13.png' });
-});
-
-test('a gamepad plays the match: A rolls, the d-pad moves the focus, B opens the pause (GDD 24 AC-07, AC-08)', async ({ page }) => {
-  // A fake standard gamepad: the test sets which buttons are down.
-  await page.addInitScript(() => {
-    const w = window as unknown as { padDown: number[] };
-    w.padDown = [];
-    navigator.getGamepads = () => [{
-      id: 'test pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0],
-      buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: w.padDown.includes(i), touched: false, value: w.padDown.includes(i) ? 1 : 0 })),
-    } as unknown as Gamepad];
-  });
-  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
-  /** Presses a button for one step, then lets it go. */
-  const tap = (button: number): Promise<void> => page.evaluate(b => {
-    const w = window as unknown as { padDown: number[] };
-    w.padDown = [b]; window.game!.step(1, true);
-    w.padDown = []; window.game!.step(1, true);
-  }, button);
-
-  // In the lobby, with nothing focused, A is Enter: Play.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await tap(0);
-  await expect.poll(async () => (await state(page)).scene).toBe('play');
-  // Wait for the human's turn, then A rolls the die.
-  await page.evaluate(() => { const g = window.game!; for (let i = 0; i < 2000 && !(g.state as { humanTurn: boolean }).humanTurn; i++) g.step(1, false); });
-  const rolls = (): Promise<number> => page.evaluate(() => window.game!.events.filter(e => e.type === 'rolled').length);
-  const before = await rolls();
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await tap(0);
-  await expect.poll(rolls).toBe(before + 1);
-  // B is Escape: the pause menu; the d-pad moves the focus onto its buttons, with a visible ring.
-  await tap(1);
-  await expect(page.locator('.menu')).toBeVisible();
-  await tap(13);
-  const focused = await page.evaluate(() => document.activeElement?.tagName ?? '');
-  expect(['BUTTON', 'SELECT', 'INPUT', 'A']).toContain(focused);
-  await page.screenshot({ path: 'production/qa/evidence/pause-pad-focus-2026-12-13.png' });
-  expect(errors).toEqual([]);
 });
 
 test('under "Options" the main menu says what is not as usual: motion reduced by the device, the sound off (GDD 22 rule 5e)', async ({ page }) => {

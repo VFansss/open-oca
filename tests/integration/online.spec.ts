@@ -673,6 +673,14 @@ test('the host bans a guest from the room and one from the match; the link does 
   const box = (await banSeat.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+  // The room covers the players' YOU and NOW too (BUG-017).
+  expect(await host.evaluate(() => {
+    const mark = document.querySelector<HTMLElement>('.mark.now')!;
+    mark.style.pointerEvents = 'auto'; // the tag lets clicks through: hit-testing needs it to count
+    const r = mark.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    mark.style.pointerEvents = '';
+    return { drawn: r.width > 0, covered: top?.closest('.screen') !== null };
+  })).toEqual({ drawn: true, covered: true });
   await host.screenshot({ path: 'production/qa/evidence/ban-match-phone-2026-12-26.png' });
   await banSeat.click();
   expect(await seatOf(host, 'p3')).toMatchObject({ kind: 'empty', playing: false });

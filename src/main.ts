@@ -20,7 +20,8 @@ import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
 import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
-import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
+import { colorblindPalette } from './play/accessibility';
+import type { Dir } from './play/gamepad';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
@@ -31,6 +32,8 @@ import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
+import { PadInputs } from './pad-input';
+import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
@@ -133,16 +136,35 @@ const cheap = params.get('cheap') === '1';
 // ---- Input: keys by position (event.code), OS key repeat ignored --------------------------
 const hit = new Set<string>();
 const pressed = (code: string): boolean => hit.has(code);
+const ARROWS: Readonly<Record<string, Dir>> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+/** True when the last move of the focus was a key's or a pad's, not the mouse's: the player sees the focus and means it. */
+let byKey = false, focusSeen = false;
+/** True at the table with no screen or panel over it. */
+const tableClear = (): boolean => scene === 'play' && overlayOf(hud.element) === null;
 addEventListener('keydown', e => {
   startAudio();
+  const arrow = ARROWS[e.code];
+  if (!(e.target instanceof HTMLElement && e.target.matches('input:not([type="checkbox"]), textarea'))) pads.hide();
   // Typing a name in the lobby is not a game key; on a slider or a check box (the options)
   // only Esc is, so it still closes them (GDD 23 rule 6).
   const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
   const control = e.target instanceof HTMLInputElement && (e.target.type === 'range' || e.target.type === 'checkbox');
   if (field && !(control && e.code === 'Escape')) return;
   if (!e.repeat) hit.add(e.code);
-  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  // The arrows move the focus, as the d-pad does (GDD 24 rule 7c).
+  if (arrow) { byKey = true; moveFocus(hud.element, arrow); }
+  if (e.code === 'Tab') byKey = true;
+  const onControl = e.target instanceof HTMLElement && e.target.closest('button, a[href], summary') !== null;
+  // At the table Enter and Space are the game's (`playInput`), also on a button; elsewhere the button's own.
+  if (arrow || ((e.code === 'Space' || e.code === 'Enter') && (!onControl || tableClear()))) e.preventDefault();
 });
+// Firefox clicks a button when Space goes up, whatever its press was told.
+addEventListener('keyup', e => { if (e.code === 'Space' && tableClear()) e.preventDefault(); });
+// A finger leaves the pad's symbols: a handheld has a pad and a touch screen, and no keyboard.
+addEventListener('pointerdown', e => { byKey = false; focusSeen = false; if (e.pointerType !== 'touch') pads.hide(); }, true);
+// What a finger pressed at the table does not keep the pad's confirm button for itself.
+addEventListener('click', e => { if (e.detail > 0 && pads.shown && tableClear() && document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+addEventListener('focusin', () => { focusSeen = byKey || pads.shown; });
 addEventListener('pointerup', () => startAudio());
 // Some browsers count only a click or a touch's end as a gesture for sound (BUG-007).
 addEventListener('click', () => startAudio());
@@ -318,6 +340,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     else hud.showFps(on ? fpsMeter.reading : null);
   },
   onAccess: patch => changeAccess(patch),
+  onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
 });
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicDefault(config.musicVolume);
@@ -339,6 +362,7 @@ function openOptions(): void {
     volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
+    pad: { style: s.pad_style, seen: pads.seen() },
   }, from);
 }
 /** Back from the options to the menu they were opened from. */
@@ -757,38 +781,19 @@ function openMatchInfo(): void {
   hud.showMatchInfo(matchInfo(), info, matchSeconds());
 }
 
-/** The gamepads' buttons in the last step: a press counts on the step it goes down (GDD 24 rule 7). */
-let padBefore: PadButtons[] = [];
-/** The visible controls the d-pad moves among: the open screen's, or the HUD's. */
-function focusables(): HTMLElement[] {
-  const all = [...document.querySelectorAll<HTMLElement>('.hud button, .hud select, .hud input, .hud a[href]')];
-  return all.filter(e => !(e as HTMLButtonElement).disabled && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
-}
-/**
- * Reads the gamepads (GDD 24 rule 7): their new presses become the keys the game already
- * reads, the d-pad moves the focus, and A clicks the focused control.
- */
-function pollPad(): void {
-  const pads = navigator.getGamepads?.() ?? [];
-  const now: PadButtons[] = [];
-  pads.forEach((p, i) => {
-    if (!p) return;
-    const buttons = p.buttons.map(b => b.pressed);
-    now[i] = buttons;
-    const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement.getClientRects().length > 0;
-    const input = padPresses(buttons, padBefore[i] ?? [], focused);
-    if (input.keys.length || input.focus.length || input.activate) startAudio();
-    for (const k of input.keys) hit.add(k);
-    for (const step of input.focus) {
-      const list = focusables();
-      const at = moveFocus(list.length, list.indexOf(document.activeElement as HTMLElement), step);
-      if (at >= 0) list[at].focus();
-    }
-    if (input.activate) (document.activeElement as HTMLElement).click();
-  });
-  padBefore = now;
-}
+/** The gamepads (GDD 24 rule 7). */
+const pads = new PadInputs(hud.element, config.gamepad, {
+  choice: () => settings.value.pad_style,
+  press: code => hit.add(code),
+  look: (x, y, dt) => {
+    if (scene !== 'play' || !board) return;
+    board.drag(-x * config.gamepad.turnPixels * dt);
+    board.zoomBy(y * config.gamepad.zoomRate * dt);
+  },
+  used: () => startAudio(),
+});
 addEventListener('gamepadconnected', () => hud.toast(i18n.t('pad_connected')));
+addEventListener('gamepaddisconnected', () => hud.toast(i18n.t('pad_gone')));
 
 /** The system's dark preference, for ui_theme auto (no day-night cycle in the MVP: GDD 32, rule 8). */
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
@@ -2290,8 +2295,10 @@ function toCredits(): void {
  */
 const buttonFocused = (): boolean => {
   const el = document.activeElement;
-  return el instanceof HTMLButtonElement && el.getClientRects().length > 0;
+  return (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement) && el.getClientRects().length > 0;
 };
+/** The screen's main action: the pad's Start, or Enter when no button has it for itself. */
+const goOn = (): boolean => pressed('PadStart') || (pressed('Enter') && !buttonFocused());
 
 // ---- The time of day (GDD 19) ---------------------------------------------------------------
 // dayClock and shownPeriod are declared with the match state above: applyUiTheme() reads them at boot.
@@ -2579,14 +2586,20 @@ function readingHold(hold: Hold | null): boolean {
 }
 
 // ---- One step of the game -----------------------------------------------------------------
+const pauseKey = (): boolean => pressed('KeyP') || pressed('PadStart');
 /** The keys of a match: turbo, skip a card, roll, OK and the answers. */
 function playInput(c: MatchController, d: Director): void {
+  if (!hit.size || overlayOf(hud.element)) return;
   if (pressed('KeyT')) toggleTurbo();
+  // A control the player went to with the keys is pressed, and nothing else (GDD 24 rule 7b); the fan and the answers are below.
+  const at = document.activeElement;
+  if ((pressed('Space') || pressed('Enter')) && focusSeen && usable(at) && hud.element.contains(at) && !at.closest('.hand')) { useControl(at); return; }
   if ((pressed('Space') || pressed('Enter')) && hud.skippableCard && readingHold(c.hold)) c.skip();
   if (pressed('Space') || pressed('Enter')) {
     if (hud.cards.open) hud.cards.confirm();
     else if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
+    else if (d.phase === 'await_choice' && c.humanTurn) { byKey = true; hud.confirmAnswer(); }
   }
   // Up to four answers to a question (GDD 34 rule 13); an event has two to four options (GDD 9 rule 11).
   // An option that chooses a player opens the players, up to the most a match seats (GDD 35 rule 13).
@@ -2599,7 +2612,8 @@ function playInput(c: MatchController, d: Director): void {
 
 function step(): void {
   manualMs += STEP * 1000;
-  pollPad();
+  pads.step(STEP);
+  if (hud.optionsFrom) hud.setPadSeen(pads.seen());
   publishRoom();
   if (pressed('KeyM')) {
     muted = !muted; settings.set({ muted }); applyVolumes();
@@ -2609,10 +2623,10 @@ function step(): void {
   if (tickCountdown()) {
     // The online start countdown holds every screen: nothing under it moves (GDD 6 rule 5b).
   } else if (scene === 'menu') {
-    if (pressed('Enter') && !buttonFocused()) toPicker(false);
+    if (goOn()) toPicker(false);
   } else if (scene === 'pick') {
     if (pressed('Escape')) { if (onlineHost) backToLobby(); else if (lobbyOnline) toOnline(); else toMenu(); }
-    else if (pressed('Enter') && !buttonFocused()) pickNext();
+    else if (goOn()) pickNext();
   } else if (scene === 'online') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'publicrooms') {
@@ -2622,25 +2636,25 @@ function step(): void {
   } else if (scene === 'ghosts') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'credits' || scene === 'loadpack') {
-    if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
+    if (pressed('Escape') || goOn()) toMenu();
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
     if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo(); // the "How to play" first (GDD 31 rule 1c)
     else if (pressed('Escape') && hud.lookOpen) hud.closeLook(); // GDD 31 rule 6b: Esc closes the look panel first
     else if (pressed('Escape')) lobbyBack();
-    else if (pressed('Enter') && !buttonFocused()) requestStart();
+    else if (goOn() && !hud.matchInfoShown && !hud.lookOpen) requestStart();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'results') {
     // The results of a challenge do not close by mistake (GDD 33 rule 11).
-    if (pressed('Enter') && !buttonFocused() && !challenges.result) toLobby();
+    if (goOn() && !challenges.result) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     const wait = roomHold?.step(STEP, d.phase === 'paused');
     if (wait?.changed) showHold();
     if (wait?.alive) onlineHost?.session.roomChanged(); // the server closes a silent room (GDD 28 rule 10)
-    if (holding()) { if (pressed('Escape') || pressed('KeyP')) holdKey(); }
+    if (holding()) { if (pressed('Escape') || pauseKey()) holdKey(); }
     // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
     else if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
     // Esc on a card's players goes back to its options (GDD 35 rule 13).
@@ -2649,7 +2663,8 @@ function step(): void {
     else if (pressed('Escape') && !paused && hud.cards.lower()) { /* the fan stays open */ }
     // Esc over the match's settings closes them (the "i" beside the clock).
     else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
-    else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
+    else if (pressed('Escape') || pauseKey()) setPaused(!paused);
+    else if (pressed('PadCentre') && !paused) board!.returnToFocus();
     // I opens the match explained and closes it (GDD 22 rule 8c).
     else if (pressed('KeyI') && !paused) { if (hud.matchInfoShown) hud.closeMatchInfo(); else openMatchInfo(); }
     // L cycles the event log's look, as its switch does (GDD 21 rule 7b).

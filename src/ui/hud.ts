@@ -27,6 +27,9 @@ import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
 import { groupLook } from './group-look';
 import { html, setHtml, type SafeHtml } from './safe-html';
+import { choicesOf, usable } from './focus-nav';
+import { keyHint, keyText, optionHint, PAD_CSS, padGlyph, padText } from './pad-glyphs';
+import type { PadChoice } from '../play/gamepad';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
 import type { OutcomeLine } from '../play/card-outcome';
@@ -160,6 +163,8 @@ export interface HudCallbacks {
   onGraphics(kind: GraphicsKind, on: boolean): void;
   /** Options, "Accessibility": one setting changed (GDD 24). */
   onAccess(patch: AccessPatch): void;
+  /** Options, "Gamepad": whose symbols its buttons show (GDD 24 rule 7e). */
+  onPadStyle(style: PadChoice): void;
 }
 
 /** The accessibility settings the options change (GDD 24 rules 2-6). */
@@ -196,6 +201,15 @@ export interface OptionsView {
   readonly show_fps: boolean;
   readonly access: AccessView;
   readonly choices: AccessChoices;
+  /** Whose symbols the gamepad's buttons show, and what the browser says of it (GDD 24 rule 7). */
+  readonly pad: { readonly style: PadChoice; readonly seen: PadSeenView };
+}
+
+/** What the browser says of the gamepad, for the options (GDD 24 rule 7f). */
+export interface PadSeenView {
+  readonly name: string | null;
+  readonly standard: boolean;
+  readonly pressed: string;
 }
 
 /** The pack in use as the credits show it, in the player's language. */
@@ -431,6 +445,8 @@ export class Hud {
   private targetStep: { option: number; list: readonly CardTarget[] } | null = null;
   private cardColor = '';
   private lastCard: Parameters<Hud['showCard']> | null = null;
+  /** What the options' gamepad lines say now, to write them only when they change. */
+  private padSeenKey = '';
   /** True while the options screen is open. */
   private options: 'menu' | 'pause' | null = null;
   /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
@@ -453,7 +469,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS + PAD_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -487,7 +503,7 @@ export class Hud {
       new ResizeObserver(() => this.root.style.setProperty('--zone', `${this.actions.offsetHeight}px`)).observe(this.actions);
     }
     this.roll = el('button', 'roll hidden', this.actions);
-    setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span><kbd>${tr.t('roll_hint')}</kbd>`);
+    setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span>${keyHint(tr.t('roll_hint'), 'confirm')}`);
     this.roll.addEventListener('click', () => this.cb.onRoll());
     this.cards = new HandView(this.root, tr, option => this.cb.onChoose(option));
     this.card = el('div', 'card hidden', this.root);
@@ -513,7 +529,7 @@ export class Hud {
     this.detail.addEventListener('click', () => this.closeDetail());
     // The game menu: a pause button top left, and its panel over the table (request 19).
     this.pauseBtn = el('button', 'pausebtn hidden', this.root);
-    setHtml(this.pauseBtn, html`${pauseSvg()}<kbd>${tr.t('pause_hint')}</kbd>`);
+    setHtml(this.pauseBtn, html`${pauseSvg()}${keyHint(tr.t('pause_hint'), 'start')}`);
     this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
     this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
@@ -523,7 +539,7 @@ export class Hud {
     this.teamChip = el('div', 'teamchip hidden', this.topInfo);
     this.raceChip = el('div', 'racechip hidden', this.topInfo);
     this.infoBtn = el('button', 'infobtn', this.topInfo);
-    setHtml(this.infoBtn, infoSvg());
+    setHtml(this.infoBtn, html`${infoSvg()}${padGlyph('view')}`);
     this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
     this.infoBtn.title = tr.t('info_open');
     this.infoBtn.addEventListener('click', () => this.cb.onMatchInfo());
@@ -549,7 +565,7 @@ export class Hud {
       <button class="openroom hidden">${tr.t('pause_room')}</button>
       <p class="quitwarning" role="alert" hidden></p>
       <button class="quit">${tr.t('quit_to_menu')}</button>
-      <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
+      <p class="help">${keyText(tr.t('pause_help'), tr.t('pause_help_pad'))}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
     this.bindUiToggle(this.menu);
     this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
@@ -667,8 +683,13 @@ export class Hud {
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
         <h3>${t('options_access')}</h3>
         ${this.accessRows(view)}
+        <h3>${t('options_pad')}</h3>
+        <label class="padpick pick"><span>${t('options_pad_style')}</span><select>${(['auto', 'xbox', 'playstation', 'nintendo'] as const).map(s =>
+          html`<option value="${s}"${s === view.pad.style ? ' selected' : ''}>${t(`pad_style_${s}`)}</option>`)}</select></label>
+        <div class="padseen"></div>
+        <ul class="padlegend bypad">${['confirm', 'back', 'move', 'answers', 'turbo', 'log', 'info', 'start', 'view', 'focus'].map(k => html`<li>${padText(t(`pad_does_${k}`))}</li>`)}</ul>
         <button class="entry back">${t('back')}</button>
-        <p class="help">${t('options_help')}</p>
+        <p class="help">${keyText(t('options_help'), t('options_help_pad'))}</p>
       </div>`);
     this.screen.querySelectorAll<HTMLInputElement>('.vol input').forEach(input => input.addEventListener('input', () => {
       const v = Number(input.value) / 100;
@@ -686,9 +707,26 @@ export class Hud {
     this.screen.querySelectorAll<HTMLInputElement>('.access input').forEach(input => input.addEventListener('change', () => {
       this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
+    this.screen.querySelector<HTMLSelectElement>('.padpick select')!.addEventListener('change', e => this.cb.onPadStyle((e.target as HTMLSelectElement).value as PadChoice));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
+    this.padSeenKey = '';
+    this.setPadSeen(view.pad.seen);
     this.screen.classList.remove('hidden');
     this.screen.querySelector<HTMLInputElement>('.vol input')!.focus();
+  }
+
+  /**
+   * The options' lines on the gamepad (GDD 24 rule 7f): its name and what is pressed on it now, or
+   * why there may be none. Nothing with the options closed.
+   */
+  setPadSeen(p: PadSeenView): void {
+    const box = this.options ? this.screen.querySelector<HTMLElement>('.padseen') : null, key = `${p.name}|${p.standard}|${p.pressed}`;
+    if (!box || key === this.padSeenKey) return;
+    this.padSeenKey = key;
+    const t = this.tr.t.bind(this.tr);
+    setHtml(box, p.name === null
+      ? html`<p>${t('pad_none')}</p>${isSecureContext ? '' : html`<p class="padwarn">${t('pad_insecure')}</p>`}`
+      : html`<p><b>${p.name}</b></p>${p.standard ? '' : html`<p class="padwarn">${t('pad_unmapped')}</p>`}<p>${p.pressed ? t('pad_pressed', { buttons: p.pressed }) : t('pad_pressed_none')}</p>`);
   }
 
   /** The options' accessibility rows (GDD 24): text size, motion, colours, reading time, contrast. */
@@ -846,7 +884,7 @@ export class Hud {
         ${packs ? html`<div class="packarea">${packs}</div>` : ''}
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         ${view.packWarnings.length ? html`<div class="packproblems warnings"><b>${t('pack_warnings')}</b><ul>${view.packWarnings.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
-        <p class="help">${t('menu_help')}</p>
+        <p class="help">${keyText(t('menu_help'), t('menu_help_pad'))}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
         ${this.uiToggle()}${this.musicQuick()}
       </div>`);
@@ -897,7 +935,7 @@ export class Hud {
           </section>
         </div>
         <button class="entry back">${t('back')}</button>
-        <p class="help">${t('credits_help')}</p>
+        <p class="help">${keyText(t('credits_help'), t('credits_help_pad'))}</p>
       </div>`);
     const column = this.screen.querySelector<HTMLElement>('.fromdisk')!;
     const input = column.querySelector<HTMLInputElement>('input[type=file]')!;
@@ -955,7 +993,7 @@ export class Hud {
           ${tracks.length ? html`<section class="soundtrack"><h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul></section>` : ''}
         </div>
         <button class="entry back">${t('back')}</button>
-        <p class="help">${t('credits_help')}</p>
+        <p class="help">${keyText(t('credits_help'), t('credits_help_pad'))}</p>
       </div>`);
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
     this.screen.classList.remove('hidden');
@@ -1017,6 +1055,7 @@ export class Hud {
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
     // Redrawn after each change: it stays where the player was working, not back at the top.
     const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby') !== null;
+    const controls = view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls';
     const draw = (): void => setHtml(this.screen, html`
       <div class="panel lobby">
         <h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
@@ -1047,7 +1086,7 @@ export class Hud {
           <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
         </div>
         ${view.challenge ? html`<p class="help privacy">${t('ghost_privacy', { days: view.challenge.days })}</p>` : ''}
-        <p class="help">${view.canStart ? t(view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
+        <p class="help">${view.canStart ? keyText(t(controls), t(`${controls}_pad`)) : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
     if (wasLobby) keepPlace(this.screen, draw); else draw();
     // The online room has the menu's corner: music, sun/moon, full screen (playtest of 2026-12-15).
@@ -1350,7 +1389,7 @@ export class Hud {
         <button class="copylog" data-toast="${t('log_copied')}">${t('log_copy')}</button></header>
         <ol class="loglines">${log.listMarkup()}</ol></section></div>` : standings}
       <div class="startrow">${log ? html`<button class="entry showlog" aria-expanded="false">${t('results_show_log')}</button>` : ''}<button class="entry tolobby">${t('results_lobby')}</button>
-      <button class="primary restart">${playlist ? t('results_next', { name: playlist.next }) : t('results_restart')}</button></div><p class="help">${t('results_hint')}</p></div>`);
+      <button class="primary restart">${playlist ? t('results_next', { name: playlist.next }) : t('results_restart')}</button></div><p class="help">${keyText(t('results_hint'), t('results_hint_pad'))}</p></div>`);
     this.screen.querySelector('.restart')!.addEventListener('click', () => this.cb.onRestart());
     this.screen.querySelector('.tolobby')!.addEventListener('click', () => this.cb.onToLobby());
     const showBtn = this.screen.querySelector<HTMLElement>('.showlog');
@@ -1440,7 +1479,7 @@ export class Hud {
     setHtml(this.countdownEl, html`<div class="panel"><h2>${t('countdown_title')}</h2>
       <div class="cols"><div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
       ${info ? setupExplain(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
-      <p class="hint">${t('countdown_hint')}</p></div>`);
+      <p class="hint">${keyText(t('countdown_hint'), t('countdown_hint_pad'))}</p></div>`);
     this.countdownEl.classList.remove('hidden');
   }
 
@@ -1642,17 +1681,17 @@ export class Hud {
     const actions: CardAction[] = mode.kind === 'answer'
       ? card.options
         ? card.options.map((o, k) => ({
-          html: html`<kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}`, cls: 'opt',
+          html: html`${optionHint(k)}${read(o.label)}${warn(k)}`, cls: 'opt',
           off: targets[k]?.length === 0,
           act: () => { if (targets[k]) this.openTargets(k, read(o.label)); else this.cb.onChoose(k); },
         }))
-        : [{ html: html`<kbd>${t('ok_hint')}</kbd>${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
+        : [{ html: html`${keyHint(t('ok_hint'), 'confirm')}${t('ok')}`, cls: 'opt ok', act: () => this.cb.onAck() }]
       // Another device's player answers it: nothing to press here.
       : mode.kind === 'wait' ? []
       // Online, a card to OK closes by itself for everyone at once: nothing to press (2026-12-14).
       : mode.timed || question ? []
       // A card to read advances on its own: a bar fills, "Avanti" skips (systems-index, request 2).
-      : [{ html: html`<kbd>${t('skip_hint')}</kbd>${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
+      : [{ html: html`${keyHint(t('skip_hint'), 'confirm')}${t('skip')}`, cls: 'skip', act: () => this.cb.onSkip() }];
     // On a card to read, someone else's options are listed, not pressable: the pick is marked when it comes.
     const choices = mode.kind !== 'answer' && card.options
       ? html`<ol class="choices">${card.options.map((o, k) => html`<li data-k="${k}"><kbd>${k + 1}</kbd>${read(o.label)}${warn(k)}</li>`)}</ol>` : '';
@@ -1708,9 +1747,9 @@ export class Hud {
     head.textContent = t('card_pick_target', { option: label });
     opts.before(head);
     const actions: CardAction[] = list.map((p, n) => ({
-      html: html`<kbd>${n + 1}</kbd>${p.name}`, cls: 'opt target', act: () => this.cb.onChoose(k, p.id),
+      html: html`${optionHint(n)}${p.name}`, cls: 'opt target', act: () => this.cb.onChoose(k, p.id),
     }));
-    actions.push({ html: html`<kbd>${t('back_hint')}</kbd>${t('back')}`, cls: 'opt back', act: () => this.closeTargets() });
+    actions.push({ html: html`${keyHint(t('back_hint'), 'back')}${t('back')}`, cls: 'opt back', act: () => this.closeTargets() });
     this.renderActions(actions, false);
     this.card.querySelector<HTMLButtonElement>('.opts button')?.focus({ preventScroll: true });
   }
@@ -1739,6 +1778,19 @@ export class Hud {
     this.card.querySelectorAll<HTMLButtonElement>('.opts button')[n]?.click();
     return true;
   }
+
+  /**
+   * Enter, Space or the pad's confirm on a card with answers (GDD 24 rule 7b): with none in focus it
+   * marks the first one that can be chosen, so that nobody answers by pressing on; the next press chooses it.
+   */
+  confirmAnswer(): void {
+    const answers = [...choicesOf(this.root)?.querySelectorAll<HTMLElement>('.opt') ?? []].filter(usable);
+    const at = answers.find(b => b === document.activeElement);
+    if (at) at.click(); else answers[0]?.focus({ preventScroll: true });
+  }
+
+  /** The interface's root: where the focus moves (GDD 24 rule 7c). */
+  get element(): HTMLElement { return this.root; }
 
   /** "Back" on the players' step (Escape): true when it went back. */
   targetBack(): boolean {
@@ -2027,5 +2079,5 @@ const BOLT = html`<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path
 export function turboButton(speed: Speed, t: (key: string) => string, hint = '', offKey = 'turbo'): SafeHtml {
   const bolts = speed === 'hyper' ? [BOLT, BOLT] : speed === 'turbo' ? [BOLT] : [];
   const label = t(`turbo_${speed}`);
-  return html`<button class="turbo${speed === 'off' ? '' : ' on'}${speed === 'hyper' ? ' hyper' : ''}" data-speed="${speed}" aria-label="${label}" title="${label}"><span>${t(speed === 'off' ? offKey : 'turbo')}</span>${bolts.length ? html`<span class="bolts">${bolts}</span>` : ''}${hint ? html`<kbd>${hint}</kbd>` : ''}</button>`;
+  return html`<button class="turbo${speed === 'off' ? '' : ' on'}${speed === 'hyper' ? ' hyper' : ''}" data-speed="${speed}" aria-label="${label}" title="${label}"><span>${t(speed === 'off' ? offKey : 'turbo')}</span>${bolts.length ? html`<span class="bolts">${bolts}</span>` : ''}${hint ? keyHint(hint, 'rt') : ''}</button>`;
 }

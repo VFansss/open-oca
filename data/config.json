@@ -150,6 +150,15 @@
     "retry_seconds": { "value": 30, "min": 5, "max": 300, "step": 5, "note": "GDD 33 AC-11: a result the server has not taken goes again this often." },
     "fit_ms_per_frame": { "value": 4, "min": 1, "max": 12, "step": 1, "note": "ADR-0015: how much of a frame the simulated matches that judge a Ruleset may take." }
   },
+  "gamepad": {
+    "stick_press": { "value": 0.5, "min": 0.2, "max": 0.9, "step": 0.05, "note": "GDD 24 rule 7: how far a stick moves before it counts as the d-pad." },
+    "stick_rest": { "value": 0.2, "min": 0.05, "max": 0.5, "step": 0.05, "note": "GDD 24 rule 7: how far the right stick may be off its centre before it turns the view." },
+    "repeat_after_seconds": { "value": 0.4, "min": 0.2, "max": 1, "step": 0.05, "note": "GDD 24 rule 7: how long a direction is held before the focus moves again." },
+    "repeat_every_seconds": { "value": 0.12, "min": 0.05, "max": 0.5, "step": 0.01, "note": "GDD 24 rule 7: the time between two moves of a held direction." },
+    "turn_pixels": { "value": 300, "min": 50, "max": 1000, "step": 50, "note": "GDD 24 rule 7: the view turns with the right stick as with a drag of this many pixels a second." },
+    "scroll_pixels": { "value": 900, "min": 200, "max": 3000, "step": 100, "note": "GDD 24 rule 7: how fast the right stick scrolls a panel, in pixels a second." },
+    "zoom_rate": { "value": 1.2, "min": 0.2, "max": 4, "step": 0.1, "note": "GDD 24 rule 7: how fast the right stick zooms (logarithm a second)." }
+  },
   "accessibility": {
     "text_scales": [1, 1.25, 1.5],
     "reading_scales": [1, 1.5, 2],

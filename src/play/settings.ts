@@ -2,6 +2,7 @@
 // start and written whole on every change. Only this module touches the browser's
 // storage, and it gets it injected, so the tests run without a page (rule 5, ADR-0003).
 
+import { PAD_STYLES, type PadChoice, type PadStyle } from './gamepad';
 import { SPEEDS, type Speed } from './match-setup';
 
 /** The key the whole object is saved under (rule 1). */
@@ -47,6 +48,8 @@ export interface Settings {
   readonly reading_scale: number;
   /** Stronger text and borders on the panels (GDD 24 rule 6). */
   readonly high_contrast: boolean;
+  /** Whose symbols the gamepad's buttons show: its maker's, or always one's (GDD 24 rule 7e). */
+  readonly pad_style: PadChoice;
   /** The event log on a wide screen, and how it looks (GDD 21 rule 7b). */
   readonly event_log: EventLogLook;
   /** The event log's size, dragged by its corner; null until the player resizes it. */
@@ -147,6 +150,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     colorblind: bool(raw.colorblind),
     reading_scale: scale(raw.reading_scale, 2),
     high_contrast: bool(raw.high_contrast),
+    pad_style: PAD_STYLES.includes(raw.pad_style as PadStyle) ? raw.pad_style as PadStyle : 'auto',
     event_log: LOG_LOOKS.includes(raw.event_log as EventLogLook) ? raw.event_log as EventLogLook : 'strong',
     event_log_size: logSize(raw.event_log_size),
     event_log_top: logTop(raw.event_log_top),

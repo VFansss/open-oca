@@ -10,6 +10,7 @@ import type { GhostLimits } from './game/ghost';
 import type { CoreGroupLooks } from './ui/group-look';
 import type { Timing } from './play/match-controller';
 import { toMinute, type TimeOfDayTuning } from './play/clock';
+import type { PadTuning } from './play/gamepad';
 import type { ClockSetting } from './game/pack';
 import type { SpiralTuning } from './world/world';
 
@@ -148,6 +149,8 @@ export interface GameConfig {
   performance: PerformanceTuning;
   packLimits: PackLimits;
   accessibility: AccessibilityConfig;
+  /** How a gamepad feels (GDD 24 rule 7). */
+  gamepad: PadTuning;
 }
 
 /** The accessibility options (GDD 24): the choices offered and the colour-blind palette. */
@@ -259,6 +262,11 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,
       idleFps: r.performance.idle_fps.value, fpsWindowSeconds: r.performance.fps_window_seconds.value, modePixelRatio: r.performance.mode_pixel_ratio.value,
       modeShadowMapSize: r.performance.mode_shadow_map_size,
+    },
+    gamepad: {
+      stickPress: r.gamepad.stick_press.value, stickRest: r.gamepad.stick_rest.value,
+      repeatAfter: r.gamepad.repeat_after_seconds.value, repeatEvery: r.gamepad.repeat_every_seconds.value,
+      turnPixels: r.gamepad.turn_pixels.value, scrollPixels: r.gamepad.scroll_pixels.value, zoomRate: r.gamepad.zoom_rate.value,
     },
     accessibility: {
       textScales: r.accessibility.text_scales, readingScales: r.accessibility.reading_scales,

@@ -255,6 +255,8 @@ export const HUD_CSS = `
 /* A panel taller than the screen (a short, wide handheld) scrolls with the screen, from its top. */
 .screen { overflow-y: auto; align-items: safe center; overscroll-behavior: contain; }
 .screen > .panel { flex-shrink: 0; margin: 12px 0; }
+/* The room over the match covers the players' YOU and NOW too, as the menus do (2026-12-26). */
+.screen:has(> .panel.overmatch) { z-index: 5; }
 .panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(var(--vw) - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
 .mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
@@ -560,7 +562,7 @@ export const HUD_CSS = `
 .optionspanel .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 6px; }
 .optionspanel .toggle input { flex: none; width: 20px; height: 20px; accent-color: var(--accent-edge); }
 .optionspanel .toggle small { display: block; font-size: 12px; color: var(--muted); }
-.optionspanel .toggle:last-of-type { margin-bottom: 14px; }
+.optionspanel .toggle + h3 { margin-top: 18px; }
 
 /* The frame-rate display (GDD 27 rule 12): top right on a wide screen (nothing is there),
    under the pause button on a phone; small, never in the way of a tap. */
@@ -597,5 +599,11 @@ export const HUD_CSS = `
 .srlive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--ink); background: var(--panel); }
 .optionspanel .pick { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 44px; }
 .optionspanel .pick select { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
+.optionspanel .padseen { font-size: 13px; color: var(--muted); }
+.optionspanel .padseen p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.optionspanel .padseen .padwarn { color: var(--ink); font-weight: 600; }
+.optionspanel .padlegend { list-style: none; margin: 10px 0 14px; padding: 0; }
+.hud[data-pad] .optionspanel .padlegend { display: grid; gap: 6px; }
+.optionspanel .padlegend .pad { margin-right: 6px; }
 .optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); max-height: calc(100dvh / var(--text-scale, 1) - 32px); overflow-y: auto; }
 `;
