@@ -35,6 +35,8 @@ un giocatore.
 7. Il tema è quello di chi lancia.
 8. Tutto sparisce dopo 21 giorni.
 9. L'etichetta in lobby è "PvP asincrono".
+10. Il server si difende da abusi ed exploit, e il suo **monitor mostra tutto ciò che tiene**:
+    sfide, ghost, stanze (ADR-0015, decisioni 15 e 16).
 
 ## Player Fantasy
 
@@ -100,7 +102,7 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
 |---|---|
 | 1 Regista | `MatchConfig.questions`: la lista da giocare al posto dei mazzi; un passo senza dado |
 | 2 Formato pack | `ghost_challenge` nel regolamento; errore se mancano domande |
-| 6 Rete | rotte `/ghosts` sul server delle stanze; `#ghost=` accanto a `#room=` |
+| 6 Rete | rotte `/ghosts` sul server delle stanze; `#ghost=` accanto a `#room=`; schede Sfide e Stanze nel monitor |
 | 17 Rendering | pedine fantasma |
 | 22 Schermate | sfida ricevuta, risultati, "Le tue sfide" |
 | 31 Lobby | un posto solo, etichetta, riga sulla privacy |
@@ -154,6 +156,8 @@ quiz di prova con 12 domande: 100% e 0,99.
 | `ghosts.days` | `server/config.json` | 21 | 1–60 | vita di una sfida |
 | `ghosts.players_max` | `server/config.json` | 100 | 10–500 | spazio per sfida |
 | `ghosts.per_ip_per_day` | `server/config.json` | 20 | 1–100 | abusi |
+| `ghosts.reads_per_ip_per_minute` | `server/config.json` | 30 | 10–120 | codici indovinati a tentativi |
+| `ghosts.max_total` | `server/config.json` | 5000 | 100–50000 | spazio di tutte le sfide |
 
 ## Visual/Audio Requirements
 
@@ -186,6 +190,9 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **AC-13** — **GIVEN** il regolamento della sfida, **WHEN** si apre la lobby, **THEN** c'è un posto solo; in una stanza online e nelle playlist non si può scegliere.
 - **AC-14** — **GIVEN** un regolamento non idoneo con `ghost_challenge`, **WHEN** il pack si carica, **THEN** non c'è sfida e l'avviso dice il motivo.
 - **AC-15** — **GIVEN** 390×844 in italiano, **WHEN** ci sono 6 righe in classifica, **THEN** niente scorre di lato e la tua riga si vede (screenshot).
+- **AC-16** — **GIVEN** ogni attacco della tabella di ADR-0015 (decisione 15), **WHEN** arriva al server, **THEN** è rifiutato e non cambia niente di salvato, su Cloudflare e su Bun.
+- **AC-17** — **GIVEN** un nome come `<img src=x onerror=…>`, **WHEN** compare nel gioco o nel monitor, **THEN** si legge come testo e non esegue niente.
+- **AC-18** — **GIVEN** una sfida con tre giocatori, uno a metà, **WHEN** si apre il monitor con il token, **THEN** si vedono la sfida e i tre ghost con stato, risposte e tempi, senza GUID né IP; senza token, niente.
 
 ## Open Questions
 

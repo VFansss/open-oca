@@ -169,6 +169,36 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
 13. **Una partita con `?seed=`** non diventa una sfida: chi la lancia potrebbe averla già giocata.
 14. **Solo in locale e da soli**: niente posti IA, stanze online né playlist.
 
+**Sicurezza e monitor** (utente, 2026-12-26)
+
+15. **Il server non si fida di niente di ciò che riceve.** Vale per tutte le rotte `/ghosts`:
+
+    | Attacco | Difesa |
+    |---|---|
+    | dati storti o enormi | dimensione letta prima del JSON; ogni campo con forma, lunghezza e valori ammessi; un campo sconosciuto è rifiutato |
+    | iniezione SQL | solo parametri, mai testo dentro una query |
+    | codice in un nome (XSS) | alla scrittura via caratteri di controllo e invisibili e massimo 20 caratteri; alla lettura il tag `html`, nel gioco **e nella pagina del monitor** |
+    | finire al posto di un altro, o due volte | `finish` solo per un GUID che ha fatto `start`, una volta; il GUID vale come una password: sul server c'è solo il suo hash con il codice della sfida, quindi un database copiato non permette di impersonare nessuno |
+    | due `start` insieme | prenotazione in una sola scrittura con chiave unica (sfida, giocatore) |
+    | vedere le risposte prima di giocare | le scelte altrui solo a un GUID che ha finito; `GET` non le contiene mai |
+    | punteggio inventato | il gioco rigioca le scelte e scarta le righe che non tornano; il server confronta il tempo dichiarato con quello passato da `start` a `finish` e rifiuta un tempo più lungo |
+    | indovinare i codici | codice casuale crittografico; tetto di letture per IP; stessa risposta per "mai esistita" e "cancellata" |
+    | riempire il disco o la quota | tetti per IP al giorno, per sfida e in tutto; oltre la soglia giornaliera di ADR-0013 niente sfide nuove |
+    | link malevolo | `#ghost=` e `?pack=` controllati prima dell'uso; oggi `pack` vale solo un id incluso, mai un indirizzo |
+
+    Resta fuori, accettato: chi gioca può leggere le risposte giuste nel pack, dichiarare un
+    tempo più corto o usare una finestra anonima (Risks).
+16. **Il monitor mostra tutto ciò che il server tiene**, con lo stesso token di ADR-0013:
+    - **Sfide**: codice, chi l'ha lanciata, versione del gioco, pack, regolamento e tema,
+      domande, quando è nata, quando scade, quanti hanno iniziato e finito;
+    - **dentro una sfida**, i ghost: nome, figura, stato (in corso, finita, non finita),
+      giuste, tempo, risposta e tempo di ogni domanda, tempo dichiarato accanto a quello reale;
+    - **Stanze**: quelle aperte, una per riga, e quelle nella lobby pubblica (oggi solo i conteggi);
+    - **conteggi** delle sfide (create, iniziate, finite, scadute, rifiutate e perché) nelle
+      schede che ci sono già, e lo spazio occupato dal database.
+
+    Non mostra GUID e IP: il primo è la password di un giocatore, il secondo non si conserva.
+
 ### Architecture Diagram
 ```
 regolamento (ghost_challenge) ─► suitability() ─► idoneo ─► partita ─► POST /ghosts ─► codice
@@ -203,7 +233,9 @@ type Run = { name: string; figure: string; ok: string /* "1101…" */; ms: numbe
   versione del gioco.
 - Il server must controllare forma e lunghezza di ogni campo e must limitare sfide per IP,
   giocatori per sfida e dimensione, in `server/config.json`; un nome must passare dal tag `html`.
-- Il GUID e l'IP must never comparire in una risposta, nel monitor o nei log.
+- Il GUID e l'IP must never comparire in una risposta, nel monitor o nei log; il GUID must never
+  essere salvato in chiaro.
+- Ogni riga della tabella della decisione 15 must avere un test che prova l'attacco, sui due adattatori.
 - Il gioco must ricalcolare dalle scelte il punteggio di ogni riga e scartare quelle che non tornano.
 - Il ghost must never entrare nel regista della partita in corso: è solo presentazione.
 
@@ -303,6 +335,8 @@ ricevere `ghost_challenge: true` dopo, con il loro punteggio. ADR-0013 riceve le
   dopo `finish`; dopo 21 giorni non resta niente.
 - E2E: gioco, condivido, apro il link in un altro browser, vedo la classifica; riapro e non
   posso rigiocare; chi ricarica a metà risulta "Non finita"; Invio sui risultati non li chiude.
+- Server: un test per ogni attacco della decisione 15; ogni riga salvata si ritrova nel monitor,
+  e senza token il monitor non dà niente.
 - Dispositivo: durata della simulazione sul Nord 2 senza scatti visibili.
 
 ## Related
