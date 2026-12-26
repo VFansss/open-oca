@@ -10,12 +10,12 @@ Accepted — rivista il 2026-12-26, prima di essere costruita: la sfida e la cla
 2026-12-26: misure su `master` a 0041dfa, pack openoca, Node su PC. Non ancora misurato su un telefono.
 
 ## Decision Makers
-Utente (2026-12-26: solo in singolo; parametro `ghost_challenge`; il gioco simula e decide se è idoneo; versione del gioco major.minor e versione del pack nel codice; link che può portare anche il pack; un tentativo per giocatore; ADR accettata lo stesso giorno. Revisione dello stesso giorno: regolamento apposta con domande fisse, codice e classifica sul server, GUID del browser, tre settimane di vita), Claude (misure e stesura)
+Utente (2026-12-26: solo in singolo; parametro `ghost_challenge`; il gioco simula e decide se è idoneo; versione del gioco major.minor e versione del pack nel codice; link che può portare anche il pack; un tentativo per giocatore; ADR accettata lo stesso giorno. Revisione dello stesso giorno: regolamento apposta con domande fisse, codice e classifica sul server, GUID del browser, tre settimane di vita; poi: molti sfidanti per sfida, tempi di ogni risposta, fantasmi sul tabellone, numero di domande nel pack, tabellone lungo quanto le domande, tema di chi lancia, etichetta "PvP asincrono"), Claude (misure e stesura)
 
 ## Summary
 Il sistema 33 diventa una **sfida a distanza in singolo**: le stesse domande per tutti,
 un codice da condividere e una classifica. Un regolamento la chiede con
-`ghost_challenge: true`, ma è **il gioco a decidere** con partite simulate. Il server
+`ghost_challenge`, ma è **il gioco a decidere** con partite simulate. Il server
 delle stanze tiene sfida e classifica per **21 giorni**; ogni browser la gioca una volta.
 
 ## Engine Compatibility
@@ -88,7 +88,7 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
 
 **Quando una sfida ha senso** (per chi scrive un pack)
 
-1. **`ghost_challenge` nel regolamento** (facoltativo, `false` se manca). Va messo solo se:
+1. **`ghost_challenge` nel regolamento** (facoltativo: se manca, niente sfida). Va messo solo se:
 
    | Condizione | Perché | Esempio che non va |
    |---|---|---|
@@ -108,12 +108,30 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
 
 **Il primo regolamento: il quiz della sfida**
 
-4. **Un giocatore, X domande uguali per tutti.** Una Modalità sua, perché il tabellone è
-   della Modalità: solo caselle domanda, niente pozzi né imprevisti, `skip_idle_questions:
-   false`, X round. La pedina avanza di una casella a domanda, **senza mostrare il dado**:
-   lo schema deve accettare `dice.faces: 1` (oggi il minimo è 2) e il tiro parte da solo.
+4. **Chi scrive il pack dà solo il numero di domande**, in un regolamento della Modalità quiz:
+
+   ```json
+   { "id": "quiz-challenge", "name": "…", "mode": "quiz", "ghost_challenge": { "questions": 12 } }
+   ```
+
+   Il resto lo costruisce il gioco: un giocatore, un tabellone lungo quanto le domande con
+   una casella domanda per ciascuna, le categorie a rotazione nell'ordine del pack, un passo
+   a domanda **senza dado**, niente pozzi né imprevisti, la fine all'ultima domanda. Se una
+   categoria non ha abbastanza domande è un errore del validatore: una sfida non ne ripete.
+   Un regolamento che non è un quiz scrive `"ghost_challenge": true` e tiene il suo tabellone.
 5. **Punteggio: risposte giuste; a pari merito, meno tempo totale per rispondere.** Le
-   giuste si contano dal log. Il tempo lo misura la pagina: il regista non ha orologio.
+   giuste si contano dal log. Il tempo di ogni risposta lo misura la pagina, dalla comparsa
+   della domanda alla scelta: il regista non ha orologio.
+5b. **I fantasmi corrono con te.** Sul tabellone ci sono chi ha lanciato la sfida e i migliori
+   della classifica, al massimo 5 (in `data/config.json`): con te fanno 6 pedine, quante ne
+   stanno su una casella senza coprirsi (GDD 17). La loro figura, semitrasparente e senza
+   colore, bianco pallido e non grigio (riservato al regista, art bible), con nome e
+   risposte giuste fino a lì: chi è davanti è il più veloce, non per forza chi vince. Un fantasma passa alla casella dopo
+   quando il **tuo** tempo di risposta supera il suo; tra una domanda e l'altra tutto è fermo.
+   Sono presentazione: non entrano nel regista.
+5c. **Il tema è quello di chi lancia la sfida**, già nel codice setup; chi accetta non lo cambia.
+5d. **Etichetta "PvP asincrono"** in lobby, accanto a PvP e Coop: la mette il gioco da
+   `ghost_challenge`, senza un secondo campo che possa contraddirlo.
 
 **La sfida sul server**
 
@@ -122,9 +140,10 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
    ripetere, dal pack di base in su (posto per derivati e subpack; oggi vale solo l'id di
    un pack incluso).
 7. **Il server tiene, per sfida**: versione del gioco `major.minor`, codice setup (id e
-   versione del pack, modalità, regolamento, tema, impronta), seed, scadenza e una riga per
-   giocatore: GUID, nome, scelte, punteggio, tempo. Non legge le regole. Le scelte degli
-   altri le manda **solo a chi ha finito**: contengono le risposte.
+   versione del pack, modalità, regolamento, tema, impronta), seed, scadenza, chi l'ha
+   lanciata e una riga per giocatore: GUID, nome, figura, scelte, giusta o sbagliata e tempo
+   di ogni domanda. Non legge le regole. A chi inizia manda tempi e giuste/sbagliate, che
+   servono ai fantasmi; **le scelte solo a chi ha finito**, perché contengono le risposte.
 8. **Un tentativo per GUID.** È un UUID casuale creato dal gioco e tenuto nel browser, mai
    un'impronta calcolata dal dispositivo. Il tentativo si prenota sul server premendo
    "Gioca"; se la pagina si chiude **riprende** da dov'era, con la domanda aperta persa. Chi
@@ -139,7 +158,8 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
     pack, seed e azioni, cambia il log di una partita.
 12. **Il risultato non si perde.** I risultati di una sfida non si chiudono con Invio (oggi
     Invio torna alla lobby); classifica e "Condividi" stanno a destra, o sotto su un telefono
-    in verticale. "Le tue sfide" nel menu principale le riapre fino alla scadenza. Se il
+    in verticale: nome, risposte giuste, tempo, e toccando una riga le risposte date
+    domanda per domanda. "Le tue sfide" nel menu principale le riapre fino alla scadenza. Se il
     server non risponde, il risultato resta nel browser e si rimanda.
 13. **Una partita con `?seed=`** non diventa una sfida.
 
@@ -162,10 +182,11 @@ function suitability(pack: Pack, ruleset: string, tuning: AiTuning, limits: Ghos
 function replayGhost(pack: Pack, g: { setup: string; seed: number; moves: string }): Director | null;
 
 // server/src/core/ghost.ts — puro, con i due adattatori di ADR-0013
-// POST /ghosts               { guid, name, game, setup, seed, moves, score, ms } → { code, expires }
-// GET  /ghosts/:code         → { game, setup, seed, expires, board: { name, score, ms }[] }
-// POST /ghosts/:code/start   { guid, name } → ok | already_played | full | expired
-// POST /ghosts/:code/finish  { guid, moves, score, ms } → { board, moves di tutti }
+type Run = { name: string; figure: string; ok: string /* "1101…" */; ms: number[] };
+// POST /ghosts               { guid, game, setup, seed, moves, run } → { code, expires }
+// GET  /ghosts/:code         → { game, setup, seed, expires, by, board: { name, score, ms }[] }
+// POST /ghosts/:code/start   { guid, name } → { runs: Run[] } | already_played | full | expired
+// POST /ghosts/:code/finish  { guid, moves, run } → { board, runs, moves di tutti }
 ```
 
 ### Implementation Guidelines
@@ -260,13 +281,14 @@ function replayGhost(pack: Pack, g: { setup: string; seed: number; moves: string
 - **Network**: 3–4 richieste a partita di sfida, contate nel tetto giornaliero di ADR-0013
 
 ## Migration Plan
-Nessun pack cambia: il campo è facoltativo. Si aggiunge la Modalità del quiz della sfida;
+Nessun pack cambia: il campo è facoltativo. Si aggiunge un regolamento alla Modalità quiz;
 numero di domande e testi li decide il GDD 33. `den` e `den-count` sono già idonei e possono
 ricevere `ghost_challenge: true` dopo, con il loro punteggio. ADR-0013 riceve le sue rotte
 `/ghosts` e l'eccezione sui nomi.
 
 ## Validation Criteria
 - Unit: ogni regolamento di openoca dà l'esito della tabella; il quiz della sfida è idoneo.
+- Unit: tabellone lungo quanto le domande per ogni numero ammesso; domande insufficienti rifiutate.
 - Unit: stesse domande e stesso ordine delle risposte per lo stesso seed, con qualunque risposta.
 - Unit: una partita di prova su un pack fisso con l'hash scritto nel test (regola 11).
 - Server, sui due adattatori: secondo `start` dello stesso GUID rifiutato; scelte altrui solo
