@@ -14,6 +14,7 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build:single && playwright test",
+    "test:soak": "npm run build:single && playwright test -c playwright.soak.config.ts",
     "test:e2e:online": "npm run build:single && playwright test -c playwright.online.config.ts",
     "schema": "node tools/export-schema.mjs",
     "pack": "node tools/pack.mjs",
