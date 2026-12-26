@@ -299,8 +299,8 @@ lacuna.
 
 **Prossimi, prima del sistema che riguardano (Alpha):**
 
-- **Ghost e record condivisi (GDD 33)**: formato del record pubblicato, verifica
-  con `verify`, versione del gioco. Probabile ADR nuovo.
+- **Ghost challenge (GDD 33)**: [ADR-0015](adr-0015-ghost-challenge.md), `Proposed`
+  dal 2026-12-26 (idoneità simulata, sfida nel link, un tentativo).
 - **Ruoli e autorità (GDD 28) e server headless**: chi è autorità se il regista
   gira sul server; estende ADR-0009 e ADR-0013.
 - ~~**Mode 3, carte in mano (PvP)**~~: tagliata il 2026-12-25, la sostituisce la

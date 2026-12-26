@@ -119,11 +119,12 @@ Vision 15 Endless e 29 Lancio dell'oca master.
     tabellone e del **dado** (colori, punti, emissione, variante notturna),
     preset di luce, colori dell'interfaccia in versione chiara e scura, con
     contrasto minimo garantito.
-33. **Ghost: partite registrate e sfide offline** — Una partita giocata (anche
-    in singolo) si esporta come record (pack, configurazione, seed, azioni) con
-    il log sigillato da un hash a catena; altri la caricano e la sfidano offline.
-    Formato già garantito dall'ADR-0001; regole della sfida da progettare
-    dopo la 0.1.0 (decisione 2026-12-05).
+33. **Ghost challenge: sfida a distanza in singolo** — Una partita giocata da soli
+    diventa un link; un amico la gioca una volta sola contro il suo ghost, con lo
+    stesso seed, e alla fine si confrontano i risultati. Un regolamento la chiede con
+    `ghost_challenge` e il gioco, simulando partite, decide se è idoneo
+    ([ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md), decisione
+    dell'utente 2026-12-26; prima: "partite registrate e sfide offline").
 34. **Modalità quiz** *(in openoca "L'oca sapiente", 2026-12-20)* — Una seconda modalità
     del pack openoca: tabellone che gira, domande a 4 risposte sulle caselle di
     categoria, uno spicchio per categoria, vince chi li ha tutti.
@@ -169,7 +170,7 @@ Vision 15 Endless e 29 Lancio dell'oca master.
 | 30 | Ritmo di presentazione | UI | MVP | Designed | [presentation-pacing.md](presentation-pacing.md) | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
-| 33 | Ghost: partite registrate e sfide offline | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
+| 33 | Ghost challenge: sfida a distanza in singolo | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
 | 34 | Modalità quiz (L'oca sapiente) | Gameplay | Vertical Slice (decisione 2026-12-19) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
 | 35 | Modalità cooperativa e attori (Tutti per oca / Oca per tutti) | Gameplay | Vertical Slice (decisione 2026-12-22) | Implemented | [coop-mode.md](coop-mode.md) | 1, 2, 4, 6, 7, 9, 10, 11, 12, 14 |
 | 36 | Modalità a carte contro un nemico (La tana della volpe) | Gameplay | Alpha (decisione 2026-12-25) | Implemented | [card-mode.md](card-mode.md) | 1, 2, 4, 6, 9, 11, 12, 14, 35 |
@@ -244,7 +245,7 @@ già strutturato come dati.
 11. 15 Modalità endless — depends on: 7, 11, 14
 12. 28 Ruoli e amministrazione della stanza — depends on: 6, 13
 13. 29 Lancio di eventi dell'oca master — depends on: 1, 10, 28
-14. 33 Ghost: partite registrate e sfide offline — depends on: 1, 2, 11
+14. 33 Ghost challenge: sfida a distanza in singolo — depends on: 1, 2, 11
 15. 34 Modalità quiz — depends on: 4, 7, 9, 10, 11, 12, 14, 15
 
 ### Presentation Layer (depends on features)
@@ -315,7 +316,7 @@ stessa ora.
 | 30 | 29 Lancio di eventi dell'oca master | Full Vision | Feature | game-designer, ux-designer | M |
 | 31 | 16 Modalità spettatore | Alpha | Presentation | ux-designer, network-programmer | S |
 | 32 | 15 Modalità endless | Full Vision | Feature | game-designer | S |
-| 33 | 33 Ghost: partite registrate e sfide offline | Alpha | Feature | game-designer, network-programmer | M |
+| 33 | 33 Ghost challenge: sfida a distanza in singolo | Alpha | Feature | game-designer, network-programmer | M |
 
 Effort: S = 1 sessione, M = 2-3 sessioni, L = 4+ sessioni.
 
