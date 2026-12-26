@@ -1,7 +1,7 @@
 # ADR-0015: Ghost challenge — idoneità calcolata dal gioco, sfida in un link, un solo tentativo
 
 ## Status
-Proposed
+Accepted
 
 ## Date
 2026-12-26
@@ -10,7 +10,7 @@ Proposed
 2026-12-26: misure su `master` a 0041dfa, pack openoca, Node su PC. Non ancora misurato su un telefono.
 
 ## Decision Makers
-Utente (2026-12-26: solo in singolo; parametro `ghost_challenge`; il gioco simula e decide se è idoneo; versione del gioco major.minor e versione del pack nel codice; link che può portare anche il pack; un tentativo per giocatore), Claude (misure e stesura)
+Utente (2026-12-26: solo in singolo; parametro `ghost_challenge`; il gioco simula e decide se è idoneo; versione del gioco major.minor e versione del pack nel codice; link che può portare anche il pack; un tentativo per giocatore; ADR accettata lo stesso giorno), Claude (misure e stesura)
 
 ## Summary
 Il sistema 33 diventa una **sfida a distanza in singolo**: stesso seed e stesso
@@ -101,8 +101,9 @@ entro 9000 azioni. Con 60 tiri la finisce l'IA normale 53 volte su 200.
    (ADR-0004, F2). L'impronta copre i file che la partita usa, comunque sia composto il
    pack; id e versione servono a dire quale pack manca. Prima di mostrarla il gioco rigioca
    le scelte: se il risultato non è quello scritto, la rifiuta.
-6. **Una patch non cambia mai una partita.** Una modifica che, a parità di pack, seed e
-   azioni, cambia il log alza almeno il `minor`.
+6. **Una patch corregge solo bug**; funzioni nuove e cambi di regole alzano il `minor`
+   (utente, 2026-12-26). Anche la correzione di un bug alza il `minor` se, a parità di pack,
+   seed e azioni, cambia il log di una partita.
 7. **L'URL** è `<pagina>?pack=<id o https://…>#ghost=<codice>`:
    - `pack` è il parametro del GDD 3 e si può **ripetere**, dal pack di base in su (posto
      per derivati e subpack). Oggi vale solo l'id di un pack incluso;
@@ -196,6 +197,7 @@ function replayGhost(pack: Pack, c: GhostChallenge): Director | null; // null: n
 - Una correzione ai testi dei file usati cambia l'impronta e fa scadere le sfide aperte.
 - La regola 6 lega il numero di versione al comportamento del motore.
 - "Un tentativo" vale per browser: una finestra anonima o un altro dispositivo lo aggirano.
+  Senza account non si può impedire: rischio accettato dall'utente (2026-12-26).
 - `quiz-risk` così com'è **non è idoneo**: serve un regolamento con un tetto di round.
 
 ## Risks

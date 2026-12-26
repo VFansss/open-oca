@@ -6,7 +6,7 @@
 - Last Updated: 2026-12-25
 - Engine: Web — Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 (r186), Vitest 5.0.5, Playwright 1.64.1
 - GDDs Covered: `director.md` (1), `pack-format.md` (2), `pack-loading.md` (3), `attributes.md` (4), `localization.md` (5), `network.md` (6), `event-triggers.md` (10), `modes-rulesets.md` (14), `lighting-time-of-day.md` (19), `performance.md` (27), `presentation-pacing.md` (30), `quiz-mode.md` (34), `coop-mode.md` (35); gli altri sistemi di `systems-index.md` solo come confini
-- ADRs Referenced: ADR-0001–ADR-0014, tutti Accepted (ADR-0009 con la decisione 4 sostituita da ADR-0013)
+- ADRs Referenced: ADR-0001–ADR-0015, tutti Accepted (ADR-0009 con la decisione 4 sostituita da ADR-0013)
 - Ultima revisione: `architecture-review-2026-12-25.md`, CONCERNS senza bloccanti
 - Cross-review GDD di riferimento: `design/gdd/gdd-cross-review-2026-12-05.md`, sesta passata, CONCERNS senza bloccanti
 - TD-ARCHITECTURE: 2026-12-05 — skipped — lean mode
@@ -299,8 +299,8 @@ lacuna.
 
 **Prossimi, prima del sistema che riguardano (Alpha):**
 
-- **Ghost challenge (GDD 33)**: [ADR-0015](adr-0015-ghost-challenge.md), `Proposed`
-  dal 2026-12-26 (idoneità simulata, sfida nel link, un tentativo).
+- ✅ **Ghost challenge (GDD 33)**: [ADR-0015](adr-0015-ghost-challenge.md), accettata
+  il 2026-12-26 (idoneità simulata, sfida nel link, un tentativo); da costruire.
 - **Ruoli e autorità (GDD 28) e server headless**: chi è autorità se il regista
   gira sul server; estende ADR-0009 e ADR-0013.
 - ~~**Mode 3, carte in mano (PvP)**~~: tagliata il 2026-12-25, la sostituisce la

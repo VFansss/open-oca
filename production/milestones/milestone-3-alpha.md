@@ -44,7 +44,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 |---------|-----------|-------|--------------|--------|
 | 28 Ruoli e amministrazione della stanza | — (da scrivere) | utente + Claude | 1° | In parte: espulsione e IA al posto di chi esce ci sono (GDD 6 regola 8d); manca la pausa per tutti |
 | 16 Modalità spettatore | GDD 6 (AC-24) | utente + Claude | — | Fatta nel Vertical Slice ("Spettatori: N") |
-| 33 Ghost challenge: sfida a distanza in singolo | — (da scrivere, su ADR-0015) | utente + Claude | 2° | Not Started; ADR-0015 proposta; il registro di partita esiste già (ADR-0001, ADR-0014) |
+| 33 Ghost challenge: sfida a distanza in singolo | — (da scrivere, su ADR-0015) | utente + Claude | 2° | Not Started; ADR-0015 accettata (2026-12-26); il registro di partita esiste già (ADR-0001, ADR-0014) |
 
 ### Should Ship (Planned but Cuttable)
 
@@ -82,7 +82,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 | Feature | Depends On | Owner of Dependency | Status |
 |---------|-----------|-------------------|--------|
 | Spettatore (16) | Rete (6), Timeline (20), Ruoli (28) | Claude | fatto (VS) |
-| Ghost (33) | Regista (1), Pack (2), Vittoria (11), Attori (ADR-0014), ADR-0015 | Claude | pronte, tranne ADR-0015 (proposta) |
+| Ghost (33) | Regista (1), Pack (2), Vittoria (11), Attori (ADR-0014), ADR-0015 | Claude | pronte |
 
 ### External Dependencies
 
