@@ -300,7 +300,7 @@ lacuna.
 **Prossimi, prima del sistema che riguardano (Alpha):**
 
 - ✅ **Ghost challenge (GDD 33)**: [ADR-0015](adr-0015-ghost-challenge.md), accettata
-  il 2026-12-26 (idoneità simulata, sfida nel link, un tentativo); da costruire.
+  il 2026-12-26 (idoneità simulata, classifica sul server per 21 giorni, un tentativo); da costruire.
 - **Ruoli e autorità (GDD 28) e server headless**: chi è autorità se il regista
   gira sul server; estende ADR-0009 e ADR-0013.
 - ~~**Mode 3, carte in mano (PvP)**~~: tagliata il 2026-12-25, la sostituisce la

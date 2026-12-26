@@ -68,7 +68,8 @@ ogni ospite deve rimandare a mano un codice di ~700 caratteri.
   richieste falliscono, non si paga; il server si ferma da sé prima.
 - Il regista resta puro (ADR-0001, ADR-0003); `src/game` non conosce la rete.
 - La build del gioco resta un file HTML che si apre anche da `file://`.
-- Nessun dato personale salvato: niente IP, nomi o contenuti nei log.
+- Nessun dato personale salvato: niente IP, nomi o contenuti nei log. *Eccezione dal 2026-12-26:
+  le sfide di [ADR-0015](adr-0015-ghost-challenge.md) salvano nome e GUID per 21 giorni.*
 
 ### Requirements
 - Funziona su ogni rete che apre una pagina HTTPS.

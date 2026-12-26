@@ -120,9 +120,10 @@ Vision 15 Endless e 29 Lancio dell'oca master.
     preset di luce, colori dell'interfaccia in versione chiara e scura, con
     contrasto minimo garantito.
 33. **Ghost challenge: sfida a distanza in singolo** — Una partita giocata da soli
-    diventa un link; un amico la gioca una volta sola contro il suo ghost, con lo
-    stesso seed, e alla fine si confrontano i risultati. Un regolamento la chiede con
-    `ghost_challenge` e il gioco, simulando partite, decide se è idoneo
+    diventa un codice da condividere; ogni amico la gioca una volta sola, con le stesse
+    domande, e alla fine vede la classifica. La tiene il server per 21 giorni. Un
+    regolamento la chiede con `ghost_challenge` e il gioco, simulando partite, decide se
+    è idoneo; il primo è un quiz fatto apposta
     ([ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md), decisione
     dell'utente 2026-12-26; prima: "partite registrate e sfide offline").
 34. **Modalità quiz** *(in openoca "L'oca sapiente", 2026-12-20)* — Una seconda modalità

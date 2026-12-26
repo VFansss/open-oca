@@ -1,7 +1,7 @@
-# ADR-0015: Ghost challenge — idoneità calcolata dal gioco, sfida in un link, un solo tentativo
+# ADR-0015: Ghost challenge — idoneità calcolata dal gioco, classifica sul server, un solo tentativo
 
 ## Status
-Accepted
+Accepted — rivista il 2026-12-26, prima di essere costruita: la sfida e la classifica stanno sul server (prima tutto stava nel link) e il primo regolamento è un quiz fatto apposta
 
 ## Date
 2026-12-26
@@ -10,31 +10,31 @@ Accepted
 2026-12-26: misure su `master` a 0041dfa, pack openoca, Node su PC. Non ancora misurato su un telefono.
 
 ## Decision Makers
-Utente (2026-12-26: solo in singolo; parametro `ghost_challenge`; il gioco simula e decide se è idoneo; versione del gioco major.minor e versione del pack nel codice; link che può portare anche il pack; un tentativo per giocatore; ADR accettata lo stesso giorno), Claude (misure e stesura)
+Utente (2026-12-26: solo in singolo; parametro `ghost_challenge`; il gioco simula e decide se è idoneo; versione del gioco major.minor e versione del pack nel codice; link che può portare anche il pack; un tentativo per giocatore; ADR accettata lo stesso giorno. Revisione dello stesso giorno: regolamento apposta con domande fisse, codice e classifica sul server, GUID del browser, tre settimane di vita), Claude (misure e stesura)
 
 ## Summary
-Il sistema 33 diventa una **sfida a distanza in singolo**: stesso seed e stesso
-regolamento della partita di un amico, contro il suo ghost. Un regolamento la chiede
-con `ghost_challenge: true`, ma è **il gioco a decidere** con partite simulate; la
-sfida viaggia intera in un link, senza server, e ogni dispositivo la gioca una volta.
+Il sistema 33 diventa una **sfida a distanza in singolo**: le stesse domande per tutti,
+un codice da condividere e una classifica. Un regolamento la chiede con
+`ghost_challenge: true`, ma è **il gioco a decidere** con partite simulate. Il server
+delle stanze tiene sfida e classifica per **21 giorni**; ogni browser la gioca una volta.
 
 ## Engine Compatibility
 
 | Field | Value |
 |-------|-------|
 | **Engine** | Web — Vite 8.3.4, TypeScript 7.0.2 |
-| **Domain** | Core |
-| **Layer** | Feature (usa ADR-0001 e ADR-0004) |
-| **Knowledge Risk** | LOW — TypeScript puro, `URLSearchParams`, `location.hash`, `localStorage` |
+| **Domain** | Core / Networking |
+| **Layer** | Feature (usa ADR-0001, ADR-0004 e ADR-0013) |
+| **Knowledge Risk** | MEDIUM — gli allarmi dei Durable Objects non sono ancora usati nel progetto: firme e limiti del piano Free si verificano sulla documentazione prima di scrivere l'adattatore |
 | **References Consulted** | `docs/engine-reference/web/VERSION.md` |
 | **Post-Cutoff APIs Used** | None |
-| **Verification Required** | Stesso esito di idoneità in Node e nei tre browser; durata della simulazione sul OnePlus Nord 2 |
+| **Verification Required** | Stesso esito di idoneità in Node e nei tre browser; durata della simulazione sul OnePlus Nord 2; cancellazione dopo 21 giorni su Cloudflare e su Bun |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (seed e replay), ADR-0002 (validatore), ADR-0003 (confine headless), ADR-0004 (regolamenti, codice setup, impronta), ADR-0005 (caricamento dei pack), ADR-0014 (attori) — tutte Accepted |
+| **Depends On** | ADR-0001 (seed e replay), ADR-0002 (validatore), ADR-0003 (confine headless), ADR-0004 (regolamenti, codice setup, impronta), ADR-0005 (caricamento dei pack), ADR-0013 (server), ADR-0014 (attori) — tutte Accepted |
 | **Enables** | GDD 33 e la sua costruzione |
 | **Blocks** | GDD 33 |
 | **Ordering Note** | Il pack scaricato da un link (GDD 3 regola 11) è della Full Vision: qui si fissa solo il suo posto nell'URL |
@@ -68,9 +68,15 @@ scelte": (vinte dalla difficile − vinte dalla facile) / 200.
 `quiz-risk` non ha `max_rounds`: da soli e senza tetto, 120 partite su 400 non finivano
 entro 9000 azioni. Con 60 tiri la finisce l'IA normale 53 volte su 200.
 
+**Il quiz della sfida, provato nel motore** (12 domande, una casella a round, `win: first`,
+`max_rounds: 12`, un pack di prova con il dado forzato a 1): stesse domande e stesso ordine
+delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 199 vinte,
+1 pari, 0 perse; normale contro normale 26 pari su 200.
+
 ### Constraints
-- Nessun server e nessun account: tutto sta nel link e nel dispositivo.
-- Il link arriva da fuori: è un dato non fidato, come un pack.
+- Nessun account: chi gioca è un nome e un GUID del browser.
+- Il server non conosce le regole del gioco (ADR-0013) e il piano Free ha un tetto al giorno.
+- Ciò che arriva dal server o da un link è un dato non fidato, come un pack.
 - La composizione dei pack cambierà (subpack): il formato non deve dipenderne.
 
 ### Requirements
@@ -80,53 +86,71 @@ entro 9000 azioni. Con 60 tiri la finisce l'IA normale 53 volte su 200.
 
 ## Decision
 
-1. **`ghost_challenge` nel regolamento** (facoltativo, `false` se manca). `true` è una
-   richiesta, non un permesso: la sfida c'è solo se il gioco trova idoneo il regolamento.
-2. **Il gioco deve calcolare l'idoneità**, sempre, anche per i pack inclusi:
-   - **prima di simulare**: il regolamento ha `max_rounds` (altrimenti `no_round_limit`) e
-     nessuna regola con `time_of_day` (altrimenti `uses_time_of_day`: l'orologio non è nella sfida);
-   - **stessa sorte** in almeno il 95% delle coppie, altrimenti `luck_differs`;
-   - **peso delle scelte** almeno 0,30, altrimenti `luck_decides`.
+**Quando una sfida ha senso** (per chi scrive un pack)
 
-   200 coppie con seed fissi, un giocatore, IA difficile e facile. Coppie, soglie e tetto
-   dei tiri stanno in `data/config.json`.
+1. **`ghost_challenge` nel regolamento** (facoltativo, `false` se manca). Va messo solo se:
+
+   | Condizione | Perché | Esempio che non va |
+   |---|---|---|
+   | si gioca da soli | un ghost non reagisce | "Tutti contro la volpe": si aiutano i compagni |
+   | la sorte è uguale per tutti, qualunque scelta si faccia | altrimenti si confrontano due partite diverse | `quiz`: salta le domande senza niente in palio e sposta i dadi |
+   | contano le scelte, non il dado | altrimenti vince il caso | classica, Sprint |
+   | finisce sempre (`max_rounds`) | da soli nessun altro la chiude | `quiz-risk`: le piume si perdono e si riprendono |
+   | non dipende dall'ora | l'orologio non è nella sfida | regole con `time_of_day` |
+
+2. **Il campo è una richiesta, non un permesso.** Il gioco deve calcolare l'idoneità,
+   anche per i pack inclusi: prima `max_rounds` e `time_of_day` (`no_round_limit`,
+   `uses_time_of_day`), poi 200 coppie di partite con seed fissi, un giocatore, IA difficile
+   contro facile: **stessa sorte** in almeno il 95% delle coppie (`luck_differs`) e **peso
+   delle scelte** almeno 0,30 (`luck_decides`). I numeri stanno in `data/config.json`.
 3. **Non idoneo = nessuna sfida**, più l'avviso `ghost_challenge_unsuitable` con motivo e
-   numeri. Il resto del pack funziona. `npm run pack` usa la stessa funzione e lo dice
-   all'autore prima di pubblicare.
-4. **Il codice sfida contiene** versione del formato, versione del gioco `major.minor`,
-   codice setup (id e versione del pack, modalità, regolamento, tema, giocatori, impronta),
-   seed, nome e aspetto di chi sfida, le sue scelte in ordine e il suo risultato. Tiri e
-   conferme non si scrivono: il replay li ricava.
-5. **Quando una sfida è valida**: stesso `major.minor` del gioco e stessa **impronta**
-   (ADR-0004, F2). L'impronta copre i file che la partita usa, comunque sia composto il
-   pack; id e versione servono a dire quale pack manca. Prima di mostrarla il gioco rigioca
-   le scelte: se il risultato non è quello scritto, la rifiuta.
-6. **Una patch corregge solo bug**; funzioni nuove e cambi di regole alzano il `minor`
-   (utente, 2026-12-26). Anche la correzione di un bug alza il `minor` se, a parità di pack,
-   seed e azioni, cambia il log di una partita.
-7. **L'URL** è `<pagina>?pack=<id o https://…>#ghost=<codice>`:
-   - `pack` è il parametro del GDD 3 e si può **ripetere**, dal pack di base in su (posto
-     per derivati e subpack). Oggi vale solo l'id di un pack incluso;
-   - il codice sta dopo `#`, come `#room=`, e non arriva al server della pagina;
-   - un pack caricato da file non ha indirizzo: il link porta la sfida e il gioco dice
-     quale pack e quale versione servono.
-8. **Un tentativo per dispositivo.** La chiave è versione del gioco, regolamento, tema,
-   impronta e **seed**, non chi ha mandato il link:
-   - si consuma premendo "Gioca", non alla fine;
-   - se la pagina si chiude, il tentativo **riprende** da dov'era e non ricomincia;
-   - ogni partita in singolo di un regolamento idoneo consuma la sua chiave, quindi chi
-     crea una sfida non può rigiocarla;
-   - riaprire una sfida già giocata mostra il confronto.
-9. **Una partita con `?seed=`** non diventa una sfida.
+   numeri. Il resto del pack funziona. `npm run pack` usa la stessa funzione.
+
+**Il primo regolamento: il quiz della sfida**
+
+4. **Un giocatore, X domande uguali per tutti.** Una Modalità sua, perché il tabellone è
+   della Modalità: solo caselle domanda, niente pozzi né imprevisti, `skip_idle_questions:
+   false`, X round. La pedina avanza di una casella a domanda, **senza mostrare il dado**:
+   lo schema deve accettare `dice.faces: 1` (oggi il minimo è 2) e il tiro parte da solo.
+5. **Punteggio: risposte giuste; a pari merito, meno tempo totale per rispondere.** Le
+   giuste si contano dal log. Il tempo lo misura la pagina: il regista non ha orologio.
+
+**La sfida sul server**
+
+6. **A fine partita il gioco pubblica la sfida** e riceve un codice corto, come quello delle
+   stanze. Il link è `<pagina>?pack=<id o https://…>#ghost=<codice>`; `pack` si può
+   ripetere, dal pack di base in su (posto per derivati e subpack; oggi vale solo l'id di
+   un pack incluso).
+7. **Il server tiene, per sfida**: versione del gioco `major.minor`, codice setup (id e
+   versione del pack, modalità, regolamento, tema, impronta), seed, scadenza e una riga per
+   giocatore: GUID, nome, scelte, punteggio, tempo. Non legge le regole. Le scelte degli
+   altri le manda **solo a chi ha finito**: contengono le risposte.
+8. **Un tentativo per GUID.** È un UUID casuale creato dal gioco e tenuto nel browser, mai
+   un'impronta calcolata dal dispositivo. Il tentativo si prenota sul server premendo
+   "Gioca"; se la pagina si chiude **riprende** da dov'era, con la domanda aperta persa. Chi
+   ha creato la sfida l'ha già giocata.
+9. **Vive 21 giorni dalla creazione**, poi il server cancella tutto e il link dice "sfida
+   scaduta". Chi ha già premuto "Gioca" alla scadenza finisce la partita, senza classifica.
+10. **Quando si può giocare**: stessa **impronta** (ADR-0004, F2) e il replay delle scelte
+    di chi l'ha creata dà il punteggio scritto. Altrimenti la classifica si legge ancora,
+    ma non si gioca. La versione del gioco serve a spiegarlo.
+11. **Una patch corregge solo bug**; funzioni nuove e cambi di regole alzano il `minor`
+    (utente, 2026-12-26). Anche la correzione di un bug alza il `minor` se, a parità di
+    pack, seed e azioni, cambia il log di una partita.
+12. **Il risultato non si perde.** I risultati di una sfida non si chiudono con Invio (oggi
+    Invio torna alla lobby); classifica e "Condividi" stanno a destra, o sotto su un telefono
+    in verticale. "Le tue sfide" nel menu principale le riapre fino alla scadenza. Se il
+    server non risponde, il risultato resta nel browser e si rimanda.
+13. **Una partita con `?seed=`** non diventa una sfida.
 
 ### Architecture Diagram
 ```
-regolamento (ghost_challenge) ─► suitability() ─► idoneo ─► "Sfida un amico"
-                                 regista + IA                    │
-                                                      encodeGhost() ─► ?pack=…#ghost=…
-                                                                              │
-tavolo ◄─ ghost round per round ◄─ replayGhost() ◄─ decodeGhost() ◄───────────┘
-   └─► tentativo (localStorage) ─► confronto dei risultati
+regolamento (ghost_challenge) ─► suitability() ─► idoneo ─► partita ─► POST /ghosts ─► codice
+                                 regista + IA                                            │
+                                                                        ?pack=…#ghost=K7Q2MF
+                                                                                         │
+classifica ◄─ finish ◄─ partita con lo stesso seed ◄─ start (GUID) ◄─ GET /ghosts/:code ◄─┘
+                                                      server: 21 giorni, poi cancella tutto
 ```
 
 ### Key Interfaces
@@ -135,18 +159,13 @@ tavolo ◄─ ghost round per round ◄─ replayGhost() ◄─ decodeGhost() �
 type Unsuitable = 'no_round_limit' | 'uses_time_of_day' | 'luck_differs' | 'luck_decides';
 interface Suitability { ok: boolean; reason?: Unsuitable; sameLuck: number; skill: number }
 function suitability(pack: Pack, ruleset: string, tuning: AiTuning, limits: GhostLimits): Suitability;
+function replayGhost(pack: Pack, g: { setup: string; seed: number; moves: string }): Director | null;
 
-interface GhostChallenge {
-  format: 1; game: string /* "1.3" */; setup: string; seed: number;
-  by: { name: string; figure?: string; color?: string };
-  moves: string; /* un carattere per scelta, 't' se è scaduto il tempo */
-  result: GhostResult;
-}
-function encodeGhost(c: GhostChallenge): string;        // base64url
-function decodeGhost(text: string): GhostChallenge | null;
-function replayGhost(pack: Pack, c: GhostChallenge): Director | null; // null: non valida
-
-// src/play/ghost-store.ts — i tentativi, su localStorage
+// server/src/core/ghost.ts — puro, con i due adattatori di ADR-0013
+// POST /ghosts               { guid, name, game, setup, seed, moves, score, ms } → { code, expires }
+// GET  /ghosts/:code         → { game, setup, seed, expires, board: { name, score, ms }[] }
+// POST /ghosts/:code/start   { guid, name } → ok | already_played | full | expired
+// POST /ghosts/:code/finish  { guid, moves, score, ms } → { board, moves di tutti }
 ```
 
 ### Implementation Guidelines
@@ -154,8 +173,10 @@ function replayGhost(pack: Pack, c: GhostChallenge): Director | null; // null: n
 - La simulazione must never bloccare la pagina: a fette tra un frame e l'altro, solo per i
   regolamenti con `ghost_challenge: true`, con l'esito in memoria per hash del pack e
   versione del gioco.
-- `decodeGhost` must limitare la lunghezza e controllare ogni campo; il nome must passare
-  dal tag `html`, come ogni nome.
+- Il server must controllare forma e lunghezza di ogni campo e must limitare sfide per IP,
+  giocatori per sfida e dimensione, in `server/config.json`; un nome must passare dal tag `html`.
+- Il GUID e l'IP must never comparire in una risposta, nel monitor o nei log.
+- Il gioco must ricalcolare dalle scelte il punteggio di ogni riga e scartare quelle che non tornano.
 - Il ghost must never entrare nel regista della partita in corso: è solo presentazione.
 
 ## Alternatives Considered
@@ -178,67 +199,84 @@ function replayGhost(pack: Pack, c: GhostChallenge): Director | null; // null: n
 - **Cons**: cambia i log di ogni partita e il cuore di ADR-0001.
 - **Rejection Reason**: non serve a `den`, `den-count` e `quiz-risk`. Si può riaprire.
 
-### Alternative 4: Il record intero di ADR-0001 nel link
-- **Description**: `MatchRecord` compresso.
-- **Pros**: `replay()` e `verify()` già pronti.
-- **Cons**: 460–484 caratteri nella tana contro 73–77 delle sole scelte (prima della
-  codifica, massimi su 50 partite); chiede l'hash dell'intero pack, quindi una musica
-  cambiata annulla la sfida.
-- **Rejection Reason**: più lungo e più fragile, senza vantaggi per la sfida.
+### Alternative 4: Tutto nel link, senza server
+- **Description**: seed, scelte e risultato nel link (73–77 caratteri nella tana prima della
+  codifica); l'amico li rigioca nel suo browser. Era la prima versione di questa ADR.
+- **Pros**: nessun server, nessun dato salvato, funziona anche offline.
+- **Cons**: nessuna classifica; chi sfida non sa com'è andata se l'amico non rimanda un
+  link; nessuna cancellazione; il tentativo unico lo controlla solo il browser.
+- **Rejection Reason**: decisione dell'utente, 2026-12-26 (classifica e scadenza).
+
+### Alternative 5: `quiz-risk` con un tetto di round
+- **Description**: "Piume in bilico" così com'è, con `max_rounds`.
+- **Pros**: solo dati; con 40 tiri la difficile batte la facile 192 volte su 200.
+- **Cons**: chi sbaglia fa meno domande di chi indovina; le piume sono al massimo sei, quindi molti pari.
+- **Rejection Reason**: decisione dell'utente, 2026-12-26 (un regolamento apposta).
 
 ## Consequences
 
 ### Positive
-- Nessun server, nessun account, nessuna modifica al regista.
-- Un pack custom ha la sfida con una riga.
-- Il posto del pack nel link c'è già quando arriverà il caricamento da URL.
+- Tutti rispondono alle stesse domande, nello stesso ordine, qualunque cosa rispondano.
+- Il server c'è già, su Cloudflare e su Bun; nessun account.
+- Un pack custom ha la sfida con una riga, se il regolamento regge.
 
 ### Negative
-- Una correzione ai testi dei file usati cambia l'impronta e fa scadere le sfide aperte.
-- La regola 6 lega il numero di versione al comportamento del motore.
+- **Il server salva nomi e GUID per 21 giorni**: è un'eccezione al vincolo di ADR-0013
+  ("nessun dato personale salvato"). Chi ha il link vede i nomi in classifica.
+- Senza server non c'è sfida.
 - "Un tentativo" vale per browser: una finestra anonima o un altro dispositivo lo aggirano.
-  Senza account non si può impedire: rischio accettato dall'utente (2026-12-26).
-- `quiz-risk` così com'è **non è idoneo**: serve un regolamento con un tetto di round.
+  Senza account non si può impedire: rischio accettato dall'utente (2026-12-26). Due persone
+  sullo stesso browser hanno invece un tentativo in due.
+- Correggere una domanda cambia l'impronta e chiude le sfide aperte, che restano da leggere.
 
 ## Risks
 - **Simulazione lenta su un telefono**: non misurata. Mitigazione: a fette, in memoria, e
   meno coppie se serve.
 - **L'IA non è una persona**: le soglie dicono se le scelte contano, non se la sfida
   diverte. Mitigazione: playtest nel GDD 33.
-- **Link costruito a mano**: le scelte si leggono decodificandolo, risposte del quiz
-  comprese. Accettato tra amici, come in ADR-0001.
+- **Chi bara**: le risposte giuste stanno nel pack, quindi nel browser, e il tempo lo dice la
+  pagina. Tra amici si accetta, come in ADR-0001.
+- **Domande già viste**: openoca ne ha 240, 40 per categoria; con 12 a sfida bastano per 20
+  sfide senza ripetizioni, e le partite normali usano le stesse. Mitigazione: scriverne altre.
+- **Browser che dimenticano**: Safari può cancellare i dati di un sito non usato per 7 giorni,
+  GUID e "Le tue sfide" compresi. Da verificare su un iPhone.
 - **Due motori con esito diverso**: mitigazione, lo stesso test in Node e nei tre browser.
 
 ## GDD Requirements Addressed
 
 | GDD System | Requirement | How This ADR Addresses It |
 |------------|-------------|--------------------------|
-| systems-index.md, 33 | partita registrata, caricata e sfidata offline | link con seed, scelte e risultato (4, 7) |
-| modes-rulesets.md, regola 27 | il codice setup dice "stesso gioco" | impronta come condizione di validità (5) |
-| pack-loading.md, regole 5 e 11 | pack derivati e pack da URL | `pack` ripetibile nell'URL (7) |
-| director.md, regola 17 | stesso pack, seed e azioni, stesso log | base della sfida e regola della patch (5, 6) |
-| quiz-mode.md, regola 23 | `max_rounds` limita la durata | condizione di idoneità (2) |
+| systems-index.md, 33 | sfida a distanza in singolo | regolamento apposta, codice e classifica (4–9) |
+| modes-rulesets.md, regola 27 | il codice setup dice "stesso gioco" | impronta come condizione per giocare (10) |
+| pack-loading.md, regole 5 e 11 | pack derivati e pack da URL | `pack` ripetibile nell'URL (6) |
+| director.md, regola 17 | stesso pack, seed e azioni, stesso log | base della sfida e regola della patch (10, 11) |
+| quiz-mode.md, regole 17d e 23 | domande saltate; `max_rounds` | domande sempre fatte, X round (4) |
+| screens.md, regola 8 | Invio torna alla lobby | non nelle sfide (12) |
 
 ## Performance Implications
 - **CPU**: 0,2–0,5 s in tutto per regolamento su PC, a fette; telefono da misurare
 - **Memory**: trascurabile; una partita simulata alla volta
 - **Load Time**: nessuno; la simulazione parte dopo il caricamento
-- **Network**: nessuno
+- **Network**: 3–4 richieste a partita di sfida, contate nel tetto giornaliero di ADR-0013
 
 ## Migration Plan
-Nessun pack cambia: il campo è facoltativo. `den` e `den-count` ricevono
-`ghost_challenge: true`. Per il quiz si aggiunge un regolamento che estende `quiz-risk`
-con `max_rounds`; numero e punteggio li decide il GDD 33. La lobby accetta un solo
-giocatore quando il regolamento è idoneo, non più solo nelle modalità coop.
+Nessun pack cambia: il campo è facoltativo. Si aggiunge la Modalità del quiz della sfida;
+numero di domande e testi li decide il GDD 33. `den` e `den-count` sono già idonei e possono
+ricevere `ghost_challenge: true` dopo, con il loro punteggio. ADR-0013 riceve le sue rotte
+`/ghosts` e l'eccezione sui nomi.
 
 ## Validation Criteria
-- Unit: ogni regolamento di openoca dà l'esito della tabella; `quiz-risk` dà `no_round_limit`.
-- Unit: codice → sfida → codice identico; codici troncati, alterati o troppo lunghi rifiutati.
-- Unit: una partita di prova su un pack fisso con l'hash scritto nel test (regola 6).
-- E2E: apro il link, gioco, ricarico a metà e riprendo; riapro e vedo solo il confronto.
+- Unit: ogni regolamento di openoca dà l'esito della tabella; il quiz della sfida è idoneo.
+- Unit: stesse domande e stesso ordine delle risposte per lo stesso seed, con qualunque risposta.
+- Unit: una partita di prova su un pack fisso con l'hash scritto nel test (regola 11).
+- Server, sui due adattatori: secondo `start` dello stesso GUID rifiutato; scelte altrui solo
+  dopo `finish`; dopo 21 giorni non resta niente.
+- E2E: gioco, condivido, apro il link in un altro browser, ricarico a metà e riprendo, vedo la
+  classifica; riapro e non posso rigiocare; Invio sui risultati non li chiude.
 - Dispositivo: durata della simulazione sul Nord 2 senza scatti visibili.
 
 ## Related
-- [ADR-0001](adr-0001-deterministic-director.md): precisa "un record vale solo con la sua `gameVersion`" in `major.minor` per le sfide
+- [ADR-0001](adr-0001-deterministic-director.md): seed, replay, log
+- [ADR-0013](adr-0013-relay-server.md): server, adattatori e limiti; questa ADR aggiunge un'eccezione al vincolo sui dati personali
 - [ADR-0004](adr-0004-pack-library-modes-rulesets.md), [ADR-0005](adr-0005-pack-loading.md), [ADR-0014](adr-0014-actors.md)
 - [systems-index.md](../../design/gdd/systems-index.md), sistema 33
