@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickLanguage, Translator } from '../../../../src/game/i18n';
+import { inEveryLanguage, languageName, LANGUAGES, pickLanguage, stringsOf, Translator } from '../../../../src/game/i18n';
 import english from '../../../../data/ui_strings_en.json';
 import italian from '../../../../data/ui_strings_it.json';
 
@@ -42,6 +42,29 @@ describe('Translator', () => {
   it('the Italian table translates the English one, over the English base', () => {
     const tr = new Translator(italian, english);
     expect(tr.t('event_skip_next_one', { name: 'Bruna' })).toBe('Bruna salterà un turno');
+  });
+});
+
+describe('a change of language (GDD 5, rules 1 and 1b)', () => {
+  it('AC-13: from there on every text is in the new language, a gap still in the base one', () => {
+    const tr = new Translator(english, { ...english, only_base: 'Base' });
+    expect(tr.t('options_title')).toBe('Options');
+    tr.speak(italian);
+    expect(tr.t('options_title')).toBe('Opzioni');
+    expect(tr.t('only_base')).toBe('Base');
+    expect(tr.has('only_base')).toBe(true);
+  });
+  it('AC-12: every language of the game says its own name, and no two are the same', () => {
+    const names = LANGUAGES.map(languageName);
+    expect(names).toEqual(['English', 'Italiano']);
+    expect(new Set(names).size).toBe(LANGUAGES.length);
+  });
+  it('a language without a table has the base one\'s strings', () => {
+    expect(stringsOf('de')).toBe(stringsOf('en'));
+    expect(stringsOf('toString')).toBe(stringsOf('en'));
+  });
+  it('AC-14: a default is known in whichever language it was written', () => {
+    expect(inEveryLanguage('seat_you_name')).toEqual(['You', 'Tu']);
   });
 });
 

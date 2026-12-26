@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-26
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 3 "Le regole vivono nei pack", 5 "Il motore serve ogni versione"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -47,6 +47,26 @@ La lingua si legge in `ui/` o `main.ts` e si passa a `game/` come parametro:
 `game/` non legge il browser (ADR-0003). Cambiarla in partita ridisegna i testi
 ma non cambia il log né la partita.
 
+**1b. La scelta** (richiesta dell'utente 2026-12-26: "il browser ce l'ho in inglese, ma
+magari voglio giocare in altro"). In cima alle Opzioni (GDD 22 regola 5d) la sezione
+"Lingua", con un mappamondo per chi non legge la lingua a schermo, ha un elenco:
+- **"Come il browser (Italiano)"**, il default: vale la regola 1 senza lingua scelta, e tra
+  parentesi c'è la lingua che ne esce;
+- una voce per ogni lingua che ha una tabella, **con il nome che la lingua dà a sé stessa**
+  ("English", "Italiano"): sta nella tabella, chiave `language_name`, così una lingua nuova
+  porta anche la sua voce.
+
+La scelta vale **subito**, senza ricaricare la pagina, anche dalle Opzioni aperte in pausa
+su una partita: si riscrivono i pulsanti, i pannelli, la carta o la mano sul tavolo, la
+timeline e tutto il registro eventi, dalla prima riga. La partita va avanti com'era. Un
+messaggio di passaggio in alto in quel momento si toglie, non si traduce. In rete ognuno ha
+la sua lingua: la scelta non passa agli altri.
+
+I **nomi dati dal gioco** seguono la lingua: il posto "Tu" (che resta riconosciuto anche se
+fu salvato in un'altra lingua) e i nomi dei personaggi (GDD 31 regola 3b), dalla lobby in
+poi. I giocatori di una partita già iniziata tengono il nome con cui sono partiti, uguale su
+tutti gli schermi (regola 9); un nome scritto da qualcuno non cambia mai.
+
 **2. Tabelle del gioco.** Una tabella è un file `data/ui_strings_<lingua>.json`
 (chiave → testo) più `data/pack_problems_<lingua>.json`. La tabella **base**
 (`en`) contiene ogni chiave che il codice usa: un test lo verifica. La tabella
@@ -89,7 +109,7 @@ un segnaposto si mostrano come testo semplice: l'interfaccia li inserisce con
 
 **8. Messaggi d'errore del pack.** Il validatore restituisce problemi con `code`
 e `params` stabili; il `message` si costruisce da `data/pack_problems.json` nella
-lingua del giocatore, con ricaduta sulla base `it`, poi sul codice stesso (ADR-0002).
+lingua del giocatore, con ricaduta sulla base `en`, poi sul codice stesso (ADR-0002).
 Nessun messaggio di una libreria (Zod, il browser) arriva a schermo.
 
 **9. Cosa non si traduce.** I nomi dei giocatori, gli id (di pack, caselle,
@@ -104,8 +124,9 @@ cambia solo:
 
 | Da | Evento | A |
 |---|---|---|
-| (avvio) | regola 1 | lingua scelta, del browser o `it` |
-| lingua A | il giocatore sceglie B nelle Impostazioni e B ha una tabella | lingua B; HUD e schermate si ridisegnano |
+| (avvio) | regola 1 | lingua scelta, del browser o `en` |
+| lingua A | il giocatore sceglie B nelle Opzioni | lingua B; HUD e schermate si ridisegnano (regola 1b) |
+| lingua scelta | il giocatore sceglie "Come il browser" | lingua del browser, o `en` |
 | lingua A | si sceglie B senza tabella | resta A (l'opzione non viene offerta) |
 
 ### Interactions with Other Systems
@@ -136,9 +157,9 @@ sua tabella; la regola si sceglie per lingua, non per chiave.
 
 ## Edge Cases
 
-- **Se la tabella corrente non ha una chiave**: si usa quella della base `it`;
+- **Se la tabella corrente non ha una chiave**: si usa quella della base `en`;
   il test delle tabelle elenca le chiavi mancanti di ogni lingua come avviso.
-- **Se la base `it` non ha una chiave usata dal codice**: il test delle tabelle
+- **Se la base `en` non ha una chiave usata dal codice**: il test delle tabelle
   fallisce; in produzione si mostra la chiave.
 - **Se un segnaposto di una stringa del gioco non ha valore**: errore in sviluppo
   e nei test; in produzione resta `{nome}` com'è.
@@ -149,7 +170,7 @@ sua tabella; la regola si sceglie per lingua, non per chiave.
 - **Se un Testo in forma oggetto ha la lingua corrente vuota** (`"en": ""`) e il
   campo è obbligatorio: è il validatore a rifiutarlo (GDD 2, `blank_text`); se il
   campo è facoltativo si mostra il testo vuoto, cioè niente.
-- **Se il browser chiede una lingua che il gioco non ha** (`de`): si usa `it`;
+- **Se il browser chiede una lingua che il gioco non ha** (`de`): si usa `en`;
   i testi del pack seguono la stessa lingua corrente e cadono sulla lingua di
   default del pack.
 - **Se il pack ha una lingua di default che il gioco non ha** (un pack tutto in
@@ -165,8 +186,8 @@ sua tabella; la regola si sceglie per lingua, non per chiave.
 
 **A monte**
 - **2 Formato dei pack** (forte): il tipo Testo e `default_language`.
-- **25 Impostazioni e profilo locale** (debole): la lingua scelta. Finché il suo
-  GDD manca, la lingua viene dal browser o è `it`.
+- **25 Impostazioni e profilo locale** (debole): la lingua scelta; senza, quella del
+  browser o `en`.
 
 **A valle** (usano questo sistema): 3 Caricamento e override (pack di sole
 traduzioni), 20 Timeline, 21 HUD, 22 Schermate e menu, 30 Ritmo di presentazione
@@ -174,14 +195,16 @@ traduzioni), 20 Timeline, 21 HUD, 22 Schermate e menu, 30 Ritmo di presentazione
 Lobby, 32 Temi (nomi dei temi).
 
 **Interfacce**
-- `Translator.t(key, vars)` e `Translator.has(key)` in `src/game/i18n`.
+- `Translator.t(key, vars)`, `Translator.has(key)` e `Translator.speak(tabella)`, che cambia
+  la lingua da lì in poi, in `src/game/i18n`; `languageName(lingua)` per l'elenco.
 - `textIn(text, lingua, linguaDefault)` in `src/game/pack`.
 - `problemMessage(code, params, lingua)` in `src/game/pack/problems.ts`.
 
 ## UI Requirements
 
-Nessuna schermata propria. Le Impostazioni (GDD 25) mostrano la scelta della
-lingua solo quando le tabelle sono almeno due; nell'MVP la scelta non appare.
+Nessuna schermata propria: l'elenco delle lingue è la prima sezione delle Opzioni (regola
+1b, GDD 22 regola 5d). Si usa con dito, mouse, tastiera e gamepad come gli altri elenchi; su
+un telefono stretto, o con il testo al 150 %, va sotto la sua etichetta.
 
 ## Cross-References
 
@@ -195,9 +218,9 @@ lingua solo quando le tabelle sono almeno due; nell'MVP la scelta non appare.
 ## Acceptance Criteria
 
 - **AC-01** — **GIVEN** nessuna lingua nelle Impostazioni e il browser in `de`,
-  **WHEN** il gioco si avvia, **THEN** i pulsanti sono in italiano ("Tira il
-  dado").
-- **AC-02** — **GIVEN** la tabella base `it`, **WHEN** il test delle tabelle
+  **WHEN** il gioco si avvia, **THEN** i pulsanti sono in inglese ("Roll the
+  die").
+- **AC-02** — **GIVEN** la tabella base `en`, **WHEN** il test delle tabelle
   cerca ogni chiave usata dal codice (`t('…')`), **THEN** tutte esistono; una
   chiave tolta dalla tabella fa fallire il test.
 - **AC-03** — **GIVEN** una tabella `it` senza la chiave `roll`, **WHEN** la
@@ -225,6 +248,18 @@ lingua solo quando le tabelle sono almeno due; nell'MVP la scelta non appare.
   salvata, **WHEN** si apre la lobby, **THEN** pulsanti, Regolamento e temi sono
   in italiano (tabelle `_it` e file `.it.json` del pack); **GIVEN** un browser in
   tedesco, **THEN** tutto è in inglese.
+- **AC-12** (2026-12-26) — **GIVEN** un browser in inglese e nessuna lingua salvata, **WHEN**
+  si aprono le Opzioni, **THEN** l'elenco della lingua è su "Like the browser (English)" e
+  offre "English" e "Italiano"; tornando a quella voce dopo una scelta, la lingua salvata è
+  `null` e i testi sono di nuovo in inglese. *(e2e `language.spec.ts`)*
+- **AC-13** (2026-12-26) — **GIVEN** una partita (Classica, quiz, La tana della volpe, coop) con
+  una carta, una domanda o una mano sul tavolo, **WHEN** in pausa si sceglie "Italiano",
+  **THEN** ogni testo a schermo, letto o annunciato, registro compreso, è identico a quello
+  della stessa partita giocata in italiano dall'inizio, e il log della partita è lo stesso.
+  *(e2e `language.spec.ts`, screenshot `language-*-2026-12-26.png`)*
+- **AC-14** (2026-12-26) — **GIVEN** la lobby con "You", un'IA col nome del suo personaggio e
+  una chiamata "Zia Carla", **WHEN** si sceglie "Italiano", **THEN** la lobby mostra "Tu", il
+  nome del personaggio in italiano e "Zia Carla". *(e2e `language.spec.ts`)*
 - **AC-10** — **GIVEN** un giocatore chiamato `{total}`, **WHEN** tira 4, **THEN**
   il messaggio è "{total} tira 4" (nessuna seconda sostituzione).
 

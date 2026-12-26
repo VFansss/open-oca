@@ -553,6 +553,9 @@ export const HUD_CSS = `
 .optionspanel h2 { text-align: center; }
 .optionspanel h3 { margin: 4px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .optionspanel .vol { display: grid; grid-template-columns: 9.5em 1fr 3.5em; align-items: center; gap: 10px; min-height: 44px; }
+.optionspanel h3.lang { display: flex; align-items: center; gap: 6px; }
+.optionspanel h3.lang svg { flex: none; width: 18px; height: 18px; }
+.optionspanel .langpick { margin-bottom: 14px; }
 .optionspanel .vol input { width: 100%; accent-color: var(--accent-edge); pointer-events: auto; }
 .optionspanel .vol output { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
 .optionspanel .mute { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 14px; }
@@ -597,8 +600,10 @@ export const HUD_CSS = `
 .hud :focus-visible { outline: 3px solid var(--accent-edge); outline-offset: 3px; }
 .hud[data-ui="dark"] :focus-visible { outline-color: var(--ink); }
 .srlive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--ink); background: var(--panel); }
-.optionspanel .pick { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 44px; }
-.optionspanel .pick select { min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
+/* A list that does not fit beside its label goes under it: a phone with the text at 150%. */
+.optionspanel .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }
+.optionspanel .pick span { flex: 1 1 7em; }
+.optionspanel .pick select { min-width: 0; max-width: 100%; text-overflow: ellipsis; min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
 .optionspanel .padseen { font-size: 13px; color: var(--muted); }
 .optionspanel .padseen p { margin: 0 0 4px; overflow-wrap: anywhere; }
 .optionspanel .padseen .padwarn { color: var(--ink); font-weight: 600; }

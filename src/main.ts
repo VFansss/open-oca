@@ -30,14 +30,14 @@ import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { actorName, actorOfEvent, describe } from './ui/describe';
 import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
-import { logFits } from './ui/event-log-view';
+import { logFits, type ToldLine } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
-import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
+import { inEveryLanguage, languageName, LANGUAGES, makeTranslator, pickLanguage, stringsOf } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { challengeOf, Challenges, type Race } from './challenges';
 import { challengeQuestions, ghostAt } from './game/ghost';
@@ -64,8 +64,8 @@ import { FigurePhotos } from './world/components/figure-photo';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
-/** The language on screen (GDD 5, rule 1): saved, else the browser's, else English; only with a table. */
-const lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
+/** The language on screen (GDD 5, rule 1): saved, else the browser's, else English; only with a table. The options change it (`changeLanguage`). */
+let lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
 document.documentElement.lang = lang;
 
 /** The game's strings in the chosen language: a gap throws in development and checks, shows its key in production (GDD 5, rule 3). */
@@ -88,7 +88,7 @@ const bundled = (id: string): PackFiles => patchPack(bundledPackFiles(id), id);
 /** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
 const baseFiles = (id: string): PackFiles | undefined =>
   loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundled(id) : undefined);
-const loadOptions = { gameVersion: config.gameVersion, language: lang, bases: baseFiles } as const;
+const loadOptions = { gameVersion: config.gameVersion, get language() { return lang; }, bases: baseFiles } as const;
 const checked = loadPack(bundled(packId), loadOptions);
 /** The valid packs the lobby offers, by id: the bundled ones, then those loaded from a file. */
 const packs = new Map<string, Pack>(checked.ok ? [[checked.pack.manifest.id, checked.pack]] : []);
@@ -98,8 +98,10 @@ for (const id of bundledPackIds()) {
   if (r.ok) packs.set(r.pack.manifest.id, r.pack);
 }
 let pack: Pack = checked.ok ? checked.pack : (null as unknown as Pack);
-/** The problems of the last pack the player tried to load, shown in the lobby (GDD 3, rule 12). */
-let packProblems: string[] = [];
+/** A line on a pack that did not load, said in the language on the screen when it is shown. */
+type Trouble = () => string;
+/** The problems of the last pack the player tried to load, shown in the main menu (GDD 3, rule 12). */
+let packProblems: Trouble[] = [];
 /** The photos of the current pack's figures, by figure and colour: their 2D icons (GDD 13 rule 7). */
 let figurePhotos: FigurePhotos | null = null;
 /** The look panel's turning pawn while it is open, for the checks. */
@@ -275,10 +277,17 @@ let seats: SeatInfo[] = [];
 let dieTimer = 0, dieFace = 1;
 /** The roller's colour on the die's border (GDD 21 rule 4). */
 let dieEdge: string | null = null;
-/** A log line in its two forms, full and short. */
-interface HeldLine { readonly segs: Segment[]; readonly short: Segment[] }
-/** A roll's log line, held until the die stops tumbling (GDD 21 rule 7b). */
-let pendingRoll: HeldLine | null = null;
+/** A roll whose log line is held until the die stops tumbling (GDD 21 rule 7b). */
+let pendingRoll: GameEvent | null = null;
+/** The events the log tells, oldest first, as many as it keeps: read again in another language (GDD 5, rule 1). */
+let told: GameEvent[] = [];
+/** What the loop on the screen wrote that may still be up, a card or a hand: each says if it is, and draws itself again. */
+let written: { readonly up: () => boolean; readonly draw: () => void }[] = [];
+/** Draws something with words on the table, and keeps how, for a change of language. */
+function write(up: () => boolean, draw: () => void): void {
+  written.push({ up, draw });
+  draw();
+}
 const fxRng = makeRng(seedFrom(config.seed) + 3); // the die's tumbling faces: looks only
 
 const hud = new Hud(document.body, config, pack, i18n, read, {
@@ -341,6 +350,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   },
   onAccess: patch => changeAccess(patch),
   onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
+  onLanguage: id => changeLanguage(id),
 });
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicDefault(config.musicVolume);
@@ -359,11 +369,33 @@ function openOptions(): void {
   if (from === 'menu') { scene = 'options'; offTable(); }
   const s = settings.value;
   hud.showOptions({
+    language: {
+      chosen: s.language !== null && LANGUAGES.includes(s.language) ? s.language : null,
+      browser: languageName(pickLanguage(null, navigator.language, LANGUAGES)),
+      all: LANGUAGES.map(id => ({ id, name: languageName(id) })),
+    },
     volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
     pad: { style: s.pad_style, seen: pads.seen() },
   }, from);
+}
+/**
+ * The language chosen in the options, null for the browser's: every text changes at once, also
+ * over a match in pause (GDD 5, rules 1 and 1b). The match goes on as it was: its log holds ids, and
+ * its players keep the names they started with; the seats of the next one follow.
+ */
+function changeLanguage(id: string | null): void {
+  settings.set({ language: id });
+  lang = pickLanguage(settings.value.language, navigator.language, LANGUAGES);
+  document.documentElement.lang = lang;
+  i18n.speak(stringsOf(lang));
+  seatNames.splice(0, seatNames.length, ...defaultNames());
+  changeSetup(renameSeat(setup, limits, 0, ownName()));
+  hud.relabel();
+  retellMatch();
+  openOptions();
+  hud.focusLanguage();
 }
 /** Back from the options to the menu they were opened from. */
 function closeOptions(): void {
@@ -375,7 +407,10 @@ function closeOptions(): void {
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
 /** The seats' names before their characters' (GDD 31 rule 3b): the first is the player's, "You" in the language on screen (GDD 5). */
-const seatNames = config.seats.map((_, i) => i18n.t(i === 0 ? 'seat_you_name' : `pawn_${i % ARCHETYPE_COUNT}`));
+const defaultNames = (): string[] => config.seats.map((_, i) => i18n.t(i === 0 ? 'seat_you_name' : `pawn_${i % ARCHETYPE_COUNT}`));
+const seatNames = defaultNames();
+/** "You" in every language: a name saved before the language changed is still no name (GDD 25, rule 2). */
+const standInNames = inEveryLanguage('seat_you_name');
 const baseLimits: SetupLimits = { names: seatNames, minPlayers: config.minPlayers };
 
 /** True when the Ruleset is a ghost challenge: one player, the questions the pack asks for (GDD 33 rule 1). */
@@ -443,7 +478,7 @@ let setup: MatchSetup = (() => {
   const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, RANDOM_THEME, ruleset);
   const s = restoreSetup(saved, base, limits, themeIds, rulesetIds(pack, rulesetOf(pack, ruleset).mode), [...pack.playlists.keys()]);
   if (s.playlist) limits = limitsOf(pack, ruleset, s.playlist);
-  return { ...renameSeat(s, limits, 0, settings.value.name || seatNames[0]), turbo: settings.value.turbo };
+  return { ...renameSeat(s, limits, 0, ownName()), turbo: settings.value.turbo };
 })();
 
 /** The setup a match starts with: in a ghost challenge the player's seat alone (GDD 33 rule 1). */
@@ -533,7 +568,7 @@ function versionTap(): void {
 function menuView(): MenuView {
   return {
     packName: read(pack.manifest.name), presents: pack.manifest.id !== config.pack,
-    packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
+    packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems: packProblems.map(say => say()),
     debug: settings.value.debug,
     notes: menuNotesNow(),
     myGhosts: ghostStore.entries.length > 0, packWarnings: ghostFit.warnings(pack, lang),
@@ -905,14 +940,17 @@ async function loadPackFile(file: File): Promise<void> {
  * 2–4, 12); a valid one joins the packs the menu offers. The pack, or its problems as lines,
  * each after `label` when there is one.
  */
-function addPackZip(bytes: Uint8Array, label = ''): Pack | string[] {
+function addPackZip(bytes: Uint8Array, label = ''): Pack | Trouble[] {
   const at = (line: string): string => (label ? `${label}: ${line}` : line);
   const opened = openZip(bytes, config.packLimits);
-  if (!opened.ok) return [at(problemMessage(opened.problem.code, opened.problem.params, lang) + (opened.problem.file ? `  (${opened.problem.file})` : ''))];
+  if (!opened.ok) {
+    const { code, params, file } = opened.problem;
+    return [() => at(problemMessage(code, params, lang) + (file ? `  (${file})` : ''))];
+  }
   const r = loadPack(opened.files, loadOptions);
   if (!r.ok) {
     const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
-    return r.problems.filter(p => p.severity === 'error').map(p => at(`${p.message}${where(p) ? `  (${where(p)})` : ''}`));
+    return r.problems.filter(p => p.severity === 'error').map(p => () => at(`${problemMessage(p.code, p.params, lang)}${where(p) ? `  (${where(p)})` : ''}`));
   }
   loadedFiles.set(r.pack.manifest.id, opened.files);
   packs.set(r.pack.manifest.id, r.pack);
@@ -926,7 +964,7 @@ function addPackZip(bytes: Uint8Array, label = ''): Pack | string[] {
  */
 async function loadLocalPacks(): Promise<void> {
   const { packs: found, missing } = await fetchLocalPacks(url => fetch(url));
-  const problems: string[] = missing.map(name => `${name}: not served`);
+  const problems: Trouble[] = missing.map(name => () => `${name}: not served`);
   let last: Pack | null = null;
   for (const { name, bytes } of found) {
     const r = addPackZip(bytes, name);
@@ -1158,7 +1196,7 @@ function chooseOption(option: number, target?: string): void {
   if (director && !director.optionReady(option)) return; // a card at rest (GDD 36 rule 5)
   if (!humanAct('choose', option, target)) return;
   if (hud.cards.open) { hud.cards.hide(); handSent = HAND_AGAIN_SECONDS; return; }
-  if (question) hud.lockAnswers(); else hud.hideCard();
+  if (question) write(() => hud.cardShown, () => hud.lockAnswers()); else hud.hideCard();
 }
 
 /** How long a guest's fan stays closed waiting for the host to play the card sent, before it opens again. */
@@ -1176,13 +1214,13 @@ function openHand(d: Director): void {
     rolls.length === 0 ? null : rolls.length === certain ? i18n.t(all) : i18n.t(some, { rolls: rollsText(rolls) });
   hud.hideCard();
   hud.cards.clear();
-  hud.cards.show({
+  write(() => hud.cards.open, () => hud.cards.show({
     color: seat?.color ?? seats[0].color, dark: seat?.dark ?? seats[0].dark, fury: hand.fury,
     cards: hand.cards.map(c => ({
       option: c.option, name: read(c.name), art: c.art, resting: c.resting, damage: spanText(c.damage), steps: spanText(c.steps),
       wins: odds(c.wins, 'card_wins', 'card_wins_any'), loses: odds(c.loses, 'card_loses', 'card_loses_any'),
     })),
-  });
+  }));
 }
 
 /** The enemy's life as the screen has shown it so far: the director runs ahead of the screen. */
@@ -1342,6 +1380,8 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setTeamMeter(teamMeter(director));
   hud.hideScreen();
   hud.clearLog();
+  told = [];
+  written = [];
   pendingRoll = null;
   dieEdge = null;
   hud.showTable(true);
@@ -1653,7 +1693,7 @@ function roomPackOf(p: Pack): RoomPack {
 
 /** "You" means someone else on a guest's screen: a seat with that default name is "Host" online. */
 function hostNamed(name: string): string {
-  return name === i18n.t('seat_you_name') ? i18n.t('online_host_name') : name;
+  return standInNames.includes(name) ? i18n.t('online_host_name') : name;
 }
 
 /** Where seat `i`'s wins are kept: its guest's, or the seat's on this device. */
@@ -2239,7 +2279,7 @@ function toOnline(): void {
  */
 function ownName(): string {
   const n = settings.value.name.trim();
-  return n === i18n.t('seat_you_name') || n === seatNames[0] ? '' : n;
+  return standInNames.includes(n) ? '' : n;
 }
 
 /** Keeps a typed name for next time (GDD 6 rule 3b); false when it is empty. */
@@ -2332,7 +2372,8 @@ function show(e: GameEvent): void {
   if (controller?.catching) { catchUpShow(e); return; }
   // The toasts read short on a phone, where there is no room to enjoy the pack's prose, or
   // when the player chose the short lines (playtest of 2026-12-15).
-  const line = describe(e, nameOf, played ?? pack, i18n, read, hud.logShort || !logFits());
+  const said = (): string | null => describe(e, nameOf, played ?? pack, i18n, read, hud.logShort || !logFits());
+  const line = said();
   // Turbo 2 (GDD 30 rule 5b): the turns no human here plays show their moves and tags only. In turbo
   // only the cards an AI draws stay off the screen, and a message says what they were (rule 5).
   const quiet = controller?.quiet(e) ?? false, noCard = controller?.skipsCard(e) ?? false;
@@ -2342,6 +2383,7 @@ function show(e: GameEvent): void {
   if (closesCard(e.type) || noCard) hud.hideCard();
   switch (e.type) {
     case 'loopStarted':
+      written = [];
       hud.hideCard();
       hud.cards.hide();
       hud.cards.clear();
@@ -2374,7 +2416,7 @@ function show(e: GameEvent): void {
       if (ev.cards) {
         // GDD 36 rules 9–10: the fan for the player here, a card face down for anybody else.
         const s = seats.find(x => x.id === e.targets[0]);
-        if (forHuman) openHand(d); else if (s) { hud.hideCard(); hud.cards.play(s, null); }
+        if (forHuman) openHand(d); else if (s) { hud.hideCard(); write(() => hud.cards.tableShown, () => hud.cards.play(s, null)); }
         tone(392, 0.1);
         break;
       }
@@ -2392,13 +2434,18 @@ function show(e: GameEvent): void {
       }
       const color = qColor ?? (subject ? seats.find(s => s.id === subject)?.color ?? directorColor
         : actor ? actor.color ?? hud.groupColor(actor.group) : directorColor);
-      const who = !subject ? (actor ? actorName(played ?? pack, actor.id, read, k => i18n.t(k)) : i18n.t('director')) : controller?.aiChoice(e) ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
+      const choosing = controller?.aiChoice(e) ?? false;
       // Online, a card another device's player must answer waits for them: nothing to press here (GDD 6 rule 8c).
       const waiting = !forHuman && playingOnline() && subject !== null && controller?.humanAnswer(e) === true;
       // Online a card to OK closes by itself for everyone at once: a bar, no button (2026-12-14).
-      const mode: CardMode = controller?.timedCard(e) ? { kind: 'read', who, timed: true }
-        : forHuman ? { kind: 'answer', targets: cardTargets(d) } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
-      hud.showCard(ev, mode, color, subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [], subject, qColor !== null, heldNote(d, e.loopId), outcomeOf(e));
+      const timed = controller?.timedCard(e) ?? false, targets = forHuman && !timed ? cardTargets(d) : [];
+      const warnings = subject && ev.options && !qColor ? d.optionThresholds(ev, subject) : [];
+      write(() => hud.cardShown, () => {
+        const who = !subject ? (actor ? actorName(played ?? pack, actor.id, read, k => i18n.t(k)) : i18n.t('director')) : choosing ? i18n.t('ai_choosing', { name: nameOf(subject) }) : nameOf(subject);
+        const mode: CardMode = timed ? { kind: 'read', who, timed: true }
+          : forHuman ? { kind: 'answer', targets } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
+        hud.showCard(ev, mode, color, warnings, subject, qColor !== null, heldNote(d, e.loopId), outcomeOf(e));
+      });
       tone(392, 0.15);
       break;
     }
@@ -2407,7 +2454,7 @@ function show(e: GameEvent): void {
       const q = d.questionOf(e.loopId);
       if (!q || noCard) break;
       if (e.correct) raceAt.right++;
-      hud.revealAnswer(q.right, e.index, line ?? '');
+      write(() => hud.cardShown, () => hud.revealAnswer(q.right, e.index, said() ?? ''));
       tone(e.correct ? 784 : 196, e.correct ? 0.25 : 0.3, e.correct ? 'sine' : 'square', e.correct ? 0.3 : 0.12);
       break;
     }
@@ -2427,18 +2474,20 @@ function show(e: GameEvent): void {
         const s = seats.find(x => x.id === e.playerId);
         hud.cards.hide();
         handSent = 0;
-        if (s && label) hud.cards.play(s, { name: read(label), art: ev.options![e.option].art ?? null });
+        if (s && label) write(() => hud.cards.tableShown, () => hud.cards.play(s, { name: read(label), art: ev.options![e.option].art ?? null }));
         tone(330, 0.09, 'triangle', 0.25);
         break;
       }
-      const said = i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' });
-      hud.markChoice(e.option, e.target !== undefined ? i18n.t('event_chose_for', { said, target: nameOf(e.target) }) : said);
+      write(() => hud.cardShown, () => {
+        const chose = i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' });
+        hud.markChoice(e.option, e.target !== undefined ? i18n.t('event_chose_for', { said: chose, target: nameOf(e.target) }) : chose);
+      });
       break;
     }
     case 'strike': {
       // GDD 36 rule 10: the numbers beside the die, the blow on the enemy.
       const times = e.fury ? (played ?? pack).rules.cards?.fury?.times ?? 1 : 1;
-      hud.cards.strike(e.damage, e.steps, times);
+      write(() => hud.cards.tableShown, () => hud.cards.strike(e.damage, e.steps, times));
       hud.cards.hit();
       b.statueHit(e.damage, e.fury);
       if (e.damage >= enemyLife) b.statueFall(); // the blow that takes the last of its life
@@ -2470,9 +2519,8 @@ function show(e: GameEvent): void {
       // A guest's clock goes on from the host's hour (GDD 19 rule 8); the new period is told (rule 9).
       if (onlineGuest) dayClock?.sync(e.minute);
       if (e.period !== shownPeriod && !quiet) {
-        const said = i18n.t(`time_${e.period}`);
-        logLine([{ kind: 'text', text: said }]);
-        if (!hud.logActive) hud.toast(said);
+        tell(e);
+        if (!hud.logActive) hud.toast(i18n.t(`time_${e.period}`));
       }
       shownPeriod = e.period;
       break;
@@ -2493,16 +2541,7 @@ function show(e: GameEvent): void {
  */
 function say(e: GameEvent, line: string | null, quiet: boolean): void {
   // The log keeps every line, also while it is off or on a phone: the results show it (rule 7c).
-  const p = played ?? pack;
-  const group = (g: string): string => hud.groupLabel(g);
-  const marked = describe(e, markedName, p, i18n, read) ?? cardLine(e, markedName, p, i18n, read, group);
-  if (marked) {
-    // Each line in both forms, full and short: the log's button switches between them.
-    const short = describe(e, markedName, p, i18n, read, true) ?? cardLine(e, markedName, p, i18n, read, group, true) ?? marked;
-    const line: HeldLine = { segs: logSegments(e, marked, nameOf), short: logSegments(e, short, nameOf) };
-    // "X rolls Y" once the die has stopped on Y, not while it tumbles.
-    if (e.type === 'rolled' && !still()) { flushRoll(); pendingRoll = line; } else logLine(line.segs, e.type === 'attribute', line.short);
-  }
+  if (e.type !== 'timeOfDay') tell(e); // the hour is told by whoever sees it change
   if (hud.logActive) return;
   // Turbo 2 says only what happens to a player here in another's turn (GDD 30 rule 5b).
   if (quiet && !happensHere(e)) return;
@@ -2532,10 +2571,30 @@ function skippedCardLine(e: GameEvent): string | null {
   return e.target !== undefined ? i18n.t('event_chose_for', { said, target: nameOf(e.target) }) : said;
 }
 
-/** A line into the log, after a roll still held: the log keeps the order things happened in. */
-function logLine(segs: readonly Segment[], sub = false, short: readonly Segment[] = segs): void {
+/**
+ * An event's line for the log, in the language on the screen and in both forms, full and short: the
+ * log's button switches between them. Null for an event the log says nothing of.
+ */
+function logLineOf(e: GameEvent): ToldLine | null {
+  if (e.type === 'timeOfDay') {
+    const segments: Segment[] = [{ kind: 'text', text: i18n.t(`time_${e.period}`) }];
+    return { segments, short: segments, sub: false };
+  }
+  const p = played ?? pack;
+  const group = (g: string): string => hud.groupLabel(g);
+  const marked = describe(e, markedName, p, i18n, read) ?? cardLine(e, markedName, p, i18n, read, group);
+  if (!marked) return null;
+  const short = describe(e, markedName, p, i18n, read, true) ?? cardLine(e, markedName, p, i18n, read, group, true) ?? marked;
+  return { segments: logSegments(e, marked, nameOf), short: logSegments(e, short, nameOf), sub: e.type === 'attribute' };
+}
+
+/** An event into the log, after a roll still held: the log keeps the order things happened in. */
+function tell(e: GameEvent): void {
+  const line = logLineOf(e);
+  if (!line) return;
   flushRoll();
-  hud.logLine(segs, sub, short);
+  // "X rolls Y" once the die has stopped on Y, not while it tumbles.
+  if (e.type === 'rolled' && !still()) pendingRoll = e; else addLine(e, line);
 }
 
 /** The held roll's line, into the log now. */
@@ -2543,7 +2602,34 @@ function flushRoll(): void {
   if (!pendingRoll) return;
   const held = pendingRoll;
   pendingRoll = null;
-  hud.logLine(held.segs, false, held.short);
+  addLine(held, logLineOf(held)!);
+}
+
+/** An event's line into the log, and the event among those told. */
+function addLine(e: GameEvent, line: ToldLine): void {
+  told.push(e);
+  if (told.length > config.hud.logKeptLines) told.shift();
+  hud.logLine(line.segments, line.sub, line.short);
+}
+
+/**
+ * The match on the screen in the language just chosen (GDD 5, rule 1): the card, the hand and the
+ * chips that are up now, and the event log from its first line. Nothing outside a match.
+ */
+function retellMatch(): void {
+  const d = director;
+  if (!d || scene !== 'play') return;
+  outcomeCache = null;
+  // Who is up is asked before anything is drawn again: drawing a card brings it back.
+  for (const w of written.filter(x => x.up())) w.draw();
+  hud.retellLog(told.map(e => logLineOf(e)!));
+  hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
+  hud.setTeamMeter(teamMeter(d));
+  showCardMatch(d);
+  showRace();
+  showDayClock(true);
+  updateTimeline();
+  if (hud.fpsShown) hud.showFps(fpsMeter.reading);
 }
 
 /** `show` for an event of the match before this guest came in: its result only, no card, toast or sound. */

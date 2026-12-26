@@ -145,7 +145,8 @@ versione, autori, descrizione, licenza e "Colonna sonora" (ogni traccia del
 pack con artista, licenza e link, GDD 23 regola 8). Sotto, "Indietro". Tasti:
 `Esc` o Invio = menu principale.
 
-**5d. Opzioni** (2026-12-07). Pannello "Opzioni" con la sezione "Audio": tre
+**5d. Opzioni** (2026-12-07). Pannello "Opzioni". Per prima la sezione "Lingua" (2026-12-26):
+l'elenco con "Come il browser" e le lingue del gioco (GDD 5 regola 1b); poi "Audio": tre
 cursori (Volume generale, Musica, Effetti sonori, 0–100 % con il valore
 accanto) e "Audio disattivato" (`M`); la sezione "Grafica" con "Modalità
 performance" e "Mostra FPS" (GDD 27 regole 10, 12), ognuna con una riga che
@@ -343,6 +344,5 @@ riprendere").
 
 | Domanda | Chi | Entro |
 |---|---|---|
-| Opzioni oltre l'audio (lingua, chiaro/scuro, performance): oggi la schermata ha solo l'audio | ux-designer | quando servono |
 | Conferma prima di lasciare una partita in rete | ux-designer | Vertical Slice |
 | Crediti con le licenze degli altri asset (CC-BY richiede l'attribuzione; la musica c'è già) | producer | prima della pubblicazione |

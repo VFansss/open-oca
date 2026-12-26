@@ -165,6 +165,11 @@ export function sunSvg(): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="currentColor"/>${rays}</svg>`;
 }
 
+/** A globe: the language, found also by who cannot read the one on screen (GDD 5, rule 1b). */
+export function globeSvg(): SafeHtml {
+  return html`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>`;
+}
+
 /** A crescent moon: the dark interface (the sun/moon switch, GDD 32 rule 8). */
 export function moonSvg(): SafeHtml {
   return html`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 4.5a11.5 11.5 0 1 0 7 19.6A9.5 9.5 0 0 1 20.5 4.5z" fill="currentColor"/></svg>`;

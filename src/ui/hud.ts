@@ -21,7 +21,7 @@ import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -34,7 +34,7 @@ import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-co
 import type { ClockSetting } from '../game/pack';
 import type { OutcomeLine } from '../play/card-outcome';
 import { SETUP_CSS, howToPlayList, setupExplain, type HowToPlayView, type SetupInfo } from './setup-explain';
-import { EventLogView, LOG_CSS, type LogViewHandlers } from './event-log-view';
+import { EventLogView, LOG_CSS, type LogViewHandlers, type ToldLine } from './event-log-view';
 import { copyText, pageCopyWays } from './clipboard';
 import type { Segment } from './event-log';
 import { codeField, GHOST_CSS, showGhost, showGhostResults, showMyGhosts, wireCodeField, type GhostHandlers, type GhostResultsHandlers, type GhostResultsView, type GhostView, type MyGhost, type MyGhostsHandlers } from './ghost-screens';
@@ -165,6 +165,8 @@ export interface HudCallbacks {
   onAccess(patch: AccessPatch): void;
   /** Options, "Gamepad": whose symbols its buttons show (GDD 24 rule 7e). */
   onPadStyle(style: PadChoice): void;
+  /** Options, "Language": the one chosen, null for the browser's (GDD 5 rule 1b). */
+  onLanguage(id: string | null): void;
 }
 
 /** The accessibility settings the options change (GDD 24 rules 2-6). */
@@ -193,6 +195,7 @@ export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
 
 /** What the options screen shows: the saved volumes and the mute. */
 export interface OptionsView {
+  readonly language: LanguageView;
   readonly volume: number;
   readonly music_volume: number;
   readonly sfx_volume: number;
@@ -203,6 +206,13 @@ export interface OptionsView {
   readonly choices: AccessChoices;
   /** Whose symbols the gamepad's buttons show, and what the browser says of it (GDD 24 rule 7). */
   readonly pad: { readonly style: PadChoice; readonly seen: PadSeenView };
+}
+
+/** The options' language list (GDD 5 rule 1b): the choice, null for the browser's; what the browser's comes to; every language, each by its own name. */
+export interface LanguageView {
+  readonly chosen: string | null;
+  readonly browser: string;
+  readonly all: readonly { readonly id: string; readonly name: string }[];
 }
 
 /** What the browser says of the gamepad, for the options (GDD 24 rule 7f). */
@@ -503,7 +513,6 @@ export class Hud {
       new ResizeObserver(() => this.root.style.setProperty('--zone', `${this.actions.offsetHeight}px`)).observe(this.actions);
     }
     this.roll = el('button', 'roll hidden', this.actions);
-    setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${tr.t('roll')}</span>${keyHint(tr.t('roll_hint'), 'confirm')}`);
     this.roll.addEventListener('click', () => this.cb.onRoll());
     this.cards = new HandView(this.root, tr, option => this.cb.onChoose(option));
     this.card = el('div', 'card hidden', this.root);
@@ -515,23 +524,19 @@ export class Hud {
     this.live.setAttribute('aria-live', 'assertive');
     this.perfHint = el('div', 'perfhint hidden', this.root);
     this.perfHint.setAttribute('role', 'status');
-    setHtml(this.perfHint, html`<span>${tr.t('perf_hint')}</span><button class="on">${tr.t('perf_hint_on')}</button><button class="no" aria-label="${tr.t('perf_hint_close')}">✕</button>`);
+    setHtml(this.perfHint, html`<span></span><button class="on"></button><button class="no">✕</button>`);
     this.perfHint.querySelector('.on')!.addEventListener('click', () => { this.perfHint.classList.add('hidden'); this.cb.onPerformance(); });
     this.perfHint.querySelector('.no')!.addEventListener('click', () => this.perfHint.classList.add('hidden'));
     // The frame-rate display (GDD 27 rule 12), bottom right, off unless the options turn it on.
     this.fps = el('div', 'fps hidden', this.root);
     this.fps.setAttribute('aria-hidden', 'true');
     this.focusBtn = el('button', 'focus hidden', this.root);
-    this.focusBtn.textContent = tr.t('back_to_focus');
     this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
     this.screen = el('div', 'screen hidden', this.root);
     this.press = new PressGuard(this.screen);
     this.detail.addEventListener('click', () => this.closeDetail());
     // The game menu: a pause button top left, and its panel over the table (request 19).
     this.pauseBtn = el('button', 'pausebtn hidden', this.root);
-    setHtml(this.pauseBtn, html`${pauseSvg()}${keyHint(tr.t('pause_hint'), 'start')}`);
-    this.pauseBtn.setAttribute('aria-label', tr.t('pause'));
-    this.pauseBtn.title = tr.t('pause');
     this.pauseBtn.addEventListener('click', () => this.cb.onPause());
     // Beside the pause button: the match's hour (GDD 19 rule 9) and the "i" of the match's settings.
     this.topInfo = el('div', 'topinfo hidden', this.root);
@@ -540,8 +545,6 @@ export class Hud {
     this.raceChip = el('div', 'racechip hidden', this.topInfo);
     this.infoBtn = el('button', 'infobtn', this.topInfo);
     setHtml(this.infoBtn, html`${infoSvg()}${padGlyph('view')}`);
-    this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
-    this.infoBtn.title = tr.t('info_open');
     this.infoBtn.addEventListener('click', () => this.cb.onMatchInfo());
     // Right of the "i": the full-screen switch, in a browser tab only (rule 10e).
     if (fullscreenOffered(this.fs)) this.bindFullscreen(el('button', 'fsbtn', this.topInfo));
@@ -560,12 +563,12 @@ export class Hud {
       <p class="sub"></p>
       <p class="duration"></p>
       <button class="primary resume"></button>
-      <button class="pauseall hidden">${tr.t('pause_all')}</button>
-      <button class="options">${tr.t('pause_options')}</button>
-      <button class="openroom hidden">${tr.t('pause_room')}</button>
+      <button class="pauseall hidden"></button>
+      <button class="options"></button>
+      <button class="openroom hidden"></button>
       <p class="quitwarning" role="alert" hidden></p>
-      <button class="quit">${tr.t('quit_to_menu')}</button>
-      <p class="help">${keyText(tr.t('pause_help'), tr.t('pause_help_pad'))}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
+      <button class="quit"></button>
+      <p class="help"></p>${this.uiToggle()}${this.musicQuick()}</div>`);
     this.bindUiToggle(this.menu);
     this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
@@ -584,7 +587,52 @@ export class Hud {
     this.banner = el('div', 'trackbanner', this.root);
     this.banner.setAttribute('role', 'status');
     this.banner.style.setProperty('--slide', `${cfg.screenTiming.trackBannerSlideSeconds}s`);
-    setHtml(this.banner, html`<span class="tb-badge">${noteSvg()}</span><span class="tb-text"><b class="tb-title"></b><span class="tb-artist"></span><span class="tb-album"></span></span><span class="tb-tag" aria-hidden="true">${tr.t('music_tag')}</span>`);
+    setHtml(this.banner, html`<span class="tb-badge">${noteSvg()}</span><span class="tb-text"><b class="tb-title"></b><span class="tb-artist"></span><span class="tb-album"></span></span><span class="tb-tag" aria-hidden="true"></span>`);
+    this.relabel();
+  }
+
+  /**
+   * Writes the interface's fixed texts in the current language: at the start, and again when the
+   * player changes it (GDD 5, rule 1). A screen is drawn anew by whoever shows it, and so is what
+   * a match has on the table: here only what it left written is forgotten, or it would seem up to date.
+   */
+  relabel(): void {
+    const t = this.tr.t.bind(this.tr);
+    const say = (from: HTMLElement, sel: string, key: string): void => { from.querySelector(sel)!.textContent = t(key); };
+    const name = (b: HTMLElement, key: string): void => { b.setAttribute('aria-label', t(key)); b.title = t(key); };
+    setHtml(this.roll, html`${dieSvg(5, '#6b5844')}<span>${t('roll')}</span>${keyHint(t('roll_hint'), 'confirm')}`);
+    say(this.perfHint, 'span', 'perf_hint');
+    say(this.perfHint, '.on', 'perf_hint_on');
+    this.perfHint.querySelector('.no')!.setAttribute('aria-label', t('perf_hint_close'));
+    this.focusBtn.textContent = t('back_to_focus');
+    setHtml(this.pauseBtn, html`${pauseSvg()}${keyHint(t('pause_hint'), 'start')}`);
+    name(this.pauseBtn, 'pause');
+    name(this.infoBtn, 'info_open');
+    say(this.menu, '.pauseall', 'pause_all');
+    say(this.menu, '.options', 'pause_options');
+    say(this.menu, '.openroom', 'pause_room');
+    say(this.menu, '.quit', 'quit_to_menu');
+    setHtml(this.menu.querySelector<HTMLElement>('.help')!, keyText(t('pause_help'), t('pause_help_pad')));
+    name(this.menu.querySelector<HTMLElement>('.musicbtn')!, 'music_quick');
+    this.menu.querySelector('.musicpop')!.setAttribute('aria-label', t('music_quick'));
+    this.menu.querySelector('.musicpop input')!.setAttribute('aria-label', t('options_music'));
+    this.paintMusicQuick(this.menu);
+    this.root.querySelectorAll<HTMLButtonElement>('.uitoggle').forEach(b => this.paintUiToggle(b));
+    this.root.querySelectorAll<HTMLButtonElement>('.fsbtn').forEach(b => this.paintFullscreen(b));
+    say(this.banner, '.tb-tag', 'music_tag');
+    this.setTurbo(this.turbo.dataset.speed as Speed, !this.turbo.hidden);
+    this.cards.relabel();
+    this.log?.relabel();
+    const watching = Number(this.watchers.dataset.n ?? 0);
+    delete this.watchers.dataset.n;
+    this.setSpectators(watching);
+    for (const chip of [this.clockChip, this.teamChip, this.raceChip]) { delete chip.dataset.time; delete chip.dataset.key; }
+    // Made again when they are next asked for; a message that is passing is let go.
+    this.resumeEl?.remove();
+    this.resumeEl = null;
+    this.setNudge(null);
+    this.toastTimer = 0;
+    this.toastEl.classList.add('hidden');
   }
 
   /**
@@ -673,6 +721,9 @@ export class Hud {
     setHtml(this.screen, html`
       <div class="panel optionspanel" role="dialog" aria-modal="true">
         <h2>${t('options_title')}</h2>
+        <h3 class="lang">${globeSvg()}${t('options_language')}</h3>
+        <label class="langpick pick"><span>${t('options_language_pick')}</span><select><option value=""${view.language.chosen === null ? ' selected' : ''}>${t('options_language_auto', { language: view.language.browser })}</option>${view.language.all.map(l =>
+          html`<option value="${l.id}" lang="${l.id}"${l.id === view.language.chosen ? ' selected' : ''}>${l.name}</option>`)}</select></label>
         <h3>${t('options_audio')}</h3>
         ${row('volume', t('options_volume'))}
         ${row('music_volume', t('options_music'))}
@@ -708,12 +759,16 @@ export class Hud {
       this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
     this.screen.querySelector<HTMLSelectElement>('.padpick select')!.addEventListener('change', e => this.cb.onPadStyle((e.target as HTMLSelectElement).value as PadChoice));
+    this.screen.querySelector<HTMLSelectElement>('.langpick select')!.addEventListener('change', e => this.cb.onLanguage((e.target as HTMLSelectElement).value || null));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
     this.padSeenKey = '';
     this.setPadSeen(view.pad.seen);
     this.screen.classList.remove('hidden');
     this.screen.querySelector<HTMLInputElement>('.vol input')!.focus();
   }
+
+  /** The focus on the language list, where the player left it: a change draws the options again. */
+  focusLanguage(): void { this.screen.querySelector<HTMLElement>('.langpick select')?.focus(); }
 
   /**
    * The options' lines on the gamepad (GDD 24 rule 7f): its name and what is pressed on it now, or
@@ -1947,6 +2002,9 @@ export class Hud {
 
   /** A line on top of the log, with its short form; `sub` for an attribute's change under its cause. */
   logLine(segments: readonly Segment[], sub = false, short: readonly Segment[] = segments): void { this.log?.add(segments, sub, short); }
+
+  /** The match's log told again from its first line, in another language (GDD 5, rule 1). */
+  retellLog(lines: readonly ToldLine[]): void { this.log?.retell(lines); }
 
   /** Empties the log, at a new match. */
   clearLog(): void { this.log?.clear(); }
