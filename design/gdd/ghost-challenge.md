@@ -15,6 +15,15 @@ merito, chi ci mette meno. La classifica vive 21 giorni.
 
 > **Quick reference** — Layer: `Feature` · Priority: Alpha · Key deps: 34 Quiz, 6 Rete (server), 14 Modalità, 17 Rendering, [ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md)
 
+## Overview
+
+La sfida riusa il quiz dell'Oca sapiente e toglie tutto ciò che è fortuna: niente dado,
+niente imprevisti, le stesse domande per tutti. Il pack scrive solo quante domande;
+tabellone e regole li costruisce il gioco, che prima controlla se il regolamento è idoneo
+(ADR-0015). Il server delle stanze tiene codice, tempi e classifica per 21 giorni, senza
+conoscere le regole. I fantasmi sono solo presentazione: il regista gioca una partita con
+un giocatore.
+
 ## Decisioni prese (utente, 2026-12-26)
 
 1. È per il singolo: un ghost non reagisce, in multi non ha senso.
