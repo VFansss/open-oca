@@ -19,7 +19,7 @@ export function keepPlace(root: HTMLElement, redraw: () => void): void {
   const active = document.activeElement;
   // Only a focus the player sees (keyboard, gamepad) comes back: after a mouse click the page's
   // Enter goes on starting the match, as before the redraw kept anything.
-  const focused = active && active !== document.body && root.contains(active) && active.matches(':focus-visible') ? keyOf(active) : null;
+  const focused = active && active !== document.body && root.contains(active) && active.matches(':focus-visible, .hud[data-pad] *') ? keyOf(active) : null;
   redraw();
   root.scrollTop = top;
   panels().forEach((p, k) => { if (tops[k] !== undefined) p.scrollTop = tops[k]; });

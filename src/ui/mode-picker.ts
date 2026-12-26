@@ -5,6 +5,7 @@
 // box; once one is chosen, its box stays on the choice. Display only: main.ts keeps the choice.
 
 import type { Translator } from '../game/i18n';
+import { keyText } from './pad-glyphs';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
 /** An item of the picker, with the words its box shows. */
@@ -75,7 +76,7 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
         <button class="entry back">${t('back')}</button>
         <button class="primary next"${ready ? '' : ' disabled'}>${t('pick_next')}</button>
       </div>
-      <p class="help">${t('pick_help')}</p>
+      <p class="help">${keyText(t('pick_help'), t('pick_help_pad'))}</p>
     </div>`);
 
   const modeOf = (id: string) => view.modes.find(m => m.id === id);

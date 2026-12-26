@@ -1,7 +1,7 @@
 // The monitor's door (ADR-0013 decision 5): the page and every refusal are answered without the
 // monitor, so a bot hitting /monitor never reaches the hub (on Cloudflare, one request, not two).
 import { describe, expect, it } from 'vitest';
-import { monitorGate, monitorRequest } from '../../src/core/monitor-api';
+import { monitorCall, monitorGate, monitorRequest } from '../../src/core/monitor-api';
 import { MONITOR_PAGE, MONITOR_SCRIPT } from '../../src/core/monitor-page';
 import { makeHub, newGhost } from './fixtures';
 
@@ -61,5 +61,56 @@ describe('everything the server keeps (ADR-0015 decision 16)', () => {
     expect(ask(hub, `/monitor/api/ghosts/${code}`).body).toMatchObject({ code, runs: [{ name: 'Anna', by: true }] });
     expect(ask(hub, '/monitor/api/ghosts/ZZZZZZ').status).toBe(404);
     expect(ask(hub, '/monitor/api/live').body).toMatchObject({ ghosts: 1 });
+  });
+});
+
+describe('taking things away (ADR-0015 decision 17)', () => {
+  const setup = async () => {
+    const h = makeHub(), closed: string[] = [];
+    const { code } = await h.ghosts.handle({ op: 'new', body: newGhost() }, '1.1.1.1') as { code: string };
+    const call = async (method: string, path: string, auth: string | null = `Bearer ${TOKEN}`) => {
+      const a = await monitorCall(method, path, () => null, auth, () => h.hub, TOKEN, async c => { closed.push(c); return c === 'AAAAAA'; });
+      return a && a.status;
+    };
+    return { ...h, code, closed, call };
+  };
+
+  it('needs the token, and deletes nothing without it', async () => {
+    const s = await setup();
+    for (const auth of [null, 'Bearer wrong']) for (const path of [`ghosts/${s.code}`, 'rooms/AAAAAA']) expect(await s.call('DELETE', `/monitor/api/${path}`, auth)).toBe(401);
+    expect(s.ghosts.alive()).toBe(1);
+    expect(s.closed).toEqual([]);
+  });
+
+  it('only GET reads and only DELETE deletes', async () => {
+    const s = await setup();
+    for (const method of ['POST', 'PUT', 'PATCH']) expect(await s.call(method, `/monitor/api/ghosts/${s.code}`)).toBeNull();
+    expect(await s.call('GET', `/monitor/api/ghosts/${s.code}`)).toBe(200);
+    expect(s.ghosts.alive()).toBe(1);
+    expect(await s.call('DELETE', `/monitor/api/ghosts/${s.code}`)).toBe(200);
+    expect(await s.call('DELETE', `/monitor/api/ghosts/${s.code}`)).toBe(404);
+  });
+
+  it('deletes one thing at a time: the lists themselves cannot be deleted', async () => {
+    const s = await setup();
+    for (const path of ['ghosts', 'rooms', 'events', 'live', `ghosts/${s.code}/runs`, `ghosts/${s.code}/runs/1`, 'ghosts/*']) expect(await s.call('DELETE', `/monitor/api/${path}`), path).toBe(404);
+    expect(s.ghosts.alive()).toBe(1);
+  });
+
+  it('refuses the launcher\'s ghost (409): it goes with the challenge', async () => {
+    const s = await setup();
+    expect(await s.call('DELETE', `/monitor/api/ghosts/${s.code}/runs/${s.ghosts.detail(s.code)!.runs[0].id}`)).toBe(409);
+  });
+
+  it('closes a room that answers; one that does not leaves the monitor and the public list', async () => {
+    const s = await setup();
+    const report = (room: string) => s.hub.report({ room, at: s.clock.t, counts: { requests: 0, relayed: 0, bytes: 0 }, events: [], live: { guests: 1, direct: 0, relay: 1 } });
+    report('BBBBBB');
+    s.hub.list('BBBBBB', { host: 'Rude', ruleset: 'quiz', title: 'Quiz', free: 2, players: 1, inMatch: false });
+    expect(await s.call('DELETE', '/monitor/api/rooms/AAAAAA')).toBe(200);
+    expect(await s.call('DELETE', '/monitor/api/rooms/BBBBBB')).toBe(200);
+    expect(await s.call('DELETE', '/monitor/api/rooms/BBBBBB')).toBe(404);
+    expect(s.closed).toEqual(['AAAAAA', 'BBBBBB', 'BBBBBB']);
+    expect([s.hub.rooms(), s.hub.lobbies().rooms]).toEqual([[], []]);
   });
 });

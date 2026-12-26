@@ -135,6 +135,15 @@ describe('Room', () => {
     expect(s.events()).toContain('room_close.host_left');
   });
 
+  it('closed from the monitor, everyone is told why and the room is gone (ADR-0015 decision 17)', () => {
+    const s = setup();
+    const a = s.guest();
+    s.room.remove();
+    for (const x of [s.host, a]) expect([x.last('closed'), x.closed]).toEqual([{ r: 'closed', reason: 'removed' }, { code: 1000, reason: 'removed' }]);
+    expect(s.ended()).toBe(true);
+    expect(s.events()).toContain('room_close.removed');
+  });
+
   it('a guest who leaves is gone for the host; the host can drop a guest', () => {
     const s = setup();
     const a = s.guest(), b = s.guest();

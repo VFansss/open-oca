@@ -18,13 +18,15 @@
 
 | Id | Gravità | Che cosa | Dove | Trovato |
 |---|---|---|---|---|
-| BUG-006 | S3 | In alcune carte Spazio e Invio non fanno niente. Da non correggere da solo: si rivedono tutti i tasti fisici insieme al gamepad (BUG-005) | desktop, partita online | playtest 2026-12-14 |
-| BUG-005 | S3 | I comandi del gamepad non funzionano (tasti e croce). Bassa priorità per decisione dell'utente: si indaga più avanti. Da capire se il browser vede il pad (`gamepadconnected`, il messaggio "pad collegato") o se arriva ma la mappatura dei tasti (`padPresses`, GDD 24 regola 7) non è quella del dispositivo | Retroid Pocket 6, controlli integrati, nel browser (gioco servito da `build.py serve --lan --cloud`) | utente, 2026-12-13 |
+| BUG-005 | S3 | I comandi del gamepad non funzionano (tasti e croce). **Da riprovare sul dispositivo**: il 2026-12-26 il gamepad è stato rifatto (GDD 24 regola 7), legge la croce anche dagli assi, come la danno alcuni controlli integrati, e le Opzioni dicono che cosa vede il browser. Due cause possibili, non provate: la croce data come assi, o la pagina in http, a cui Firefox non dà i gamepad | Retroid Pocket 6, controlli integrati, nel browser (gioco servito da `build.py serve --lan --cloud`, in http) | utente, 2026-12-13 |
 
 ## Chiusi
 
 | Id | Gravità | Che cosa | Commit | Test |
 |---|---|---|---|---|
+| BUG-006 | S3 | In alcune carte Spazio e Invio non facevano niente: quelle con delle risposte, dove nessuna era in focus. Ora il primo tasto evidenzia la prima risposta e il secondo la dà | il commit "feat: the whole game is played with a gamepad…" (2026-12-26) | e2e `gamepad.spec.ts` "with the keyboard: the arrows move the focus, Enter and Space mark an answer…" |
+| BUG-016 | S3 | Sul Retroid (853×480) il registro degli eventi copriva i secondi di una domanda del quiz. Ora si fa da parte, come con le carte a più scelte. Trovato guardando gli screenshot del gamepad | lo stesso commit | e2e `quiz.spec.ts` "on a handheld the log leaves the question its countdown…", visto fallire |
+| BUG-017 | S4 | Nella stanza aperta sopra la partita i segni "TU" e "ORA" si vedevano sopra il pannello: non aveva un livello, come il menu. Trovato guardando gli screenshot del bando | lo stesso commit | e2e `online.spec.ts` "the host bans a guest…" (il segno è coperto) |
 | BUG-007 | S3 | Su Edge desktop musica e suoni non partono (su Firefox sì, stesso amico). Mitigazione: ogni gesto riprova il contesto audio e la musica. Riprovato dall'utente il 2026-12-25: non riproducibile, chiuso | — (mitigazione del 2026-12-14) | prova a mano |
 | BUG-012 | S3 | Il "TU" accanto alla riga del giocatore si vedeva sopra le card (e i loro modali): la card non aveva un livello sopra i segni. Trovato sul Retroid (M-13) | il commit "fix: on a handheld the card leaves the choices free…" (2026-12-25) | e2e `coop.spec.ts` "a card covers the YOU tag…", visto fallire prima della correzione |
 | BUG-013 | S2 | Su uno schermo basso e largo (Retroid, 853×480) la card stava al centro e copriva le scelte nella zona delle azioni, a destra: le risposte della card lì stanno solo in quella zona. Ora la card va nello spazio a sinistra | lo stesso commit | e2e `coop.spec.ts` "on a short wide screen (a handheld)…", visto fallire |

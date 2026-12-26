@@ -11,6 +11,7 @@ import type { Translator } from '../game/i18n';
 import type { EventLogLook, EventLogSize } from '../play/settings';
 import { EventLog, nextLogLook, type LogLine, type Segment } from './event-log';
 import { logSvg, moveVerticalSvg, shortLinesSvg } from './icons';
+import { padGlyph } from './pad-glyphs';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
 /** A player's two colours: the light one for a dark panel, the dark one for a light panel. */
@@ -85,7 +86,7 @@ export class EventLogView {
     this.el.className = 'eventlog hidden';
     parent.appendChild(this.el);
     setHtml(this.el, html`<div class="loghead"><button class="logmove" aria-label="${tr.t('log_move')}" title="${tr.t('log_move')}">${moveVerticalSvg()}</button>
-      <small>${tr.t('log_title')}</small><button class="logshort" aria-label="${tr.t('log_short')}" title="${tr.t('log_short')}">${shortLinesSvg()}</button><button class="logtoggle">${logSvg()}</button></div>
+      <small>${tr.t('log_title')}</small><button class="logshort" aria-label="${tr.t('log_short')}" title="${tr.t('log_short')}">${shortLinesSvg()}</button>${padGlyph('lt')}<button class="logtoggle">${logSvg()}</button></div>
       <ol class="loglines" role="log" aria-label="${tr.t('log_title')}"></ol>
       <div class="loggrip" aria-hidden="true"></div>`);
     this.list = this.el.querySelector('.loglines')!;
@@ -326,18 +327,18 @@ export const LOG_CSS = `
 }
 @media (max-width: 700px) { .eventlog { display: none; } }
 /* A short wide screen (a handheld, M-13, playtest of 2026-12-25): the log too, lower, out of the action zone;
-   while two choices or more are on screen it makes room for them. */
+   while two choices or more are on screen it makes room for them, and for a question, whose countdown it covered. */
 @media (min-width: 701px) and (max-height: 480px) {
   .eventlog { height: min(var(--logh, 38vh), 30vh); }
-  .hud:has(.actions .act + .act) > .eventlog { visibility: hidden; }
+  .hud:has(.actions .act + .act) > .eventlog, .hud:has(> .card.question:not(.hidden)) > .eventlog { visibility: hidden; }
 }
 /* The results screen (rule 7c): in debug mode, "Event log" opens the match's log on the right of
    the ranking, to read and copy. Closed, the ranking stands alone. */
 .results .matchlog[hidden] { display: none; }
-.results.haslog { width: min(540px, calc(100vw - 32px)); }
+.results.haslog { width: min(540px, calc(var(--vw) - 32px)); }
 .results.haslog .startrow { flex-wrap: wrap; }
 .results.haslog .startrow button { white-space: nowrap; }
-.results.withlog { width: min(980px, calc(100vw - 32px)); }
+.results.withlog { width: min(980px, calc(var(--vw) - 32px)); }
 .results .showlog[aria-expanded="true"] { border-color: var(--accent-edge); }
 .results.withlog .resultcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; text-align: left; }
 .results .matchlog { display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--line2); border-radius: 14px; background: var(--field); }

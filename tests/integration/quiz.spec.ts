@@ -107,6 +107,19 @@ test('on a phone the answers are in the card, one under the other (GDD 34 Edge C
   expect(errors).toEqual([]);
 });
 
+test('on a handheld the log leaves the question its countdown (GDD 34 rule 14, M-13)', async ({ page }) => {
+  await page.setViewportSize({ width: 853, height: 480 });
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu&seed=3&ai=2');
+  await startQuiz(page);
+  expect(await untilOwnQuestion(page)).toBe(true);
+  // Nothing covers the seconds left.
+  expect(await page.locator('.card.question .secs').evaluate(e => {
+    const r = e.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.card, .eventlog')?.classList.contains('question');
+  })).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('the results rank by tokens and show them (GDD 34 AC-13)', async ({ page }) => {
   // Five feathers of six from the start: the first right answer on the sixth wins.
   await page.addInitScript(() => {

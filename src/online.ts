@@ -58,7 +58,7 @@ export class OnlineHost {
     /** The debug mode: the bar shows the connection's diary. */
     private readonly debug = false,
   ) {
-    this.session = new HostSession(gameVersion, { send: (guest, msg) => this.send(guest, msg) }, hooks);
+    this.session = new HostSession(gameVersion, { send: (guest, msg) => this.send(guest, msg), drop: guest => this.links.get(guest)?.close() }, hooks);
   }
 
   /** The room as the bar shows it. */
@@ -161,6 +161,7 @@ export class OnlineHost {
  * closed the connection (GDD 6 rule 12), shown in place of a plain "lost".
  */
 export function guestError(state: GuestSession['state'], reason: RefuseReason | null, lost: boolean, relay: RelayError | null = null): string | null {
+  if (reason === 'banned') return 'join_banned';
   if (state === 'refused') return reason === 'version' || reason === 'game_version' ? 'join_refused_version' : 'join_lost';
   if (state === 'closed') return 'join_closed';
   if (state === 'desync') return 'join_desync';

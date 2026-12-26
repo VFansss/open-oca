@@ -6,7 +6,7 @@
 export const RELAY_VERSION = 1;
 
 /** Why the server closes a room or refuses a connection. */
-export type CloseReason = 'host_left' | 'expired' | 'idle' | 'full' | 'not_found' | 'limit' | 'busy' | 'version' | 'bad_frame';
+export type CloseReason = 'host_left' | 'expired' | 'idle' | 'removed' | 'full' | 'not_found' | 'limit' | 'busy' | 'version' | 'bad_frame';
 
 /** The path a guest's link takes: the relay, or a direct WebRTC channel. */
 export type LinkPath = 'relay' | 'direct';

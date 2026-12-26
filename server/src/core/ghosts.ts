@@ -1,4 +1,4 @@
-// The ghost challenges the server keeps (ADR-0015 decisions 6–9, 15 and 16): the questions, the
+// The ghost challenges the server keeps (ADR-0015 decisions 6–9 and 15–17): the questions, the
 // leaderboard and who has started, for `days` days, on the monitor's SQL port. It trusts nothing
 // it receives: scores are counted here, a GUID is kept only as a hash, an attempt is taken in
 // one write. After each `await` the state is read again, so two calls at once cannot both pass.
@@ -39,6 +39,8 @@ export interface GhostDetail extends GhostChallenge {
   readonly created: number;
   readonly expires: number;
   readonly runs: readonly {
+    /** What the monitor deletes it by; it says nothing of the player. */
+    readonly id: string;
     readonly name: string; readonly figure: string; readonly by: boolean; readonly done: boolean;
     readonly started: number; readonly ended: number | null;
     /** The time from start to finish by the server's clock, beside the one declared; null for who launched it. */
@@ -64,6 +66,8 @@ export class Ghosts {
   ) {
     sql.exec('CREATE TABLE IF NOT EXISTS ghosts (code TEXT PRIMARY KEY, created INTEGER NOT NULL, expires INTEGER NOT NULL, game TEXT NOT NULL, setup TEXT NOT NULL, questions TEXT NOT NULL, checksum TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS ghost_runs (code TEXT NOT NULL, player TEXT NOT NULL, launcher INTEGER NOT NULL, name TEXT NOT NULL, figure TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, ok TEXT, moves TEXT, ms TEXT, PRIMARY KEY (code, player))');
+    // Whose ghost the monitor deleted: only the hash, so that their one attempt stays used (decision 17).
+    sql.exec('CREATE TABLE IF NOT EXISTS ghost_removed (code TEXT NOT NULL, player TEXT NOT NULL, PRIMARY KEY (code, player))');
     sql.exec('CREATE INDEX IF NOT EXISTS ghosts_by_expiry ON ghosts (expires)');
     // How many a network created or started today: a hash that changes every day, deleted the day after.
     sql.exec('CREATE TABLE IF NOT EXISTS ghost_quota (day INTEGER NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, key))');
@@ -94,7 +98,7 @@ export class Ghosts {
     this.sql.exec('DELETE FROM ghost_quota WHERE day < ?', dayOf(now));
     const n = Number(this.sql.exec('SELECT COUNT(*) AS n FROM ghosts WHERE expires <= ?', now)[0].n);
     if (n === 0) return 0;
-    this.sql.exec('DELETE FROM ghost_runs WHERE code IN (SELECT code FROM ghosts WHERE expires <= ?)', now);
+    for (const t of ['ghost_runs', 'ghost_removed']) this.sql.exec(`DELETE FROM ${t} WHERE code IN (SELECT code FROM ghosts WHERE expires <= ?)`, now);
     this.sql.exec('DELETE FROM ghosts WHERE expires <= ?', now);
     this.monitor.record({ at: now, kind: 'ghost_expired', detail: String(n) });
     return n;
@@ -130,11 +134,33 @@ export class Ghosts {
       ...g, runs: this.runs(code).map(r => {
         const ended = r.ended === null ? null : Number(r.ended), by = Number(r.launcher) === 1;
         return {
-          name: String(r.name), figure: String(r.figure), by, done: ended !== null, started: Number(r.started), ended,
+          id: runId(r), name: String(r.name), figure: String(r.figure), by, done: ended !== null, started: Number(r.started), ended,
           elapsed: ended === null || by ? null : ended - Number(r.started), ok: String(r.ok ?? ''), moves: String(r.moves ?? ''), ms: timesOf(r),
         };
       }),
     };
+  }
+
+  /** The monitor deletes a challenge, with everybody's answers (decision 17). False when it is not there. */
+  remove(code: string): boolean {
+    if (!this.challenge(code)) return false;
+    for (const t of ['ghost_runs', 'ghost_removed', 'ghosts']) this.sql.exec(`DELETE FROM ${t} WHERE code = ?`, code);
+    this.monitor.record({ at: this.now(), kind: 'ghost_deleted', detail: 'challenge' });
+    return true;
+  }
+
+  /**
+   * The monitor deletes one ghost of a challenge: name, answers and times. Its player has still used
+   * the attempt. The launcher's goes only with the challenge, which carries their name.
+   */
+  removeRun(code: string, id: string): 'deleted' | 'not_found' | 'launcher' {
+    const run = this.challenge(code) && this.runs(code).find(r => runId(r) === id);
+    if (!run) return 'not_found';
+    if (Number(run.launcher) === 1) return 'launcher';
+    this.sql.exec('INSERT INTO ghost_removed (code, player) VALUES (?, ?)', code, String(run.player));
+    this.sql.exec('DELETE FROM ghost_runs WHERE code = ? AND player = ?', code, String(run.player));
+    this.monitor.record({ at: this.now(), kind: 'ghost_deleted', detail: 'ghost' });
+    return 'deleted';
   }
 
   // ── The operations ───────────────────────────────────────────────────────────────
@@ -164,7 +190,7 @@ export class Ghosts {
     const [player, quota] = [await this.playerKey(code, b.guid), await this.quotaKey('start', net)];
     if (!this.challenge(code)) return { refused: 'not_found' };
     const runs = this.runs(code);
-    if (runs.some(r => r.player === player)) return { refused: 'already_played' };
+    if (runs.some(r => r.player === player) || this.sql.exec('SELECT player FROM ghost_removed WHERE code = ? AND player = ?', code, player).length > 0) return { refused: 'already_played' };
     if (runs.length >= this.cfg.playersMax) return { refused: 'full' };
     if (!this.spend(quota, this.cfg.startsPerIpPerDay)) return { refused: 'per_day' };
     const now = this.now();
@@ -227,7 +253,7 @@ export class Ghosts {
   }
 
   private runs(code: string): Row[] {
-    return this.sql.exec('SELECT * FROM ghost_runs WHERE code = ? ORDER BY launcher DESC, started, player', code);
+    return this.sql.exec('SELECT rowid AS id, * FROM ghost_runs WHERE code = ? ORDER BY launcher DESC, started, player', code);
   }
 
   /** A player as the database knows them: a hash tied to the challenge, so a copy lets nobody play as them nor follow them across challenges. */
@@ -248,5 +274,7 @@ export class Ghosts {
   }
 }
 
+/** A row's number and when it began: SQLite may give a deleted row's number to the next one. */
+const runId = (r: Row): string => `${Number(r.id)}-${Number(r.started)}`;
 const dayOf = (t: number): number => Math.floor(t / DAY);
 const timesOf = (r: Row): number[] => (r.ms === null || r.ms === undefined ? [] : JSON.parse(String(r.ms)) as number[]);

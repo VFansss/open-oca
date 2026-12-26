@@ -7,6 +7,7 @@ import type { Translator } from '../game/i18n';
 import type { CardArt } from '../game/pack';
 import { blowSvg, cardArtSvg, cardBackSvg, stepsSvg } from './card-art';
 import { attributeSvg, flagSvg, groupSvg } from './icons';
+import { optionHint, padText } from './pad-glyphs';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
 /** One card of the fan, in words. */
@@ -224,12 +225,12 @@ export class HandView {
     const p = this.fan.querySelector<HTMLElement>('.say');
     if (!p || !this.view) return;
     const t = this.tr.t.bind(this.tr);
-    setHtml(p, html`${this.view.fury > 1 ? html`<b class="fire">${attributeSvg('flame')}${t('hand_fury', { times: this.view.fury })}</b> ` : ''}<span class="tapsay">${t(this.raised === null ? 'hand_pick' : 'hand_again')}</span><span class="keysay">${t(this.raised === null ? 'hand_pick' : 'hand_again_key')}</span>`);
+    setHtml(p, html`${this.view.fury > 1 ? html`<b class="fire">${attributeSvg('flame')}${t('hand_fury', { times: this.view.fury })}</b> ` : ''}<span class="tapsay">${t(this.raised === null ? 'hand_pick' : 'hand_again')}</span><span class="keysay">${t(this.raised === null ? 'hand_pick' : 'hand_again_key')}</span><span class="padsay">${padText(t(this.raised === null ? 'hand_pick' : 'hand_again_pad'))}</span>`);
   }
 
   private face(c: FanCard, fury: number): SafeHtml {
     const t = this.tr.t.bind(this.tr);
-    return html`<kbd>${c.option + 1}</kbd><b class="nm">${c.name}</b>${cardArtSvg(c.art)}
+    return html`${optionHint(c.option)}<b class="nm">${c.name}</b>${cardArtSvg(c.art)}
       <span class="stats"><span class="dmg">${blowSvg()}<b>${c.damage}</b><small>${t('card_damage')}${fury > 1 ? ` ×${fury}` : ''}</small></span><span class="stp">${stepsSvg()}<b>${c.steps}</b><small>${t('card_steps')}</small></span></span>
       ${c.wins || c.loses ? html`<span class="odds">${c.wins ? html`<i class="win">${c.wins}</i>` : ''}${c.loses ? html`<i class="lose">${c.loses}</i>` : ''}</span>` : ''}<span class="go">${t('card_play')}</span>`;
   }
@@ -247,8 +248,10 @@ export const HAND_CSS = `
 .hand .say::after { content: ""; position: absolute; left: 100%; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left-color: rgba(40,32,45,.88); border-right-width: 0; }
 .hand .say .fire { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 3px; color: #ffc46b; }
 .hand .say .fire svg { flex: none; width: 18px; height: 18px; }
-.hand .say .tapsay { display: none; }
+.hand .say .tapsay, .hand .say .padsay { display: none; }
 @media (pointer: coarse) { .hand .say .tapsay { display: inline; } .hand .say .keysay { display: none; } .hand .pcard kbd { display: none; } }
+.hud[data-pad] .hand .say .padsay { display: inline; }
+.hud[data-pad] .hand .say .tapsay, .hud[data-pad] .hand .say .keysay { display: none; }
 .hand .fan { display: flex; justify-content: center; }
 .pcard { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; width: var(--w); height: var(--h); padding: 8px 7px 7px;
   border: 3px solid #3a2c25; border-radius: 13px; color: #2f2320; background: radial-gradient(circle at 50% 38%, #fff8e6 30%, #f0dfbd 100%); box-shadow: 0 6px 14px rgba(40,28,24,.35); }
@@ -327,11 +330,11 @@ export const HAND_CSS = `
   .enemy > div { grid-template-columns: 22px 1fr auto; }
   .enemy b { display: none; }
   /* No room beside the fan: the line over it. */
-  .hand .say { position: static; width: auto; max-width: calc(100vw - 32px); margin: 0 0 48px; padding: 4px 14px; border-radius: 999px; }
+  .hand .say { position: static; width: auto; max-width: calc(var(--vw) - 32px); margin: 0 0 48px; padding: 4px 14px; border-radius: 999px; }
   .hand .say::after { display: none; }
 }
 @media (max-width: 700px) {
-  .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((100vw / var(--text-scale, 1) - 22px) / 3)); bottom: 24px; }
+  .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((var(--vw) - 22px) / 3)); bottom: 24px; }
   /* Turned less than on a wide screen: at 6 degrees the outer corners leave a phone's side. */
   .hand .pcard { margin: 0 -4px; transform: translateY(calc(max(var(--i), -1 * var(--i)) * 11px)) rotate(calc(var(--i) * 4deg)); }
   .hand .say { font-size: 13px; }

@@ -6,6 +6,7 @@ import type { ServerConfig } from './config';
 import type { Ghosts } from './ghosts';
 import { Gate, networkOf, type LimitKind } from './limits';
 import type { Lobby } from './lobby';
+import { noCounts } from './events';
 import type { Monitor, OpenRoom } from './monitor';
 import { newRoomCode, type Listing, type LobbiesAnswer } from './protocol';
 import type { RoomReport, RoomState } from './room';
@@ -74,6 +75,17 @@ export class Hub {
   rooms(): (OpenRoom & { readonly listing: Listing | null })[] {
     const listings = this.lobby.all();
     return this.monitor.rooms().map(r => ({ ...r, listing: listings.get(r.room) ?? null }));
+  }
+
+  /**
+   * Takes room `code` off the monitor and the public list when nothing answers for it any more (its
+   * server stopped without saying so). False when it was on neither.
+   */
+  forgetRoom(code: string): boolean {
+    if (!this.monitor.rooms().some(r => r.room === code) && !this.lobby.all().has(code)) return false;
+    const at = this.now();
+    this.report({ room: code, at, counts: noCounts(), events: [{ at, kind: 'room_close', detail: 'removed' }], live: null });
+    return true;
   }
 
   /** Housekeeping: old hours, expired windows, expired challenges. */

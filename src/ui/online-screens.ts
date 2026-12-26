@@ -37,6 +37,8 @@ export interface RoomBarHandlers {
   onRetry(): void;
   /** The host ticked or cleared "Public". */
   onPublic?(on: boolean): void;
+  /** The host bans a guest without a seat from the room (GDD 28 rule 11). */
+  onBan?(guest: string): void;
 }
 
 /** A seat as the host's room over the match shows it. */
@@ -67,6 +69,8 @@ export interface RoomHandlers extends RoomBarHandlers {
   onStandIn(seat: string, on: boolean): void;
   /** Removes a guest's seat from the match, for good (rule 8d). */
   onKick(seat: string): void;
+  /** Bans the guest of a seat in the match from the room (GDD 28 rule 11). */
+  onBanSeat(seat: string): void;
   onBack(): void;
 }
 
@@ -242,10 +246,15 @@ export function roomBar(view: RoomBarView, t: Translator['t']): SafeHtml {
   return view.room ? shareCard(view.room, view.room.status === 'open' ? view.public : undefined, t) : html``;
 }
 
-/** "In the room": the guests without a seat, over the list of players (GDD 6 rule 4b); `you` marks this guest. */
-export function presentRow(present: readonly RoomGuest[], t: Translator['t'], you: string | null = null): SafeHtml {
+/**
+ * "In the room": the guests without a seat, over the list of players (GDD 6 rule 4b); `you` marks
+ * this guest. Who hosts can ban each of them (`host`, GDD 28 rule 11).
+ */
+export function presentRow(present: readonly RoomGuest[], t: Translator['t'], you: string | null = null, host = false): SafeHtml {
+  const ban = (g: RoomGuest): SafeHtml | '' => host
+    ? html`<button class="banguest" data-guest="${g.id}" data-sure="${t('room_ban_sure', { name: g.name })}" aria-label="${t('room_ban_name', { name: g.name })}" title="${t('room_ban_name', { name: g.name })}">✕</button>` : '';
   const items = present.length
-    ? present.map(g => html`<li class="guest${g.id === you ? ' mine' : ''}" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}</li>`)
+    ? present.map(g => html`<li class="guest${g.id === you ? ' mine' : ''}" data-guest="${g.id}"><b>${g.name}</b>${winsBadge(g.wins, t)}${ban(g)}</li>`)
     : html`<li class="none">${t('room_nobody')}</li>`;
   return html`<div class="presentrow"><span class="label">${t('room_present')}</span><ul class="present">${items}</ul></div>`;
 }
@@ -265,6 +274,13 @@ export function wireRoomBar(root: HTMLElement, on: RoomBarHandlers): void {
     navigator.share({ title: 'Open Oca', text: share.dataset.text ?? '', url: link.value }).catch(() => {});
   });
   root.querySelector('.roombar .retry')?.addEventListener('click', () => on.onRetry());
+  // Banning is for good: the first press asks, the second bans.
+  root.querySelectorAll<HTMLButtonElement>('.presentrow .banguest').forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('sure')) { on.onBan?.(b.dataset.guest!); return; }
+    b.classList.add('sure');
+    b.textContent = b.dataset.sure!;
+    b.removeAttribute('aria-label');
+  }));
   const pub = root.querySelector<HTMLInputElement>('.roombar .public');
   pub?.addEventListener('change', () => on.onPublic?.(pub.checked));
 }
@@ -358,7 +374,7 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
       ${roomBar(bar, t)}
       ${chosenRow(chosen, t)}
       <p class="sub">${t('room_in_match')}</p>
-      ${presentRow(bar.present, t)}
+      ${presentRow(bar.present, t, null, true)}
       <ul class="seats">${rows}</ul>
       <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
     </div>`);
@@ -367,11 +383,16 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
     if (sel.value) on.onSeat(sel.value, sel.dataset.seat!);
   }));
   screen.querySelectorAll<HTMLButtonElement>('.room .standin').forEach(b => b.addEventListener('click', () => on.onStandIn(b.dataset.seat!, b.dataset.on === '1')));
-  // Removing is for good: the first press asks, the second removes.
+  // Removing is for good: the first press asks, the second removes; the first also offers to ban (GDD 28 rule 11).
   screen.querySelectorAll<HTMLButtonElement>('.room .kick').forEach(b => b.addEventListener('click', () => {
     if (b.classList.contains('sure')) { on.onKick(b.dataset.seat!); return; }
     b.classList.add('sure');
     b.textContent = t('room_kick_sure');
+    const ban = document.createElement('button');
+    ban.className = 'entry ban';
+    ban.textContent = t('room_ban');
+    ban.addEventListener('click', () => on.onBanSeat(b.dataset.seat!));
+    b.after(ban);
   }));
   screen.querySelector('.room .back')!.addEventListener('click', () => on.onBack());
   screen.classList.remove('hidden');
@@ -507,8 +528,10 @@ export const ONLINE_CSS = `
 .publicrooms .empty, .publicrooms .reading { margin: 8px 0 14px; }
 .room .seat.standin .status { color: var(--ink2); }
 .room .seattools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.room .entry.standin, .room .entry.kick { font-size: 13px; padding: 4px 10px; min-height: 34px; }
-.room .entry.kick.sure { border-color: #b23a48; color: #b23a48; font-weight: 700; }
+.room .entry.standin, .room .entry.kick, .room .entry.ban { font-size: 13px; padding: 4px 10px; min-height: 34px; }
+.room .entry.kick.sure, .room .entry.ban { border-color: #b23a48; color: #b23a48; font-weight: 700; }
+.presentrow .banguest { min-width: 32px; min-height: 32px; margin: 0 -8px 0 4px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 700; cursor: pointer; }
+.presentrow .banguest.sure { color: #b23a48; }
 .roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }
 .join .go { margin-top: 10px; }

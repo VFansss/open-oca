@@ -1,7 +1,7 @@
 // The monitor's page (ADR-0013 decision 5): one HTML file with no data in it. It asks for the
 // token once (kept in this browser), then reads /monitor/api/*. Tabs: Live, Rooms, Challenges
 // (ADR-0015 decision 16: everything the server keeps), Today, 7 days, 30 days; under them the
-// last events. Plain HTML, CSS and script, no dependencies. The script is a file of its own
+// last events. A room, a challenge and a ghost can be taken away, with a second press (decision 17). Plain HTML, CSS and script, no dependencies. The script is a file of its own
 // (`/monitor/app.js`), so the page's policy can refuse any script written inside it.
 
 export const MONITOR_PAGE = `<!doctype html>
@@ -23,6 +23,8 @@ table { width: 100%; border-collapse: collapse; background: var(--card); border:
 td, th { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); font-size: 14px; } th { color: var(--muted); font-weight: 600; } td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .scroll { overflow-x: auto; } tr[data-ghost] { cursor: pointer; } tr[data-ghost]:hover td { background: var(--bg); } a { color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 12px; font-variant-numeric: tabular-nums; } .chips .yes { border-color: var(--ok); } .chips .no { border-color: var(--bad); }
+.del { font: inherit; font-size: 13px; padding: 4px 12px; min-height: 32px; white-space: nowrap; border-radius: 999px; border: 1px solid var(--bad); background: none; color: var(--bad); cursor: pointer; } .del.sure { background: var(--bad); color: #fff; } .del:disabled { opacity: .5; } td .del { display: block; margin-top: 4px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
 .muted { color: var(--muted); } .bad { color: var(--bad); } form { display: flex; gap: 8px; margin: 40px 0; } form input { flex: 1; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 </style></head><body><main>
 <h1>Open Oca · server monitor</h1>
@@ -42,12 +44,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => (n || 0).toLocaleString('en');
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(1) + ' kB';
-async function api(path) {
-  const r = await fetch('/monitor/api/' + path, { headers: { Authorization: 'Bearer ' + localStorage.getItem(KEY) } });
+async function api(path, method = 'GET') {
+  const r = await fetch('/monitor/api/' + path, { method, headers: { Authorization: 'Bearer ' + localStorage.getItem(KEY) } });
   if (r.status === 401) { localStorage.removeItem(KEY); start(); throw new Error('token'); }
   if (r.status === 404) return null;
+  if (!r.ok) throw new Error('the server answered ' + r.status);
   return r.json();
 }
+/** A button that takes away what is at path; the first press only asks. */
+const del = (path, label, sure) => '<button class="del" data-del="' + esc(path) + '" data-label="' + esc(label) + '" data-sure="' + esc(sure) + '">' + esc(label) + '</button>';
 const text = (label, value) => '<div class="card"><b class="text">' + value + '</b><span>' + label + '</span></div>';
 const card = (label, value, extra = '') => '<div class="card"><b>' + value + '</b><span>' + label + '</span>' + extra + '</div>';
 function meter(used, soft, limit) {
@@ -66,7 +71,7 @@ const cells = list => list.map(c => '<td>' + c + '</td>').join('');
 function renderRooms(rooms) {
   return table(['Code', 'Guests', 'Direct', 'Relay', 'Last report (UTC)', 'Public', 'Host', 'Playing', 'Seats', 'In a match'], rooms.map(r => {
     const l = r.listing;
-    return '<tr>' + cells([esc(r.room), num(r.guests), num(r.direct), num(r.relay), when(r.at), l ? 'yes' : 'no'].concat(l ? [esc(l.host), esc(l.title), num(l.players) + ' taken, ' + num(l.free) + ' free', l.inMatch ? 'yes' : 'no'] : ['', '', '', ''])) + '</tr>';
+    return '<tr>' + cells([esc(r.room) + del('rooms/' + r.room, 'Close', 'Close it for everyone?'), num(r.guests), num(r.direct), num(r.relay), when(r.at), l ? 'yes' : 'no'].concat(l ? [esc(l.host), esc(l.title), num(l.players) + ' taken, ' + num(l.free) + ' free', l.inMatch ? 'yes' : 'no'] : ['', '', '', ''])) + '</tr>';
   }), 'No room is open.');
 }
 /** A setup code, "pack@version:mode:ruleset:theme:p1~fingerprint", in its parts. */
@@ -78,16 +83,16 @@ function renderGhosts(list) {
   }), 'No challenge is alive.');
 }
 function renderGhost(g) {
-  const back = '<p><a href="#" id="back">← All the challenges</a></p>';
-  if (!g) return back + '<p class="muted">This challenge is gone.</p>';
+  const back = '<a href="#" id="back">← All the challenges</a>';
+  if (!g) return '<p>' + back + '</p><p class="muted">This challenge is gone.</p>';
   const s = setupOf(g.setup), place = i => 'ABCD'[i] || '?', sum = list => list.reduce((a, b) => a + b, 0);
   const right = r => r.ok.split('1').length - 1;
   // Not finished last, then more right answers, then less time (GDD 33, G1).
   const runs = g.runs.slice().sort((a, b) => b.done - a.done || right(b) - right(a) || sum(a.ms) - sum(b.ms));
-  return back + '<div class="cards">' + card('code', esc(g.code)) + text('ruleset · theme', esc(s.ruleset) + ' · ' + esc(s.theme)) + text('pack', esc(s.pack)) + text('game', esc(g.game))
+  return '<div class="bar">' + back + del('ghosts/' + g.code, 'Delete the challenge', 'Delete it with all its ghosts?') + '</div><div class="cards">' + card('code', esc(g.code)) + text('ruleset · theme', esc(s.ruleset) + ' · ' + esc(s.theme)) + text('pack', esc(s.pack)) + text('game', esc(g.game))
     + text('created (UTC)', when(g.created)) + text('expires (UTC)', when(g.expires)) + '</div>'
     + table(['Ghost', 'Figure', 'State', 'Right', 'Time declared', 'Time on the server', 'Started (UTC)', 'Answers'], runs.map(r => '<tr>' + cells([
-      esc(r.name) + (r.by ? ' <span class="muted">(launched it)</span>' : ''), esc(r.figure), r.done ? 'finished' : 'not finished', r.done ? right(r) + ' of ' + g.questions.length : '',
+      esc(r.name) + (r.by ? ' <span class="muted">(launched it)</span>' : del('ghosts/' + g.code + '/runs/' + r.id, 'Delete', 'Delete this ghost?')), esc(r.figure), r.done ? 'finished' : 'not finished', r.done ? right(r) + ' of ' + g.questions.length : '',
       r.done ? secs(sum(r.ms)) : '', r.elapsed === null ? '' : secs(r.elapsed), when(r.started),
       '<div class="chips">' + r.ms.map((t, i) => '<span class="' + (r.ok[i] === '1' ? 'yes' : 'no') + '">' + (i + 1) + ' ' + (r.ok[i] === '1' ? '✓' : '✗') + ' ' + (r.moves[i] === '-' ? 'no answer' : place(r.moves[i])) + ' ' + secs(t) + '</span>').join('') + '</div>',
     ]) + '</tr>'), 'No ghost.')
@@ -135,8 +140,17 @@ function start() {
 $('login').addEventListener('submit', e => { e.preventDefault(); localStorage.setItem(KEY, $('token').value.trim()); start(); });
 $('logout').addEventListener('click', () => { localStorage.removeItem(KEY); start(); });
 document.querySelectorAll('nav [data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+function calm() { document.querySelectorAll('.del.sure').forEach(b => { b.classList.remove('sure'); b.textContent = b.dataset.label; }); }
+async function take(b) {
+  if (!b.classList.contains('sure')) { calm(); b.classList.add('sure'); b.textContent = b.dataset.sure; return; }
+  b.disabled = true;
+  try {
+    await api(b.dataset.del, 'DELETE'); // already gone (404) is as good as deleted
+    if (b.dataset.del === 'ghosts/' + ghost) show('ghosts'); else await refresh();
+  } catch (e) { b.disabled = false; calm(); $('stamp').textContent = 'Could not delete: ' + e.message; }
+}
 const opened = e => e.target.closest('[data-ghost]');
-$('view').addEventListener('click', e => { const row = opened(e); if (row) show('ghosts', row.dataset.ghost); else if (e.target.id === 'back') { e.preventDefault(); show('ghosts'); } });
+$('view').addEventListener('click', e => { const b = e.target.closest('[data-del]'), row = opened(e); if (b) take(b); else if (row) show('ghosts', row.dataset.ghost); else if (e.target.id === 'back') { e.preventDefault(); show('ghosts'); } });
 $('view').addEventListener('keydown', e => { const row = opened(e); if (row && e.key === 'Enter') show('ghosts', row.dataset.ghost); });
 start();
 `;

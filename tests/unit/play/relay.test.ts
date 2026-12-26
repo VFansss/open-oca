@@ -83,6 +83,7 @@ describe('relayError', () => {
   it('maps each close reason to what the screen says', () => {
     expect(relayError('host_left', true)).toBe('join_closed');
     expect(relayError('idle', true)).toBe('online_expired');
+    expect(relayError('removed', true)).toBe('online_removed');
     expect(relayError('full', false)).toBe('join_full');
     expect(relayError('not_found', false)).toBe('join_not_found');
     expect(relayError('', true)).toBe('join_lost');

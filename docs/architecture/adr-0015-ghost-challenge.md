@@ -204,6 +204,22 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
     Non mostra GUID e IP: il primo è la password di un giocatore, il secondo non si conserva.
     Del secondo resta solo, per il conto del giorno, un'impronta che cambia ogni giorno, fatta
     con una chiave che non è nel database, e cancellata il giorno dopo.
+17. **Il monitor cancella** (utente, 2026-12-26), una cosa per volta e con una seconda
+    pressione di conferma. Serve soprattutto per i nomi offensivi:
+    - **una sfida**, con tutti i suoi ghost: da lì in poi il link dice "sfida scaduta";
+    - **un ghost**: spariscono nome, risposte e tempi. Il suo tentativo **resta usato**: il
+      server tiene, fino alla scadenza della sfida, solo l'impronta del GUID, altrimenti chi è
+      stato cancellato rigiocherebbe conoscendo le domande. Il ghost di chi ha lanciato
+      va via solo con la sfida, che porta il suo nome;
+    - **una stanza aperta**: si chiude per tutti, che leggono "Chi gestisce il server ha
+      chiuso questa stanza" (chiusura `removed`; un gioco più vecchio dice che il collegamento
+      si è interrotto). Una stanza che non risponde più viene tolta dagli elenchi.
+
+    Le rotte sono `DELETE /monitor/api/ghosts/<codice>`, `…/ghosts/<codice>/runs/<id>` e
+    `…/rooms/<codice>`, con lo stesso token. Gli elenchi interi non si cancellano. Un altro
+    sito non può chiamarle: il token viaggia in un'intestazione e il CORS non ammette `DELETE`.
+    Negli ultimi eventi resta che cosa è stato cancellato e quando, senza nomi. Contatori ed
+    eventi non si cancellano: non contengono nomi.
 
 ### Architecture Diagram
 ```

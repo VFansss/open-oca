@@ -12,6 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { realWatch, type StartWatch } from './play/stopwatch';
 import { StallWatch } from './play/stall';
+import { MatchHold } from './play/match-hold';
 import { comebackToken } from './play/comeback';
 import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from './play/lobbies';
 import { standInAction } from './game/ai';
@@ -19,7 +20,8 @@ import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
 import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
-import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
+import { colorblindPalette } from './play/accessibility';
+import type { Dir } from './play/gamepad';
 import { FpsMeter } from './play/fps-meter';
 import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
@@ -30,6 +32,8 @@ import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
+import { PadInputs } from './pad-input';
+import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
@@ -132,16 +136,35 @@ const cheap = params.get('cheap') === '1';
 // ---- Input: keys by position (event.code), OS key repeat ignored --------------------------
 const hit = new Set<string>();
 const pressed = (code: string): boolean => hit.has(code);
+const ARROWS: Readonly<Record<string, Dir>> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+/** True when the last move of the focus was a key's or a pad's, not the mouse's: the player sees the focus and means it. */
+let byKey = false, focusSeen = false;
+/** True at the table with no screen or panel over it. */
+const tableClear = (): boolean => scene === 'play' && overlayOf(hud.element) === null;
 addEventListener('keydown', e => {
   startAudio();
+  const arrow = ARROWS[e.code];
+  if (!(e.target instanceof HTMLElement && e.target.matches('input:not([type="checkbox"]), textarea'))) pads.hide();
   // Typing a name in the lobby is not a game key; on a slider or a check box (the options)
   // only Esc is, so it still closes them (GDD 23 rule 6).
   const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
   const control = e.target instanceof HTMLInputElement && (e.target.type === 'range' || e.target.type === 'checkbox');
   if (field && !(control && e.code === 'Escape')) return;
   if (!e.repeat) hit.add(e.code);
-  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  // The arrows move the focus, as the d-pad does (GDD 24 rule 7c).
+  if (arrow) { byKey = true; moveFocus(hud.element, arrow); }
+  if (e.code === 'Tab') byKey = true;
+  const onControl = e.target instanceof HTMLElement && e.target.closest('button, a[href], summary') !== null;
+  // At the table Enter and Space are the game's (`playInput`), also on a button; elsewhere the button's own.
+  if (arrow || ((e.code === 'Space' || e.code === 'Enter') && (!onControl || tableClear()))) e.preventDefault();
 });
+// Firefox clicks a button when Space goes up, whatever its press was told.
+addEventListener('keyup', e => { if (e.code === 'Space' && tableClear()) e.preventDefault(); });
+// A finger leaves the pad's symbols: a handheld has a pad and a touch screen, and no keyboard.
+addEventListener('pointerdown', e => { byKey = false; focusSeen = false; if (e.pointerType !== 'touch') pads.hide(); }, true);
+// What a finger pressed at the table does not keep the pad's confirm button for itself.
+addEventListener('click', e => { if (e.detail > 0 && pads.shown && tableClear() && document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+addEventListener('focusin', () => { focusSeen = byKey || pads.shown; });
 addEventListener('pointerup', () => startAudio());
 // Some browsers count only a click or a touch's end as a gesture for sound (BUG-007).
 addEventListener('click', () => startAudio());
@@ -285,7 +308,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
   onPause: () => setPaused(true),
-  onResume: () => setPaused(false),
+  onResume: () => { if (holding()) pauseForAll(false); else setPaused(false); },
+  onPauseAll: () => pauseForAll(true),
   onOpenRoom: () => {
     setPaused(false);
     if (onlineGuest) { guestRoomOpen = true; showJoinScreen(); return; }
@@ -316,6 +340,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     else hud.showFps(on ? fpsMeter.reading : null);
   },
   onAccess: patch => changeAccess(patch),
+  onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
 });
 // The note buttons (main menu, pause) show the music volume heard: 0 when the music is off (GDD 23 rule 7).
 hud.setMusicDefault(config.musicVolume);
@@ -337,13 +362,14 @@ function openOptions(): void {
     volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
+    pad: { style: s.pad_style, seen: pads.seen() },
   }, from);
 }
 /** Back from the options to the menu they were opened from. */
 function closeOptions(): void {
   if (hud.optionsFrom === 'pause') {
     hud.closeOptions();
-    showPause(true);
+    showPause();
   } else toMenu();
 }
 
@@ -755,38 +781,19 @@ function openMatchInfo(): void {
   hud.showMatchInfo(matchInfo(), info, matchSeconds());
 }
 
-/** The gamepads' buttons in the last step: a press counts on the step it goes down (GDD 24 rule 7). */
-let padBefore: PadButtons[] = [];
-/** The visible controls the d-pad moves among: the open screen's, or the HUD's. */
-function focusables(): HTMLElement[] {
-  const all = [...document.querySelectorAll<HTMLElement>('.hud button, .hud select, .hud input, .hud a[href]')];
-  return all.filter(e => !(e as HTMLButtonElement).disabled && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
-}
-/**
- * Reads the gamepads (GDD 24 rule 7): their new presses become the keys the game already
- * reads, the d-pad moves the focus, and A clicks the focused control.
- */
-function pollPad(): void {
-  const pads = navigator.getGamepads?.() ?? [];
-  const now: PadButtons[] = [];
-  pads.forEach((p, i) => {
-    if (!p) return;
-    const buttons = p.buttons.map(b => b.pressed);
-    now[i] = buttons;
-    const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement.getClientRects().length > 0;
-    const input = padPresses(buttons, padBefore[i] ?? [], focused);
-    if (input.keys.length || input.focus.length || input.activate) startAudio();
-    for (const k of input.keys) hit.add(k);
-    for (const step of input.focus) {
-      const list = focusables();
-      const at = moveFocus(list.length, list.indexOf(document.activeElement as HTMLElement), step);
-      if (at >= 0) list[at].focus();
-    }
-    if (input.activate) (document.activeElement as HTMLElement).click();
-  });
-  padBefore = now;
-}
+/** The gamepads (GDD 24 rule 7). */
+const pads = new PadInputs(hud.element, config.gamepad, {
+  choice: () => settings.value.pad_style,
+  press: code => hit.add(code),
+  look: (x, y, dt) => {
+    if (scene !== 'play' || !board) return;
+    board.drag(-x * config.gamepad.turnPixels * dt);
+    board.zoomBy(y * config.gamepad.zoomRate * dt);
+  },
+  used: () => startAudio(),
+});
 addEventListener('gamepadconnected', () => hud.toast(i18n.t('pad_connected')));
+addEventListener('gamepaddisconnected', () => hud.toast(i18n.t('pad_gone')));
 
 /** The system's dark preference, for ui_theme auto (no day-night cycle in the MVP: GDD 32, rule 8). */
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
@@ -965,17 +972,63 @@ const matchSeconds = (): number => matchSteps * STEP;
  */
 const pauseStopsMatch = (): boolean => !onlineHost && !onlineGuest;
 
-/** Draws the pause menu, or hides it; in a ghost challenge it says what leaving costs (GDD 33 rule 8). */
-function showPause(on: boolean): void {
-  hud.showPauseMenu(on, pauseStopsMatch(), matchSeconds(), onlineHost !== null || onlineGuest !== null,
-    race ? i18n.t(race.code ? 'ghost_quit_accept' : 'ghost_quit_launch') : null);
+/** The pause for everyone on this screen (GDD 28); null in a match that is not over the network. */
+let roomHold: MatchHold | null = null;
+/** True while the match is paused for everyone, or about to go on. */
+const holding = (): boolean => scene === 'play' && roomHold !== null && roomHold.state !== 'running';
+/** True while nothing on the table moves: a local pause, or everyone's. */
+const tableStill = (): boolean => (paused && pauseStopsMatch()) || holding();
+
+/**
+ * Draws the pause menu as it is now, or hides it: the player's own, or everyone's, which waits
+ * under an open room (GDD 28 rules 4 and 8). In a ghost challenge it says what leaving costs (GDD 33 rule 8).
+ */
+function showPause(): void {
+  const all = holding() && roomHold!.state === 'held';
+  const on = scene === 'play' && (all ? !roomInMatch && !hud.joinShown : paused && !holding());
+  if (!on) { hud.showPauseMenu(null); return; }
+  hud.showPauseMenu({
+    stopped: pauseStopsMatch(), seconds: matchSeconds(), room: onlineHost !== null || onlineGuest !== null,
+    challenge: race ? i18n.t(race.code ? 'ghost_quit_accept' : 'ghost_quit_launch') : null,
+    all: !all ? null : onlineHost ? 'host' : 'guest',
+    offerAll: !all && onlineHost !== null && director?.phase !== 'over',
+  });
+  hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 }
 
-/** Opens or closes the pause menu, in a match only. */
+/** Opens or closes the player's own pause menu, in a match only. */
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
-  showPause(paused);
-  if (paused) hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
+  showPause();
+}
+
+/** Who hosts stops the match on every screen, or lets it go on (GDD 28 rules 2 and 7). */
+function pauseForAll(on: boolean): void {
+  const d = director;
+  if (!onlineHost || !d || scene !== 'play' || d.phase === 'over' || (d.phase === 'paused') === on) return;
+  d.act({ type: 'command', by: 'host', command: { kind: on ? 'pause' : 'resume' } });
+  onlineHost.flush();
+  paused = false;
+  showPause();
+}
+
+/** The pause for everyone began, is about to end, or is over: this screen says so (GDD 28 rules 4, 5, 7 and 8). */
+function showHold(): void {
+  if (holding()) {
+    hud.setNudge(null);
+    hud.closeMatchInfo();
+    if (hud.optionsFrom === 'pause') hud.closeOptions();
+  }
+  hud.setHeld(holding(), roomHold!.count, onlineHost !== null);
+  showPause();
+}
+
+/** Esc and P in a pause for everyone: they close what is open over it; then only who hosts goes on, or stops the countdown. */
+function holdKey(): void {
+  if (hud.optionsFrom === 'pause') closeOptions();
+  else if (roomInMatch) closeRoomInMatch();
+  else if (hud.joinShown) closeJoinInMatch();
+  else pauseForAll(roomHold!.state !== 'held');
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
@@ -1308,6 +1361,9 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.updatePlayers(shownRows.rows, null);
   updateTimeline();
   scene = 'play';
+  roomHold = playingOnline() ? new MatchHold(config.network, d.phase === 'paused') : null;
+  hud.setHeld(false);
+  showPause();
   tone(523, 0.12);
 }
 
@@ -1639,8 +1695,14 @@ function openRoom(): void {
 function roomBarView(): { present: ReturnType<HostSession['present']>; room: ReturnType<OnlineHost['view']> | null; public: boolean } {
   return { present: onlineHost?.session.present() ?? [], room: onlineHost?.view() ?? null, public: roomPublic };
 }
-function barHandlers(h: OnlineHost): { onRetry(): void; onPublic(on: boolean): void } {
-  return { onRetry: () => void h.open(), onPublic: on => { roomPublic = on; publishRoom(); } };
+function barHandlers(h: OnlineHost): { onRetry(): void; onPublic(on: boolean): void; onBan(guest: string): void } {
+  return { onRetry: () => void h.open(), onPublic: on => { roomPublic = on; publishRoom(); }, onBan: guest => ban(h, guest) };
+}
+
+/** Bans a guest from the room, off its seat too (GDD 28 rule 11). */
+function ban(h: OnlineHost, guest: string | null): void {
+  if (guest !== null && h.session.ban(guest)) h.flush();
+  roomChanged();
 }
 
 /**
@@ -1705,8 +1767,17 @@ function showRoom(): void {
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
     onStandIn: (seat, on) => { h.session.standIn(seat, on); showRoom(); },
     onKick: seat => { if (h.session.kick(seat)) h.flush(); showRoom(); },
-    onBack: () => { roomInMatch = false; hud.hideScreen(); },
+    onBanSeat: seat => ban(h, h.session.seats().find(s => s.id === seat)?.guest ?? null),
+    onBack: () => closeRoomInMatch(),
   });
+  if (holding()) showPause();
+}
+
+/** Closes the room the host has open over the match, back to the table or to everyone's pause. */
+function closeRoomInMatch(): void {
+  roomInMatch = false;
+  hud.hideScreen();
+  if (holding()) showPause();
 }
 
 /** Leaves any online room: the guests or the host are told, the links closed. */
@@ -1890,7 +1961,10 @@ function showJoinScreen(): void {
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
   if ((scene === 'play' || scene === 'results') && (error || st === 'room')) { scene = 'join'; offTable(); }
   const over = scene === 'play' && (offer || guestRoomOpen);
-  if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
+  if (scene !== 'join' && !over) {
+    if (scene === 'play' && !offer && hud.joinShown) { hud.hideScreen(); if (holding()) showPause(); }
+    return;
+  }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
   const you = g.session.you;
   const mine = state === 'room' && you !== null ? g.session.seats.findIndex(s => s.guest === you) : -1;
@@ -1910,16 +1984,19 @@ function showJoinScreen(): void {
     onSit: seat => g.sit(seat),
     onStand: () => g.stand(),
     onBack: () => {
-      if (over) {
-        // From the pause menu the room only closes; offered for a seat, it is not offered again.
-        if (guestRoomOpen) guestRoomOpen = false; else watchRoom = false;
-        hud.hideScreen();
-        return;
-      }
+      if (over) { closeJoinInMatch(); return; }
       history.replaceState(null, '', location.href.split('#')[0]);
       toMenu();
     },
   });
+  if (holding()) showPause();
+}
+
+/** Closes the room a guest has open over the match: from the pause menu it only closes; offered for a seat, it is not offered again. */
+function closeJoinInMatch(): void {
+  if (guestRoomOpen) guestRoomOpen = false; else watchRoom = false;
+  hud.hideScreen();
+  if (holding()) showPause();
 }
 
 /** The number of a room seat (`p2` → 2), or `fallback`. */
@@ -2218,8 +2295,10 @@ function toCredits(): void {
  */
 const buttonFocused = (): boolean => {
   const el = document.activeElement;
-  return el instanceof HTMLButtonElement && el.getClientRects().length > 0;
+  return (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement) && el.getClientRects().length > 0;
 };
+/** The screen's main action: the pad's Start, or Enter when no button has it for itself. */
+const goOn = (): boolean => pressed('PadStart') || (pressed('Enter') && !buttonFocused());
 
 // ---- The time of day (GDD 19) ---------------------------------------------------------------
 // dayClock and shownPeriod are declared with the match state above: applyUiTheme() reads them at boot.
@@ -2507,14 +2586,20 @@ function readingHold(hold: Hold | null): boolean {
 }
 
 // ---- One step of the game -----------------------------------------------------------------
+const pauseKey = (): boolean => pressed('KeyP') || pressed('PadStart');
 /** The keys of a match: turbo, skip a card, roll, OK and the answers. */
 function playInput(c: MatchController, d: Director): void {
+  if (!hit.size || overlayOf(hud.element)) return;
   if (pressed('KeyT')) toggleTurbo();
+  // A control the player went to with the keys is pressed, and nothing else (GDD 24 rule 7b); the fan and the answers are below.
+  const at = document.activeElement;
+  if ((pressed('Space') || pressed('Enter')) && focusSeen && usable(at) && hud.element.contains(at) && !at.closest('.hand')) { useControl(at); return; }
   if ((pressed('Space') || pressed('Enter')) && hud.skippableCard && readingHold(c.hold)) c.skip();
   if (pressed('Space') || pressed('Enter')) {
     if (hud.cards.open) hud.cards.confirm();
     else if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
+    else if (d.phase === 'await_choice' && c.humanTurn) { byKey = true; hud.confirmAnswer(); }
   }
   // Up to four answers to a question (GDD 34 rule 13); an event has two to four options (GDD 9 rule 11).
   // An option that chooses a player opens the players, up to the most a match seats (GDD 35 rule 13).
@@ -2527,7 +2612,8 @@ function playInput(c: MatchController, d: Director): void {
 
 function step(): void {
   manualMs += STEP * 1000;
-  pollPad();
+  pads.step(STEP);
+  if (hud.optionsFrom) hud.setPadSeen(pads.seen());
   publishRoom();
   if (pressed('KeyM')) {
     muted = !muted; settings.set({ muted }); applyVolumes();
@@ -2537,10 +2623,10 @@ function step(): void {
   if (tickCountdown()) {
     // The online start countdown holds every screen: nothing under it moves (GDD 6 rule 5b).
   } else if (scene === 'menu') {
-    if (pressed('Enter') && !buttonFocused()) toPicker(false);
+    if (goOn()) toPicker(false);
   } else if (scene === 'pick') {
     if (pressed('Escape')) { if (onlineHost) backToLobby(); else if (lobbyOnline) toOnline(); else toMenu(); }
-    else if (pressed('Enter') && !buttonFocused()) pickNext();
+    else if (goOn()) pickNext();
   } else if (scene === 'online') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'publicrooms') {
@@ -2550,30 +2636,35 @@ function step(): void {
   } else if (scene === 'ghosts') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'credits' || scene === 'loadpack') {
-    if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
+    if (pressed('Escape') || goOn()) toMenu();
   } else if (scene === 'options') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'lobby') {
     if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo(); // the "How to play" first (GDD 31 rule 1c)
     else if (pressed('Escape') && hud.lookOpen) hud.closeLook(); // GDD 31 rule 6b: Esc closes the look panel first
     else if (pressed('Escape')) lobbyBack();
-    else if (pressed('Enter') && !buttonFocused()) requestStart();
+    else if (goOn() && !hud.matchInfoShown && !hud.lookOpen) requestStart();
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'results') {
     // The results of a challenge do not close by mistake (GDD 33 rule 11).
-    if (pressed('Enter') && !buttonFocused() && !challenges.result) toLobby();
+    if (goOn() && !challenges.result) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
+    const wait = roomHold?.step(STEP, d.phase === 'paused');
+    if (wait?.changed) showHold();
+    if (wait?.alive) onlineHost?.session.roomChanged(); // the server closes a silent room (GDD 28 rule 10)
+    if (holding()) { if (pressed('Escape') || pauseKey()) holdKey(); }
     // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
-    if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
+    else if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
     // Esc on a card's players goes back to its options (GDD 35 rule 13).
     else if (pressed('Escape') && !paused && hud.targetBack()) { /* back to the options */ }
     // Esc lowers the raised card (GDD 36 rule 9).
     else if (pressed('Escape') && !paused && hud.cards.lower()) { /* the fan stays open */ }
     // Esc over the match's settings closes them (the "i" beside the clock).
     else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
-    else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
+    else if (pressed('Escape') || pauseKey()) setPaused(!paused);
+    else if (pressed('PadCentre') && !paused) board!.returnToFocus();
     // I opens the match explained and closes it (GDD 22 rule 8c).
     else if (pressed('KeyI') && !paused) { if (hud.matchInfoShown) hud.closeMatchInfo(); else openMatchInfo(); }
     // L cycles the event log's look, as its switch does (GDD 21 rule 7b).
@@ -2581,7 +2672,16 @@ function step(): void {
     if (hud.matchInfoShown) hud.setMatchInfoTime(matchSeconds());
     if (paused && race) { c.tickPaused(); showRace(); } // the clock of an open question does not stop (GDD 33 rule 5)
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
-    if (!paused && !roomInMatch) playInput(c, d);
+    // A pause for everyone (GDD 28 rules 3 and 6): the table stands still, the room goes on.
+    if (wait?.still) {
+      onlineHost?.flush();
+      hud.setSpectators(spectators());
+      hud.setHeld(true, roomHold!.count, onlineHost !== null);
+      hud.update(STEP);
+      hit.clear();
+      return;
+    }
+    if (!paused && !roomInMatch && !holding()) playInput(c, d);
     matchSteps++;
     tickDayClock(d);
     c.step(STEP);
@@ -2651,9 +2751,9 @@ function performanceOn(): void {
 function draw(dt = 0): void {
   judgeChallenges();
   if (!board) return;
-  if (scene === 'play' && !paused && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
+  if (scene === 'play' && !paused && !holding() && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
-  const idle = !board.busy && dieTimer <= 0 && dragX === null && touches.size < 2;
+  const idle = (tableStill() || (!board.busy && dieTimer <= 0)) && dragX === null && touches.size < 2;
   const due = drawDue(idle, sinceDraw, config.performance.idleFps);
   const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
   if (reading && settings.value.show_fps) hud.showFps(reading);
@@ -2734,6 +2834,8 @@ install({
       // GDD 33: the challenge being played, or its result and what the server said of it.
       race: race ? { code: race.code, ...raceAt, total: race.challenge.questions.length, ms: controller?.answeringMs ?? 0, ghosts: race.runs.length, order: race.challenge.questions } : null,
       get ghosts() { return board?.ghostLooks ?? null; },
+      // GDD 28: the pause for everyone on this screen.
+      roomHold: roomHold ? { state: roomHold.state, count: roomHold.count } : null,
       ghostResult: challenges.result ? { state: challenges.result.state, code: challenges.result.code, rows: challenges.result.board.length } : null,
       // GDD 35 rule 27b: the tiles' states on the table.
       tileLooks: board?.tileLooks ?? null,

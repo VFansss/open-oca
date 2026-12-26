@@ -1,6 +1,6 @@
 {
   "seed": 1,
-  "game_version": "1.4.0",
+  "game_version": "1.5.0",
   "pack": "openoca",
   "source_url": "https://github.com/VFansss/open-oca",
   "network": {
@@ -10,7 +10,9 @@
     "stall_seconds": { "value": 10, "min": 5, "max": 60, "step": 1 },
     "lobby_cache_seconds": { "value": 30, "min": 5, "max": 300, "step": 5 },
     "card_seconds_online": { "value": 7, "min": 0, "max": 30, "step": 1 },
-    "start_countdown_seconds": { "value": 7, "min": 0, "max": 30, "step": 1 }
+    "start_countdown_seconds": { "value": 7, "min": 0, "max": 30, "step": 1 },
+    "resume_seconds": { "value": 3, "min": 0, "max": 10, "step": 1, "note": "GDD 28 rule 7: the countdown on every screen before a paused match goes on." },
+    "pause_alive_minutes": { "value": 10, "min": 1, "max": 25, "step": 1, "note": "GDD 28 rule 10: how often a paused room lets the server hear of it; under the server's room_idle_minutes." }
   },
   "debug": {
     "taps": { "value": 7, "min": 3, "max": 15, "step": 1 },
@@ -147,6 +149,15 @@
     "request_seconds": { "value": 10, "min": 3, "max": 30, "step": 1, "note": "GDD 33, Edge Cases: how long the game waits for the server's answer about a challenge." },
     "retry_seconds": { "value": 30, "min": 5, "max": 300, "step": 5, "note": "GDD 33 AC-11: a result the server has not taken goes again this often." },
     "fit_ms_per_frame": { "value": 4, "min": 1, "max": 12, "step": 1, "note": "ADR-0015: how much of a frame the simulated matches that judge a Ruleset may take." }
+  },
+  "gamepad": {
+    "stick_press": { "value": 0.5, "min": 0.2, "max": 0.9, "step": 0.05, "note": "GDD 24 rule 7: how far a stick moves before it counts as the d-pad." },
+    "stick_rest": { "value": 0.2, "min": 0.05, "max": 0.5, "step": 0.05, "note": "GDD 24 rule 7: how far the right stick may be off its centre before it turns the view." },
+    "repeat_after_seconds": { "value": 0.4, "min": 0.2, "max": 1, "step": 0.05, "note": "GDD 24 rule 7: how long a direction is held before the focus moves again." },
+    "repeat_every_seconds": { "value": 0.12, "min": 0.05, "max": 0.5, "step": 0.01, "note": "GDD 24 rule 7: the time between two moves of a held direction." },
+    "turn_pixels": { "value": 300, "min": 50, "max": 1000, "step": 50, "note": "GDD 24 rule 7: the view turns with the right stick as with a drag of this many pixels a second." },
+    "scroll_pixels": { "value": 900, "min": 200, "max": 3000, "step": 100, "note": "GDD 24 rule 7: how fast the right stick scrolls a panel, in pixels a second." },
+    "zoom_rate": { "value": 1.2, "min": 0.2, "max": 4, "step": 0.1, "note": "GDD 24 rule 7: how fast the right stick zooms (logarithm a second)." }
   },
   "accessibility": {
     "text_scales": [1, 1.25, 1.5],

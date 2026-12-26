@@ -14,7 +14,7 @@ import { Hub } from '../core/hub';
 import { networkOf, type LimitKind } from '../core/limits';
 import { Lobby } from '../core/lobby';
 import { Monitor } from '../core/monitor';
-import { monitorGate, monitorRequest, type ApiAnswer } from '../core/monitor-api';
+import { monitorCall, monitorGate, type ApiAnswer } from '../core/monitor-api';
 import type { CloseReason, Listing, LobbiesAnswer } from '../core/protocol';
 import { Room, type ConnInfo, type RoomReport, type RoomState, type Socket } from '../core/room';
 
@@ -154,7 +154,8 @@ export class HubObject extends DurableObject<Env> {
   /** `/monitor` and its API. */
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    const a = monitorRequest(url.pathname, n => url.searchParams.get(n), request.headers.get('Authorization'), () => this.hub, this.env.MONITOR_TOKEN);
+    const closeRoom = (code: string): Promise<boolean> => this.env.ROOMS.get(this.env.ROOMS.idFromName(code)).remove();
+    const a = await monitorCall(request.method, url.pathname, n => url.searchParams.get(n), request.headers.get('Authorization'), () => this.hub, this.env.MONITOR_TOKEN, closeRoom);
     return respond(a ?? { status: 404, type: 'application/json', body: '{"error":"not_found"}' });
   }
 }
@@ -180,6 +181,15 @@ export class RoomObject extends DurableObject<Env> {
     if (this.state) return false;
     this.state = state;
     this.room = Room.open(state, cfg, this.port());
+    await this.settle();
+    return true;
+  }
+
+  /** Closed from the monitor; false when it is not open. */
+  async remove(): Promise<boolean> {
+    const room = this.current();
+    if (!room) return false;
+    room.remove();
     await this.settle();
     return true;
   }

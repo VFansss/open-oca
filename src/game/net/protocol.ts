@@ -18,12 +18,13 @@ z.config({ jitless: true });
  * has `actorPresence` where it had `directorPresence` (GDD 35 rule 32): same messages, but a guest
  * of version 5 would replay another log and fall out of sync, so it is refused up front.
  * Version 7 (2026-12-25): the hand of cards (GDD 36): a guest of version 6 does not know its
- * effects and log entries.
+ * effects and log entries. The `banned` reason (GDD 28 rule 11, 2026-12-26) came without a new
+ * version: a guest of another game version is refused before it could hear of it.
  */
 export const PROTOCOL_VERSION = 7;
 
 /** Why the host turned a guest away, or closed the room. */
-export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed';
+export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed' | 'banned';
 
 /** What a guest sends the host. */
 export type GuestMessage =
@@ -150,7 +151,7 @@ const Guest = z.discriminatedUnion('t', [
 ]);
 
 const Recorded = z.looseObject({ atSeq: nat, action: z.looseObject({ type: z.string() }) });
-const Reason = z.enum(['version', 'game_version', 'seat_taken', 'bad_message', 'not_your_turn', 'room_closed']);
+const Reason = z.enum(['version', 'game_version', 'seat_taken', 'bad_message', 'not_your_turn', 'room_closed', 'banned']);
 const Seat = z.strictObject({
   id, name: z.string(), kind: z.enum(['local', 'ai', 'guest', 'empty']), guest: z.nullable(id), away: z.boolean(), wins: nat, playing: z.boolean(), standIn: z.boolean(), open: z.boolean(),
   look: z.nullable(z.strictObject({ color, figure })),

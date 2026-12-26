@@ -332,6 +332,7 @@ Se al momento della pesca il soggetto non è più in gara, il loop cade
 | 2 Formato pack | validazione | `wrap`, effetto `question`, `categories/`, `questions.json`, regole nuove |
 | 4 Attributi | spicchi e giri come attributi, soglie | — |
 | 6 Rete | orologio di chi tiene il timer | nessun messaggio nuovo: risposte e `timeout` sono azioni |
+| 28 Ruoli e pausa ([room-roles.md](room-roles.md)) | la pausa per tutti | l'orologio della domanda si ferma e la domanda non si vede |
 | 7 Tabellone | caselle, trappola | `wrap`, divieto di trappole senza `escape` su `wrap` |
 | 8 Dado e movimento | cammino | cammino che gira, `lapped` |
 | 9 Carte | card, scelta | domanda (2–4 risposte, una giusta), mazzo senza reimmissione; anche gli eventi passano a 2–4 opzioni |

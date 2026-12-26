@@ -330,7 +330,7 @@ tasto.
 ## UI Requirements
 
 Tutti i pulsanti sono `button` raggiungibili con Tab, con il tasto scritto
-accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
+accanto (`kbd`), o il pulsante del gamepad mentre lo si usa (GDD 24 regola 7e). Ogni controllo ha un'etichetta accessibile.
 
 ## Cross-References
 
@@ -437,4 +437,4 @@ accanto (`kbd`). Ogni controllo ha un'etichetta accessibile.
 |---|---|---|
 | ~~La lista giocatori segue lo schermo anche per gli attributi?~~ Chiusa 2026-12-06: sì, tutta la riga (AC-08) | ui-programmer | — |
 | Misura dei pulsanti su schermi grandi, senza ingrandire tutto | ux-designer, utente | quando l'utente lo chiede di nuovo |
-| Supporto al gamepad (regola UI del progetto) | ui-programmer | Vertical Slice |
+| ~~Supporto al gamepad (regola UI del progetto)~~ Chiusa 2026-12-26: GDD 24 regola 7 | ui-programmer | — |

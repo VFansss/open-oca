@@ -285,7 +285,7 @@ salva con il loop sospeso.
 | 12 IA | stato e attesa corrente | l'azione dell'IA (come quella di un umano) |
 | 13 Giocatori | — | posti, controllori, ordine |
 | 6 Rete | log, azioni | azioni remote, `timeout` |
-| 28 Ruoli, 29 Lancio del master | — | comandi autorizzati |
+| 28 Ruoli ([room-roles.md](room-roles.md)), 29 Lancio del master | — | comandi autorizzati: `pause`, `resume`, `kick`, `join` |
 | 20 Timeline, 21 HUD, 30 Ritmo, 23 Audio | log e stato | (solo lettura: presentano) |
 | 31 Lobby | — | configurazione della partita |
 | 14 Map rotation, 19 Luci | ora del giorno, `matchOver` | regola di avanzamento dell'ora |

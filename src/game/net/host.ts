@@ -27,6 +27,8 @@ import { cleanName, parseGuestMessage, PROTOCOL_VERSION, type HostMessage, type 
 /** Where the host's messages go: the transport, or a test's loopback. */
 export interface HostOutbox {
   send(guest: string, msg: HostMessage): void;
+  /** Closes the link of a guest who must not stay, once what was sent has gone. */
+  drop?(guest: string): void;
 }
 
 /** A seat as the page knows it: the session adds whether its AI stands in. */
@@ -74,6 +76,8 @@ export class HostSession {
   private sent = 0;
   private count = 0;
   private readonly standIns = new Set<string>();
+  /** The tokens of who was banned: as long as the room lives, they do not come back in (GDD 28 rule 11). */
+  private readonly banned = new Set<string>();
   /** The seconds left before the match starts, while the host counts down (rule 5b). */
   private starting: number | null = null;
 
@@ -132,6 +136,22 @@ export class HostSession {
     const g = this.guests.find(x => x.id === s.guest);
     if (g?.state === 'away') this.guests.splice(this.guests.indexOf(g), 1);
     else if (g) this.welcome(g);
+    this.roomChanged();
+    return true;
+  }
+
+  /**
+   * Bans a guest from the room (GDD 28 rule 11): off its seat (in a match, as `kick` does), told
+   * why, its link closed; the same browser is refused until the room ends. Who left may be banned too.
+   */
+  ban(guest: string): boolean {
+    const g = this.guests.find(x => x.id === guest);
+    if (!g) return false;
+    const s = this.seatOf(guest);
+    if (g.token !== null) this.banned.add(g.token);
+    this.guests.splice(this.guests.indexOf(g), 1);
+    if (!s?.playing || !this.kick(s.id)) this.hooks.stand(guest);
+    if (g.state === 'connected') { this.out.send(guest, { t: 'bye', reason: 'banned' }); this.out.drop?.(guest); }
     this.roomChanged();
     return true;
   }
@@ -226,6 +246,7 @@ export class HostSession {
     const refuse = (reason: RefuseReason): void => this.out.send(guest, { t: 'refused', reason });
     if (v !== PROTOCOL_VERSION) return refuse('version');
     if (gameVersion !== this.gameVersion) return refuse('game_version');
+    if (token !== null && this.banned.has(token)) { refuse('banned'); this.out.drop?.(guest); return; }
     if (this.guests.some(g => g.id === guest)) return refuse('bad_message');
     const g: HostGuest = { id: guest, name: cleanName(name, this.hooks.defaultName(++this.count)), state: 'connected', token };
     this.guests.push(g);

@@ -148,6 +148,11 @@ export class Room {
     this.event('guest_leave');
   }
 
+  /** Closed from the monitor (ADR-0015 decision 17): everyone in it is told. */
+  remove(): void {
+    this.end('removed');
+  }
+
   /** Called now and then (an alarm, a timer): closes an idle or old room, reports. */
   tick(): void {
     if (this.over) return;
@@ -264,7 +269,7 @@ export class Room {
 
   private refuse(socket: Socket, reason: CloseReason): void {
     this.send(socket, { r: 'closed', reason });
-    socket.close(reason === 'host_left' || reason === 'expired' || reason === 'idle' ? NORMAL : POLICY, reason);
+    socket.close(reason === 'host_left' || reason === 'expired' || reason === 'idle' || reason === 'removed' ? NORMAL : POLICY, reason);
   }
 
   private send(socket: Socket, frame: ServerFrame): void {

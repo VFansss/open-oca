@@ -1,5 +1,6 @@
 // The monitor's HTTP side (ADR-0013 decision 5), the same on both adapters: `GET /monitor` is
-// the page, `/monitor/api/{live,summary,events,rooms,ghosts}` the data, behind a bearer token.
+// the page, `/monitor/api/{live,summary,events,rooms,ghosts}` the data, behind a bearer token;
+// `DELETE` on a room, a challenge or one of its ghosts takes it away (ADR-0015 decision 17).
 // Pure: the adapter turns a request into these arguments and the answer into its own response.
 
 import type { Hub } from './hub';
@@ -30,6 +31,11 @@ const MAX_EVENTS = 1000;
 /** The challenges the page lists at most; the total is in the live view. */
 const MAX_GHOSTS = 500;
 const GHOST = /^\/monitor\/api\/ghosts\/([2-9A-HJKMNP-Z]{4,12})$/;
+const RUN = /^\/monitor\/api\/ghosts\/([2-9A-HJKMNP-Z]{4,12})\/runs\/([0-9]{1,16}-[0-9]{1,16})$/;
+const ROOM = /^\/monitor\/api\/rooms\/([2-9A-HJKMNP-Z]{4,12})$/;
+
+/** Closes an open room, which only the adapter can reach; false when nothing answers for it. */
+export type CloseRoom = (code: string) => Promise<boolean>;
 
 /** Compares two strings in time independent of where they first differ. */
 function sameSecret(a: string, b: string): boolean {
@@ -84,3 +90,28 @@ export function monitorRequest(path: string, query: (name: string) => string | n
     default: return json(404, { error: 'not_found' });
   }
 }
+
+/**
+ * Any request under `/monitor`, for both adapters: `GET` reads, `DELETE` takes away. Null when
+ * `path` is not the monitor's, or the method is another. The page of another site cannot call it:
+ * the token travels in a header, and the shared CORS answer allows no `DELETE`.
+ */
+export async function monitorCall(method: string, path: string, query: (name: string) => string | null, auth: string | null, hub: () => Hub, token: string | undefined, closeRoom: CloseRoom): Promise<ApiAnswer | null> {
+  if (method === 'GET') return monitorRequest(path, query, auth, hub, token);
+  if (method !== 'DELETE' || !path.startsWith('/monitor/api/')) return null;
+  const door = monitorGate(path, auth, token);
+  if (door) return door;
+  const h = hub();
+  h.monitor.add({ requests: 1 });
+  const ghost = GHOST.exec(path), run = RUN.exec(path), room = ROOM.exec(path);
+  if (run) {
+    const result = h.ghosts.removeRun(run[1], run[2]);
+    return result === 'launcher' ? json(409, { error: 'launcher' }) : gone(result === 'deleted');
+  }
+  if (ghost) return gone(h.ghosts.remove(ghost[1]));
+  // A room that closes says so to the hub itself; one that nothing answers for is only forgotten.
+  if (room) return gone(await closeRoom(room[1]) || h.forgetRoom(room[1]));
+  return gone(false);
+}
+
+const gone = (deleted: boolean): ApiAnswer => (deleted ? json(200, { deleted }) : json(404, { error: 'not_found' }));

@@ -231,7 +231,7 @@ export const GHOST_CSS = `
 .lobby .seat.solo .name { flex: 1; }
 .quitwarning { margin: 4px 0; color: #b23a48; font-weight: 700; }
 .hud[data-ui="dark"] .quitwarning { color: #f09a8a; }
-.ghost.wide { width: min(860px, calc(100vw - 24px)); }
+.ghost.wide { width: min(860px, calc(var(--vw) - 24px)); }
 .ghost h1 { overflow-wrap: anywhere; }
 .ghost .bad, .lobby .noname, .gcode .bad { color: #b23a48; font-weight: 700; margin: 6px 0; }
 .hud[data-ui="dark"] :is(.ghost .bad, .lobby .noname, .gcode .bad) { color: #f09a8a; }
