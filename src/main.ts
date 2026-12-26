@@ -36,10 +36,11 @@ import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
 import { challengeOf, Challenges, type Race } from './challenges';
-import { challengeQuestions } from './game/ghost';
+import { challengeQuestions, ghostAt } from './game/ghost';
 import { ghostCodeFrom, GhostClient, ghostLink, hashGhost, mayWorkLater } from './play/ghost-client';
-import { boardLines, answerTime, daysLeft } from './play/ghost-board';
+import { boardLines, answerTime, daysLeft, ghostPawn, ghostsOnBoard, pawnKept } from './play/ghost-board';
 import { GhostFit } from './play/ghost-fit';
+import type { GhostRun } from './play/ghost-client';
 import { GhostStore, type GhostEntry } from './play/ghost-store';
 import type { GhostShare } from './ui/ghost-screens';
 import serverConfig from '../server/config.json';
@@ -1265,6 +1266,7 @@ function startMatch(): void {
 function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}, run: Race | null = null): void {
   race = run;
   raceAt = { n: 0, right: 0 };
+  raceGhosts = run ? ghostsOnBoard(run.runs, config.ghost.maxOnBoard) : [];
   if (!run) challenges.result = null;
   // A guest's countdown ends with the match it announced.
   countdown = null;
@@ -1314,6 +1316,8 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
 let race: Race | null = null;
 /** The question on the screen, from 1, and the right answers shown so far. */
 let raceAt = { n: 0, right: 0 };
+/** Who runs beside you in the challenge under way (GDD 33 rule 9). */
+let raceGhosts: readonly GhostRun[] = [];
 /** The time a check's steps have run, in milliseconds: its real time. */
 let manualMs = 0;
 /** GDD 33 rule 5: the real clock of a question. */
@@ -1326,9 +1330,10 @@ function launchChallenge(): void {
   runRace(challenges.launch(pack, resolveSetup(pack, { ruleset: setup.ruleset, theme: tableTheme, players: 1 }), seed, ghostSelf(ownName()), asked !== null));
 }
 
-/** Who plays a challenge here: the name to show and the pack's figure of the first seat, if it has one. */
+/** Who plays a challenge here: the name to show and the pawn of the first seat. */
 function ghostSelf(name: string): { name: string; figure: string } {
-  return { name, figure: packFigureOf(lookNow(0).figure) ?? '' };
+  const { figure } = lookNow(0);
+  return { name, figure: pawnKept(packFigureOf(figure), archetypeOf(figure) ?? 0) };
 }
 
 /** Puts a challenge on the table: one player, its questions, its theme (GDD 33 rules 3–4). */
@@ -1345,8 +1350,13 @@ function runRace(r: Race): void {
   beginMatch(d, r.setup.pack, {}, () => {}, r);
 }
 
-/** The chip of the challenge under way: the question, the right answers, the answering time. */
+/**
+ * The challenge under way on screen: the question, the right answers and the answering time, and
+ * the ghosts where that time puts them (GDD 33, G2). They wait for a card to go: it covers the
+ * board, and their run would not be seen (rule 9).
+ */
 function showRace(): void {
+  if (race && controller && !hud.cardShown) { const ms = controller.answeringMs; board?.stepGhosts(raceGhosts.map(r => ghostAt(r, ms))); }
   hud.setRace(race && controller ? { n: Math.max(1, raceAt.n), total: race.challenge.questions.length, right: raceAt.right, ms: controller.answeringMs } : null);
 }
 
@@ -2009,6 +2019,7 @@ function makeBoard(table: Pack = pack): BoardScene | null {
     b.setStill(still());
     // A table rebuilt mid-match (a new theme) shows the tiles' states again (GDD 35 rule 27b).
     if (director) for (const [i, state] of director.unhealthyTiles) b.setTileState(i, state);
+    if (race) b.setGhosts(raceGhosts.map(r => ({ name: r.name, ...ghostPawn(r.figure, table.figures.map(f => f.id), ARCHETYPE_COUNT) })));
     return b;
   } catch (err) {
     console.warn(err);
@@ -2722,6 +2733,7 @@ install({
       wins: Object.fromEntries(wins),
       // GDD 33: the challenge being played, or its result and what the server said of it.
       race: race ? { code: race.code, ...raceAt, total: race.challenge.questions.length, ms: controller?.answeringMs ?? 0, ghosts: race.runs.length, order: race.challenge.questions } : null,
+      get ghosts() { return board?.ghostLooks ?? null; },
       ghostResult: challenges.result ? { state: challenges.result.state, code: challenges.result.code, rows: challenges.result.board.length } : null,
       // GDD 35 rule 27b: the tiles' states on the table.
       tileLooks: board?.tileLooks ?? null,

@@ -139,8 +139,8 @@ export interface GameConfig {
   /** How many attributes a player's row shows before the rest folds into "+N". */
   hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number; loseWarningSteps: number; dangerTiles: number };
   graphics: GraphicsTuning;
-  /** GDD 33: the ghosts on the board at most, how strict the suitability is (ADR-0015 decision 2) and its share of a frame, how long a call to the server may take and how often a result goes again. */
-  ghost: { maxOnBoard: number; limits: GhostLimits; requestSeconds: number; retrySeconds: number; fitMsPerFrame: number };
+  /** GDD 33: the ghosts on the board at most, how solid they look and how long an answer's sign stays, how strict the suitability is (ADR-0015 decision 2) and its share of a frame, how long a call to the server may take and how often a result goes again. */
+  ghost: { maxOnBoard: number; opacity: number; markSeconds: number; limits: GhostLimits; requestSeconds: number; retrySeconds: number; fitMsPerFrame: number };
   performance: PerformanceTuning;
   packLimits: PackLimits;
   accessibility: AccessibilityConfig;
@@ -246,7 +246,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       totalMb: r.pack_limits.total_mb, compressionRatio: r.pack_limits.compression_ratio, ratioFromKb: r.pack_limits.ratio_from_kb,
     },
     ghost: {
-      maxOnBoard: r.ghost.max_on_board.value,
+      maxOnBoard: r.ghost.max_on_board.value, opacity: r.ghost.opacity.value, markSeconds: r.ghost.mark_seconds.value,
       limits: { pairs: r.ghost.pairs.value, sameLuckMin: r.ghost.same_luck_min.value, skillMin: r.ghost.skill_min.value },
       requestSeconds: r.ghost.request_seconds.value, retrySeconds: r.ghost.retry_seconds.value, fitMsPerFrame: r.ghost.fit_ms_per_frame.value,
     },

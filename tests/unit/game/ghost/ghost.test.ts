@@ -2,10 +2,10 @@
 // ADR-0015, Validation Criteria), on the bundled pack and on small ones.
 import { describe, expect, it } from 'vitest';
 import { config } from '../../../../src/config';
-import { Director, replay, verify, type DrawnQuestion } from '../../../../src/game/director';
+import { Director, replay, verify, type Action, type DrawnQuestion } from '../../../../src/game/director';
 import {
-  answersOf, challengeSetup, compareRows, drawQuestions, ghostAt, ghostProblem, questionsCheck, replayGhost, rightAnswers,
-  suitability, suitabilitySteps, type Challenge, type GhostRow,
+  answersOf, challengeSetup, compareRows, drawQuestions, ghostAt, ghostProblem, questionsCheck, rightAnswers,
+  suitability, suitabilitySteps, TIMED_OUT, type Challenge, type GhostRow,
 } from '../../../../src/game/ghost';
 import { resolveSetup, type Pack } from '../../../../src/game/pack';
 import { classicPack } from '../fixtures';
@@ -24,6 +24,23 @@ function challenge(p: Pack, seed: number, ruleset = 'quiz-challenge', theme = p.
 /** Moves that answer every question right, or wrong, by the character of `ok`. */
 const movesFor = (c: Challenge, ok: string): string =>
   c.questions.map((q, i) => String(ok[i] === '1' ? q.order.indexOf(0) : q.order.indexOf(1))).join('');
+
+/** A challenge played from the answers given, up to its end; null when the pack cannot play it or the answers do not fit it. */
+function replayGhost(pack: Pack, g: Challenge & { readonly moves: string }): Director | null {
+  const setup = challengeSetup(pack, g.setup), by = 'p1';
+  if (!setup || questionsCheck(pack, g) === null || g.moves.length !== g.questions.length) return null;
+  const d = new Director({ pack: setup.pack, players: [{ id: by, name: by, controller: 'human' }], seed: 0, matchId: 'ghost', questions: g.questions });
+  d.start();
+  let i = 0;
+  const move = (): Action => {
+    if (d.phase === 'await_roll') return { type: 'roll', by };
+    if (d.phase !== 'await_choice') return { type: 'ack', by };
+    const m = g.moves[i++];
+    return m === TIMED_OUT ? { type: 'timeout' } : { type: 'choose', by, option: m >= '0' && m <= '9' ? Number(m) : -1 };
+  };
+  while (d.phase !== 'over') if (i > g.moves.length || !d.act(move())) return null;
+  return i === g.moves.length ? d : null;
+}
 
 /** The questions as the player saw them, with the order of the answers. */
 const seen = (d: Director): DrawnQuestion[] => d.log.flatMap(e => (e.type === 'questionDrawn' ? [{ id: e.questionId, order: [...e.order] }] : []));
@@ -179,10 +196,10 @@ describe('ranking and ghosts (GDD 33, G1 and G2)', () => {
 
   it('AC-08: 4 s, 6 s and 5 s; at 11 s the ghost is on tile 3', () => {
     const g = { ok: '101', ms: [4000, 6000, 5000] };
-    expect(ghostAt(g, 11_000)).toEqual({ tile: 3, answered: 2, right: 1 });
-    expect(ghostAt(g, 0)).toEqual({ tile: 1, answered: 0, right: 0 });
-    expect(ghostAt(g, 4000)).toEqual({ tile: 2, answered: 1, right: 1 });
-    expect(ghostAt(g, 60_000)).toEqual({ tile: 3, answered: 3, right: 2 });
+    expect(ghostAt(g, 11_000)).toEqual({ tile: 3, answered: 2, right: 1, last: false });
+    expect(ghostAt(g, 0)).toEqual({ tile: 1, answered: 0, right: 0, last: null });
+    expect(ghostAt(g, 4000)).toEqual({ tile: 2, answered: 1, right: 1, last: true });
+    expect(ghostAt(g, 60_000)).toEqual({ tile: 3, answered: 3, right: 2, last: true });
   });
 
   it('counts right answers', () => {

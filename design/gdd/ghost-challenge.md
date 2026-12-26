@@ -75,8 +75,9 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
    come "Non finita", senza punti e senza fantasma. "Esci" dal menu di pausa chiede conferma
    e lo dice; chiudendo la pagina avvisa il browser, dove lo permette (utente, 2026-12-26).
 9. **I fantasmi** sono chi ha lanciato la sfida e i migliori della classifica, al massimo 5.
-   Ognuno ha sopra nome e giuste fino a lì. Corrono sul tuo tempo (G2). Si vede se hanno
-   risposto bene, **mai cosa**, finché non hai finito.
+   Ognuno ha sopra nome e giuste fino a lì. Corrono sul tuo tempo (G2): la carta della domanda
+   copre il tabellone, quindi aspettano che si chiuda e poi saltano, così si vedono. Si vede se
+   hanno risposto bene, **mai cosa**, finché non hai finito.
 
 **La fine**
 
@@ -136,7 +137,8 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **Scade mentre giochi**: finisci e vedi il tuo risultato, senza classifica.
 - **Il pack ha cambiato una delle domande**: la classifica si legge, "Gioca" non c'è e una riga dice perché.
 - **Manca il pack**: il gioco dice nome e versione.
-- **Il pack non ha la figura di un fantasma**: usa la prima del pack.
+- **Il pack non ha la figura di un fantasma**: usa la prima del pack. Una pedina del gioco (`arch-2`) resta quella.
+- **Più fantasmi sulla stessa casella**: ognuno sul suo lato, i nomi in colonna; tu resti al centro.
 - **Nomi uguali**: restano uguali; la tua riga è evidenziata.
 - **Lingue diverse**: stesse domande tradotte; il tempo a disposizione segue le parole della lingua di chi gioca.
 - **Sfida piena**: "Questa sfida è al completo"; la classifica si legge.
@@ -158,6 +160,8 @@ quiz di prova con 12 domande: 100% e 0,99.
 |---|---|---|---|---|
 | `ghost_challenge.questions` | regolamento | 12 (openoca) | 5–40 | durata; con poche domande più pareggi |
 | `ghost.max_on_board` | `data/config.json` | 5 | 0–5 | affollamento del tabellone |
+| `ghost.opacity` | `data/config.json` | 0,45 | 0,25–0,8 | quanto è solido un fantasma |
+| `ghost.mark_seconds` | `data/config.json` | 1,2 | 0,4–3 | quanto resta il segno ✓ o ✗ accanto al nome |
 | `ghost.pairs`, `same_luck_min`, `skill_min` | `data/config.json` | 200; 0,95; 0,30 | 50–500; 0–1; 0–1 | severità dell'idoneità |
 | `ghost.request_seconds` | `data/config.json` | 10 | 3–30 | attesa prima di dire "il server non risponde" |
 | `ghost.retry_seconds` | `data/config.json` | 30 | 10–300 | ogni quanto riparte un risultato da inviare; 20 volte più rado se il server è pieno |
@@ -175,6 +179,7 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **Fantasma**: la figura del giocatore, bianco pallido, circa 45% di opacità, senza anello
   colorato; non grigio, riservato al regista (art bible). Con il movimento ridotto si sposta senza salto.
 - **Etichetta** sopra il fantasma: nome accorciato e giuste ("Marco 4"). Un segno verde o rosso quando risponde.
+  Mai più bassa di 20 px sullo schermo, così si legge anche la casella più lontana su un telefono.
 - Nessun suono per i fantasmi.
 
 ## UI Requirements

@@ -117,24 +117,6 @@ export function questionsCheck(pack: Pack, c: Challenge): string | null {
   return fnv64(canonical(parts));
 }
 
-/**
- * A challenge played again from the answers given, up to its end; null when the pack cannot play
- * it or the answers do not fit it. The way to check a score nobody has to be trusted for.
- */
-export function replayGhost(pack: Pack, g: Challenge & { readonly moves: string }): Director | null {
-  const setup = challengeSetup(pack, g.setup);
-  if (!setup || questionsCheck(pack, g) === null || g.moves.length !== g.questions.length) return null;
-  const d = new Director({ pack: setup.pack, players: [{ id: PLAYER, name: PLAYER, controller: 'human' }], seed: 0, matchId: 'ghost', questions: g.questions });
-  let i = 0;
-  const ended = play(d, () => {
-    if (d.phase === 'await_roll') return { type: 'roll', by: PLAYER };
-    if (d.phase !== 'await_choice') return { type: 'ack', by: PLAYER };
-    const m = g.moves[i++];
-    return m === TIMED_OUT ? { type: 'timeout' } : { type: 'choose', by: PLAYER, option: m >= '0' && m <= '9' ? Number(m) : -1 };
-  });
-  return ended && i === g.moves.length ? d : null;
-}
-
 /** The questions a challenge asks, in order, to read them again beside the answers; null where the pack no longer has one. */
 export function challengeQuestions(pack: Pack, c: Challenge): (Question | null)[] {
   const setup = challengeSetup(pack, c.setup);
@@ -164,12 +146,12 @@ export function compareRows(a: GhostRow, b: GhostRow): number {
 
 /**
  * GDD 33, G2: a ghost after `ms` of your answering time: the tile it is on, how many questions
- * it has answered and how many of them right.
+ * it has answered, how many of them right, and whether the last one was (null before any).
  */
-export function ghostAt(run: { readonly ok: string; readonly ms: readonly number[] }, ms: number): { readonly tile: number; readonly answered: number; readonly right: number } {
+export function ghostAt(run: { readonly ok: string; readonly ms: readonly number[] }, ms: number): { readonly tile: number; readonly answered: number; readonly right: number; readonly last: boolean | null } {
   let answered = 0, sum = 0;
   for (const t of run.ms) { sum += t; if (sum > ms) break; answered++; }
-  return { tile: Math.min(run.ms.length, 1 + answered), answered, right: rightAnswers(run.ok.slice(0, answered)) };
+  return { tile: Math.min(run.ms.length, 1 + answered), answered, right: rightAnswers(run.ok.slice(0, answered)), last: answered === 0 ? null : run.ok[answered - 1] === '1' };
 }
 
 // ── Suitability ────────────────────────────────────────────────────────────────────

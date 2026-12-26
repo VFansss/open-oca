@@ -8,7 +8,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BunProcess } from '../../server/tests/adapters/bun-process';
-import type { GhostView } from '../../server/src/core/ghost-protocol';
+import type { GhostRun, GhostView } from '../../server/src/core/ghost-protocol';
 import { startRelay } from './relay-server';
 
 // Each check has its own challenge and its own browsers: they run side by side, a server each.
@@ -112,15 +112,17 @@ async function phoneShot(p: Page, name: string): Promise<void> {
 }
 
 /** Another player, without a browser: starts the challenge and sends `moves`, or leaves it halfway with null. */
-async function challenger(code: string, n: number, name: string, answers: { moves: string; ms: number[] } | null): Promise<void> {
+async function challenger(code: string, n: number, name: string, answers: { moves: string; ms: number[] } | null, figure = ''): Promise<GhostRun[]> {
   const post = async (path: string, body: object): Promise<Response> => fetch(`${server.url}/ghosts/${code}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const guid = `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-  const started = await post('/start', { guid, name, figure: '' });
+  const started = await post('/start', { guid, name, figure });
   expect(started.status).toBe(200);
-  if (!answers) return;
+  const { runs } = (await started.json()) as { runs: GhostRun[] };
+  if (!answers) return runs;
   await new Promise(r => setTimeout(r, answers.ms.reduce((a, b) => a + b, 0) + 50)); // the server believes no more time than has passed
   const finished = await post('/finish', { guid, ...answers });
   expect(finished.status).toBe(200);
+  return runs;
 }
 
 test('one launches a challenge, another plays the same questions once and both are on the leaderboard (GDD 33 AC-01, AC-05, AC-10, AC-13, AC-17)', async ({ browser }) => {
@@ -332,6 +334,78 @@ test('on a phone in Italian: six rows on the leaderboard, your row in sight and 
   expect([...ada.errors, ...errors]).toEqual([]);
   await ada.ctx.close();
   await ctx.close();
+});
+
+interface GhostLook { name: string; tile: number; right: number; hopping: boolean; mark: boolean | null }
+interface Track { ms: number; ghosts: GhostLook[] }
+
+/** Answers the question on the screen after `wait` steps; gives the ghosts while its card is up and once they have stopped after it, and whether any hopped. */
+const answerAndWatch = (p: Page, wait: number): Promise<{ under: Track; after: Track; hopped: boolean; calls: number }> => p.evaluate(wait => {
+  const g = window.game!, card = (): boolean => !!document.querySelector('.card:not(.hidden)');
+  type S = { race: { n: number; ms: number; order: { order: number[] }[] }; ghosts: GhostLook[]; render: { calls: number } };
+  const s = (): S => g.state as unknown as S, track = (): Track => ({ ms: s().race.ms, ghosts: s().ghosts });
+  for (let i = 0; i < 3000 && !document.querySelector('.card.question:not(.hidden):not(.revealed) .opts button:not([disabled])'); i++) g.step(1, false);
+  g.step(wait, false);
+  const under = track(), r = s().race;
+  g.press(`Digit${r.order[r.n - 1].order.indexOf(0) + 1}`);
+  for (let i = 0; i < 3000 && card(); i++) g.step(1, false);
+  let hopped = false;
+  g.step(2, true);
+  const calls = s().render.calls;
+  for (let i = 0; i < 100 && !card(); i++) { hopped ||= s().ghosts.some(x => x.hopping); g.step(1, false); }
+  return { under, after: track(), hopped, calls };
+}, wait);
+
+test('the ghosts run beside you on your answering time, seen once the card has gone, and never say what they answered (GDD 33 rule 9, AC-08)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ada = await browserOf(browser);
+  await goto(ada.page, build());
+  await toChallengeLobby(ada.page);
+  const code = codeOf(await launch(ada.page, 'Alessandra M', 'rrrwrrrwrrrr')), of = (each: number): { moves: string; ms: number[] } => ({ moves: '0123'.repeat(3), ms: Array<number>(12).fill(each) });
+  await Promise.all([
+    challenger(code, 1, 'Bruno', of(200), 'arch-1'), challenger(code, 2, 'Carla', of(350), 'arch-2'), challenger(code, 3, 'Dino', of(500), 'arch-3'),
+    challenger(code, 4, 'Elisabetta', of(700), 'arch-4'), challenger(code, 5, 'Fabio', of(710), 'arch-5'),
+  ]);
+  const runs = await challenger(code, 6, 'Gina', null);
+  expect(runs).toHaveLength(6);
+  // GDD 33, G2.
+  const g2 = (r: GhostRun, ms: number): Pick<GhostLook, 'tile' | 'right'> => {
+    const answered = r.ms.filter((_, i) => r.ms.slice(0, i + 1).reduce((a, b) => a + b, 0) <= ms).length;
+    return { tile: Math.min(12, 1 + answered), right: [...r.ok.slice(0, answered)].filter(c => c === '1').length };
+  };
+
+  const follow = async (still: boolean, viewport: typeof PHONE, name: string): Promise<void> => {
+    const { ctx, page, errors } = await browserOf(browser, viewport, still ? 'it-IT' : 'en-US');
+    await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference', colorScheme: still ? 'dark' : 'light' });
+    await goto(page, build('', code).replace('&cheap=1', '')); // at full quality: the names on the table are read in the picture
+    await page.locator('.ghost .name').fill(name);
+    await page.locator('.ghost .play').click();
+    await expect.poll(async () => (await state(page)).scene).toBe('play');
+    const looks = await page.evaluate(() => (window.game!.state as unknown as { ghosts: GhostLook[] }).ghosts);
+    // Five of the six: who launched it, whatever the score, then the best.
+    expect(looks).toHaveLength(5);
+    expect(looks[0].name).toBe('Alessandra M');
+    expect(looks.every(g => g.tile === 1 && g.right === 0 && g.mark === null)).toBe(true);
+    let before = looks, ran = false;
+    for (let i = 0; i < 4; i++) {
+      const { under, after, hopped, calls } = await answerAndWatch(page, 30);
+      // Behind the card they wait, however much time the answer takes.
+      expect(under.ghosts.map(g => g.tile)).toEqual(before.map(g => g.tile));
+      for (const g of after.ghosts) expect({ tile: g.tile, right: g.right }, `${g.name} after ${after.ms} ms`).toEqual(g2(runs.find(r => r.name === g.name)!, after.ms));
+      expect(calls).toBeLessThanOrEqual(200); // GDD 17
+      ran ||= hopped;
+      before = after.ghosts;
+    }
+    expect(new Set(before.map(g => g.tile)).size).toBeGreaterThan(2);
+    expect(ran).toBe(!still); // reduced motion: there at once
+    await page.evaluate(() => window.game!.step(1, true));
+    await shot(page, still ? 'phone-running' : 'running');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  };
+  await Promise.all([follow(false, DESKTOP, 'Hugo'), follow(true, PHONE, 'Ivo')]);
+  expect(ada.errors).toEqual([]);
+  await ada.ctx.close();
 });
 
 test('a code typed opens its challenge; a wrong one, another pack or a changed question say why it is not played; a room does not offer it (GDD 33 AC-03, AC-13)', async ({ browser }) => {

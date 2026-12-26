@@ -221,10 +221,11 @@ classifica ◄─ finish ◄─ partita con le stesse domande ◄─ start (GUID
 type Unsuitable = 'needs_other_players' | 'no_round_limit' | 'uses_time_of_day' | 'luck_differs' | 'luck_decides';
 interface Suitability { ok: boolean; reason?: Unsuitable; sameLuck: number; skill: number }
 function suitability(pack: Pack, ruleset: string, tuning: AiTuning, limits: GhostLimits): Suitability;
-function replayGhost(pack: Pack, g: { setup: string; questions: Question[]; moves: string }): Director | null;
+function ghostAt(run: { ok: string; ms: number[] }, ms: number): { tile: number; answered: number; right: number; last: boolean | null };
 
 // server/src/core/ghost-protocol.ts, ghosts.ts, ghost-http.ts — puri, con i due adattatori di ADR-0013
 type Question = { id: string; order: number[] };
+// figure: l'id della figura del pack, o "arch-<n>" per una pedina del gioco
 type Run = { name: string; figure: string; ok: string /* "1101…" */; ms: number[]; at: number; by?: true };
 type Row = { name; figure; done: boolean; score; ms; at; by?: true; you?: true; answers?: { ok; moves; ms } };
 type View = { code; game; setup; questions; check; created; expires; board: Row[] };

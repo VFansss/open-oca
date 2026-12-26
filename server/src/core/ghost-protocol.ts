@@ -18,7 +18,7 @@ export interface GhostAnswers {
 export interface GhostPlayer {
   readonly guid: string;
   readonly name: string;
-  /** The pack's figure; empty when the pack has none. */
+  /** The pawn: the pack figure's id, or `arch-<n>` for one of the game's own. */
   readonly figure: string;
 }
 

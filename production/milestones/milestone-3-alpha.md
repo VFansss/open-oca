@@ -44,7 +44,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 |---------|-----------|-------|--------------|--------|
 | 28 Ruoli e amministrazione della stanza | — (da scrivere) | utente + Claude | 1° | In parte: espulsione e IA al posto di chi esce ci sono (GDD 6 regola 8d); manca la pausa per tutti |
 | 16 Modalità spettatore | GDD 6 (AC-24) | utente + Claude | — | Fatta nel Vertical Slice ("Spettatori: N") |
-| 33 Ghost challenge: quiz in singolo con codice e classifica | [GDD 33](../../design/gdd/ghost-challenge.md), ADR-0015 | utente + Claude | 1° (utente, 2026-12-26: prima della pausa) | In costruzione (2026-12-26): motore, server e schermate fatti; mancano i fantasmi sul tabellone e la prova con gli amici |
+| 33 Ghost challenge: quiz in singolo con codice e classifica | [GDD 33](../../design/gdd/ghost-challenge.md), ADR-0015 | utente + Claude | 1° (utente, 2026-12-26: prima della pausa) | In costruzione (2026-12-26): motore, server, schermate e fantasmi sul tabellone fatti; mancano il server pubblicato (tu) e la prova con gli amici (tu) |
 
 ### Should Ship (Planned but Cuttable)
 

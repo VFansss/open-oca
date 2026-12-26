@@ -10,6 +10,7 @@ import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
+import { Ghosts, type GhostStep, type GhostView } from './ghosts';
 import { dangerColor, makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
 import { RageFx, type RagePawn } from './rage-fx';
 import { dressedColor, dressFigure, freeDressed, isPackFigure } from './pack-figures';
@@ -114,6 +115,8 @@ export class BoardScene {
   private readonly tileStates: TileStates;
   /** The actor's statue at the centre (GDD 35 rules 27g–27j); null when no actor has one. */
   private readonly statue: Statue | null = null;
+  /** The ghosts of a ghost challenge (GDD 33 rule 9); null in any other match. */
+  private ghosts: Ghosts | null = null;
   /** The pawns' smoke and flames (GDD 36 rule 7); null in a match without fury. */
   private readonly rage: RageFx | null = null;
   private readonly bufferSize = new THREE.Vector2();
@@ -296,6 +299,29 @@ export class BoardScene {
     return out;
   }
 
+  /** GDD 33 rule 9: who played this challenge before runs beside you, on the first tile until `stepGhosts` moves them. */
+  setGhosts(views: readonly GhostView[]): void {
+    if (this.ghosts) { this.scene.remove(this.ghosts.object); this.ghosts.dispose(); this.ghosts = null; }
+    if (views.length === 0) return;
+    const f = this.cfg.feedback;
+    this.ghosts = new Ghosts(views, tile => this.tileCenter(tile), id => this.ghostFigure(id), {
+      opacity: this.cfg.ghost.opacity, markSeconds: this.cfg.ghost.markSeconds, hopSeconds: this.cfg.timing.hopSeconds,
+      cream: f.creamColor, ink: f.inkColor, good: f.goodColor, bad: f.badColor,
+    });
+    this.scene.add(this.ghosts.object);
+    this.viewChanged = true;
+  }
+
+  /** Where the ghosts are now, in the order of `setGhosts` (GDD 33, G2). */
+  stepGhosts(steps: readonly GhostStep[]): void { this.ghosts?.set(steps, this.still); }
+
+  /** The ghosts as the table shows them, `x` and `y` 0–1 on the screen, for the checks; null outside a challenge. */
+  get ghostLooks(): { name: string; tile: number; right: number; hopping: boolean; mark: boolean | null; x: number; y: number }[] | null {
+    return this.ghosts?.look.map(({ at, ...g }) => { const v = at.project(this.camera); return { ...g, x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; }) ?? null;
+  }
+
+  private ghostFigure(id: string): THREE.Object3D | null { return this.figures.get(id)?.clone() ?? null; }
+
   /** Reduced motion on or off (GDD 24 rule 3): on, a tile at risk keeps its stripes steady. */
   setStill(on: boolean): void { this.still = on; this.viewChanged = true; }
 
@@ -405,6 +431,7 @@ export class BoardScene {
   dispose(): void {
     this.tileStates.dispose();
     this.statue?.dispose();
+    this.ghosts?.dispose();
     this.rage?.dispose();
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
@@ -424,7 +451,7 @@ export class BoardScene {
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
     return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
-      || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || [...this.pawns.values()].some(p => p.hops.length > 0);
+      || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || (this.ghosts?.busy ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
   /**
@@ -494,6 +521,7 @@ export class BoardScene {
       this.applyNight();
     }
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
+    this.ghosts?.update(dt);
     this.tileStates.update(dt, this.still);
     if (this.pulse) {
       this.pulse.t += dt;
@@ -544,7 +572,12 @@ export class BoardScene {
   }
 
   /** Draws a frame. */
-  render(): void { this.renderer.render(this.scene, this.camera); this.lightChanged = false; this.viewChanged = false; }
+  render(): void {
+    this.ghosts?.fitLabels(this.camera, this.renderer.getSize(this.bufferSize).y);
+    this.renderer.render(this.scene, this.camera);
+    this.lightChanged = false;
+    this.viewChanged = false;
+  }
 
   // ── Building ─────────────────────────────────────────────────────────────────────
 
@@ -821,6 +854,7 @@ export class BoardScene {
       next.name = 'figure';
       body.add(next);
     }
+    this.ghosts?.dress(id => this.ghostFigure(id));
   }
 
   // ── Animation and camera ─────────────────────────────────────────────────────────

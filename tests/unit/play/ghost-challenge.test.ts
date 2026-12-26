@@ -8,8 +8,8 @@ import { Director } from '../../../src/game/director';
 import { challengeQuestions, drawQuestions } from '../../../src/game/ghost';
 import { resolveSetup, textIn, type Text } from '../../../src/game/pack';
 import { makeRng } from '../../../src/game/rng';
-import { answerTime, boardLines, daysLeft } from '../../../src/play/ghost-board';
-import { ghostCodeFrom, GhostClient, ghostLink, hashGhost, mayWorkLater, type GhostRow } from '../../../src/play/ghost-client';
+import { answerTime, boardLines, daysLeft, ghostPawn, ghostsOnBoard, pawnKept } from '../../../src/play/ghost-board';
+import { ghostCodeFrom, GhostClient, ghostLink, hashGhost, mayWorkLater, type GhostRow, type GhostRun } from '../../../src/play/ghost-client';
 import { GhostFit } from '../../../src/play/ghost-fit';
 import { GHOSTS_KEY, GhostStore, newGuid, type GhostEntry } from '../../../src/play/ghost-store';
 import { MatchController } from '../../../src/play/match-controller';
@@ -224,6 +224,31 @@ describe('the leaderboard on screen (GDD 33 rule 10, G1)', () => {
     expect([answerTime(0), answerTime(42_390), answerTime(65_000, ','), answerTime(600_000)]).toEqual(['0:00.0', '0:42.3', '1:05,0', '10:00.0']);
     const day = 86_400_000;
     expect([daysLeft(21 * day, 0), daysLeft(day + 1, 0), daysLeft(1, 0), daysLeft(0, 5)]).toEqual([21, 2, 1, 1]);
+  });
+});
+
+describe('who runs beside you (GDD 33 rule 9)', () => {
+  const run = (name: string, ok: string, each: number, by = false): GhostRun => ({ name, figure: 'arch-0', ok, ms: [...ok].map(() => each), at: 0, ...(by ? { by: true as const } : {}) });
+
+  it('the launcher always, then the best of the others, as many as fit on a tile', () => {
+    const runs = [run('slow', '111', 900), run('worst', '000', 100), run('launcher', '000', 9000, true), run('best', '111', 500), run('middle', '110', 100)];
+    expect(ghostsOnBoard(runs, 4).map(r => r.name)).toEqual(['launcher', 'best', 'slow', 'middle']);
+    expect(ghostsOnBoard([], 4)).toEqual([]);
+    expect(runs[0].name).toBe('slow'); // the server's list is left as it came
+  });
+
+  it('a yard of six pawns has room for yours and all the ghosts', () => {
+    expect(config.ghost.maxOnBoard).toBeLessThanOrEqual(5);
+  });
+
+  it('wears the pawn its player had: a pack figure, one of the game, or the pack\'s first where this pack has not got it', () => {
+    expect(pawnKept('mamma', 2)).toBe('mamma');
+    expect(pawnKept(null, 2)).toBe('arch-2');
+    expect(ghostPawn('mamma', ['oca', 'mamma'], 6)).toEqual({ styleIndex: 0, figure: 'mamma' });
+    expect(ghostPawn('arch-2', ['oca', 'mamma'], 6)).toEqual({ styleIndex: 2 });
+    expect(ghostPawn('arch-8', [], 6)).toEqual({ styleIndex: 2 });
+    expect(ghostPawn('gone', ['oca', 'mamma'], 6)).toEqual({ styleIndex: 0, figure: 'oca' });
+    expect(ghostPawn('', [], 6)).toEqual({ styleIndex: 0 });
   });
 });
 
