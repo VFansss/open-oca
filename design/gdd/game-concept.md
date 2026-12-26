@@ -309,7 +309,7 @@ partita al gioco dell'oca divertente (5–10 minuti nella classica, decisione 20
 | **Prototype** | 1 mappa ~30 caselle, placeholder 3D | Dado, 4 tipi di casella, 1 imprevisto a scelta, timeline semplice, hotseat | giorni |
 | **MVP** | 1 mappa + pack locale | Loop eventi completo, imprevisti, attributi, AI, UI mobile, vittoria configurabile | 1-2 mesi *(ipotesi)* |
 | **v1** | 2-3 mappe, asset Meshy | P2P, riconnessione, spettatore, map rotation, pack da URL | 3-6 mesi *(ipotesi)* |
-| **Full Vision** | Pack base completo + community | Server headless, giorno/notte, endless, camere di intermezzo, editor | 9-15 mesi *(ipotesi)* |
+| **Full Vision** | Pack base completo + community | Giorno/notte, endless, camere di intermezzo, editor (il server headless è visione a lungo termine: utente, 2026-12-26) | 9-15 mesi *(ipotesi)* |
 
 ---
 
