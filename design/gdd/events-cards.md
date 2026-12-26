@@ -34,8 +34,8 @@ o a tutti quelli in gara (`all`).
 
 **1. Gruppi.** `events.json` mappa un id di gruppo a una lista non vuota di
 eventi. Il gruppo è l'unico modo di chiamare un evento: l'effetto `{ type:
-"event", group }` di una casella o di un'opzione, una regola di innesco (GDD 10)
-o il lancio dell'oca master (GDD 29, Alpha).
+"event", group }` di una casella o di un'opzione, una regola di innesco
+(GDD 10).
 
 **2. Quando si pesca.** L'effetto `event` non pesca subito: mette il gruppo in
 coda e il loop evento parte al confine della lista di effetti (GDD 1, regola 8,
@@ -175,8 +175,7 @@ un'IA diventa un messaggio (GDD 30 regola 5); una card che si vede non accelera.
 **A monte:** 1 Regista, 2 Formato dei pack, 4 Attributi, 7 Tabellone, 8 Movimento
 (significato degli effetti).
 
-**A valle:** 10 Regole di innesco, 12 IA, 20 Timeline e card, 21 HUD, 29 Lancio
-di eventi dell'oca master, 30 Ritmo.
+**A valle:** 10 Regole di innesco, 12 IA, 20 Timeline e card, 21 HUD, 30 Ritmo.
 
 ## Visual/Audio Requirements
 

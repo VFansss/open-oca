@@ -18,12 +18,13 @@
 
 | Id | Gravità | Che cosa | Dove | Trovato |
 |---|---|---|---|---|
-| BUG-005 | S3 | I comandi del gamepad non funzionano (tasti e croce). **Da riprovare sul dispositivo**: il 2026-12-26 il gamepad è stato rifatto (GDD 24 regola 7), legge la croce anche dagli assi, come la danno alcuni controlli integrati, e le Opzioni dicono che cosa vede il browser. Due cause possibili, non provate: la croce data come assi, o la pagina in http, a cui Firefox non dà i gamepad | Retroid Pocket 6, controlli integrati, nel browser (gioco servito da `build.py serve --lan --cloud`, in http) | utente, 2026-12-13 |
+| — | | nessuno | | |
 
 ## Chiusi
 
 | Id | Gravità | Che cosa | Commit | Test |
 |---|---|---|---|---|
+| BUG-005 | S3 | I comandi del gamepad del Retroid Pocket 6 non funzionavano (tasti e croce). Il gamepad è stato rifatto (GDD 24 regola 7): legge la croce anche dagli assi, e le Opzioni dicono che cosa vede il browser. Riprovato dall'utente sul dispositivo il 2026-12-26, sulla pagina pubblicata 1.5.0: "i comandi funzionano perfettamente" | il commit "feat: the whole game is played with a gamepad…" (2026-12-26) | prova a mano sul Retroid; e2e `gamepad.spec.ts` con un gamepad simulato |
 | BUG-006 | S3 | In alcune carte Spazio e Invio non facevano niente: quelle con delle risposte, dove nessuna era in focus. Ora il primo tasto evidenzia la prima risposta e il secondo la dà | il commit "feat: the whole game is played with a gamepad…" (2026-12-26) | e2e `gamepad.spec.ts` "with the keyboard: the arrows move the focus, Enter and Space mark an answer…" |
 | BUG-016 | S3 | Sul Retroid (853×480) il registro degli eventi copriva i secondi di una domanda del quiz. Ora si fa da parte, come con le carte a più scelte. Trovato guardando gli screenshot del gamepad | lo stesso commit | e2e `quiz.spec.ts` "on a handheld the log leaves the question its countdown…", visto fallire |
 | BUG-017 | S4 | Nella stanza aperta sopra la partita i segni "TU" e "ORA" si vedevano sopra il pannello: non aveva un livello, come il menu. Trovato guardando gli screenshot del bando | lo stesso commit | e2e `online.spec.ts` "the host bans a guest…" (il segno è coperto) |

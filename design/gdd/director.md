@@ -180,7 +180,7 @@ quel log, con un ritmo che decide il GDD 30.
 9. Il regista **estrae** un evento dal gruppo con il generatore casuale e ne
    risolve i **bersagli**: `all` = tutti i giocatori in gara, nell'ordine dei
    posti; `current` = il soggetto indicato da chi ha lanciato (la regola di
-   innesco, GDD 10, o l'oca master, GDD 29; per la bancarotta è chi è andato in
+   innesco, GDD 10; per la bancarotta è chi è andato in
    bancarotta). Una scelta la fa il bersaglio, umano o IA.
 
 **Azioni**
@@ -285,7 +285,7 @@ salva con il loop sospeso.
 | 12 IA | stato e attesa corrente | l'azione dell'IA (come quella di un umano) |
 | 13 Giocatori | — | posti, controllori, ordine |
 | 6 Rete | log, azioni | azioni remote, `timeout` |
-| 28 Ruoli ([room-roles.md](room-roles.md)), 29 Lancio del master | — | comandi autorizzati: `pause`, `resume`, `kick`, `join` |
+| 28 Ruoli ([room-roles.md](room-roles.md)) | — | comandi autorizzati: `pause`, `resume`, `kick`, `join` |
 | 20 Timeline, 21 HUD, 30 Ritmo, 23 Audio | log e stato | (solo lettura: presentano) |
 | 31 Lobby | — | configurazione della partita |
 | 14 Map rotation, 19 Luci | ora del giorno, `matchOver` | regola di avanzamento dell'ora |
@@ -493,7 +493,7 @@ Nessun ciclo.
 | 12 IA | forte | stato e attesa corrente; agisce come un umano |
 | 6 Rete | forte | log, azioni, determinismo (regola 17) |
 | 14 Map rotation | forte | `matchOver`, ora del giorno |
-| 29 Lancio eventi del master | forte | i quattro momenti di inserimento |
+| ~~29 Lancio eventi del master~~ | — | sistema annullato (2026-12-26); il comando `launch` resta nel motore e nessuna schermata lo usa |
 | 20 Timeline, 21 HUD, 23 Audio, 30 Ritmo | forte | log e stato, in sola lettura |
 | 33 Ghost | forte | il record della partita e il replay (regola 17) |
 

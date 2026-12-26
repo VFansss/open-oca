@@ -40,7 +40,7 @@ Ogni scelta in questi domini va verificata su `docs/engine-reference/web/`.
 ├──────────────────────────────────────────────────────────────────────┤
 │ FEATURE (TS puro, headless)                                           │
 │  9 Imprevisti · 10 Regole di innesco · 11 Vittoria · 12 IA            │
-│  14 Map rotation · 15 Endless · 29 Lancio del master · 33 Ghost       │
+│  14 Map rotation · 15 Endless · 33 Ghost                              │
 │  6 Regia di rete (host interim / headless) · 28 Ruoli                 │
 │  34 Quiz · 35 Coop (attori, piena, vittoria di squadra)               │
 ├──────────────────────────────────────────────────────────────────────┤

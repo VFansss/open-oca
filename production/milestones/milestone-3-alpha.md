@@ -1,6 +1,6 @@
 # Milestone: 3 — Alpha
 
-> **Stato**: Attiva (aperta il 2026-12-25, alla chiusura del Vertical Slice; bozza del 2026-12-06, criteri come checklist dal 2026-12-13, confermata dall'utente il 2026-12-25). Senza date: si chiude quando ogni casella è spuntata, o tagliata con una decisione scritta, e `/gate-check` passa. Lo stage del progetto resta Polish (gate di milestone, decisione dell'utente 2026-12-25).
+> **Stato**: **CHIUSA il 2026-12-26** — ogni casella è spuntata o tagliata con una decisione scritta, e il gate è passato con CONCERNS accettati dall'utente ([rapporto](../gate-checks/gate-alpha-full-vision-2026-12-26.md)). Prossima: [Full Vision](milestone-4-full-vision.md). Era attiva (aperta il 2026-12-25, alla chiusura del Vertical Slice; bozza del 2026-12-06, criteri come checklist dal 2026-12-13, confermata dall'utente il 2026-12-25). Senza date: si chiude quando ogni casella è spuntata, o tagliata con una decisione scritta, e `/gate-check` passa. Lo stage del progetto resta Polish (gate di milestone, decisione dell'utente 2026-12-25).
 
 ## Overview
 
@@ -16,8 +16,8 @@ Classica, La tana della volpe, L'oca sapiente, Tutti contro la volpe, Sprint
 (decisione dell'utente 2026-12-25). Alla fine non manca nessuna funzione: resta da lucidare. *La domanda del concept, **il gioco
 diverte?** (Pilastro 2), non è più un criterio: la serata con gli amici l'utente la fa quando può
 (decisione del 2026-12-26). L'oca master
-che lancia eventi in diretta (29) e passa il ruolo è spostata alla Full Vision,
-con i pack della community (decisione dell'utente 2026-12-14).*
+che lancia eventi in diretta (29) e passa il ruolo è annullata (decisione dell'utente
+2026-12-26; dal 2026-12-14 era nella Full Vision).*
 
 ## Success Criteria
 
@@ -30,13 +30,13 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 - [x] **(Claude)** Ogni sistema Alpha (28, 33) ha il suo GDD ed è costruito, in quest'ordine: prima 33 (il ghost, GDD scritto il 2026-12-26), poi 28 (la stanza: la pausa per tutti); ordine invertito dall'utente il 2026-12-26. *Niente epic né storie: "build over ceremony", decisione 2026-12-07.*
 - [x] Uno spettatore entra in una partita in corso da un link e la segue senza poter agire *(fatto nel Vertical Slice: chi entra senza posto guarda, "Spettatori: N"; GDD 6 AC-24)*
 - [x] Chi ospita gestisce la stanza: espelle ✅ e fa giocare l'IA al posto di chi è uscito ✅ (GDD 6 regola 8d); mette in pausa per tutti ✅; bandisce, e chi è bandito non rientra ✅ (GDD 28, 2026-12-26)
-- [-] L'oca master lancia un evento durante la partita (sistema 29) e passa il ruolo. *Spostati alla Full Vision (2026-12-14).*
+- [-] L'oca master lancia un evento durante la partita (sistema 29) e passa il ruolo. *Spostati alla Full Vision (2026-12-14), poi annullati (decisione dell'utente 2026-12-26).*
 - [x] **(Claude)** Ghost challenge (sistema 33): un quiz in singolo con le stesse domande per tutti; a fine partita un codice da condividere, un tentativo per browser e la classifica sul server per 21 giorni. Solo dove il gioco trova idoneo il regolamento ([ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md); decisione dell'utente 2026-12-26: è per il singolo, non per il multi). Server e pagina pubblicati il 2026-12-26 (1.4.0)
-- [x] **(Claude)** I comandi fisici (GDD 24 regola 7, 2026-12-26): ogni Modalità si gioca dal menu ai risultati con il solo gamepad; mentre lo si usa, gli aiuti mostrano i suoi simboli e non i tasti; le frecce della tastiera muovono il focus come la croce; BUG-006 chiuso. Provato con un gamepad simulato, non con uno vero.
-- [ ] **(tu)** Il gamepad del Retroid provato sul dispositivo (BUG-005, M-08): Opzioni → Gamepad dice se il browser lo vede e quale tasto arriva.
+- [x] **(Claude)** I comandi fisici (GDD 24 regola 7, 2026-12-26): ogni Modalità si gioca dal menu ai risultati con il solo gamepad; mentre lo si usa, gli aiuti mostrano i suoi simboli e non i tasti; le frecce della tastiera muovono il focus come la croce; BUG-006 chiuso.
+- [x] **(tu)** Il gamepad del Retroid provato sul dispositivo (BUG-005, M-08): *"i comandi funzionano perfettamente" (utente, 2026-12-26, pagina pubblicata 1.5.0)*
 - [x] **(Claude)** 20 partite online con spettatori senza desincronizzazioni: 20 su 20, tutte le Modalità, con pausa per tutti e pagina ricaricata ([rapporto](../qa/online-20-matches-2026-12-26.md), 2026-12-26)
-- [x] Nessun bug S1 aperto; i bug S2 hanno un piano *(2026-12-26: aperto solo BUG-005, S3)*
-- [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati *(fatto il 2026-12-26: CONCERNS, nessun blocco tecnico; aspetta l'utente, [rapporto](../gate-checks/gate-alpha-full-vision-2026-12-26.md))*
+- [x] Nessun bug S1 aperto; i bug S2 hanno un piano *(2026-12-26: nessun bug aperto; BUG-005 chiuso dopo la prova sul Retroid)*
+- [x] `/gate-check` Alpha con esito PASS o CONCERNS accettati *(2026-12-26: CONCERNS senza blocchi, accettati dall'utente lo stesso giorno, [rapporto](../gate-checks/gate-alpha-full-vision-2026-12-26.md))*
 
 ## Feature List
 
@@ -97,4 +97,4 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 | Quando | Review Type | Attendees |
 |------|-----------|-----------|
 | quando metà dei sistemi Alpha è completa | Revisione di avanzamento | utente, Claude |
-| alla chiusura | `/gate-check` e `/milestone-review` | utente, Claude |
+| alla chiusura | `/gate-check` *(fatto il 2026-12-26)*; `/milestone-review` *saltata: ripeterebbe il gate dello stesso giorno (accettato dall'utente)* | utente, Claude |

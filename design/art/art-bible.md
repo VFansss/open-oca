@@ -178,6 +178,10 @@ regole universali:
   resta l'unica illuminata.
 
 **Evento del regista / dell'oca master**
+
+> L'oca master che lancia eventi dal vivo è annullata (sistema 29, decisione dell'utente
+> 2026-12-26): stendardo, corona e accento oro qui e nelle altre sezioni non si producono.
+
 - **Obiettivo emotivo:** "entra in scena il narratore": cerimonioso e corale,
   riguarda tutto il tavolo e non una pedina sola. Così si distingue
   dall'imprevisto, caldo e intimo.

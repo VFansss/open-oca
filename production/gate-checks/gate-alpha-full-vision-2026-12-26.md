@@ -51,13 +51,19 @@ consultate; `modes.workflow: full` (o `modes.rigor: full`) dà il panel completo
 7. Manca la `/milestone-review` prevista alla chiusura: farla o rinunciarci per iscritto.
 
 ### Blockers
-Nessuno. **NOT ASSESSED**: il gamepad su un dispositivo vero (serve l'utente).
+Nessuno. **NOT ASSESSED** al momento del gate: il gamepad su un dispositivo vero; provato
+dall'utente lo stesso giorno, vedi sotto.
 
 ### Risposte ai concerns (2026-12-26)
 - TD 4 e 5, Producer 5: documenti corretti insieme a questo rapporto.
 - TD 1, 2 e 3, Producer 4: scritti nella Full Vision, fra i rischi e i criteri.
 - TD 6: resta, rischio basso.
-- Producer 1, 2, 3, 6 e 7: decide l'utente.
+- Producer 1: il gamepad provato dall'utente sul Retroid il 2026-12-26: "i comandi funzionano
+  perfettamente". BUG-005 chiuso, M-08 fatta.
+- Producer 3: il sistema 29 è annullato (utente, 2026-12-26).
+- Producer 7: la `/milestone-review` è saltata per iscritto, perché ripeterebbe questo gate.
+- Producer 2: la Full Vision si ripianifica con l'utente, come primo passo.
+- Producer 6: accettato, vedi sotto.
 
 ### Verdict: CONCERNS
 
@@ -65,4 +71,11 @@ Chain-of-Verification: 5 domande — esito invariato. La più incerta è il game
 automatica usa un gamepad simulato, quindi BUG-005 può ancora esserci sul Retroid.
 
 ### Accepted Risks
-Da compilare quando l'utente accetta.
+Accettati dall'utente il 2026-12-26 ("accetto tutto ciò che c'è sopra"):
+- Il divertimento (Pilastro 2) non è ancora provato con gli amici.
+- Endless: il messaggio di chi entra a metà può superare 256 kB; una ADR prima del sistema 15.
+- La CI non prova né il server né il gioco nel browser: quei test girano a mano.
+- Nessuna misura di fluidità sul telefono con i fantasmi.
+- Il bando si aggira con una finestra anonima o un altro dispositivo.
+
+**Esito: Alpha chiusa il 2026-12-26.**
