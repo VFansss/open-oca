@@ -28,7 +28,7 @@ Full Vision 2.
 
 **Stato al 2026-12-25:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
 2026-12-25 (`production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`).
-Restano da progettare e costruire per l'Alpha 28 Ruoli e 33 Ghost; per la Full
+Per l'Alpha restano 33 Ghost (progettato) e 28 Ruoli (da progettare); per la Full
 Vision 15 Endless e 29 Lancio dell'oca master.
 
 ### I sistemi in breve
@@ -171,7 +171,7 @@ Vision 15 Endless e 29 Lancio dell'oca master.
 | 30 | Ritmo di presentazione | UI | MVP | Designed | [presentation-pacing.md](presentation-pacing.md) | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
-| 33 | Ghost challenge: sfida a distanza in singolo | Gameplay | Alpha | Not Started | — | 1, 2, 11 |
+| 33 | Ghost challenge: sfida a distanza in singolo | Gameplay | Alpha | Designed | [ghost-challenge.md](ghost-challenge.md) | 1, 2, 6, 11, 14, 17, 22, 31, 34 |
 | 34 | Modalità quiz (L'oca sapiente) | Gameplay | Vertical Slice (decisione 2026-12-19) | Implemented | [quiz-mode.md](quiz-mode.md) | 4, 7, 9, 10, 11, 12, 14, 15 |
 | 35 | Modalità cooperativa e attori (Tutti per oca / Oca per tutti) | Gameplay | Vertical Slice (decisione 2026-12-22) | Implemented | [coop-mode.md](coop-mode.md) | 1, 2, 4, 6, 7, 9, 10, 11, 12, 14 |
 | 36 | Modalità a carte contro un nemico (La tana della volpe) | Gameplay | Alpha (decisione 2026-12-25) | Implemented | [card-mode.md](card-mode.md) | 1, 2, 4, 6, 9, 11, 12, 14, 35 |

@@ -1,0 +1,180 @@
+# Ghost challenge (PvP asincrono)
+
+> **Status**: Designed — 2026-12-26
+> **Author**: utente + Claude
+> **Last Updated**: 2026-12-26
+> **Sistema**: 33 "Ghost challenge" (systems-index); in openoca il regolamento "La sfida" dell'Oca sapiente
+> **Priority**: Alpha
+
+## Summary
+
+Un quiz in singolo che diventa una sfida. Chi gioca per primo risponde a N domande e
+riceve un codice; ogni amico che lo apre trova **le stesse domande, una volta sola**, con i
+fantasmi degli altri che corrono sul tabellone. Vince chi ne indovina di più e, a pari
+merito, chi ci mette meno. La classifica vive 21 giorni.
+
+> **Quick reference** — Layer: `Feature` · Priority: Alpha · Key deps: 34 Quiz, 6 Rete (server), 14 Modalità, 17 Rendering, [ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md)
+
+## Decisioni prese (utente, 2026-12-26)
+
+1. È per il singolo: un ghost non reagisce, in multi non ha senso.
+2. Uno lancia, **tanti accettano**; ogni sfidante diventa un fantasma per i prossimi.
+3. Un tentativo per browser (GUID). Una finestra anonima lo aggira: rischio accettato.
+4. A pari punti vince chi ci ha messo meno.
+5. I fantasmi sono pedine **semitrasparenti e senza colore**.
+6. Il numero di domande lo decide il pack; il tabellone è lungo uguale.
+7. Il tema è quello di chi lancia.
+8. Tutto sparisce dopo 21 giorni.
+9. L'etichetta in lobby è "PvP asincrono".
+
+## Player Fantasy
+
+*"Marco ne ha sbagliata una, io ancora nessuna. Ma lui è già tre caselle avanti."* Si gioca
+da soli, quando si vuole, ma non ci si sente soli. Il momento da raccontare è l'ultima
+domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio.
+
+## Detailed Design
+
+### Core Rules
+
+**Lanciare una sfida**
+
+1. **In lobby** è un regolamento dell'Oca sapiente con l'etichetta "PvP asincrono". C'è un
+   solo posto, il tuo: niente IA, stanza online o playlist. Sotto "Gioca" una riga dice:
+   "Nome, risposte e tempi restano sul server per 21 giorni. Chi ha il codice vede la classifica."
+2. **Le domande** si estraggono all'inizio, una categoria dopo l'altra nell'ordine del pack,
+   senza ripetizioni. La lista, con l'ordine delle risposte, è la sfida.
+3. **Il tabellone** ha una casella per domanda, del colore della sua categoria.
+4. **Il turno**: la pedina fa un passo da sola, senza dado; si apre la domanda; si risponde o
+   scade il tempo (sbagliata); si vede la risposta giusta. Dopo l'ultima la partita finisce.
+5. **L'orologio della domanda non si ferma mai**: né con la pausa, né con la scheda nascosta.
+   Tra una domanda e l'altra il tempo non conta.
+6. **Il codice** arriva da solo a fine partita: `K7Q-2MF`, con Copia link e Condividi.
+
+**Accettarla**
+
+7. **Aprire il link** mostra: chi sfida, tema, quante domande, classifica (nome, giuste,
+   tempo), giorni rimasti, il campo del nome e "Gioca". Sotto: "Hai un solo tentativo."
+8. **Il tentativo si consuma con "Gioca".** Uscire o chiudere la pagina non lo annulla: si
+   riprende dalla domanda dopo, quella aperta è persa.
+9. **I fantasmi** sono chi ha lanciato la sfida e i migliori della classifica, al massimo 5.
+   Ognuno ha sopra nome e giuste fino a lì. Corrono sul tuo tempo (G2). Si vede se hanno
+   risposto bene, **mai cosa**, finché non hai finito.
+
+**La fine**
+
+10. **I risultati** mostrano la classifica intera: posto, nome, giuste, tempo; la tua riga è
+    evidenziata. Toccando una riga si aprono le sue risposte, domanda per domanda.
+11. **Non si perde per sbaglio**: Invio non chiude i risultati. I pulsanti sono Condividi
+    (principale), Nuova sfida e Torna alla lobby.
+12. **"Le tue sfide"** nel menu principale c'è appena ne hai una: quelle lanciate e quelle
+    giocate, con posto, giorni rimasti e quanti hanno giocato. Da lì si riaprono codice e
+    classifica, o si riprende un tentativo lasciato a metà.
+13. **Dopo 21 giorni dalla creazione** il server cancella tutto e il link dice "Questa sfida è scaduta".
+
+### States and Transitions
+
+| Stato di un tentativo | Passa a | Quando |
+|---|---|---|
+| Nessuno | In corso | "Gioca", confermato dal server |
+| In corso | In corso | pagina chiusa e riaperta: la domanda aperta è persa |
+| In corso | Da inviare | ultima domanda, server non raggiungibile |
+| In corso, Da inviare | Fatto | il server ha il risultato |
+| Qualsiasi | Scaduto | 21 giorni dalla creazione |
+
+### Interactions with Other Systems
+
+| Sistema | Che cosa cambia |
+|---|---|
+| 1 Regista | `MatchConfig.questions`: la lista da giocare al posto dei mazzi; un passo senza dado |
+| 2 Formato pack | `ghost_challenge` nel regolamento; errore se mancano domande |
+| 6 Rete | rotte `/ghosts` sul server delle stanze; `#ghost=` accanto a `#room=` |
+| 17 Rendering | pedine fantasma |
+| 22 Schermate | sfida ricevuta, risultati, "Le tue sfide" |
+| 31 Lobby | un posto solo, etichetta, riga sulla privacy |
+| 34 Quiz | domande, timer e rivelazione, uguali |
+
+## Formulas
+
+**G1 — Classifica.** Ordine per `giuste` decrescente, poi `tempo = Σ ms_i` crescente, poi chi
+ha finito prima. `ms_i` va dalla comparsa della domanda alla scelta; scaduta = il limite intero.
+
+**G2 — Casella di un fantasma.** Con `T` = il tuo tempo di risposta fino a ora, domanda aperta compresa:
+
+`casella(g) = min(N, 1 + quante i hanno Σ(ms_1..ms_i di g) ≤ T)`
+
+Esempio: g ha risposto in 4 s, 6 s e 5 s. A `T` = 11 s ne ha finite due (4 e 10 s), quindi è sulla casella 3.
+
+**G3 — Idoneità** (ADR-0015): stessa sorte ≥ 95%, peso delle scelte ≥ 0,30 su 200 coppie. Il
+quiz di prova con 12 domande: 100% e 0,99.
+
+## Edge Cases
+
+- **Server irraggiungibile su "Gioca"**: chi accetta non parte e lo sa; il tentativo resta.
+  Chi lancia può giocare: il codice arriva quando il server risponde.
+- **Server irraggiungibile alla fine**: il risultato resta nel browser e si rimanda da solo; "Le tue sfide" dice "Da inviare".
+- **Due schede con la stessa sfida**: gioca l'ultima aperta, l'altra lo dice e si ferma.
+- **Scade mentre giochi**: finisci e vedi il tuo risultato, senza classifica.
+- **Il pack ha cambiato una delle domande**: la classifica si legge, "Gioca" non c'è e una riga dice perché.
+- **Manca il pack**: il gioco dice nome e versione.
+- **Il pack non ha la figura di un fantasma**: usa la prima del pack.
+- **Nomi uguali**: restano uguali; la tua riga è evidenziata.
+- **Lingue diverse**: stesse domande tradotte; il tempo a disposizione segue le parole della lingua di chi gioca.
+- **Sfida piena**: "Questa sfida ha già 100 giocatori"; la classifica si legge.
+
+## Dependencies
+
+[ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md),
+[ADR-0013](../../docs/architecture/adr-0013-relay-server.md), GDD
+[quiz-mode.md](quiz-mode.md), [modes-rulesets.md](modes-rulesets.md),
+[network.md](network.md), [screens.md](screens.md), [lobby.md](lobby.md),
+[rendering.md](rendering.md), [victory.md](victory.md).
+
+## Tuning Knobs
+
+| Knob | Dove | Valore | Intervallo | Effetto |
+|---|---|---|---|---|
+| `ghost_challenge.questions` | regolamento | 12 (openoca) | 5–40 | durata; con poche domande più pareggi |
+| `ghost.max_on_board` | `data/config.json` | 5 | 0–5 | affollamento del tabellone |
+| `ghost.pairs`, `same_luck_min`, `skill_min` | `data/config.json` | 200; 0,95; 0,30 | 50–500; 0–1; 0–1 | severità dell'idoneità |
+| `ghosts.days` | `server/config.json` | 21 | 1–60 | vita di una sfida |
+| `ghosts.players_max` | `server/config.json` | 100 | 10–500 | spazio per sfida |
+| `ghosts.per_ip_per_day` | `server/config.json` | 20 | 1–100 | abusi |
+
+## Visual/Audio Requirements
+
+- **Fantasma**: la figura del giocatore, bianco pallido, circa 45% di opacità, senza anello
+  colorato; non grigio, riservato al regista (art bible). Con il movimento ridotto si sposta senza salto.
+- **Etichetta** sopra il fantasma: nome accorciato e giuste ("Marco 4"). Un segno verde o rosso quando risponde.
+- Nessun suono per i fantasmi.
+
+## UI Requirements
+
+- **Desktop e orizzontale**: classifica in una card a destra. **Telefono in verticale**
+  (360–390 px, italiano): sotto il risultato, con la tua riga sempre in vista.
+- Durante la partita: "Domanda 5 di 12", giuste e tempo.
+- Testi in inglese in `ui_strings_en.json`, poi in italiano.
+
+## Acceptance Criteria
+
+- **AC-01** — **GIVEN** `questions: 12`, **WHEN** si gioca, **THEN** il tabellone ha 12 caselle, si fanno 12 domande e la partita finisce dopo la dodicesima, senza dado.
+- **AC-02** — **GIVEN** la stessa sfida, **WHEN** due giocatori rispondono in modo diverso, **THEN** vedono le stesse domande con le risposte nello stesso ordine.
+- **AC-03** — **GIVEN** una sfida aperta, **WHEN** il pack riceve una domanda nuova o una traduzione corretta, **THEN** si gioca ancora, uguale; **WHEN** cambia una delle sue domande, **THEN** si legge soltanto.
+- **AC-04** — **GIVEN** una domanda aperta, **WHEN** si mette in pausa o si nasconde la scheda per 5 s, **THEN** il tempo conta quei 5 s e può scadere.
+- **AC-05** — **GIVEN** un GUID che ha premuto "Gioca", **WHEN** riapre il link, **THEN** riprende o vede la classifica, e il server rifiuta un secondo inizio.
+- **AC-06** — **GIVEN** un tentativo a metà della domanda 5, **WHEN** si ricarica la pagina, **THEN** la 5 è sbagliata e si riparte dalla 6.
+- **AC-07** — **GIVEN** pari risposte giuste, **WHEN** si ordina la classifica, **THEN** è prima chi ha il tempo più basso.
+- **AC-08** — **GIVEN** l'esempio di G2, **WHEN** `T` è 11 s, **THEN** il fantasma è sulla casella 3.
+- **AC-09** — **GIVEN** chi non ha finito, **WHEN** chiede la sfida al server, **THEN** nessuna risposta contiene scelte, GUID o IP degli altri.
+- **AC-10** — **GIVEN** i risultati di una sfida, **WHEN** si preme Invio, **THEN** restano aperti.
+- **AC-11** — **GIVEN** il server spento a fine partita, **WHEN** torna, **THEN** il risultato arriva senza rigiocare.
+- **AC-12** — **GIVEN** una sfida di 21 giorni, **WHEN** scade, **THEN** sul server non resta niente e il link lo dice, su Cloudflare e su Bun.
+- **AC-13** — **GIVEN** il regolamento della sfida, **WHEN** si apre la lobby, **THEN** c'è un posto solo; in una stanza online e nelle playlist non si può scegliere.
+- **AC-14** — **GIVEN** un regolamento non idoneo con `ghost_challenge`, **WHEN** il pack si carica, **THEN** non c'è sfida e l'avviso dice il motivo.
+- **AC-15** — **GIVEN** 390×844 in italiano, **WHEN** ci sono 6 righe in classifica, **THEN** niente scorre di lato e la tua riga si vede (screenshot).
+
+## Open Questions
+
+- **Safari su iPhone** può cancellare i dati dopo 7 giorni senza visite, GUID e "Le tue sfide"
+  compresi: da provare su un dispositivo vero.
+- **Nuove domande**: 240 bastano per 20 sfide da 12 senza ripetizioni.
