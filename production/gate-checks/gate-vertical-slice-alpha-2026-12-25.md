@@ -24,9 +24,9 @@ BUG-005 / BUG-006 / M-08 (comandi fisici).
 - [x] Peso della build ≤ 25 MB gzip (`performance.spec.ts`)
 - [x] Frame rate nei budget sul Nord 2 (M-06) e sul Retroid (M-11, utente)
 - [x] Prove a mano del QA plan: passate, o tagliate/spostate con decisione
-- [ ] CI di `master` verde: NOT ASSESSED, si vede alla PR del Vertical Slice
-- [ ] La pagina pubblicata su PC, telefono e Retroid: NOT ASSESSED, provata dal server di casa;
-  si rivede dopo il merge
+- [x] CI di `master` verde: NOT ASSESSED al gate; verde dopo le PR #6 e #7 (visto il 2026-12-26)
+- [x] La pagina pubblicata su PC, telefono e Retroid: NOT ASSESSED al gate, provata dal server di
+  casa; dopo il merge fatto (confermato dall'utente il 2026-12-26)
 
 ### Director Panel Assessment
 

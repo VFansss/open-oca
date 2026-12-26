@@ -66,7 +66,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 | Gate | Threshold | Measurement Method |
 |------|-----------|-------------------|
 | Desincronizzazione | 0 in 20 partite con spettatori | hash finale del log |
-| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2 | misura sul dispositivo |
+| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2 | misura sul dispositivo. *Provato dall'utente dopo la coop e la tana della volpe: "perfetto" (2026-12-26)* |
 | Critical bugs | 0 open S1 | `production/qa/` |
 
 ## Risk Register

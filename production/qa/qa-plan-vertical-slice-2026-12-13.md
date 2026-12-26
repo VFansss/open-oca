@@ -100,9 +100,9 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 ## 4. Smoke della build di sign-off
 
 - [x] `npm run smoke` verde *(i test `@boot`, nel giro completo del 2026-12-25)*
-- [ ] La pagina pubblicata si apre su PC, telefono e Retroid senza errori in console.
+- [x] La pagina pubblicata si apre su PC, telefono e Retroid senza errori in console.
   *Provata il 2026-12-25 dal server di casa (`build.py serve`) sui tre dispositivi; la pagina
-  pubblicata si rivede dopo il merge su `master`.*
+  pubblicata, dopo il merge su `master`: fatto (confermato dall'utente il 2026-12-26).*
 
 ## 5. Sign-off
 
@@ -119,3 +119,5 @@ Il Vertical Slice è firmabile quando:
 Firma: utente · data: 2026-12-25 · esito: **APPROVED WITH CONDITIONS**. Condizioni: la CI
 di `master` verde sulla PR del Vertical Slice e la pagina pubblicata provata su PC, telefono
 e Retroid dopo il merge. Gate: `production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`.
+**Condizioni soddisfatte** (2026-12-26): CI di `master` verde dopo le PR #6 e #7; pagina
+pubblicata provata dall'utente sui tre dispositivi.
