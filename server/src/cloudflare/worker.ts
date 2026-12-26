@@ -3,19 +3,24 @@
 // the limits per network and the monitor on its SQLite. The core decides; this file only
 // carries requests, sockets and storage to it.
 
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, env as vars } from 'cloudflare:workers';
 import raw from '../../config.json';
 import { mapServerConfig, type RawServerConfig } from '../core/config';
 import { CORS, HEALTH, lobbiesAnswer, roomAnswer, roomPath } from '../core/http';
+import { ghostAnswer, readGhostRequest, type HttpRequest } from '../core/ghost-http';
+import type { GhostRequest } from '../core/ghost-protocol';
+import { Ghosts } from '../core/ghosts';
 import { Hub } from '../core/hub';
-import type { LimitKind } from '../core/limits';
+import { networkOf, type LimitKind } from '../core/limits';
 import { Lobby } from '../core/lobby';
 import { Monitor } from '../core/monitor';
 import { monitorGate, monitorRequest, type ApiAnswer } from '../core/monitor-api';
 import type { CloseReason, Listing, LobbiesAnswer } from '../core/protocol';
 import { Room, type ConnInfo, type RoomReport, type RoomState, type Socket } from '../core/room';
 
-const cfg = mapServerConfig(raw as RawServerConfig);
+/** config.json, with the blocks the variable `OCA_CONFIG` (JSON) gives in its place: a deployment's own limits, or a check's. */
+const own = (vars as { OCA_CONFIG?: string }).OCA_CONFIG;
+const cfg = mapServerConfig({ ...(raw as RawServerConfig), ...(own ? JSON.parse(own) as Partial<RawServerConfig> : {}) });
 const HUB_NAME = 'hub';
 const SWEEP_MS = 3_600_000;
 
@@ -31,7 +36,12 @@ interface Env {
 }
 
 const respond = (a: ApiAnswer): Response =>
-  new Response(a.status === 204 ? null : a.body, { status: a.status, headers: { ...CORS, 'Content-Type': a.type, 'Cache-Control': 'no-store' } });
+  new Response(a.status === 204 ? null : a.body, { status: a.status, headers: { ...CORS, ...a.headers, 'Content-Type': a.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+
+const hex = (b: Uint8Array): string => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+/** SHA-256 in hex. */
+const digest = async (text: string): Promise<string> => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
+const random = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 
 /** A WebSocket that only says why and closes: for a connection refused before its room. */
 function refusal(reason: CloseReason): Response {
@@ -48,7 +58,7 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     // A network past the limit is turned away here, before the hub or a room is woken: a bot
     // costs one Worker request per call, no Durable Object request and no storage write.
-    if (env.LIMITER && !(await env.LIMITER.limit({ key: ip })).success) {
+    if (env.LIMITER && !(await env.LIMITER.limit({ key: networkOf(ip) })).success) {
       return request.headers.get('Upgrade') === 'websocket' ? refusal('limit') : respond({ status: 429, type: 'application/json', body: '{"refused":"rate"}' });
     }
     const hub = env.HUB.get(env.HUB.idFromName(HUB_NAME));
@@ -64,6 +74,9 @@ export default {
     }
     if (request.method === 'GET' && url.pathname === '/health') return respond(HEALTH);
     if (request.method === 'GET' && url.pathname === '/lobbies') return respond(lobbiesAnswer(await hub.lobbies()));
+    // Read and checked here (ADR-0015 decision 15): a malformed request never wakes the hub.
+    const ghost = await readGhostRequest(request as unknown as HttpRequest, url.pathname, cfg.ghosts);
+    if (ghost) return respond('refused' in ghost ? ghostAnswer(ghost) : await hub.ghost(ghost, ip));
     const code = roomPath(url.pathname);
     if (code && request.headers.get('Upgrade') === 'websocket') {
       if (await hub.admit(ip)) return refusal('limit');
@@ -85,9 +98,30 @@ export class HubObject extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    const sql = { exec: (text: string, ...params: (string | number | null)[]) => ctx.storage.sql.exec(text, ...params).toArray() as Record<string, unknown>[] };
+    const sql = { exec: (text: string, ...params: (string | number | null)[]) => ctx.storage.sql.exec(text, ...params).toArray() as Record<string, unknown>[], size: () => ctx.storage.sql.databaseSize };
     const monitor = new Monitor(sql, cfg.monitor, Date.now);
-    this.hub = new Hub(cfg, monitor, n => crypto.getRandomValues(new Uint8Array(n)), Date.now, new Lobby(sql, cfg.lobby, Date.now));
+    // Without a monitor token the quotas' secret lasts as long as this instance: it only has to be out of the database.
+    const pepper = env.MONITOR_TOKEN || hex(random(32));
+    this.hub = new Hub(cfg, monitor, random, Date.now, new Lobby(sql, cfg.lobby, Date.now), new Ghosts(sql, cfg.ghosts, monitor, Date.now, random, digest, pepper));
+  }
+
+  /** A request under `/ghosts`, already read and checked by the Worker (ADR-0015). */
+  async ghost(r: GhostRequest, ip: string): Promise<ApiAnswer> {
+    const answer = ghostAnswer(await this.hub.ghosts.handle(r, ip));
+    if (r.op === 'new') await this.wakeAtExpiry();
+    return answer;
+  }
+
+  /** An expired challenge is deleted on its day even if nobody calls the server again (decision 9). */
+  override async alarm(): Promise<void> {
+    this.hub.sweep();
+    await this.wakeAtExpiry();
+  }
+
+  private async wakeAtExpiry(): Promise<void> {
+    const at = this.hub.ghosts.nextExpiry();
+    // An alarm is a storage write: set only when none is waiting. All challenges live as long, so the first set is the first to expire.
+    if (at !== null && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(at);
   }
 
   /** A new room for `ip`, or the limit that refused it. */
@@ -120,7 +154,7 @@ export class HubObject extends DurableObject<Env> {
   /** `/monitor` and its API. */
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    const a = monitorRequest(url.pathname, n => url.searchParams.get(n), request.headers.get('Authorization'), () => this.hub.monitor, this.env.MONITOR_TOKEN);
+    const a = monitorRequest(url.pathname, n => url.searchParams.get(n), request.headers.get('Authorization'), () => this.hub, this.env.MONITOR_TOKEN);
     return respond(a ?? { status: 404, type: 'application/json', body: '{"error":"not_found"}' });
   }
 }

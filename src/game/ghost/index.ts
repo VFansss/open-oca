@@ -47,11 +47,12 @@ export interface GhostAnswers {
 
 /** A row of the leaderboard as the ranking reads it (GDD 33, G1). */
 export interface GhostRow {
-  readonly ok: string;
-  /** The time each question took, in milliseconds. */
-  readonly ms: readonly number[];
   /** False for "Not finished". */
   readonly done: boolean;
+  /** Right answers. */
+  readonly score: number;
+  /** The whole answering time, in milliseconds. */
+  readonly ms: number;
   /** When it ended, for the last tie. */
   readonly at: number;
 }
@@ -148,15 +149,10 @@ export function rightAnswers(ok: string): number {
   return [...ok].filter(c => c === '1').length;
 }
 
-/** The time a whole run took, in milliseconds. */
-export function totalMs(ms: readonly number[]): number {
-  return ms.reduce((a, b) => a + b, 0);
-}
-
 /** GDD 33, G1: who comes first: more right answers, then less time, then who ended first; "Not finished" last. */
 export function compareRows(a: GhostRow, b: GhostRow): number {
   return Number(b.done) - Number(a.done)
-    || (a.done ? rightAnswers(b.ok) - rightAnswers(a.ok) || totalMs(a.ms) - totalMs(b.ms) : 0)
+    || (a.done ? b.score - a.score || a.ms - b.ms : 0)
     || a.at - b.at;
 }
 

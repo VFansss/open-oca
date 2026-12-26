@@ -8,8 +8,22 @@ export type LimitKind = 'rooms_per_hour' | 'open_rooms' | 'connections' | 'rate'
 
 const HOUR = 3_600_000, MINUTE = 60_000;
 
+/**
+ * The network an address belongs to, the key of every limit: an IPv4 address, or the first 64
+ * bits of an IPv6 one, since one home or one phone can use every address inside them.
+ */
+export function networkOf(ip: string): string {
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (v4) return v4[1];
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('%')[0].toLowerCase().split('::');
+  const left = head ? head.split(':') : [], right = tail ? tail.split(':') : [];
+  const all = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${all.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 /** Times in a sliding window, per key. */
-class Window {
+export class Window {
   private readonly hits = new Map<string, number[]>();
   constructor(private readonly ms: number) {}
 

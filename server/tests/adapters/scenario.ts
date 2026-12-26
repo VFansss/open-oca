@@ -2,6 +2,7 @@
 // Cloudflare, a room is created over HTTP, host and guest talk through the relay, a missing
 // room says so, and the monitor answers only with its token.
 import { expect } from 'vitest';
+import { guid, newGhost } from '../core/fixtures';
 
 export const TOKEN = 'test-token';
 
@@ -90,4 +91,74 @@ export async function publicRoom(http: string, version: number): Promise<void> {
   await expect.poll(listed, { timeout: 5000 }).toMatchObject({ ...listing, code });
   host.ws.close();
   await expect.poll(listed, { timeout: 5000 }).toBeUndefined();
+}
+
+const post = (url: string, body: unknown): Promise<Response> =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+const monitor = async (http: string, path: string): Promise<Record<string, unknown>> =>
+  await (await fetch(`${http}/monitor/api/${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json() as Record<string, unknown>;
+
+/** GDD 33 AC-05, AC-09, AC-18: launched, accepted, finished, read back, and all of it in the monitor. */
+export async function ghostChallenge(http: string): Promise<void> {
+  const made = await post(`${http}/ghosts`, newGhost());
+  expect(made.status).toBe(201);
+  expect(made.headers.get('access-control-allow-origin')).toBe('*');
+  expect(made.headers.get('x-content-type-options')).toBe('nosniff');
+  const { code } = await made.json() as { code: string };
+  const url = `${http}/ghosts/${code}`;
+  expect(await (await fetch(url)).json()).toMatchObject({ code, questions: newGhost().questions, board: [{ name: 'Anna', score: 5, ms: 15_000, by: true }] });
+
+  const started = await post(`${url}/start`, { guid: guid(2), name: 'Marco', figure: 'fox' });
+  expect(started.status).toBe(200);
+  expect(await started.json()).toMatchObject({ runs: [{ name: 'Anna', ok: '11111', by: true }] });
+  const again = await post(`${url}/start`, { guid: guid(2), name: 'Marco', figure: 'fox' });
+  expect([again.status, await again.json()]).toEqual([409, { refused: 'already_played' }]);
+  expect((await post(`${url}/start`, { guid: guid(3), name: 'Lia', figure: '' })).status).toBe(200);
+  expect(await (await post(`${url}/board`, { guid: guid(2) })).text()).not.toContain('moves');
+  const done = await post(`${url}/finish`, { guid: guid(2), moves: '0-030', ms: [10, 20, 30, 40, 50] });
+  expect(await done.json()).toMatchObject({ board: [{ name: 'Anna', answers: { moves: '01230' } }, { name: 'Marco', score: 3, you: true }, { name: 'Lia', done: false }] });
+
+  // The monitor: the three ghosts with their state, answers and times; no GUID, no address; nothing without the token.
+  const list = await monitor(http, 'ghosts') as unknown as Record<string, unknown>[];
+  expect(list.find(g => g.code === code)).toMatchObject({ by: 'Anna', questions: 5, started: 3, finished: 2 });
+  const detail = await monitor(http, `ghosts/${code}`);
+  expect(detail.runs).toMatchObject([
+    { name: 'Anna', by: true, done: true, ok: '11111', elapsed: null },
+    { name: 'Marco', by: false, done: true, ok: '10011', moves: '0-030', ms: [10, 20, 30, 40, 50], elapsed: expect.any(Number) },
+    { name: 'Lia', done: false, ended: null },
+  ]);
+  const said = JSON.stringify([list, detail, await monitor(http, 'events?n=100')]);
+  for (const secret of [guid(1), guid(2), guid(3), '127.0.0.1']) expect(said).not.toContain(secret);
+  expect(await monitor(http, 'live')).toMatchObject({ ghosts: expect.any(Number), storage: expect.any(Number) });
+  expect(Array.isArray(await monitor(http, 'rooms'))).toBe(true);
+  for (const path of ['ghosts', `ghosts/${code}`, 'rooms']) expect((await fetch(`${http}/monitor/api/${path}`)).status, path).toBe(401);
+}
+
+/** GDD 33 AC-16: a malformed, oversized or misplaced request is refused, and nothing kept changes. */
+export async function ghostRefuses(http: string): Promise<void> {
+  const { code } = await (await post(`${http}/ghosts`, newGhost({ guid: guid(4) }))).json() as { code: string };
+  const url = `${http}/ghosts/${code}`;
+  const before = await (await fetch(url)).text();
+  const answer = async (r: Promise<Response>) => { const x = await r; return [x.status, await x.json()]; };
+  expect(await answer(post(`${http}/ghosts`, '{'))).toEqual([400, { refused: 'bad_request' }]);
+  expect(await answer(post(`${http}/ghosts`, { ...newGhost(), score: 99 }))).toEqual([400, { refused: 'bad_request' }]);
+  expect(await answer(post(`${url}/start`, { guid: "' OR 1=1 --", name: 'x', figure: '' }))).toEqual([400, { refused: 'bad_request' }]);
+  expect(await answer(post(`${url}/finish`, { guid: guid(9), moves: '01230', ms: [1, 1, 1, 1, 1] }))).toEqual([409, { refused: 'not_started' }]);
+  expect(await answer(post(`${http}/ghosts`, ' '.repeat(20_000)))).toEqual([413, { refused: 'size' }]);
+  // The same without saying how long it is.
+  const stream = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < 20; i++) c.enqueue(new Uint8Array(1000).fill(32)); c.close(); } });
+  expect(await answer(fetch(`${http}/ghosts`, { method: 'POST', body: stream, duplex: 'half' } as RequestInit))).toEqual([413, { refused: 'size' }]);
+  expect(await answer(fetch(`${http}/ghosts/ZZZZZZ`))).toEqual([404, { refused: 'not_found' }]);
+  for (const [method, path] of [['GET', '/ghosts'], ['DELETE', `/ghosts/${code}`], ['PUT', `/ghosts/${code}/start`]]) expect((await fetch(`${http}${path}`, { method })).status, `${method} ${path}`).toBe(404);
+  expect(await (await fetch(url)).text()).toBe(before);
+}
+
+/** GDD 33 AC-12: past its time a challenge is deleted with nobody asking for it. Needs a server whose challenges live a few seconds. */
+export async function ghostExpires(http: string): Promise<void> {
+  const { code, expires } = await (await post(`${http}/ghosts`, newGhost({ guid: guid(5) }))).json() as { code: string; expires: number };
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, expires - Date.now())));
+  // Only the monitor is read here, and reading it deletes nothing.
+  await expect.poll(async () => ((await monitor(http, 'summary?range=day')).totals as Record<string, number>).ghost_expired ?? 0, { timeout: 15_000, interval: 1000 }).toBeGreaterThan(0);
+  expect((await fetch(`${http}/ghosts/${code}`)).status).toBe(404);
+  expect((await fetch(`${http}/monitor/api/ghosts/${code}`, { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(404);
 }

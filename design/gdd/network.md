@@ -288,7 +288,9 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     (decisione 4 dell'ADR) e tiene il **monitoraggio** (live, oggi, 7 e 30
     giorni, ultimi eventi), senza salvare IP, nomi o messaggi. Chi ospita gli
     segnala inizio e fine delle partite e il percorso di ogni ospite (relay o
-    diretto), solo per il monitoraggio.
+    diretto), solo per il monitoraggio. Dal 2026-12-26 tiene anche le sfide a
+    distanza (GDD 33), con i nomi di chi le gioca, per 21 giorni; il monitor ha
+    le schede Stanze e Sfide (ADR-0015, decisioni 15 e 16).
 
 ### Messaggi (protocollo 5)
 

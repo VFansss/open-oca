@@ -158,8 +158,7 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
 9. **Vive 21 giorni dalla creazione**, poi il server cancella tutto e il link dice "sfida
    scaduta". Chi ha già premuto "Gioca" alla scadenza finisce la partita, senza classifica.
 10. **Quando si può giocare**: il pack ha tutte le domande della sfida, con lo stesso testo e
-    le stesse risposte nella lingua base (l'impronta copre solo quelle), e il replay delle
-    scelte di chi l'ha creata dà il punteggio scritto. Altrimenti la classifica si legge
+    le stesse risposte nella lingua base (l'impronta copre solo quelle). Altrimenti la classifica si legge
     ancora, ma non si gioca. Le versioni di gioco e pack servono a spiegarlo.
 11. **Una patch corregge solo bug**; funzioni nuove e cambi di regole alzano il `minor`
     (utente, 2026-12-26). Anche la correzione di un bug alza il `minor` se, a parità di
@@ -184,9 +183,11 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
     | finire al posto di un altro, o due volte | `finish` solo per un GUID che ha fatto `start`, una volta; il GUID vale come una password: sul server c'è solo il suo hash con il codice della sfida, quindi un database copiato non permette di impersonare nessuno |
     | due `start` insieme | prenotazione in una sola scrittura con chiave unica (sfida, giocatore) |
     | vedere le risposte prima di giocare | le scelte altrui solo a un GUID che ha finito; `GET` non le contiene mai |
-    | punteggio inventato | il gioco rigioca le scelte e scarta le righe che non tornano; il server confronta il tempo dichiarato con quello passato da `start` a `finish` e rifiuta un tempo più lungo |
-    | indovinare i codici | codice casuale crittografico; tetto di letture per IP; stessa risposta per "mai esistita" e "cancellata" |
-    | riempire il disco o la quota | tetti per IP al giorno, per sfida e in tutto; oltre la soglia giornaliera di ADR-0013 niente sfide nuove |
+    | punteggio inventato | nessuno manda un punteggio: il server conta le giuste dalle scelte (l'ordine delle risposte dice qual è la prima del pack, quella giusta) e rifiuta un tempo più lungo di quello passato da `start` a `finish` |
+    | indovinare i codici | codice casuale crittografico; tetto di chiamate per rete al minuto; stessa risposta per "mai esistita" e "cancellata" |
+    | riempire il disco o la quota | tetti per rete al giorno (sfide create e tentativi iniziati), per sfida e in tutto; oltre la soglia giornaliera di ADR-0013 niente sfide nuove |
+    | aggirare i tetti cambiando indirizzo | una rete IPv6 conta per i primi 64 bit, qui e per le stanze; il conto del giorno resta nel database, perché su Cloudflare la memoria si svuota quando l'hub dorme |
+    | codice nella pagina del monitor | lo script è un file a parte e la pagina ammette solo quello (`Content-Security-Policy`); niente altri server, niente riquadri in altre pagine |
     | link malevolo | `#ghost=` e `?pack=` controllati prima dell'uso; oggi `pack` vale solo un id incluso, mai un indirizzo |
 
     Resta fuori, accettato: chi gioca può leggere le risposte giuste nel pack, dichiarare un
@@ -194,13 +195,15 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
 16. **Il monitor mostra tutto ciò che il server tiene**, con lo stesso token di ADR-0013:
     - **Sfide**: codice, chi l'ha lanciata, versione del gioco, pack, regolamento e tema,
       domande, quando è nata, quando scade, quanti hanno iniziato e finito;
-    - **dentro una sfida**, i ghost: nome, figura, stato (in corso, finita, non finita),
+    - **dentro una sfida**, i ghost: nome, figura, finita o non finita e quando è iniziata,
       giuste, tempo, risposta e tempo di ogni domanda, tempo dichiarato accanto a quello reale;
     - **Stanze**: quelle aperte, una per riga, e quelle nella lobby pubblica (oggi solo i conteggi);
     - **conteggi** delle sfide (create, iniziate, finite, scadute, rifiutate e perché) nelle
       schede che ci sono già, e lo spazio occupato dal database.
 
     Non mostra GUID e IP: il primo è la password di un giocatore, il secondo non si conserva.
+    Del secondo resta solo, per il conto del giorno, un'impronta che cambia ogni giorno, fatta
+    con una chiave che non è nel database, e cancellata il giorno dopo.
 
 ### Architecture Diagram
 ```
@@ -220,13 +223,16 @@ interface Suitability { ok: boolean; reason?: Unsuitable; sameLuck: number; skil
 function suitability(pack: Pack, ruleset: string, tuning: AiTuning, limits: GhostLimits): Suitability;
 function replayGhost(pack: Pack, g: { setup: string; questions: Question[]; moves: string }): Director | null;
 
-// server/src/core/ghost.ts — puro, con i due adattatori di ADR-0013
+// server/src/core/ghost-protocol.ts, ghosts.ts, ghost-http.ts — puri, con i due adattatori di ADR-0013
 type Question = { id: string; order: number[] };
-type Run = { name: string; figure: string; ok: string /* "1101…" */; ms: number[] };
-// POST /ghosts               { guid, game, setup, questions, check, moves, run } → { code, expires }
-// GET  /ghosts/:code         → { game, setup, questions, check, expires, by, board: { name, score, ms }[] }
-// POST /ghosts/:code/start   { guid, name } → { runs: Run[] } | already_played | full | expired
-// POST /ghosts/:code/finish  { guid, moves, run } → { board, runs, moves di tutti }
+type Run = { name: string; figure: string; ok: string /* "1101…" */; ms: number[]; at: number; by?: true };
+type Row = { name; figure; done: boolean; score; ms; at; by?: true; you?: true; answers?: { ok; moves; ms } };
+type View = { code; game; setup; questions; check; created; expires; board: Row[] };
+// POST /ghosts               { guid, name, figure, game, setup, questions, check, moves, ms } → { code, expires }
+// GET  /ghosts/:code         → View, senza `answers`
+// POST /ghosts/:code/start   { guid, name, figure } → { runs: Run[] } | already_played | full | not_found
+// POST /ghosts/:code/finish  { guid, moves, ms } → View con `answers`; la stessa richiesta due volte dà la stessa risposta
+// POST /ghosts/:code/board   { guid } → View, con `answers` solo se quel GUID ha finito
 ```
 
 ### Implementation Guidelines
@@ -239,7 +245,7 @@ type Run = { name: string; figure: string; ok: string /* "1101…" */; ms: numbe
 - Il GUID e l'IP must never comparire in una risposta, nel monitor o nei log; il GUID must never
   essere salvato in chiaro.
 - Ogni riga della tabella della decisione 15 must avere un test che prova l'attacco, sui due adattatori.
-- Il gioco must ricalcolare dalle scelte il punteggio di ogni riga e scartare quelle che non tornano.
+- Il server must contare le giuste dalle scelte e must never accettare un punteggio.
 - Il ghost must never entrare nel regista della partita in corso: è solo presentazione.
 
 ## Alternatives Considered

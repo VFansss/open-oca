@@ -8,6 +8,18 @@ import type { Counts, MonitorEvent, MonitorEventKind, RoomReport } from './event
 /** The one thing the monitor needs from a database. */
 export interface Sql {
   exec(sql: string, ...params: (string | number | null)[]): Record<string, unknown>[];
+  /** The bytes the database takes, when the platform says so. */
+  size?(): number;
+}
+
+/** A room open now, from its last report. */
+export interface OpenRoom {
+  readonly room: string;
+  readonly guests: number;
+  readonly direct: number;
+  readonly relay: number;
+  /** When it last reported. */
+  readonly at: number;
 }
 
 /** A range of the summary: today (by hour), the last 7 or 30 days (by day). UTC. */
@@ -36,6 +48,8 @@ export interface Live {
   readonly requestsToday: number;
   readonly providerLimit: number;
   readonly softLimit: number;
+  /** The bytes the server's database takes; null when unknown. */
+  readonly storage: number | null;
 }
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -88,15 +102,20 @@ export class Monitor {
     return this.requestsToday() >= this.cfg.dailySoftLimit;
   }
 
+  /** The rooms open now, one by one, the last heard from first. */
+  rooms(): OpenRoom[] {
+    this.forgetLost();
+    return this.sql.exec('SELECT room, guests, direct, relay, at FROM live ORDER BY at DESC, room').map(r => (
+      { room: String(r.room), guests: Number(r.guests), direct: Number(r.direct), relay: Number(r.relay), at: Number(r.at) }));
+  }
+
   /** The rooms open now, from their last reports. */
   live(): Live {
     const now = this.now();
-    // A quiet room sends no report and is still open; one not heard from for longer than a room
-    // can live ended without saying so (a crash).
-    this.sql.exec('DELETE FROM live WHERE at < ?', now - this.cfg.liveMs);
+    this.forgetLost();
     const row = this.sql.exec('SELECT COUNT(*) AS rooms, COALESCE(SUM(guests), 0) AS guests, COALESCE(SUM(direct), 0) AS direct, COALESCE(SUM(relay), 0) AS relay FROM live')[0] ?? {};
     const rooms = Number(row.rooms ?? 0), guests = Number(row.guests ?? 0), direct = Number(row.direct ?? 0), relay = Number(row.relay ?? 0);
-    return { at: now, rooms, guests, direct, relay, requestsToday: this.requestsToday(), providerLimit: this.cfg.providerDailyRequests, softLimit: this.cfg.dailySoftLimit };
+    return { at: now, rooms, guests, direct, relay, requestsToday: this.requestsToday(), providerLimit: this.cfg.providerDailyRequests, softLimit: this.cfg.dailySoftLimit, storage: this.sql.size?.() ?? null };
   }
 
   /** Today by hour, or the last 7 or 30 days by day (today included). */
@@ -128,6 +147,11 @@ export class Monitor {
   /** Forgets the hours older than `days` days. */
   prune(): void {
     this.sql.exec('DELETE FROM hourly WHERE hour < ?', hourOf(dayStart(this.now()) - this.cfg.days * DAY));
+  }
+
+  /** A quiet room sends no report and is still open; one not heard from for longer than a room can live ended without saying so (a crash). */
+  private forgetLost(): void {
+    this.sql.exec('DELETE FROM live WHERE at < ?', this.now() - this.cfg.liveMs);
   }
 
   private bump(metric: string, n: number, at: number): void {

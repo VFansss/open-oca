@@ -7,6 +7,9 @@ import { Database } from 'bun:sqlite';
 import type { Server, ServerWebSocket } from 'bun';
 import type { ServerConfig } from '../core/config';
 import { CORS, HEALTH, lobbiesAnswer, roomAnswer, roomPath } from '../core/http';
+import { ghostAnswer, readGhostRequest, type HttpRequest } from '../core/ghost-http';
+import { ghostRoute } from '../core/ghost-protocol';
+import { Ghosts } from '../core/ghosts';
 import { Hub } from '../core/hub';
 import { Lobby } from '../core/lobby';
 import { Monitor, type Sql } from '../core/monitor';
@@ -51,13 +54,24 @@ interface Conn {
 
 const SWEEP_MS = 60_000;
 
+/** SHA-256 in hex. */
+const digest = async (text: string): Promise<string> => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toString('hex');
+const random = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
+
 /** Starts the server; it listens once this returns. */
 export function startServer(o: BunServerOptions): RunningServer {
   const cfg = o.config, now = o.now ?? Date.now;
   const db = new Database(o.dbPath ?? ':memory:');
-  const sql: Sql = { exec: (text, ...params) => db.query(text).all(...params) as Record<string, unknown>[] };
+  // What is deleted is overwritten too: an expired challenge leaves nothing in the file (ADR-0015 decision 9).
+  db.run('PRAGMA secure_delete = ON');
+  const sql: Sql = {
+    exec: (text, ...params) => db.query(text).all(...params) as Record<string, unknown>[],
+    size: () => (db.query('SELECT page_count * page_size AS n FROM pragma_page_count(), pragma_page_size()').get() as { n: number }).n,
+  };
   const monitor = new Monitor(sql, cfg.monitor, now);
-  const hub = new Hub(cfg, monitor, n => crypto.getRandomValues(new Uint8Array(n)), now, new Lobby(sql, cfg.lobby, now));
+  // Without a monitor token the quotas' secret is drawn at each start: it only has to be out of the database.
+  const pepper = o.monitorToken || Buffer.from(random(32)).toString('hex');
+  const hub = new Hub(cfg, monitor, random, now, new Lobby(sql, cfg.lobby, now), new Ghosts(sql, cfg.ghosts, monitor, now, random, digest, pepper));
   const rooms = new Map<string, Room>();
   const port = (code: string): RoomPort => ({
     now,
@@ -89,6 +103,12 @@ export function startServer(o: BunServerOptions): RunningServer {
     ws.close(1008, reason);
   };
 
+  /** A request under `/ghosts` (ADR-0015). */
+  const ghost = async (req: Request, path: string, ip: string): Promise<Response> => {
+    const r = await readGhostRequest(req as unknown as HttpRequest, path, cfg.ghosts);
+    return respond(ghostAnswer(r === null ? { refused: 'not_found' } : 'refused' in r ? hub.ghosts.refuse(r.refused) : await hub.ghosts.handle(r, ip)));
+  };
+
   const server = Bun.serve<Conn>({
     port: o.port ?? 8787,
     hostname: o.host ?? '127.0.0.1',
@@ -102,6 +122,7 @@ export function startServer(o: BunServerOptions): RunningServer {
       }
       if (req.method === 'GET' && url.pathname === '/health') return respond(HEALTH);
       if (req.method === 'GET' && url.pathname === '/lobbies') return respond(lobbiesAnswer(hub.lobbies()));
+      if (ghostRoute(req.method, url.pathname)) return ghost(req, url.pathname, ipOf(req, srv));
       const code = roomPath(url.pathname);
       if (code && req.headers.get('upgrade')?.toLowerCase() === 'websocket') {
         // Refused connections are upgraded too, so the client reads why before the close.
@@ -109,7 +130,7 @@ export function startServer(o: BunServerOptions): RunningServer {
         const data: Conn = { code, key: url.searchParams.get('key'), version: Number(url.searchParams.get('v')), ...(limited ? { refused: 'limit' as const } : {}) };
         return srv.upgrade(req, { data }) ? undefined : respond({ status: 400, type: 'text/plain', body: 'upgrade' });
       }
-      const answer = req.method === 'GET' ? monitorRequest(url.pathname, n => url.searchParams.get(n), req.headers.get('authorization'), () => monitor, o.monitorToken) : null;
+      const answer = req.method === 'GET' ? monitorRequest(url.pathname, n => url.searchParams.get(n), req.headers.get('authorization'), () => hub, o.monitorToken) : null;
       return respond(answer ?? { status: 404, type: 'application/json', body: '{"error":"not_found"}' });
     },
     websocket: {
@@ -133,7 +154,8 @@ export function startServer(o: BunServerOptions): RunningServer {
   let lastSweep = now();
   const timer = setInterval(() => {
     for (const room of [...rooms.values()]) room.tick();
-    if (now() - lastSweep >= SWEEP_MS) { hub.sweep(); lastSweep = now(); }
+    // On its minute, or as soon as a challenge expires (ADR-0015 decision 9).
+    if (now() - lastSweep >= SWEEP_MS || (hub.ghosts.nextExpiry() ?? Infinity) <= now()) { hub.sweep(); lastSweep = now(); }
   }, o.tickMs ?? 5000);
 
   const host = server.hostname ?? '127.0.0.1';
@@ -149,5 +171,5 @@ export function startServer(o: BunServerOptions): RunningServer {
 }
 
 function respond(a: ApiAnswer): Response {
-  return new Response(a.status === 204 ? null : a.body, { status: a.status, headers: { ...CORS, 'Content-Type': a.type, 'Cache-Control': 'no-store' } });
+  return new Response(a.status === 204 ? null : a.body, { status: a.status, headers: { ...CORS, ...a.headers, 'Content-Type': a.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }

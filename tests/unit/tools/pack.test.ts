@@ -94,13 +94,11 @@ describe('npm run pack (GDD 26 rule 11)', () => {
   });
 
   it('ADR-0015 decision 3: a Ruleset that asks for a ghost challenge and does not suit one gets the game\'s own warning', async () => {
-    const asking = (ruleset: string): Map<string, Uint8Array> => {
-      const folder = new Map(bundledPackFiles('openoca')!);
-      const path = `rulesets/${ruleset}.json`;
-      folder.set(path, strToU8(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(folder.get(path))), ghost_challenge: true })));
-      return folder;
-    };
-    const r = await buildPack(asking('coop-all'), opts);
+    // A small pack over openoca, so nothing big is zipped: only one of its Rulesets is its own.
+    const folder = stickPackFiles(1, { texture: 16 });
+    const own = JSON.parse(new TextDecoder().decode(bundledPackFiles('openoca')!.get('rulesets/coop-all.json')));
+    folder.set('rulesets/coop-all.json', strToU8(JSON.stringify({ ...own, ghost_challenge: true })));
+    const r = await buildPack(folder, { ...opts, ghost: { ...opts.ghost, limits: { ...opts.ghost.limits, pairs: 50 } } });
     if (!r.ok) throw new Error(JSON.stringify(r.problems));
     // The pack's own challenge suits: only the one asked for here is warned about.
     expect(r.warnings.filter(w => w.path === 'ghost_challenge').map(w => [w.code, w.file, w.params.reason])).toEqual([['ghost_challenge_unsuitable', 'rulesets/coop-all.json', 'luck_differs']]);

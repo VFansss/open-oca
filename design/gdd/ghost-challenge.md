@@ -156,7 +156,9 @@ quiz di prova con 12 domande: 100% e 0,99.
 | `ghosts.days` | `server/config.json` | 21 | 1–60 | vita di una sfida |
 | `ghosts.players_max` | `server/config.json` | 100 | 10–500 | spazio per sfida |
 | `ghosts.per_ip_per_day` | `server/config.json` | 20 | 1–100 | abusi |
-| `ghosts.reads_per_ip_per_minute` | `server/config.json` | 30 | 10–120 | codici indovinati a tentativi |
+| `ghosts.starts_per_ip_per_day` | `server/config.json` | 50 | 5–500 | una sfida riempita da uno solo |
+| `ghosts.calls_per_ip_per_minute` | `server/config.json` | 30 | 10–120 | codici indovinati a tentativi |
+| `ghosts.body_max_kb`, `ghosts.name_max` | `server/config.json` | 8; 20 | 4–64; 8–24 | richieste enormi; nomi lunghi |
 | `ghosts.max_total` | `server/config.json` | 5000 | 100–50000 | spazio di tutte le sfide |
 
 ## Visual/Audio Requirements

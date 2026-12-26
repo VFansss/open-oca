@@ -1,19 +1,11 @@
 // ADR-0013 decision 4 and GDD 6 AC-22: the front door counts rooms and connections per network,
 // stops new rooms past the daily ceiling, and frees a creator's slot when the room closes.
 import { describe, expect, it } from 'vitest';
-import { Hub } from '../../src/core/hub';
-import { Lobby } from '../../src/core/lobby';
-import { Monitor } from '../../src/core/monitor';
-import { CONFIG, Clock, counterBytes, memorySql } from './fixtures';
+import { CONFIG, makeHub } from './fixtures';
 
 const HOUR = 3_600_000;
 
-function setup(cfg = CONFIG) {
-  const clock = new Clock();
-  const monitor = new Monitor(memorySql(), cfg.monitor, clock.now);
-  const lobby = new Lobby(memorySql(), cfg.lobby, clock.now);
-  return { clock, monitor, lobby, hub: new Hub(cfg, monitor, counterBytes(), clock.now, lobby) };
-}
+const setup = makeHub;
 
 describe('Hub', () => {
   it('creates a room with a code, a host key and no guests yet', () => {

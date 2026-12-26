@@ -42,7 +42,7 @@ for (const [name, type, device] of [['firefox', firefox, 'Desktop Firefox'], ['w
 }
 
 /** The specs of the online run (playwright.online.config.ts), left out of this one. */
-export const ONLINE_SPECS = ['online.spec.ts', 'debug-mode.spec.ts'];
+export const ONLINE_SPECS = ['online.spec.ts', 'debug-mode.spec.ts', 'monitor.spec.ts'];
 
 export const chromium: Project['use'] = {
   viewport: { width: 1280, height: 720 },

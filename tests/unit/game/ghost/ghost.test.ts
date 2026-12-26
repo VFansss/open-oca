@@ -170,11 +170,11 @@ describe('a challenge nobody should trust (ADR-0015 decision 15)', () => {
 });
 
 describe('ranking and ghosts (GDD 33, G1 and G2)', () => {
-  const row = (ok: string, ms: number[], done = true, at = 0): GhostRow => ({ ok, ms, done, at });
+  const row = (score: number, ms: number, done = true, at = 0): GhostRow => ({ done, score, ms, at });
 
   it('AC-07: more right answers first, then less time, then who ended first; not finished last', () => {
-    const best = row('111', [9, 9, 9]), quick = row('110', [1, 2, 3], true, 5), first = row('011', [2, 2, 2], true, 1), slow = row('101', [4, 4, 4]), left = row('111', [1, 1, 1], false);
-    expect([left, slow, quick, best, first].sort(compareRows)).toEqual([best, first, quick, slow, left]);
+    const best = row(3, 27), quick = row(2, 6, true, 5), first = row(2, 6, true, 1), slow = row(2, 12), left = row(0, 0, false, 9), leftFirst = row(0, 0, false, 8);
+    expect([left, slow, quick, best, leftFirst, first].sort(compareRows)).toEqual([best, first, quick, slow, leftFirst, left]);
   });
 
   it('AC-08: 4 s, 6 s and 5 s; at 11 s the ghost is on tile 3', () => {
