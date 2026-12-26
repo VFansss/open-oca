@@ -63,9 +63,12 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
 **Accettarla**
 
 7. **Aprire il link** mostra: chi sfida, tema, quante domande, classifica (nome, giuste,
-   tempo), giorni rimasti, il campo del nome e "Gioca". Sotto: "Hai un solo tentativo."
-8. **Il tentativo si consuma con "Gioca".** Uscire o chiudere la pagina non lo annulla: si
-   riprende dalla domanda dopo, quella aperta è persa.
+   tempo), giorni rimasti, il campo del nome e "Gioca". Sotto: "Hai un solo tentativo: se
+   chiudi la pagina è perso."
+8. **"Gioca" dice subito al server "X ha iniziato la sfida"**: da lì il tentativo è usato.
+   Chi chiude, ricarica o esce **non riprende** e non rigioca: in classifica resta in fondo
+   come "Non finita", senza punti e senza fantasma. "Esci" dal menu di pausa chiede conferma
+   e lo dice; chiudendo la pagina avvisa il browser, dove lo permette (utente, 2026-12-26).
 9. **I fantasmi** sono chi ha lanciato la sfida e i migliori della classifica, al massimo 5.
    Ognuno ha sopra nome e giuste fino a lì. Corrono sul tuo tempo (G2). Si vede se hanno
    risposto bene, **mai cosa**, finché non hai finito.
@@ -78,7 +81,7 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
     (principale), Nuova sfida e Torna alla lobby.
 12. **"Le tue sfide"** nel menu principale c'è appena ne hai una: quelle lanciate e quelle
     giocate, con posto, giorni rimasti e quanti hanno giocato. Da lì si riaprono codice e
-    classifica, o si riprende un tentativo lasciato a metà.
+    classifica.
 13. **Dopo 21 giorni dalla creazione** il server cancella tutto e il link dice "Questa sfida è scaduta".
 
 ### States and Transitions
@@ -86,9 +89,9 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
 | Stato di un tentativo | Passa a | Quando |
 |---|---|---|
 | Nessuno | In corso | "Gioca", confermato dal server |
-| In corso | In corso | pagina chiusa e riaperta: la domanda aperta è persa |
+| In corso | Non finita | pagina chiusa o ricaricata, uscita dalla partita |
 | In corso | Da inviare | ultima domanda, server non raggiungibile |
-| In corso, Da inviare | Fatto | il server ha il risultato |
+| In corso, Da inviare | Finita | il server ha il risultato |
 | Qualsiasi | Scaduto | 21 giorni dalla creazione |
 
 ### Interactions with Other Systems
@@ -106,7 +109,7 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
 ## Formulas
 
 **G1 — Classifica.** Ordine per `giuste` decrescente, poi `tempo = Σ ms_i` crescente, poi chi
-ha finito prima. `ms_i` va dalla comparsa della domanda alla scelta; scaduta = il limite intero.
+ha finito prima; le "Non finite" in fondo. `ms_i` va dalla comparsa della domanda alla scelta; scaduta = il limite intero.
 
 **G2 — Casella di un fantasma.** Con `T` = il tuo tempo di risposta fino a ora, domanda aperta compresa:
 
@@ -122,7 +125,9 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **Server irraggiungibile su "Gioca"**: chi accetta non parte e lo sa; il tentativo resta.
   Chi lancia può giocare: il codice arriva quando il server risponde.
 - **Server irraggiungibile alla fine**: il risultato resta nel browser e si rimanda da solo; "Le tue sfide" dice "Da inviare".
-- **Due schede con la stessa sfida**: gioca l'ultima aperta, l'altra lo dice e si ferma.
+- **Due schede con la stessa sfida**: la seconda trova il tentativo già usato e vede la classifica.
+- **Chi lancia chiude a metà**: non nasce nessuna sfida; può giocarne un'altra, con altre domande.
+- **Il telefono ricarica la pagina da solo** mentre si è in un'altra app: vale come chiusa. L'avviso prima di "Gioca" serve anche a questo.
 - **Scade mentre giochi**: finisci e vedi il tuo risultato, senza classifica.
 - **Il pack ha cambiato una delle domande**: la classifica si legge, "Gioca" non c'è e una riga dice perché.
 - **Manca il pack**: il gioco dice nome e versione.
@@ -170,8 +175,8 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **AC-02** — **GIVEN** la stessa sfida, **WHEN** due giocatori rispondono in modo diverso, **THEN** vedono le stesse domande con le risposte nello stesso ordine.
 - **AC-03** — **GIVEN** una sfida aperta, **WHEN** il pack riceve una domanda nuova o una traduzione corretta, **THEN** si gioca ancora, uguale; **WHEN** cambia una delle sue domande, **THEN** si legge soltanto.
 - **AC-04** — **GIVEN** una domanda aperta, **WHEN** si mette in pausa o si nasconde la scheda per 5 s, **THEN** il tempo conta quei 5 s e può scadere.
-- **AC-05** — **GIVEN** un GUID che ha premuto "Gioca", **WHEN** riapre il link, **THEN** riprende o vede la classifica, e il server rifiuta un secondo inizio.
-- **AC-06** — **GIVEN** un tentativo a metà della domanda 5, **WHEN** si ricarica la pagina, **THEN** la 5 è sbagliata e si riparte dalla 6.
+- **AC-05** — **GIVEN** un GUID che ha premuto "Gioca", **WHEN** riapre il link, **THEN** vede la classifica, e il server rifiuta un secondo inizio.
+- **AC-06** — **GIVEN** un tentativo a metà della domanda 5, **WHEN** si ricarica la pagina, **THEN** non si riprende e in classifica si è in fondo come "Non finita".
 - **AC-07** — **GIVEN** pari risposte giuste, **WHEN** si ordina la classifica, **THEN** è prima chi ha il tempo più basso.
 - **AC-08** — **GIVEN** l'esempio di G2, **WHEN** `T` è 11 s, **THEN** il fantasma è sulla casella 3.
 - **AC-09** — **GIVEN** chi non ha finito, **WHEN** chiede la sfida al server, **THEN** nessuna risposta contiene scelte, GUID o IP degli altri.

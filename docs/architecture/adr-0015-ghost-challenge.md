@@ -150,8 +150,8 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
    servono ai fantasmi; **le scelte solo a chi ha finito**, perché contengono le risposte.
 8. **Un tentativo per GUID.** È un UUID casuale creato dal gioco e tenuto nel browser, mai
    un'impronta calcolata dal dispositivo. Il tentativo si prenota sul server premendo
-   "Gioca"; se la pagina si chiude **riprende** da dov'era, con la domanda aperta persa. Chi
-   ha creato la sfida l'ha già giocata.
+   "Gioca"; se la pagina si chiude **è perso**: niente ripresa, e in classifica resta "Non
+   finita" (utente, 2026-12-26). Chi ha creato la sfida l'ha già giocata.
 9. **Vive 21 giorni dalla creazione**, poi il server cancella tutto e il link dice "sfida
    scaduta". Chi ha già premuto "Gioca" alla scadenza finisce la partita, senza classifica.
 10. **Quando si può giocare**: il pack ha tutte le domande della sfida, con lo stesso testo e
@@ -301,8 +301,8 @@ ricevere `ghost_challenge: true` dopo, con il loro punteggio. ADR-0013 riceve le
 - Unit: una partita di prova su un pack fisso con l'hash scritto nel test (regola 11).
 - Server, sui due adattatori: secondo `start` dello stesso GUID rifiutato; scelte altrui solo
   dopo `finish`; dopo 21 giorni non resta niente.
-- E2E: gioco, condivido, apro il link in un altro browser, ricarico a metà e riprendo, vedo la
-  classifica; riapro e non posso rigiocare; Invio sui risultati non li chiude.
+- E2E: gioco, condivido, apro il link in un altro browser, vedo la classifica; riapro e non
+  posso rigiocare; chi ricarica a metà risulta "Non finita"; Invio sui risultati non li chiude.
 - Dispositivo: durata della simulazione sul Nord 2 senza scatti visibili.
 
 ## Related
