@@ -6,7 +6,7 @@
 
 - **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Gold / Post-Launch
-- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
+- **Lavoro**: per caselle, senza sprint né storie ("build over ceremony", decisione dell'utente 2026-12-07)
 
 ## Milestone Goal
 
@@ -19,13 +19,13 @@ per la community di creare e condividere pack. Alla fine si può pubblicare.
 Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `[ ]` da fare.
 
 - [ ] Modalità endless (sistema 15) progettata, costruita e provata
-- [ ] L'oca master (sistema 29): lancia eventi durante la partita e passa il ruolo a un altro giocatore *(spostata dall'Alpha il 2026-12-14: "sono in dubbio se vale la pena"; va con i pack della community)*
+- [-] L'oca master (sistema 29): lancia eventi durante la partita e passa il ruolo a un altro giocatore. *Annullata (decisione dell'utente 2026-12-26).*
 - [~] Pack base openoca completo, con asset a licenza libera verificata: due tabelloni, sei temi, colonna sonora accreditata (`CREDITS.md`); mancano le mappe e gli imprevisti previsti dal concept e gli asset 3D definitivi (Meshy, spostati qui dal Vertical Slice)
 - [x] Almeno due temi oltre al pastello, ognuno valido per i controlli colore D1–D6 *(cinque: cyberpunk, fantasy, giappone, natale, spazio; e2e dei temi)*
 - [~] Un pack della community si crea, si valida e si carica da file o da link: formato e schemi per gli editor ci sono (`npm run schema`); manca il caricamento (pack-loading AC-11, spostato qui dal Vertical Slice il 2026-12-14; screens AC-10)
 - [ ] Camere di intermezzo: gli stacchi nei momenti forti (camera.md) *(dall'Alpha, decisione dell'utente 2026-12-26)*
 - [-] Server dedicato che fa da regista senza un giocatore (headless, ADR-0003). *Annullato (decisione dell'utente 2026-12-26): sta nella visione a lungo termine, in fondo. Il server delle stanze c'è (Cloudflare e Bun, ADR-0013).*
-- [ ] Prestazioni misurate sul Retroid Pocket 6 (performance AC-06) e validazione del pack sul Nord 2 (pack-format AC-28), rinviate qui dall'MVP
+- [ ] Prestazioni misurate sul Retroid Pocket 6 (performance AC-06) e validazione del pack sul Nord 2 (pack-format AC-28), rinviate qui dall'MVP; sul Nord 2 anche i fantasmi e il calcolo di idoneità delle sfide, senza scatti (ADR-0015)
 - [ ] `/release-checklist` completata
 - [ ] Nessun bug S1 o S2 aperto
 
@@ -36,7 +36,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 | Feature | Design Doc | Owner | Sprint Target | Status |
 |---------|-----------|-------|--------------|--------|
 | 15 Modalità endless | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| 29 Lancio di eventi dell'oca master | — (da scrivere) | utente + Claude | da pianificare | Not Started; spostato dall'Alpha |
+| ~~29 Lancio di eventi dell'oca master~~ | — | — | — | **Annullato** (utente, 2026-12-26) |
 | Pack base completo | pack-format.md | utente | da pianificare | da fare; i temi bastano così (utente, 2026-12-26) |
 | Pubblicazione (licenze, pagina, build) | — | utente | da pianificare | da fare |
 
@@ -74,6 +74,9 @@ Idee che restano scritte e non bloccano nessuna milestone (decisione dell'utente
 |------|------------|--------|-----------|-------|--------|
 | Due prodotti in uno (motore e gioco) | Alta | Alto | Pilastro 5: solo capacità generiche del motore | utente | aperto |
 | Mercato affollato | — | — | non studiato | utente | aperto |
+| Il divertimento (Pilastro 2) non è ancora provato con gli amici | Media | Alto | le due domande alla prima serata con gli amici, quando l'utente può; meglio prima di costruire il sistema 15 | utente | aperto (gate dell'Alpha) |
+| Endless: chi entra a metà riceve tutta la partita in un messaggio, e oltre 256 kB il server chiude la stanza | Media | Alto | una ADR prima del sistema 15 (messaggio a pezzi, o partita riassunta) | Claude | aperto (gate dell'Alpha) |
+| La CI prova solo test unitari, tipi e build: server e browser si provano a mano | Media | Medio | server e `@boot` nella CI come primo lavoro | Claude | aperto (gate dell'Alpha) |
 
 ## Dependencies
 
@@ -81,7 +84,7 @@ Idee che restano scritte e non bloccano nessuna milestone (decisione dell'utente
 
 | Dependency | Provider | Status | Risk if Delayed |
 |-----------|---------|--------|----------------|
-| Milestone 3 (Alpha) chiusa | — | futura | tutto slitta |
+| Milestone 3 (Alpha) chiusa | — | chiusa il 2026-12-26 (gate di milestone, CONCERNS accettati) | — |
 | Hosting del server delle stanze e della pagina | Cloudflare e GitHub Pages | scelto e in uso (ADR-0013) | — |
 
 ## Review Schedule

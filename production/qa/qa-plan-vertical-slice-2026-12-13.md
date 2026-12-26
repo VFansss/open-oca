@@ -64,7 +64,7 @@ Ogni prova ha un esito: **Passa**, **Non passa** (si apre un bug in
 - [-] **M-08 Gamepad vero** (AC-07, AC-08). Un pad Xbox o DualSense sul PC, e i
   controlli del Retroid Pocket 6. *Passa*: A gioca e tira, B mette in pausa, la
   croce sposta il focus. **Rinviata (utente, 2026-12-14): dopo la revisione di tutti i
-  comandi fisici (BUG-005, BUG-006).**
+  comandi fisici (BUG-005, BUG-006).** *Fatta dall'utente sul Retroid Pocket 6 il 2026-12-26.*
 - [-] **M-09 Lettore di schermo**. NVDA (Windows) o VoiceOver: menu, lobby, una
   carta. *Passa*: i pulsanti hanno un nome, la carta si legge, la partita si
   gioca da tastiera. **Tagliata (utente, 2026-12-14): non pianificata per il Vertical Slice.**

@@ -86,8 +86,8 @@ né la domanda che stava leggendo. Si torna, "3, 2, 1", e si riparte da dov'era.
 
 **Fuori da questa versione**
 
-15. **Passare ad altri la gestione** non c'è: va con l'oca master (sistema 29), alla Full
-    Vision dal 2026-12-14.
+15. **Passare ad altri la gestione** non c'è e non è previsto: andava con l'oca master
+    (sistema 29), annullato dall'utente il 2026-12-26.
 
 ## Formulas
 
@@ -127,7 +127,7 @@ ripartono sfasati quanto la rete: con 80 ms di ritardo e 3 s, chi ospita a 3,00 
 | 22 [Schermate](screens.md) | il menu di pausa (7) |
 | 30 [Ritmo](presentation-pacing.md) | il tavolo che si ferma, regola 7 |
 | 34 [Quiz](quiz-mode.md) | l'orologio della domanda |
-| 16 Spettatore, 29 Oca master | usano i ruoli |
+| 16 Spettatore | usa i ruoli |
 
 ## Tuning Knobs
 

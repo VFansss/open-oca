@@ -16,7 +16,7 @@ giocatori, eventi innescati dalle regole del pack, eventi lanciati dall'oca
 master) e li mostra in una timeline. Tutto ciò che il giocatore vede è una
 presentazione di un log di eventi numerato e riproducibile, che è anche la base
 del multiplayer P2P. I sistemi servono i cinque pilastri: *Un link, una partita*
-(1, 3, 6, 31), *L'imprevisto fa la storia* (9, 10, 29), *Le regole vivono nei
+(1, 3, 6, 31), *L'imprevisto fa la storia* (9, 10), *Le regole vivono nei
 pack* (2, 3, 32), *Leggero e bello ovunque* (17, 27, 30, 32) e *Il motore serve
 ogni versione* (2, 4, 10). Il prototipo (commit `3488a93`) copre in forma grezza
 quasi tutti i sistemi MVP: il lavoro MVP è soprattutto formalizzare e
@@ -24,12 +24,13 @@ rinforzare, non ripartire da zero.
 
 **Conteggio**: 36 sistemi — Core 8, Gameplay 16, Economy 1, Persistence 1, UI 6,
 Audio 1, Meta 3. Priorità: MVP 24, Vertical Slice 6 (con quiz e coop), Alpha 4,
-Full Vision 2.
+Full Vision 1 (il 29 è annullato).
 
 **Stato al 2026-12-26:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
 2026-12-25 (`production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`).
-Per l'Alpha 33 Ghost e 28 Ruoli sono progettati e costruiti (2026-12-26); per la Full
-Vision restano 15 Endless e 29 Lancio dell'oca master.
+L'Alpha è chiusa il 2026-12-26 con 33 Ghost e 28 Ruoli progettati e costruiti
+(`production/gate-checks/gate-alpha-full-vision-2026-12-26.md`); per la Full Vision resta 15
+Endless. Il 29, Lancio dell'oca master, è annullato (decisione dell'utente 2026-12-26).
 
 ### I sistemi in breve
 
@@ -104,10 +105,11 @@ Vision restano 15 Endless e 29 Lancio dell'oca master.
 27. **Prestazioni e budget mobile** *(inferito)* — Il budget (poligoni, luci,
     draw call, memoria) che tiene i 60 fps su telefono.
 28. **Ruoli e amministrazione della stanza** — Giocatore, spettatore, admin
-    (kick, ban, gestione AFK, pausa) e oca master (admin + eventi di gioco). Il
-    creatore della stanza è oca master di default e può delegare.
-29. **Lancio di eventi dell'oca master** — Il master inserisce eventi di gioco
-    scegliendo **quando**: in prospettiva, come prossimo loop o subito.
+    (kick, ban, gestione AFK, pausa). Admin è chi ha creato la stanza.
+29. ~~**Lancio di eventi dell'oca master**~~ — **Annullato** (decisione dell'utente
+    2026-12-26): nessuno lancia eventi a mano durante la partita. Gli eventi li lanciano le
+    caselle, le carte e le regole del pack (9, 10). "Oca master" resta il nome di chi scrive
+    il pack e le sue regole (14).
 30. **Ritmo di presentazione** — Quanto resta a schermo ogni evento: barra di
     avanzamento, pulsante "salta" (in basso a sinistra, del colore dell'evento),
     modalità turbo. Saltare accelera solo la propria schermata, mai la partita.
@@ -167,7 +169,7 @@ Vision restano 15 Endless e 29 Lancio dell'oca master.
 | 26 | Pipeline degli asset e licenze | Meta | MVP | Designed | [asset-pipeline.md](asset-pipeline.md) | 2 |
 | 27 | Prestazioni e budget mobile (inferred) | Meta | MVP | Designed | [performance.md](performance.md) | 25, 26 |
 | 28 | Ruoli e amministrazione della stanza | Gameplay | Alpha | Implemented (2026-12-26) | [room-roles.md](room-roles.md) | 6, 13 |
-| 29 | Lancio di eventi dell'oca master | Gameplay | Full Vision | Not Started | — | 1, 10, 28 |
+| 29 | ~~Lancio di eventi dell'oca master~~ | Gameplay | — | Annullato (decisione dell'utente 2026-12-26) | — | 1, 10, 28 |
 | 30 | Ritmo di presentazione | UI | MVP | Designed | [presentation-pacing.md](presentation-pacing.md) | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |
 | 32 | Temi e aspetto | UI | MVP | Designed | [themes.md](themes.md) | 2, 3, 25, 26 |
@@ -201,7 +203,7 @@ narrativa emergente, e non c'è progressione tra partite in questa fase.
 |------|------------|------------------|----------------|
 | **MVP** | Serve al ciclo di gioco: senza, non si verifica se gli imprevisti rendono divertente il dado (partite classiche da 5–10 minuti, decisione 2026-12-07) | MVP (concept: 1-2 mesi, ipotesi) | Design FIRST |
 | **Vertical Slice** | Una partita completa e bella: rete P2P, luci, audio, map rotation, accessibilità | v1 del concept | Design SECOND |
-| **Alpha** | Tutte le funzioni presenti in forma grezza: ruoli, oca master live, spettatore | v1 completa | Design THIRD |
+| **Alpha** | Tutte le funzioni presenti in forma grezza: ruoli, ghost challenge, spettatore (l'oca master live è annullata, 2026-12-26) | v1 completa | Design THIRD |
 | **Full Vision** | Contenuti e funzioni opzionali | Full Vision del concept | Design as needed |
 
 Due spostamenti decisi per coerenza: 25 Impostazioni e 26 Pipeline asset sono
@@ -245,7 +247,7 @@ già strutturato come dati.
 10. 6 Rete e regia — depends on: 1, 13
 11. 15 Modalità endless — depends on: 7, 11, 14
 12. 28 Ruoli e amministrazione della stanza — depends on: 6, 13
-13. 29 Lancio di eventi dell'oca master — depends on: 1, 10, 28
+13. ~~29 Lancio di eventi dell'oca master~~ — annullato
 14. 33 Ghost challenge: sfida a distanza in singolo — depends on: 1, 2, 11
 15. 34 Modalità quiz — depends on: 4, 7, 9, 10, 11, 12, 14, 15
 
@@ -267,10 +269,10 @@ già strutturato come dati.
 ### Colli di bottiglia e foglie
 
 - **Colli di bottiglia** (molti dipendenti, alto rischio): 1 Regista (8, 9, 10,
-  11, 12, 14, 6, 20, 21, 23, 29, 30, 33), 2 Formato pack, 4 Attributi, 13
+  11, 12, 14, 6, 20, 21, 23, 30, 33), 2 Formato pack, 4 Attributi, 13
   Giocatori, 17 Rendering, 30 Ritmo, 32 Temi.
 - **Foglie** (si progettano tardi a basso rischio): 15 Endless, 16 Spettatore,
-  24 Accessibilità, 29 Lancio eventi, 33 Ghost, 34 Quiz.
+  24 Accessibilità, 33 Ghost, 34 Quiz.
 
 ### Regola trasversale: l'ora del giorno è stato di partita
 
@@ -314,7 +316,7 @@ stessa ora.
 | 27 | 23 Audio e musica | Vertical Slice | Presentation | audio-director, sound-designer | S |
 | 28 | 24 Accessibilità | Vertical Slice | Polish | accessibility-specialist | M |
 | 29 | 28 Ruoli e amministrazione della stanza | Alpha | Feature | network-programmer, game-designer | M |
-| 30 | 29 Lancio di eventi dell'oca master | Full Vision | Feature | game-designer, ux-designer | M |
+| 30 | ~~29 Lancio di eventi dell'oca master~~ | annullato | Feature | — | — |
 | 31 | 16 Modalità spettatore | Alpha | Presentation | ux-designer, network-programmer | S |
 | 32 | 15 Modalità endless | Full Vision | Feature | game-designer | S |
 | 33 | 33 Ghost challenge: sfida a distanza in singolo | Alpha | Feature | game-designer, network-programmer | M |
@@ -331,7 +333,7 @@ Nessun ciclo vero. Tre quasi-cicli, risolti con un contratto:
 
 - **1 Regista ↔ 10 Regole di innesco**: il GDD 1 definisce i punti in cui il
   regista valuta le regole di innesco e il punto in cui accetta un inserimento
-  esterno (usato anche da 29). Il 10 si aggancia a quei punti.
+  esterno. Il 10 si aggancia a quei punti.
 - **1 Regista ↔ 11 Vittoria**: il GDD 1 definisce un punto "controlla la fine";
   il 11 ne implementa le regole.
 - **17 Rendering → 32 Temi → 19 Luci → 17**: rotto dalla regola "l'ora del

@@ -137,8 +137,8 @@ Sono i momenti da raccontare tra amici del Pilastro 2.
    nella timeline e resta raro (decisione 2026-12-05). `now` e i lanci a round
    non sono toccati, e nemmeno un "subito" che il limite agli annidamenti
    trasforma in "prossimo" (GDD 1, Edge Cases). L'anticipo vale solo per le
-   **regole del pack**: il lancio dell'oca master (GDD 29) non lo usa e il suo
-   "prossimo" resta subito dopo il loop corrente (GDD 1, regola 6).
+   **regole del pack**: il comando `launch` del motore (oggi non lo usa nessuna
+   schermata: il sistema 29 è annullato) non ha anticipo e il suo "prossimo" resta subito dopo il loop corrente (GDD 1, regola 6).
 10. Se più regole scattano nello stesso punto, lanciano tutte, nell'ordine in
     cui sono scritte; due lanci nello stesso punto entrano e giocano in ordine
     di lancio, anche se puntano allo stesso posto (GDD 1, regola 6, parità).
@@ -219,7 +219,6 @@ L'armatura delle soglie è uno stato del GDD 4, non di questo sistema.
 | 9 Imprevisti | gruppo e soggetto | contenuto degli eventi |
 | 19 Luci / 14 Ora | — | ora del giorno corrente (*provvisorio*) |
 | 20 Timeline | `triggerFired`, loop lanciati | (sola lettura) |
-| 29 Lancio del master | — | usa gli stessi valori di `launch` (regola 8) |
 
 ## Formulas
 
@@ -454,7 +453,6 @@ giocatori, ogni 48 a 12).
 | Sistema | Tipo | Cosa usa |
 |---|---|---|
 | 20 Timeline | forte | `triggerFired`, loop futuri con il loro gruppo |
-| 29 Lancio del master | forte | gli stessi valori di `launch` |
 | 12 IA | debole | nessuno: le regole non sono scelte |
 | 14 Oca master | debole | le regole scritte nel pack della mappa |
 
