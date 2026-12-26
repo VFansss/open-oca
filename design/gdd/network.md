@@ -242,7 +242,8 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
      davvero?"): il comando `kick` (GDD 2 regola 9) toglie il giocatore dalla
      partita, i suoi turni saltano su tutte le repliche, il posto si libera e non
      si riprende né si usa per un ingresso in corsa. Chi era uscito non è più
-     nella stanza; chi è ancora lì guarda la partita.
+     nella stanza; chi è ancora lì guarda la partita. Per non farlo rientrare c'è
+     il **bando** (GDD 28, regole 11–14);
    - **Rientro:** ogni browser tiene un gettone segreto per stanza (`localStorage`)
      e lo manda nell'hello. Chi rientra con il gettone di un ospite su un posto in
      gioco si risiede lì subito, senza "Siediti qui", e l'IA smette di giocarlo;
@@ -316,8 +317,8 @@ un posto con l'id del giocatore che diventa (`p<indice>`).
 | host → ospite | `room` | chi è l'ospite, i posti (nome, tipo, ospite, disconnesso, vittorie, in gioco, giocato dall'IA, prendibile ora, aspetto `look`: colore e figura, o nessuno per un posto vuoto), gli ospiti senza posto, se c'è una partita, il pack della stanza (`pack`: id, versione, hash e nome; regola 3d), la scelta della lobby (`setup`: pack, Ruleset, tema, playlist, o nessuna), i secondi del conto alla rovescia (`starting`, 0–60, o nessuno) |
 | host → ospite | `welcome` | posto (o nessuno: guarda), record di partita, hash da raggiungere |
 | host → ospite | `actions` | azioni `{atSeq, action}` dall'ultimo invio e hash dopo di esse |
-| host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn` |
-| host → ospite | `bye` | `room_closed` |
+| host → ospite | `refused` | motivo: `version`, `game_version`, `seat_taken`, `bad_message`, `not_your_turn`, `banned` (GDD 28, regola 11) |
+| host → ospite | `bye` | `room_closed`, o `banned` a chi è bandito (GDD 28, regola 11) |
 
 ### States and Transitions
 

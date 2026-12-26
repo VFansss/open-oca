@@ -1690,8 +1690,14 @@ function openRoom(): void {
 function roomBarView(): { present: ReturnType<HostSession['present']>; room: ReturnType<OnlineHost['view']> | null; public: boolean } {
   return { present: onlineHost?.session.present() ?? [], room: onlineHost?.view() ?? null, public: roomPublic };
 }
-function barHandlers(h: OnlineHost): { onRetry(): void; onPublic(on: boolean): void } {
-  return { onRetry: () => void h.open(), onPublic: on => { roomPublic = on; publishRoom(); } };
+function barHandlers(h: OnlineHost): { onRetry(): void; onPublic(on: boolean): void; onBan(guest: string): void } {
+  return { onRetry: () => void h.open(), onPublic: on => { roomPublic = on; publishRoom(); }, onBan: guest => ban(h, guest) };
+}
+
+/** Bans a guest from the room, off its seat too (GDD 28 rule 11). */
+function ban(h: OnlineHost, guest: string | null): void {
+  if (guest !== null && h.session.ban(guest)) h.flush();
+  roomChanged();
 }
 
 /**
@@ -1756,6 +1762,7 @@ function showRoom(): void {
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
     onStandIn: (seat, on) => { h.session.standIn(seat, on); showRoom(); },
     onKick: seat => { if (h.session.kick(seat)) h.flush(); showRoom(); },
+    onBanSeat: seat => ban(h, h.session.seats().find(s => s.id === seat)?.guest ?? null),
     onBack: () => closeRoomInMatch(),
   });
   if (holding()) showPause();

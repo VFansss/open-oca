@@ -629,6 +629,60 @@ test('the AI plays a seat whose guest left, the guest comes back to it from the 
   await beaCtx.close();
 });
 
+// GDD 28 rule 11: the host, on a phone in Italian, bans a guest of the room and one who plays; neither comes back in.
+test('the host bans a guest from the room and one from the match; the link does not let them back in', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, locale: 'it-IT' });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=it'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  const bea = await joinRoom(browser, link, 'Bea'), carlo = await joinRoom(browser, link, 'Carlo');
+  /** The page opens the link again, from the same browser, and reads why it cannot go in. */
+  const refused = async (p: Page): Promise<void> => {
+    await p.goto('about:blank');
+    await p.goto(link);
+    await p.locator('.join .go').click();
+    await expect(p.locator('.join .bad')).toHaveText('The host banned you from this room.', { timeout: 20_000 });
+  };
+
+  // In the lobby: the first press asks, the second bans.
+  const chip = host.locator('.presentrow .guest', { hasText: 'Carlo' });
+  await expect(chip).toBeVisible();
+  await chip.locator('.banguest').click();
+  await expect(chip.locator('.banguest')).toHaveText('Bandire Carlo?');
+  await chip.scrollIntoViewIfNeeded();
+  await host.screenshot({ path: 'production/qa/evidence/ban-lobby-phone-2026-12-26.png' });
+  await chip.locator('.banguest').click();
+  await expect(chip).toHaveCount(0);
+  await expect(carlo.locator('.join .bad')).toHaveText('The host banned you from this room.', { timeout: 20_000 });
+  await refused(carlo);
+
+  // In the match: "Remove" offers the ban beside it.
+  await bea.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(bea)).scene, { timeout: 20_000 }).toBe('play');
+  await host.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });
+  await host.locator('.menu .openroom').click();
+  await host.locator('.room .kick[data-seat="p3"]').click();
+  const banSeat = host.locator('.room .ban');
+  await banSeat.scrollIntoViewIfNeeded();
+  await expect(banSeat).toHaveText('Bandisci dalla stanza');
+  const box = (await banSeat.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await host.screenshot({ path: 'production/qa/evidence/ban-match-phone-2026-12-26.png' });
+  await banSeat.click();
+  expect(await seatOf(host, 'p3')).toMatchObject({ kind: 'empty', playing: false });
+  await expect(bea.locator('.join .bad')).toHaveText('The host banned you from this room.', { timeout: 20_000 });
+  await refused(bea);
+  expect((await state(host)).match?.phase).not.toBe('over');
+  expect(hostErrors).toEqual([]);
+  for (const p of [host, bea, carlo]) await p.context().close();
+});
+
 // GDD 1 rule 18: a friend who comes in after the start plays, with a new pawn on the start tile
 // from the next round and a "Late join" label in the rows and the ranking; the next match has none.
 test('a guest who comes in mid-match takes a free seat, plays from the start tile with a Late join label', async ({ browser }) => {

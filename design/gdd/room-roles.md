@@ -9,10 +9,10 @@
 ## Overview
 
 In una stanza online chi ospita è l'amministratore: sceglie la partita, dà i posti, toglie chi
-non gioca più. Questo documento mette in fila chi può fare cosa e aggiunge l'unica cosa che
-mancava, la **pausa per tutti**: chi ospita ferma la partita su ogni schermo e la fa
-ripartire, con tre secondi di conto alla rovescia. Le altre regole della stanza restano in
-[network.md](network.md) (GDD 6).
+non gioca più. Questo documento mette in fila chi può fare cosa e aggiunge due cose: la
+**pausa per tutti**, con cui chi ospita ferma la partita su ogni schermo e la fa ripartire con
+tre secondi di conto alla rovescia, e il **bando**, con cui chi disturba non rientra. Le altre
+regole della stanza restano in [network.md](network.md) (GDD 6).
 
 ## Player Fantasy
 
@@ -33,6 +33,7 @@ né la domanda che stava leggendo. Si torna, "3, 2, 1", e si riparte da dov'era.
    | Tirare e scegliere per il proprio posto | sì | sì | no |
    | Sedersi su un posto libero o lasciato | — | — | sì (GDD 6, 8 e 8b) |
    | Dare un posto, espellere, far giocare l'IA | sì (GDD 6, 8 e 8d) | no | no |
+   | **Bandire dalla stanza** | **sì** (regola 11) | no | no |
    | "Vai avanti al posto suo" | sì (GDD 6, 8c) | no | no |
    | **Pausa per tutti e ripresa** | **sì** | no | no |
    | Aprire il proprio menu, le opzioni, uscire | sì | sì | sì |
@@ -67,11 +68,26 @@ né la domanda che stava leggendo. Si torna, "3, 2, 1", e si riparte da dov'era.
     pausa chi ospita si fa vivo ogni `pause_alive_minutes`, finché la sua pagina è aperta e
     in vista. Resta il limite di durata della stanza.
 
+**Il bando** *(utente, 2026-12-26: "se è stato bannato, impedisci di rientrare")*
+
+11. **Espellere toglie il posto, bandire toglie dalla stanza.** Chi è espulso resta a guardare
+    o rientra col link. Chi è bandito esce subito, legge "Chi ospita ti ha bandito da questa
+    stanza" e finché la stanza è aperta non ci rientra: né col link, né col codice, né
+    dall'elenco delle stanze pubbliche.
+12. **Dove si fa.** Accanto al nome di ogni ospite nella stanza c'è una ✕: la prima pressione
+    chiede "Bandire Carlo?", la seconda bandisce. In partita sta anche sulla riga del posto:
+    dopo "Espelli", accanto alla conferma compare "Bandisci dalla stanza".
+13. **In partita il posto di chi è bandito** diventa quello di un espulso (GDD 6, regola 8d): la
+    partita va avanti senza di lui, e il posto si può ridare dalla partita dopo.
+14. **Come lo si riconosce.** Il bando vale per il browser, col segno che la stanza usa già per
+    ridare il posto a chi rientra (GDD 6, regola 8). Senza account non si può fare di più: una
+    finestra anonima o un altro telefono lo aggirano, e chi ospita può bandire di nuovo. Il
+    bando finisce con la stanza e non resta scritto da nessuna parte.
+
 **Fuori da questa versione**
 
-11. **Bandire** qualcuno dalla stanza e **passare ad altri** la gestione non ci sono. Chi è
-    espulso perde il posto in quella partita, ma può restare a guardare o rientrare col link. Passare il ruolo va con l'oca master (sistema 29), alla
-    Full Vision dal 2026-12-14; il bando si decide se in una stanza pubblica serve davvero.
+15. **Passare ad altri la gestione** non c'è: va con l'oca master (sistema 29), alla Full
+    Vision dal 2026-12-14.
 
 ## Formulas
 
@@ -93,6 +109,12 @@ ripartono sfasati quanto la rete: con 80 ms di ritardo e 3 s, chi ospita a 3,00 
 - **La pagina di chi ospita resta nascosta**, o il telefono si blocca: non può farsi viva e
   dopo 30 minuti la stanza si chiude.
 - **La partita è già finita** mentre si vede l'ultima mossa: "Pausa per tutti" non c'è.
+- **Si bandisce in pausa o durante il conto alla rovescia**: vale subito, come l'espulsione; la
+  pausa resta com'era.
+- **Si bandisce chi ha appena perso la rete**: quando il suo browser prova a rientrare trova
+  il rifiuto, non il posto.
+- **Il nome del bandito è uguale a quello di un altro**: si bandisce la persona della riga
+  premuta, non il nome.
 - **Movimento ridotto**: il conto alla rovescia è un numero che cambia, senza animazione.
 
 ## Dependencies
@@ -126,6 +148,10 @@ ripartono sfasati quanto la rete: con 80 ms di ritardo e 3 s, chi ospita a 3,00 
 - **AC-08** — **GIVEN** una pausa di 31 minuti, **WHEN** la pagina di chi ospita è in vista, **THEN** la stanza è ancora aperta.
 - **AC-09** — **GIVEN** una partita locale, **WHEN** si apre il menu, **THEN** "Pausa per tutti" non c'è e "Riprendi" riparte subito.
 - **AC-10** — **GIVEN** 360 e 390 px in italiano, **WHEN** c'è la pausa, **THEN** niente esce dallo schermo (screenshot).
+- **AC-11** — **GIVEN** un ospite nella stanza, **WHEN** chi ospita preme due volte la ✕ accanto al suo nome, **THEN** l'ospite legge che è stato bandito e il link, dallo stesso browser, non lo fa rientrare.
+- **AC-12** — **GIVEN** una partita in corso, **WHEN** chi ospita bandisce chi ha un posto, **THEN** la partita va avanti senza di lui fino alla fine e lui non rientra.
+- **AC-13** — **GIVEN** un ospite espulso ma non bandito, **WHEN** riapre il link, **THEN** rientra.
 
-*Prove: unit `match-hold.test.ts` (AC-03, 05, 08) e `session.test.ts` (AC-02, 04, 06, 07); e2e
-`online.spec.ts` (AC-01–06, 08, 10) e `boot.spec.ts` (AC-09); screenshot `online-pause-*-2026-12-26.png`.*
+*Prove: unit `match-hold.test.ts` (AC-03, 05, 08) e `session.test.ts` (AC-02, 04, 06, 07, 11–13); e2e
+`online.spec.ts` (AC-01–06, 08, 10–12) e `boot.spec.ts` (AC-09); screenshot `online-pause-*-2026-12-26.png` e
+`ban-*-2026-12-26.png`.*

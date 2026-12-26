@@ -74,7 +74,9 @@ function room(linkIds: string[]) {
     },
   };
   // JSON both ways, as on the wire.
-  host = new HostSession(GAME, { send: (to, msg: HostMessage) => toGuest.get(to)!.push(JSON.parse(JSON.stringify(msg))) }, hooks);
+  /** The links the host closed (GDD 28 rule 11). */
+  const dropped: string[] = [];
+  host = new HostSession(GAME, { send: (to, msg: HostMessage) => toGuest.get(to)!.push(JSON.parse(JSON.stringify(msg))), drop: id => { dropped.push(id); } }, hooks);
   const guests = new Map<string, GuestSession>();
   /** A guest on a new link `id`. */
   const link = (id: string): GuestSession => {
@@ -103,7 +105,7 @@ function room(linkIds: string[]) {
     deliver();
     return director;
   };
-  return { host, guests, link, deliver, toHost, toGuest, seats, start, choice };
+  return { host, guests, link, deliver, toHost, toGuest, seats, start, choice, dropped };
 }
 
 type Room = ReturnType<typeof room> & { director: Director };
@@ -267,6 +269,59 @@ describe('HostSession and GuestSession', () => {
       playOut(started);
       expect(started.director.phase).toBe('over');
       expect(late.match!.hash).toBe(started.director.hash);
+    });
+  });
+
+  describe('a ban (GDD 28 rule 11)', () => {
+    const TOKEN = 'a'.repeat(32);
+
+    it('in the room takes the guest off its seat, tells it why, and its browser does not come back in', () => {
+      const r = room(['g1', 'g2']);
+      r.guests.get('g1')!.hello('Bea', TOKEN);
+      r.guests.get('g2')!.hello('Carlo', 'c'.repeat(32));
+      r.deliver();
+      r.guests.get('g1')!.sit('b'); r.deliver();
+      expect(r.host.ban('g1')).toBe(true);
+      r.deliver();
+      expect(r.guests.get('g1')!).toMatchObject({ state: 'closed', reason: 'banned' });
+      expect(r.seats.find(s => s.id === 'b')).toMatchObject({ kind: 'empty', guest: null });
+      expect(r.guests.get('g2')!.present.map(g => g.name)).toEqual(['Carlo']);
+      const again = r.link('g3');
+      again.hello('Not Bea', TOKEN); r.deliver();
+      expect(again).toMatchObject({ state: 'refused', reason: 'banned' });
+      expect(r.host.guests.map(g => g.name)).toEqual(['Carlo']);
+      expect(r.dropped).toEqual(['g1', 'g3']);
+    });
+
+    it('mid-match removes its player for everyone, and the match ends on one hash', () => {
+      const r = room(['g1', 'g2']);
+      r.guests.get('g1')!.hello('Bea', TOKEN);
+      r.guests.get('g2')!.hello('Carlo', 'c'.repeat(32));
+      r.deliver();
+      r.guests.get('g1')!.sit('b'); r.guests.get('g2')!.sit('c'); r.deliver();
+      const started: Room = { ...r, director: r.start() };
+      expect(r.host.ban('g1')).toBe(true);
+      r.host.flush(); r.deliver();
+      expect(r.guests.get('g1')!.state).toBe('closed');
+      r.guests.delete('g1');
+      playOut(started);
+      expect(started.director.phase).toBe('over');
+      expect(started.director.log.some(e => e.type === 'rolled' && e.playerId === 'b')).toBe(false);
+      expect(r.guests.get('g2')!.match!.hash).toBe(started.director.hash);
+    });
+
+    it('reaches a guest who has already left its seat in play', () => {
+      const r = room(['g1']);
+      r.guests.get('g1')!.hello('Bea', TOKEN); r.deliver();
+      r.guests.get('g1')!.sit('b'); r.deliver();
+      r.start();
+      r.host.left('g1');
+      expect(r.host.ban('g1')).toBe(true);
+      expect(r.dropped).toEqual([]);
+      const again = r.link('g2');
+      again.hello('Bea', TOKEN); r.deliver();
+      expect(again).toMatchObject({ state: 'refused', reason: 'banned' });
+      expect(r.host.ban('nobody')).toBe(false);
     });
   });
 

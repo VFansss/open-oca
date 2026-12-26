@@ -1027,7 +1027,7 @@ export class Hud {
           <section class="col players-col">
             <h2>${t('lobby_players')}</h2>
             ${view.lookPicker ? html`<p class="lookhint">${t('lobby_look_hint')}</p>` : ''}
-            ${view.room ? presentRow(view.room.bar.present, t) : ''}
+            ${view.room ? presentRow(view.room.bar.present, t, null, true) : ''}
             <ul class="seats">${rows}</ul>
             ${view.challenge ? html`<p class="bad noname" role="alert" hidden>${t('ghost_name_needed')}</p>${codeField(t)}` : ''}
             ${addRow}
