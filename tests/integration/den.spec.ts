@@ -225,11 +225,16 @@ test.describe('on a phone', () => {
     await startDen(page);
     expect(await toHand(page)).toBe(true);
     const cards = page.locator('.hand .pcard');
-    for (let k = 0; k < 3; k++) {
-      const box = (await cards.nth(k).boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(390);
-      expect(box.width).toBeGreaterThanOrEqual(48);
+    // The cards are dealt in the page's real time: measured once they are down, on the narrowest phone too.
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await cards.evaluateAll(all => Promise.all(all.flatMap(c => c.getAnimations().map(a => a.finished))));
+      for (let k = 0; k < 3; k++) {
+        const box = (await cards.nth(k).boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.width).toBeGreaterThanOrEqual(48);
+      }
     }
     await shot(page, 'phone');
     await cards.nth(0).tap();
