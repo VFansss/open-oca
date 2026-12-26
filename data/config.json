@@ -23,7 +23,7 @@
     "lobby": {
       "fixed": { "type": "fixed", "at": "21:00" },
       "span": { "type": "span", "from": "17:00", "to": "22:00", "minutes": 20 },
-      "cycle": { "type": "cycle", "from": "08:00", "minutes": 24 }
+      "cycle": { "type": "cycle", "from": "08:00", "minutes": 6 }
     },
     "minutes": { "value": 20, "min": 1, "max": 240, "step": 1 }
   },
@@ -34,11 +34,11 @@
   "min_players": { "value": 2, "min": 2, "max": 6, "step": 1 },
   "seats": [
     { "color": "#e8838f", "dark": "#a9505c" },
-    { "name": "Bruna", "color": "#7fb8e0", "dark": "#4b7fa6" },
-    { "name": "Ottavio", "color": "#9ccf8a", "dark": "#62925a" },
-    { "name": "Gemma", "color": "#f2c46d", "dark": "#b58a37" },
-    { "name": "Lapo", "color": "#b79ce0", "dark": "#7d63a6" },
-    { "name": "Nives", "color": "#f0a877", "dark": "#b06e45" }
+    { "color": "#7fb8e0", "dark": "#4b7fa6" },
+    { "color": "#9ccf8a", "dark": "#62925a" },
+    { "color": "#f2c46d", "dark": "#b58a37" },
+    { "color": "#b79ce0", "dark": "#7d63a6" },
+    { "color": "#f0a877", "dark": "#b06e45" }
   ],
   "director_color": "#8a8fa3",
   "end_color": "#d9b44a",
@@ -51,7 +51,9 @@
     "flood": { "icon": "chance", "color": "#2f6fb5" },
     "fox": { "icon": "bankrupt", "color": "#d2691e" },
     "farmer": { "icon": "star", "color": "#3f8f3a" },
-    "help": { "icon": "star", "color": "#b8860b" }
+    "help": { "icon": "star", "color": "#b8860b" },
+    "hunt": { "icon": "fox", "color": "#c2571a" },
+    "hand": { "icon": "star", "color": "#b8860b" }
   },
   "ai": {
     "tile_worth": { "value": 10, "min": 0, "max": 50, "step": 1 },
@@ -64,7 +66,10 @@
     "quiz_hard_max": { "value": 95, "min": 0, "max": 100, "step": 5, "note": "GDD 34, Q3: highest precision of a hard AI." },
     "coop_progress": { "value": 1, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of the team's steps forward." },
     "coop_rescue": { "value": 4, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of a trapped teammate freed." },
-    "coop_cost": { "value": 1, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of the steps the chooser gives up." }
+    "coop_cost": { "value": 1, "min": 0, "max": 10, "step": 0.5, "note": "GDD 35, C4: weight of the steps the chooser gives up." },
+    "cards_tile_damage": { "value": 1.6, "min": 0, "max": 6, "step": 0.1, "note": "GDD 36, K4: damage the team still deals for each tile left before the finish." },
+    "cards_margin": { "value": 2, "min": 0, "max": 10, "step": 0.5, "note": "GDD 36, K4: tiles before the finish that count as already lost." },
+    "cards_danger": { "value": 0.6, "min": 0, "max": 1, "step": 0.05, "note": "GDD 36, K4: how much a pawn within one roll of the finish lowers the odds." }
   },
   "layout": {
     "spacing": { "value": 1.25, "min": 0.8, "max": 2, "step": 0.05 },
@@ -89,7 +94,8 @@
     "players_visible_desktop": { "value": 8, "min": 2, "max": 8, "step": 1 },
     "log_max_lines": { "value": 80, "min": 10, "max": 300, "step": 10 },
     "log_kept_lines": { "value": 3000, "min": 100, "max": 20000, "step": 100 },
-    "lose_warning_steps": { "value": 2, "min": 0, "max": 5, "step": 1 }
+    "lose_warning_steps": { "value": 2, "min": 0, "max": 5, "step": 1 },
+    "danger_tiles": { "value": 6, "min": 0, "max": 20, "step": 1, "note": "GDD 36 rule 11: how many tiles before the finish are red, on a board nobody must reach the end of." }
   },
   "statue": {
     "frame_share": { "value": 0.85, "min": 0.4, "max": 1, "step": 0.05, "note": "GDD 35 rule 27g: the statue is at most this share of the height the follow camera shows at the centre from the farthest tile, so its head stays in view." },
@@ -98,7 +104,9 @@
     "leap_seconds": { "value": 1.1, "min": 0.4, "max": 2, "step": 0.05, "note": "GDD 35 rule 27h: the whole leap of the statue at its prey, from the crouch to the landing." },
     "leap_distance": { "value": 1.1, "min": 0, "max": 2, "step": 0.05, "note": "GDD 35 rule 27h: how far off its pedestal the statue leaps, in table units (a tile is about 1 wide)." },
     "leap_height": { "value": 0.5, "min": 0, "max": 1, "step": 0.05, "note": "GDD 35 rule 27h: how high above its pedestal the statue leaps, in table units: enough to clear a house." },
-    "night_glow": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "note": "GDD 35 rule 27h: the statue's own light at night, as a share of its colour." }
+    "night_glow": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "note": "GDD 35 rule 27h: the statue's own light at night, as a share of its colour." },
+    "hit_seconds": { "value": 0.6, "min": 0.2, "max": 2, "step": 0.05, "note": "GDD 36 rule 12: how long the statue reels from a blow." },
+    "fall_seconds": { "value": 1.2, "min": 0.4, "max": 3, "step": 0.1, "note": "GDD 36 rule 12: how long the statue takes to topple when its actor is beaten." }
   },
   "feedback": {
     "pill_drift": { "value": 0.6, "min": 0, "max": 2, "step": 0.1 },

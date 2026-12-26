@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-05
+> **Last Updated**: 2026-12-25
 > **Last Verified**: 2026-12-05
 > **Implements Pillar**: 2 "L'imprevisto fa la storia", 5 "Il motore serve ogni versione"
 
@@ -47,7 +47,7 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
 1. **Entità.** Oggi sono i giocatori e il regista. Ogni nuovo tipo di entità
    riceve attributi allo stesso modo, senza casi speciali.
 2. **Dichiarazione** (`attributes.json`, GDD 2): un attributo è
-   `{ id, label, initial, min?, max?, icon, model?, visible?, entities? }`.
+   `{ id, label, initial, min?, max?, icon, model?, visible?, entities?, show?, by_players? }`.
    - `model`: nome facoltativo di un modellino del tema, per il feedback 3D;
    - `visible`: default `true`;
    - `entities`: a quali entità appartiene, default `["player"]`; si può
@@ -100,6 +100,14 @@ imprevisti diventano decisioni da raccontare (Pilastro 2).
    La **bancarotta** del pack openoca è questa regola: "soldi ≤ 0 → lancia
    subito l'evento *Bancarotta*", con effetti `release` (esce dalla
    trappola, GDD 7), `move_to: 0` e `attribute set: 100`.
+10. **Come si mostra** (`show`, 2026-12-25; GDD 36): `number` (il default, un
+    numero), `steps` (una tacca per punto) o `bar` (una barra piena). Per tacche
+    e barre `max` è il 100%; senza `max` si mostra il numero. Vale nelle righe
+    dei giocatori e in ogni forma, corta o lunga; il valore resta scritto
+    nell'etichetta letta ad alta voce.
+11. **Valori per numero di giocatori** (`by_players`, 2026-12-25; GDD 36 regola
+    8): una lista che dà a `initial` e a `max` il valore per 1, 2, 3… giocatori
+    all'inizio della partita; oltre la fine della lista vale l'ultimo.
 
 ### States and Transitions
 

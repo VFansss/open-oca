@@ -1,0 +1,38 @@
+{
+  "nest": {
+    "name": "The nest",
+    "text": "Three tiles back: a breather.",
+    "effects": [
+      {
+        "type": "move",
+        "by": -3
+      }
+    ],
+    "look": "goose",
+    "relief": "bonus"
+  },
+  "brambles": {
+    "name": "Brambles",
+    "text": "Ouch: +1 Rage.",
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "rage",
+        "delta": 1
+      }
+    ],
+    "look": "brambles",
+    "relief": "neutral"
+  },
+  "deck": {
+    "name": "Fresh cards",
+    "text": "Your whole hand is back.",
+    "effects": [
+      {
+        "type": "deal"
+      }
+    ],
+    "look": "cards",
+    "relief": "bonus"
+  }
+}

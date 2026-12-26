@@ -157,6 +157,9 @@
   "flood_without_table": "\"count\": \"level\" legge il livello in una tabella: \"flood\" ha bisogno di \"level\" e \"per_level\".",
   "unknown_actor": "Nessun attore ha l'id \"{id}\".",
   "actor_event_options": "L'attore \"{id}\" gioca i suoi eventi subito e non chiede niente a nessuno: gli eventi di \"{group}\" non possono avere opzioni.",
-  "coop_without_team_win": "Una Modalità \"coop\" si vince in squadra: \"win\" deve essere di tipo \"team\".",
-  "team_win_in_pvp": "\"win\" di tipo \"team\" è per le Modalità \"coop\": dai alla Modalità \"kind\": \"coop\"."
+  "coop_without_team_win": "Una Modalità \"coop\" si vince in squadra: \"win\" deve essere di tipo \"team\" o \"defeat\".",
+  "team_win_in_pvp": "\"win\" di tipo \"team\" o \"defeat\" è per le Modalità \"coop\": dai alla Modalità \"kind\": \"coop\".",
+  "strike_outside_option": "\"strike\" aspetta il tiro di un giocatore: usalo solo in un'opzione di un evento.",
+  "cards_without_options": "\"cards\" mostra le opzioni come una mano di carte: l'evento ha bisogno di \"options\".",
+  "cards_without_rules": "Una mano di carte, \"strike\" e \"deal\" hanno bisogno del blocco \"cards\" nelle regole, con il suo \"target\"."
 }

@@ -932,3 +932,63 @@ test('everyone against the fox online: a guest gives a push to a teammate, both 
   await hostCtx.close();
   await guest.context().close();
 });
+
+test("the fox's den online: the guest plays its cards, their dice roll by themselves, both screens end on one hash and the same fox (GDD 36 rule 14)", async ({ browser }) => {
+  test.setTimeout(420_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  await host.goto(build('scene=online-lobby&manual=1&cheap=1&ai=2&seed=4&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .change').click();
+  await host.locator('.picker .pill.mode', { hasText: "The fox's den" }).click();
+  await host.locator('.picker .pill.ruleset', { hasText: 'Open hand' }).click();
+  await host.locator('.picker .next').click();
+  await expect(host.locator('.lobby .chosenrow')).toContainText("The fox's den");
+
+  const guest = await joinRoom(browser, link, 'Bea');
+  const guestErrors = errorsOf(guest);
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+
+  // Each player plays the last card that can be played, two presses, and nothing else: no roll is ever
+  // pressed. With `look` it stops at the open hand instead, for the picture.
+  type Hand = { up: number | null; cards: { option: number; resting: boolean }[] };
+  const cards = (p: Page, look = false): Promise<boolean> => p.evaluate(stop => {
+    const g = window.game!;
+    for (let n = 0; n < 20; n++) {
+      const h = (g.state as unknown as { hand: Hand | null }).hand;
+      if (h && stop) { g.step(1); return true; }
+      if (h && n % 4 === 0) g.press(`Digit${h.cards.filter(c => !c.resting).at(-1)!.option + 1}`);
+      g.step(1, false);
+    }
+    return false;
+  }, look);
+  let seen = false;
+  for (let i = 0; i < 12_000; i++) {
+    const [h, g] = await Promise.all([state(host), state(guest)]);
+    if (h.scene === 'results' && g.scene === 'results') break;
+    expect(g.online?.state).not.toBe('desync');
+    const [, open] = await Promise.all([cards(host), cards(guest, !seen)]);
+    if (open) { seen = true; await guest.waitForTimeout(700); await guest.screenshot({ path: 'production/qa/evidence/den-online-guest-2026-12-25.png' }); }
+  }
+  const [h, g] = await Promise.all([state(host), state(guest)]);
+  expect([h.scene, g.scene]).toEqual(['results', 'results']);
+  expect(g.hash).toBe(h.hash); // ADR-0001: one log on both peers
+  expect(seen).toBe(true);
+  type Ev = { type: string; playerId?: string };
+  const [he, fox] = await Promise.all([host.evaluate(() => window.game!.events as Ev[]), Promise.all([host, guest].map(p => p.evaluate(() => (window.game!.state as unknown as { enemyLife: number }).enemyLife)))]);
+  expect(fox[0]).toBe(fox[1]);
+  // One roll for each card of the guest: the automatic one reached the host once.
+  const mine = (type: string): number => he.filter(e => e.type === type && e.playerId === 'p3').length;
+  expect(mine('chose')).toBeGreaterThan(0);
+  expect(mine('rolled')).toBe(mine('chose'));
+  expect(mine('strike')).toBe(mine('chose'));
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
+});

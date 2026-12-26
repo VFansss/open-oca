@@ -10,7 +10,8 @@ import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
-import { makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
+import { dangerColor, makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
+import { RageFx, type RagePawn } from './rage-fx';
 import { dressedColor, dressFigure, freeDressed, isPackFigure } from './pack-figures';
 import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
@@ -54,6 +55,8 @@ interface Pawn {
   readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   tile: number;
   hops: Hop[];
+  /** How far this player's rage is, 0–1 (GDD 36 rule 7). */
+  rage: number;
 }
 
 /** A pill in the air: it rises for good news and sinks for bad (art bible, Section 3). */
@@ -111,6 +114,8 @@ export class BoardScene {
   private readonly tileStates: TileStates;
   /** The actor's statue at the centre (GDD 35 rules 27g–27j); null when no actor has one. */
   private readonly statue: Statue | null = null;
+  /** The pawns' smoke and flames (GDD 36 rule 7); null in a match without fury. */
+  private readonly rage: RageFx | null = null;
   private readonly bufferSize = new THREE.Vector2();
   /** Reduced motion (GDD 24 rule 3): a tile at risk does not blink. */
   private still = false;
@@ -172,6 +177,10 @@ export class BoardScene {
       this.statue = new Statue(Math.min(statueOf.height, fit), inner - TILE_TOP_RADIUS - 0.12, cfg.statue);
       this.statue.setShadows(shadows);
       this.scene.add(this.statue.object);
+    }
+    if (pack.rules.cards?.fury) {
+      this.rage = new RageFx();
+      this.scene.add(this.rage.object);
     }
     this.applyNight();
     for (const s of seats) this.addPawn(s);
@@ -300,6 +309,34 @@ export class BoardScene {
     this.statue?.leap(at?.x, at?.z);
   }
 
+  /** A pawn's rage, 0–1 (GDD 36 rule 7): smoke while it builds up, flames at 1. */
+  setRage(id: string, share: number): void {
+    const p = this.pawns.get(id);
+    if (!p || p.rage === share) return;
+    p.rage = share;
+    this.viewChanged = true;
+    this.applyPawnGlow();
+  }
+
+  /** Each pawn's rage as the table draws it, for the checks. */
+  get rageLevels(): Record<string, number> { return Object.fromEntries([...this.pawns].map(([id, p]) => [id, p.rage])); }
+
+  /**
+   * A blow on the statue (GDD 36 rule 12): it reels, and the damage rises over it. A furious one
+   * throws it farther.
+   */
+  statueHit(damage: number, fury: boolean): void {
+    const s = this.statue;
+    if (!s) return;
+    if (!this.still) s.hit(fury ? 1 : damage / (this.pack.rules.dice.count * this.pack.rules.dice.faces * 2));
+    // Beside the figure as the camera sees it, so the number does not hide who takes the blow.
+    const at = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0).normalize().multiplyScalar(2.1);
+    this.pill(at.setY(s.height * 0.3), { text: `−${damage}`, good: false }, { kind: 'attribute', name: 'heart' }, fury ? 2.1 : 1.6);
+  }
+
+  /** The statue's actor is beaten: it topples (GDD 36 rule 12). */
+  statueFall(): void { this.statue?.fall(); }
+
   /** The statue as the table shows it, for the checks; null without one. */
   get statueLook(): { height: number; facing: number; holes: number; moving: boolean; offset: { ahead: number; up: number }; hidden: number; hiddenAt: [number, number][]; headInView: boolean } | null {
     const s = this.statue;
@@ -344,7 +381,7 @@ export class BoardScene {
     this.pill(this.tileCenter(to), pillLook(delta), { kind: 'tile', color: this.tint(to), label: String(to) });
   }
 
-  private pill(at: THREE.Vector3, look: PillLook | null, icon: PillIcon): void {
+  private pill(at: THREE.Vector3, look: PillLook | null, icon: PillIcon, size = 1): void {
     if (!look) return;
     const f = this.cfg.feedback;
     const c = document.createElement('canvas');
@@ -353,7 +390,7 @@ export class BoardScene {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    sprite.scale.set(1.5 * c.width / 256, 0.5625, 1);
+    sprite.scale.set(1.5 * c.width / 256 * size, 0.5625 * size, 1);
     sprite.position.copy(at).add(new THREE.Vector3(0, look.good ? 1.2 : 1.6, 0));
     sprite.renderOrder = 10;
     this.scene.add(sprite);
@@ -368,6 +405,7 @@ export class BoardScene {
   dispose(): void {
     this.tileStates.dispose();
     this.statue?.dispose();
+    this.rage?.dispose();
     const shared = new Set(sharedMaterials());
     this.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
@@ -386,7 +424,7 @@ export class BoardScene {
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
     return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
-      || (this.statue?.moving ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
+      || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
   /**
@@ -483,6 +521,7 @@ export class BoardScene {
     }
     this.placeCamera(dt);
     if (this.statue) this.updateStatue(dt);
+    this.rage?.update(dt, [...this.pawns.values()].map((p): RagePawn => ({ at: p.group.position, color: p.seat.color, share: p.rage })), this.still);
   }
 
   /** The statue looks at the player of the turn, glows by night, and opens a hole in front of each pawn. */
@@ -548,7 +587,9 @@ export class BoardScene {
   /** A tile's colour: the theme's, its category's on a question tile (GDD 34 rule 7), its look's. */
   private tint(i: number): string {
     const cats = new Map(this.pack.categories.map(c => [c.id, c.color]));
-    return tileColor(this.pack.board.tiles.get(i), i, this.finish, this.tilePlain, this.look.tiles, cats);
+    // GDD 36 rule 11: where arriving loses, the last tiles are red.
+    const danger = this.pack.rules.win.type === 'defeat' ? dangerColor(this.pack.board.tiles.get(i), this.finish - i, this.cfg.hud.dangerTiles) : null;
+    return danger ?? tileColor(this.pack.board.tiles.get(i), i, this.finish, this.tilePlain, this.look.tiles, cats);
   }
 
   /** The tiles and their markers into `still`; returns where each tile's number lies. */
@@ -696,7 +737,8 @@ export class BoardScene {
 
   /** The pawns' glow follows the night: none by day, so it costs no draw call then. */
   private applyPawnGlow(): void {
-    for (const p of this.pawns.values()) setGlow(p.glow, this.nightNow);
+    // A furious pawn lights the ground also by day (GDD 36 rule 7).
+    for (const p of this.pawns.values()) setGlow(p.glow, p.rage >= 1 ? Math.max(1, this.nightNow) : this.nightNow);
   }
 
   /** A pawn for a player who came in mid-match (GDD 1 rule 18), on the start tile; nothing if it has one. */
@@ -751,7 +793,7 @@ export class BoardScene {
     g.add(glow);
     setGlow(glow, this.nightNow);
     this.scene.add(g);
-    this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [] });
+    this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [], rage: 0 });
   }
 
   /**

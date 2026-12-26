@@ -1,0 +1,106 @@
+{
+  "hand": [
+    {
+      "id": "hand",
+      "title": "Your hand",
+      "text": "Pick a card: the die hits the fox, and moves you.",
+      "target": "current",
+      "cards": true,
+      "default": 1,
+      "options": [
+        {
+          "label": "Dig in",
+          "art": "feet",
+          "effects": [
+            {
+              "type": "strike",
+              "hit": 0.5,
+              "steps": 0
+            }
+          ]
+        },
+        {
+          "label": "Peck",
+          "art": "beak",
+          "effects": [
+            {
+              "type": "strike",
+              "hit": 1,
+              "steps": 1
+            }
+          ]
+        },
+        {
+          "label": "Charge",
+          "art": "charge",
+          "effects": [
+            {
+              "type": "strike",
+              "hit": 2,
+              "steps": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "hunt": [
+    {
+      "id": "fox-chase",
+      "title": "The fox gives chase",
+      "text": "She runs after whoever is ahead: 3 tiles forward, +1 Rage.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "rage",
+          "delta": 1,
+          "who": "leader"
+        },
+        {
+          "type": "move",
+          "by": 3,
+          "who": "leader"
+        }
+      ]
+    },
+    {
+      "id": "fox-ambush",
+      "title": "The fox springs out",
+      "text": "She jumps at whoever is last: 3 tiles forward, +1 Rage.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "rage",
+          "delta": 1,
+          "who": "last"
+        },
+        {
+          "type": "move",
+          "by": 3,
+          "who": "last"
+        }
+      ]
+    },
+    {
+      "id": "fox-growl",
+      "title": "The fox growls",
+      "text": "She growls at everyone: 2 tiles forward, +1 Rage each.",
+      "target": "current",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "rage",
+          "delta": 1,
+          "who": "all"
+        },
+        {
+          "type": "move",
+          "by": 2,
+          "who": "all"
+        }
+      ]
+    }
+  ]
+}

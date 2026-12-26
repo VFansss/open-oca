@@ -68,8 +68,9 @@ ricolora il tabellone senza toccare il motore.
    contorni tratteggiati. Il tema colora la casella come vuole; lo stato si
    legge dalla forma.
 10. **Niente titoli a fine partita**: altro lavoro per il motore, non serve.
-11. La modalità 3 (PvP con carte in mano) viene dopo e riusa i bersagli della
-    regola 13.
+11. ~~La modalità 3 (PvP con carte in mano) viene dopo e riusa i bersagli della
+    regola 13.~~ Tagliata il 2026-12-25: la sostituisce la tana della volpe
+    ([card-mode.md](card-mode.md)).
 
 ## Player Fantasy
 
@@ -257,6 +258,10 @@ secondi: è da giocare tra una partita seria e l'altra.
     - **"Tuffati a salvarlo"**: `release` a `chosen` (`among: trapped`), `skip 1` a
       sé;
     - **"Tira e basta"**.
+
+    Il turno perso è **quello che si sta per giocare**: la scelta viene prima del
+    tiro, e chi aiuta non tira. La carta dice "salti questo turno" (2026-12-25;
+    prima diceva "il prossimo turno").
 
     In *Oca per tutti* fanno vincere: si manda avanti chi sta messo meglio.
 22. **Vittoria di squadra.** `win` ha un nuovo tipo:

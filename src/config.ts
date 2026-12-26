@@ -15,9 +15,8 @@ import type { SpiralTuning } from './world/world';
 /** A tuning value as stored in config.json. */
 export interface Tunable { value: number; min: number; max: number; step: number }
 
-/** A seat's look: its name and colours. */
-/** A seat's colours and default name; a seat without one (the first) is the player's, named by the strings table (`seat_you_name`). */
-export interface SeatStyle { name?: string; color: string; dark: string }
+/** A seat's colours. Its name is its character's (GDD 31 rule 3b), the first seat's the player's. */
+export interface SeatStyle { color: string; dark: string }
 
 /** Camera tuning. */
 export interface CameraTuning {
@@ -27,7 +26,7 @@ export interface CameraTuning {
 }
 
 /** GDD 35 rules 27g–27i: the statue at the centre of the table. */
-export interface StatueTuning { frameShare: number; holeRadius: number; turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; nightGlow: number }
+export interface StatueTuning { frameShare: number; holeRadius: number; turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; nightGlow: number; hitSeconds: number; fallSeconds: number }
 
 /** The feedback pill over a pawn: how long it stays, how far it drifts per second, its colours. */
 export interface FeedbackTuning {
@@ -137,7 +136,7 @@ export interface GameConfig {
   feedback: FeedbackTuning;
   statue: StatueTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
-  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number; loseWarningSteps: number };
+  hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number; loseWarningSteps: number; dangerTiles: number };
   graphics: GraphicsTuning;
   performance: PerformanceTuning;
   packLimits: PackLimits;
@@ -193,6 +192,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       quizNormal: [r.ai.quiz_normal_min.value, r.ai.quiz_normal_max.value],
       quizHard: [r.ai.quiz_hard_min.value, r.ai.quiz_hard_max.value],
       coop: { progress: r.ai.coop_progress.value, rescue: r.ai.coop_rescue.value, cost: r.ai.coop_cost.value },
+      cards: { tileDamage: r.ai.cards_tile_damage.value, margin: r.ai.cards_margin.value, danger: r.ai.cards_danger.value },
     },
     timing: {
       hopSeconds: t.hop_seconds.value, rollSeconds: t.roll_seconds.value, cardSeconds: t.card_seconds.value,
@@ -200,10 +200,11 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       loopSeconds: t.loop_seconds.value, attributeSeconds: t.attribute_seconds.value,
       thinkSeconds: t.think_seconds.value, endSeconds: t.end_seconds.value,
       readingWordsPerSecond: t.reading_words_per_second.value, readingExtraSeconds: t.reading_extra_seconds.value,
-      turboSpeed: t.turbo_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
+      turboSpeed: t.turbo_speed.value, hyperSpeed: t.hyper_speed.value, aiChoiceSeconds: t.ai_choice_seconds.value,
       tileWordsPerSecond: t.tile_words_per_second.value, tileMaxSeconds: t.tile_max_seconds.value,
       questionWordsPerSecond: t.question_words_per_second.value, answerRevealSeconds: t.answer_reveal_seconds.value,
       aiAnswerSeconds: t.ai_answer_seconds.value,
+      handSeconds: t.hand_seconds.value, cardPlaySeconds: t.card_play_seconds.value, strikeSeconds: t.strike_seconds.value,
     },
     screenTiming: {
       toastSeconds: sc.toast_seconds.value, rollToastExtraSeconds: sc.roll_toast_extra_seconds.value,
@@ -221,7 +222,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       attributesShown: r.hud.attributes_shown.value,
       playersVisiblePhone: r.hud.players_visible_phone.value, playersVisibleDesktop: r.hud.players_visible_desktop.value,
       logMaxLines: r.hud.log_max_lines.value, logKeptLines: r.hud.log_kept_lines.value,
-      loseWarningSteps: r.hud.lose_warning_steps.value,
+      loseWarningSteps: r.hud.lose_warning_steps.value, dangerTiles: r.hud.danger_tiles.value,
     },
     feedback: {
       pillSeconds: sc.pill_seconds.value, pillDrift: r.feedback.pill_drift.value,
@@ -231,6 +232,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     statue: {
       frameShare: r.statue.frame_share.value, holeRadius: r.statue.hole_radius.value, turnSpeed: r.statue.turn_speed.value,
       leapSeconds: r.statue.leap_seconds.value, leapDistance: r.statue.leap_distance.value, leapHeight: r.statue.leap_height.value, nightGlow: r.statue.night_glow.value,
+      hitSeconds: r.statue.hit_seconds.value, fallSeconds: r.statue.fall_seconds.value,
     },
     graphics: {
       shadows: r.graphics.shadows, shadowMapSize: r.graphics.shadow_map_size,

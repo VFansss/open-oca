@@ -1,0 +1,36 @@
+[
+  {
+    "id": "position",
+    "label": "Tile",
+    "icon": "pawn"
+  },
+  {
+    "id": "rage",
+    "label": "Rage",
+    "initial": 0,
+    "min": 0,
+    "max": 3,
+    "icon": "flame",
+    "show": "steps"
+  },
+  {
+    "id": "life",
+    "label": "Fox",
+    "initial": 48,
+    "min": 0,
+    "max": 48,
+    "icon": "heart",
+    "show": "bar",
+    "by_players": [
+      48,
+      90,
+      132,
+      170,
+      206,
+      240
+    ],
+    "entities": [
+      "actor:fox"
+    ]
+  }
+]

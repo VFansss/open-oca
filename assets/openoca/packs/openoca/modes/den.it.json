@@ -1,0 +1,26 @@
+{
+  "name": "La tana della volpe",
+  "description": "Una squadra contro la volpe: buttatela giù prima che qualcuno arrivi in fondo al tabellone.",
+  "how_to_play": [
+    {
+      "title": "L'obiettivo",
+      "text": "Buttate giù la volpe prima che qualcuno arrivi all'ultima casella. Arriva uno, perdono tutti."
+    },
+    {
+      "title": "Una carta, poi il dado",
+      "text": "Scegli una carta e tira: il dado colpisce la volpe, ma fa avanzare anche te."
+    },
+    {
+      "title": "Tre carte",
+      "text": "Zampe piantate: metà danni, zero passi. Beccata: dado e dado. Carica: doppio tutto. L'usata riposa un turno; in Mano contata sparisce."
+    },
+    {
+      "title": "Rabbia",
+      "text": "Ogni volta che la volpe ti prende, +1 Rabbia. A 3 prendi fuoco: il colpo dopo vale doppio."
+    },
+    {
+      "title": "Le caselle",
+      "text": "Nido: 3 indietro, si respira. Rovi: +1 Rabbia. Carte: tutta la mano di nuovo tua."
+    }
+  ]
+}

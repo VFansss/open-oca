@@ -513,6 +513,64 @@
                   "count"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "strike"
+                  },
+                  "hit": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "multipleOf": 0.5
+                  },
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  }
+                },
+                "required": [
+                  "type",
+                  "hit",
+                  "steps"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "deal"
+                  },
+                  "who": {
+                    "type": "string",
+                    "enum": [
+                      "self",
+                      "chosen",
+                      "others",
+                      "all",
+                      "leader",
+                      "last"
+                    ]
+                  },
+                  "among": {
+                    "type": "string",
+                    "enum": [
+                      "free",
+                      "trapped",
+                      "any"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -997,9 +1055,75 @@
                         "count"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "strike"
+                        },
+                        "hit": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "multipleOf": 0.5
+                        },
+                        "steps": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "hit",
+                        "steps"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "deal"
+                        },
+                        "who": {
+                          "type": "string",
+                          "enum": [
+                            "self",
+                            "chosen",
+                            "others",
+                            "all",
+                            "leader",
+                            "last"
+                          ]
+                        },
+                        "among": {
+                          "type": "string",
+                          "enum": [
+                            "free",
+                            "trapped",
+                            "any"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
+              },
+              "art": {
+                "type": "string",
+                "enum": [
+                  "feet",
+                  "beak",
+                  "charge"
+                ]
               }
             },
             "required": [
@@ -1008,6 +1132,9 @@
             ],
             "additionalProperties": false
           }
+        },
+        "cards": {
+          "type": "boolean"
         },
         "default": {
           "type": "integer",

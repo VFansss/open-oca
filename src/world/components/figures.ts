@@ -130,6 +130,18 @@ const RELIEF_COLOR: Readonly<Record<PackTile['relief'], string>> = {
   bonus: '#c4e6c5', neutral: '#ecdcbc', malus: '#f2bdb4', blocking: '#a9c1d3',
 };
 
+/** GDD 36 rule 11: the red of the last tiles where arriving loses, palest first. */
+const DANGER_TILE = ['#f3c9b4', '#e2563f'] as const;
+
+/**
+ * The colour of a tile `left` tiles from an end nobody must reach, `within` of them red: deeper as
+ * it comes near; null farther away. A tile with something on it keeps its own colour.
+ */
+export function dangerColor(tile: PackTile | undefined, left: number, within: number): string | null {
+  if (left > within || left < 0 || (tile && left > 0)) return null;
+  return left === 0 ? '#c22f1e' : mixHex(DANGER_TILE[1], DANGER_TILE[0], within > 1 ? 1 - (left - 1) / (within - 1) : 1);
+}
+
 /** The tile's top colour: by its look (the openoca placeholders), else by its relief. */
 export function tileColor(tile: PackTile | undefined, index: number, length: number, plain = '#f3e7cf', theme?: Readonly<Record<string, string>>, categories?: ReadonlyMap<string, string>): string {
   // A question tile wears its category's colour, a little softened to sit with the others (GDD 34 rule 7):
@@ -158,6 +170,8 @@ export function tileColor(tile: PackTile | undefined, index: number, length: num
     case 'lucky_die': return '#f6dc95';
     case 'coins': return tile.relief === 'bonus' ? '#f5dc86' : '#eab0a6';
     case 'chance': return '#cfbfec';
+    case 'cards': return '#d9cdf2';
+    case 'brambles': return '#cfc39a';
     default: return RELIEF_COLOR[tile.relief];
   }
 }
@@ -233,6 +247,14 @@ export function makeMarker(tile: PackTile | undefined, index: number, length: nu
       const color = tile.relief === 'bonus' ? '#e8c14d' : '#b8574c';
       return group(...[0, 1, 2].map(k => mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10), color, k * 0.03, 0.04 + k * 0.06, 0)));
     }
+    // Three cards fanned open, and a tangle of thorns (GDD 36 rule 6).
+    case 'cards': return group(...[-1, 0, 1].map(k => group(
+        mesh(new THREE.BoxGeometry(0.24, 0.36, 0.025), '#fff6e2', 0, 0.2, 0),
+        mesh(new THREE.BoxGeometry(0.16, 0.2, 0.03), ['#5c86c4', '#c9503f', '#5c9a62'][k + 1], 0, 0.22, 0)).rotateZ(-k * 0.38).translateX(k * 0.09).translateZ(k * 0.035)));
+    case 'brambles': return group(
+        ...[[-0.14, 0.1, 0.3, 0.17], [0.12, 0.08, 1.4, 0.2], [0.02, -0.12, 2.5, 0.16], [0.1, -0.06, 0.1, 0.13], [-0.1, -0.04, 1.9, 0.21]].map(([x, z, a, r]) => mesh(new THREE.TorusGeometry(r, 0.03, 4, 8, Math.PI), '#4f6b3a', x, 0.02, z).rotateY(a)),
+        ...[[-0.2, 0.14, 0.1], [0.24, 0.12, 0.02], [0.03, 0.19, -0.2], [-0.05, 0.22, 0.06], [0.14, 0.2, 0.14]].map(([x, y, z], k) => mesh(new THREE.IcosahedronGeometry(0.045, 0), k % 2 ? '#7b2f6b' : '#b3323a', x, y, z)),
+        ...[[-0.1, 0.2, -0.1, 0.5], [0.2, 0.18, -0.05, -0.7], [0.05, 0.24, 0.1, 0.2], [-0.22, 0.12, 0, 0.9]].map(([x, y, z, tilt]) => mesh(new THREE.ConeGeometry(0.028, 0.13, 4), '#33462a', x, y, z).rotateZ(tilt)));
     case 'chance': return group(mesh(new THREE.BoxGeometry(0.3, 0.42, 0.03), '#8f74c7', 0, 0.24, 0).rotateZ(0.15));
     default: return null;
   }

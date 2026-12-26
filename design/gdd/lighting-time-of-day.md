@@ -133,7 +133,7 @@ di partita (non in pausa locale); `wrap(x) = x mod 1440` sempre positivo.
   Esempio: 17:00 → 22:00 in 10 minuti, `L = 300`; a `t = 300 s`, `k = 0,5`, `m = 1170` (19:30).
   Passa la mezzanotte: 22:00 → 02:00 in 4 minuti, a `t = 120 s` è 00:00.
 - **F3, ciclo:** `m(t) = wrap(from + (t / (minutes · 60)) · 1440)`.
-  Esempio: 24 minuti reali sono un minuto di gioco al secondo; dalle 08:00, a `t = 60 s` sono le 09:00, a `t = 1440 s` di nuovo le 08:00.
+  Esempio: 6 minuti reali sono quattro minuti di gioco al secondo; dalle 08:00, a `t = 60 s` sono le 12:00, a `t = 360 s` di nuovo le 08:00.
 - **Inversa (per gli ospiti):** `s(m)` = i secondi in cui l'orologio mostra `m` la
   prima volta: `wrap(m − from) / L · minutes · 60` per l'intervallo (fino a `L`),
   `wrap(m − from) / 1440 · minutes · 60` per il ciclo.
@@ -144,8 +144,8 @@ di partita (non in pausa locale); `wrap(x) = x mod 1440` sempre positivo.
   `[(00:00, 1), (05:30, 1), (07:30, 0), (18:30, 0), (20:30, 1), (24:00, 1)]`.
   Esempio: alle 19:30 la notte è 0,5. La scena la arrotonda ai centesimi.
 - **Frequenza dei comandi:** al massimo uno ogni `sync_seconds` secondi reali più
-  uno per ogni cambio di periodo; con un ciclo di 24 minuti e `sync_seconds = 20`
-  sono circa 72 + 4 comandi l'ora reale.
+  uno per ogni cambio di periodo; con un ciclo di 6 minuti e `sync_seconds = 20`
+  sono circa 18 + 4 comandi a giro.
 
 ## Edge Cases
 
@@ -187,7 +187,7 @@ di partita (non in pausa locale); `wrap(x) = x mod 1440` sempre positivo.
 | `time_of_day.periods` | `data/config.json` | alba 05:30, giorno 07:30, tramonto 18:30, notte 20:30 | in ordine, solo i 4 periodi | Quando le regole `time_of_day` vedono un periodo |
 | `time_of_day.night` | `data/config.json` | curva F5 | punti da 00:00 a 24:00, valori 0–1 | Quanto è buio il tavolo a ogni ora |
 | `time_of_day.sync_seconds` | `data/config.json` | 20 | 5–120 | Quanto spesso chi ospita ridice l'ora (più basso: ospiti più precisi, log più lungo) |
-| `time_of_day.lobby.*` | `data/config.json` | fisso 21:00; 17:00 → 22:00 in 20 min; dalle 08:00 in 24 min | impostazioni valide | Da dove parte un tipo scelto nella lobby |
+| `time_of_day.lobby.*` | `data/config.json` | fisso 21:00; 17:00 → 22:00 in 20 min; dalle 08:00 in 6 min (24 fino al 2026-12-25: in una partita la notte non arrivava) | impostazioni valide | Da dove parte un tipo scelto nella lobby |
 | `time_of_day.minutes` | `data/config.json` | 1–240, passo 1 | 1–1440 | I minuti reali offerti dalla lobby |
 | `screen.night_fade_seconds` | `data/config_timing.json` | (esistente) | — | La dissolvenza della luce tra due valori |
 

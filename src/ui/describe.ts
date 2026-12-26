@@ -2,7 +2,7 @@
 // table (src/ui/i18n.ts); tile and card text come from the pack.
 
 import type { GameEvent } from '../game/director';
-import type { Pack, Text } from '../game/pack';
+import { isTeamWin, type Pack, type Text } from '../game/pack';
 import type { Translator } from '../game/i18n';
 
 /** The prefix of an actor's entity id (GDD 35 rule 6). */
@@ -118,7 +118,20 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
     case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
     case 'actorPresence': return e.fired ? t('event_actor_plans', { name: actorName(pack, e.actor, read, t) }) : null;
+    // GDD 36 rule 10: the blow in numbers; the enemy's life and the fury spent on it are the same news.
+    case 'strike': return t(e.fury ? 'event_strike_fury' : 'event_strike', {
+      name: name(e.playerId), damage: tr.t(e.damage === 1 ? 'strike_damage_one' : 'strike_damage', { n: e.damage }),
+      steps: e.steps === 0 ? tr.t('strike_steps_none') : tr.t(e.steps === 1 ? 'strike_steps_one' : 'strike_steps', { n: e.steps }),
+    });
+    case 'dealt': return t('event_dealt', { name: name(e.playerId) });
+    // A card played from a hand is news like a roll; the options of another card are shown on it.
+    case 'chose': {
+      const card = [...pack.events.values()].flat().find(x => x.id === e.eventId);
+      const label = card?.cards ? card.options?.[e.option]?.label : undefined;
+      return label === undefined ? null : t('event_chose', { name: name(e.playerId), label: read(label) });
+    }
     case 'attribute':
+      if (e.cause === 'strike' || e.cause === 'fury') return null;
       // A hidden attribute (the quiz's laps, GDD 34 rule 4) has no line of its own.
       return e.applied === 0 || pack.attributes.get(e.attribute)?.visible === false ? null : t('event_attribute', {
         name: name(e.entity), delta: signed(e.applied), label: attributeLabel(pack, e.attribute, read).toLowerCase(),
@@ -130,6 +143,8 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
       ? t('event_finished_collect', { name: name(e.playerId) })
       // A team match has no places: whoever arrives is safe (GDD 35 rule 15).
       : pack.rules.win.type === 'team' ? t('event_finished_team', { name: name(e.playerId) })
+      // GDD 36 rule 1: nobody had to get there.
+      : pack.rules.win.type === 'defeat' ? t('event_finished_defeat', { name: name(e.playerId) })
       : t('event_finished', { name: name(e.playerId), rank: e.rank });
     // GDD 34 (AC-14): each answer has its line; the token, its attribute line under it.
     case 'answered': {
@@ -143,7 +158,7 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
     case 'deckReshuffled': return t('event_deck_reshuffled', { category: categoryName(pack, e.category, read) });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
     // A team match ends on its team result, not on a winner (GDD 35 rule 18).
-    case 'matchOver': return pack.rules.win.type === 'team' ? null : t('event_match_over', { name: name(e.ranking[0]) });
+    case 'matchOver': return isTeamWin(pack.rules.win) ? null : t('event_match_over', { name: name(e.ranking[0]) });
     case 'teamResult': return t(e.won ? 'event_team_won' : 'event_team_lost');
     case 'tileState': return t(e.state === 'at_risk' ? 'event_tile_at_risk' : e.state === 'gone' ? 'event_tile_gone' : 'event_tile_ok', { index: e.tile });
     case 'roundStarted': return t('event_round', { round: e.round });

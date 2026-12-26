@@ -36,7 +36,8 @@ sottocartelle (`models/`, `textures/`, GDD 26). L'id è il nome della cartella.
 Il default della lobby è il tema con lo stesso id del pack; se non c'è, il
 primo in ordine di id. In lobby il default viene primo, poi gli altri per id
 (`themeOrder`, `src/play/match-setup.ts`; decisione 2026-12-07: aggiungere temi
-non cambia il default).
+non cambia il default). Prima di tutti c'è **Casuale**, che è la scelta di partenza
+(2026-12-25): pesca uno di questi temi a ogni partita (GDD 31 regola 7).
 
 **2. Schema MVP.** `{ name, colors }`, con `name` testo del pack (GDD 5) e
 `colors`:
@@ -68,7 +69,7 @@ campo per campo, con `event_groups: { <gruppo>: { icon?, color?, label? } }`:
 
 | Campo | Valore | Controllo del validatore |
 |---|---|---|
-| `icon` | un nome del catalogo del motore: `star`, `chance`, `bankrupt` | sconosciuto → errore `event_group_icon_unknown` |
+| `icon` | un nome del catalogo del motore: `star`, `chance`, `bankrupt`, `fox` (GDD 36) | sconosciuto → errore `event_group_icon_unknown` |
 | `color` | `#rrggbb` | contrasto ≥ 3 con `panel_light` |
 | `label` | testo del pack (GDD 5) | come ogni testo |
 

@@ -1,0 +1,27 @@
+{
+  "id": "den-count",
+  "name": "Counted hand",
+  "description": "A used card is gone until all three are used, or you land on a cards tile. The fox has less life.",
+  "mode": "den",
+  "cards": {
+    "target": {
+      "actor": "fox",
+      "attribute": "life",
+      "by_players": [
+        45,
+        83,
+        119,
+        153,
+        186,
+        216
+      ]
+    },
+    "rest": "until_empty",
+    "fury": {
+      "attribute": "rage",
+      "at_least": 3,
+      "times": 2,
+      "set": 0
+    }
+  }
+}

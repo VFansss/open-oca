@@ -38,6 +38,12 @@ const PEDESTAL_TOP = 1.41;
 /** The leap, as shares of its time: crouching until `off`, in the air until `land`, then settling. */
 const LEAP = { off: 0.28, land: 0.84, squash: 0.2, lean: 0.75 } as const;
 
+/**
+ * The fall: over on her side, seen from the front, by the share `land` of its time, then one small
+ * bounce; how far she turns, slides and rests over the pedestal's top (figure units).
+ */
+const FALL = { land: 0.7, turn: 1.72, bounce: 0.13, slide: 2, rest: 0.42 } as const;
+
 /** A statue's two parts: what stays still and what leaps. */
 export interface StatueFigure { readonly pedestal: THREE.Group; readonly fox: THREE.Group }
 
@@ -147,6 +153,10 @@ export class Statue {
   private readonly holes = { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
   private readonly holeCount = { value: 0 };
   private readonly glow = { value: 0 };
+  /** GDD 36 rule 12: seconds into the reeling from a blow (-1: none) and how hard it was (0–1); the fall, -1 while it stands. */
+  private reel = -1;
+  private force = 0;
+  private fallen = -1;
   private yaw = 0;
   private wantYaw: number | null = null;
   /** Seconds into the leap, or -1 when it stands. */
@@ -164,7 +174,7 @@ export class Statue {
    * @param footRadius the widest the pedestal may be, so it stays off the innermost tiles
    * @param tuning turn speed and leap (data/config.json `statue`)
    */
-  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number }) {
+  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; hitSeconds: number; fallSeconds: number }) {
     const bake = (part: THREE.Group): THREE.BufferGeometry => {
       const geo = bakeColored(part);
       part.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
@@ -213,7 +223,7 @@ export class Statue {
 
   /** Turns toward the point (x, z) of the table: the player of the turn. */
   lookAt(x: number, z: number): void {
-    if (Math.hypot(x, z) < 1e-3) return;
+    if (Math.hypot(x, z) < 1e-3 || this.fallen >= 0) return;
     this.wantYaw = Math.atan2(x, z);
   }
 
@@ -223,6 +233,22 @@ export class Statue {
     this.leapFrom = this.yaw;
     this.leapYaw = Math.hypot(x, z) < 1e-3 ? this.yaw : Math.atan2(x, z);
   }
+
+  /** The fox reels from a blow of `force` (0–1), back and to the sides (GDD 36 rule 12). */
+  hit(force: number): void {
+    this.reel = 0;
+    this.force = Math.min(1, Math.max(0.25, force));
+  }
+
+  /** The fox topples over on her pedestal and stays down, looking at nobody any more (GDD 36 rule 12). */
+  fall(): void {
+    if (this.fallen >= 0) return;
+    this.fallen = 0;
+    this.wantYaw = null;
+  }
+
+  /** True once the fox is down (for the checks). */
+  get down(): boolean { return this.fallen >= this.tuning.fallSeconds; }
 
   /** Whether both parts cast and take shadows. */
   setShadows(on: boolean): void { for (const m of [this.pedestal, this.fox]) m.castShadow = m.receiveShadow = on; }
@@ -249,16 +275,22 @@ export class Statue {
   get facing(): number { return this.yaw; }
 
   /** True while it turns or leaps: the table must keep drawing. */
-  get moving(): boolean { return this.react >= 0 || (this.wantYaw !== null && Math.abs(angleTo(this.yaw, this.wantYaw)) > 1e-3); }
+  get moving(): boolean { return this.react >= 0 || this.reel >= 0 || (this.fallen >= 0 && !this.down) || (this.wantYaw !== null && Math.abs(angleTo(this.yaw, this.wantYaw)) > 1e-3); }
 
   /** Moves the turn and the leap on by `dt` seconds; `still` (reduced motion) turns at once and does not leap. */
   update(dt: number, still: boolean): void {
-    if (still) this.react = -1;
+    if (still) { this.react = -1; this.reel = -1; }
+    if (this.reel >= 0) {
+      this.reel += dt;
+      if (this.reel >= this.tuning.hitSeconds) this.reel = -1;
+    }
+    if (this.fallen >= 0) this.fallen = still ? this.tuning.fallSeconds : Math.min(this.tuning.fallSeconds, this.fallen + dt);
     if (this.react >= 0) {
       this.react += dt;
       if (this.react >= this.tuning.leapSeconds) this.react = -1;
     }
     this.pose(this.react < 0 ? 0 : this.react / this.tuning.leapSeconds);
+    this.suffer();
     if (this.react >= 0) {
       // It turns to its prey while it crouches, and only after the leap back to the player of the turn.
       const k = Math.min(1, this.react / this.tuning.leapSeconds / LEAP.off);
@@ -279,6 +311,23 @@ export class Statue {
     this.fox.position.set(0, PEDESTAL_TOP + air * this.tuning.leapHeight / this.baseScale, air * this.tuning.leapDistance / this.wideScale);
     this.fox.rotation.x = air * LEAP.lean;
     this.fox.scale.set(1 + low * LEAP.squash / 2, 1 - low * LEAP.squash, 1 + low * LEAP.squash / 2);
+  }
+
+  /** Over the pose: thrown back by a blow, shaking as it comes upright; and the fall, which it does not come back from. */
+  private suffer(): void {
+    this.fox.rotation.z = 0;
+    if (this.reel >= 0) {
+      const k = this.reel / this.tuning.hitSeconds, left = (1 - k) * (1 - k);
+      this.fox.rotation.x -= this.force * 0.5 * left * Math.min(1, k * 8);
+      this.fox.rotation.z = this.force * 0.22 * left * Math.sin(k * Math.PI * 7);
+    }
+    if (this.fallen >= 0) {
+      const k = this.fallen / this.tuning.fallSeconds, t = k / FALL.land;
+      const over = t < 1 ? t * t : 1 - FALL.bounce * Math.sin((k - FALL.land) / (1 - FALL.land) * Math.PI); // faster and faster, then the bounce
+      this.fox.rotation.x = 0;
+      this.fox.rotation.z = FALL.turn * over;
+      this.fox.position.set(FALL.slide * over, PEDESTAL_TOP + FALL.rest * over, 0);
+    }
   }
 
   /** Frees its geometry and material. */

@@ -21,8 +21,13 @@ export type Text = z.infer<typeof Text>;
 /** GDD 35 rule 27g: the statues the game builds itself (a pack's GLB may come later). */
 export const STATUE_FIGURES = ['fox'] as const;
 
-/** The engine's closed effect vocabulary (rule 4; GDD 35 rule 15 adds `flood` and `drain`). */
-export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question', 'flood', 'drain'] as const;
+/** The engine's closed effect vocabulary (rule 4; GDD 35 rule 15 adds `flood` and `drain`, GDD 36 rule 4 `strike` and `deal`). */
+export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question', 'flood', 'drain', 'strike', 'deal'] as const;
+
+/** GDD 36 rule 3: the drawings a card of a hand can wear (built by the game, never files). */
+export const CARD_ARTS = ['feet', 'beak', 'charge'] as const;
+/** The picture of a card (GDD 36 rule 9). */
+export type CardArt = (typeof CARD_ARTS)[number];
 
 /** GDD 35 rule 13: who a player effect touches; `self` (the default) is the loop's subject. */
 export const WHO = ['self', 'chosen', 'others', 'all', 'leader', 'last'] as const;
@@ -56,6 +61,11 @@ export const Effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('flood'), count: z.union([int(1, 10), z.literal('level')]), where: Where }),
   // GDD 35 rule 15: `count` tiles at risk back to healthy.
   z.strictObject({ type: z.literal('drain'), count: int(1, 10), where: Where }),
+  // GDD 36 rule 4: the subject's next roll of this turn hits the Ruleset's `cards.target` for `hit`
+  // times the die (halves allowed, rounded up) and walks `steps` times the die (0: the pawn stays).
+  z.strictObject({ type: z.literal('strike'), hit: z.number().check(z.minimum(0), z.maximum(10), z.multipleOf(0.5)), steps: int(0, 5) }),
+  // GDD 36 rule 6: every card the player used is back in the hand.
+  z.strictObject({ type: z.literal('deal'), ...who }),
 ]);
 export type Effect = z.infer<typeof Effect>;
 
@@ -82,8 +92,8 @@ export const Manifest = z.strictObject({
   license: z.string().check(z.minLength(1)),
   default_language: z.string().check(z.regex(/^[a-z]{2,3}$/)),
   base: z.optional(z.strictObject({ id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)), min_version: semver })),
-  /** GDD 14 rule 23: the Ruleset the lobby offers first. */
-  play: z.optional(z.strictObject({ ruleset: id })),
+  /** GDD 14 rule 23: the Ruleset the lobby offers first, and the order it lists the Modes in. */
+  play: z.optional(z.strictObject({ ruleset: id, modes: z.optional(z.array(id)) })),
 });
 export type Manifest = z.infer<typeof Manifest>;
 
@@ -172,6 +182,8 @@ const Win = z.discriminatedUnion('type', [
     type: z.literal('team'), need: z.enum(['all', 'one']),
     lose: z.optional(z.strictObject({ actor: id, attribute: id, at_least: int(-LIMIT, LIMIT) })),
   }),
+  // GDD 36 rule 1: the team wins when an actor's attribute falls to `at_most`; it loses when anybody arrives.
+  z.strictObject({ type: z.literal('defeat'), actor: id, attribute: id, at_most: int(-LIMIT, LIMIT) }),
 ]);
 /**
  * GDD 35 rules 14–19: the tiles' state. `level` names the actor attribute a `flood` with
@@ -187,6 +199,19 @@ const Flood = z.strictObject({
   cross_cost: z.optional(int(1, 6)),
   /** Rule 18c: a tile at risk gives way, gone, under whoever stops on it. */
   collapse_on_landing: z.optional(z.boolean()),
+});
+/**
+ * GDD 36 rules 4–7: a Mode played with a hand of cards. `target` is the actor's attribute a `strike`
+ * takes from; `rest` how many of the player's next hands a used card sits out, or `until_empty`: it
+ * comes back when the whole hand is used, or with a `deal`. `fury`: a strike of a player whose
+ * `attribute` is `at_least` that much hits `times` as hard, then the attribute goes to `set`.
+ */
+const ByPlayers = z.array(int(1, LIMIT)).check(z.minLength(1), z.maxLength(12));
+const Cards = z.strictObject({
+  /** GDD 36 rule 8: `by_players`, the target's life for 1, 2, … players in this Ruleset, over the attribute's own. */
+  target: z.strictObject({ actor: id, attribute: id, by_players: z.optional(ByPlayers) }),
+  rest: z.union([int(0, 3), z.literal('until_empty')]),
+  fury: z.optional(z.strictObject({ attribute: id, at_least: int(-LIMIT, LIMIT), times: int(2, 5), set: int(-LIMIT, LIMIT) })),
 });
 const MaxRounds = z.nullable(int(1, 9999));
 const MaxChain = int(1, 20);
@@ -209,6 +234,8 @@ export const Rules = z.strictObject({
   actors: z.optional(z.array(Actor)),
   /** GDD 35 rules 14–19: the tiles' state. */
   flood: z.optional(Flood),
+  /** GDD 36 rules 4–7: the hand of cards. */
+  cards: z.optional(Cards),
   /** GDD 34 rule 22: once every token is held, one more right answer wins. */
   final_question: z.optional(z.boolean()),
   /** GDD 34 rule 17: a right answer in one's own turn gives another roll. */
@@ -223,6 +250,14 @@ export const Rules = z.strictObject({
 });
 export type Rules = z.infer<typeof Rules>;
 
+/** GDD 35 rule 10 and GDD 36 rule 1: a win the whole team shares: everyone (or one) home, or the enemy down. */
+export function isTeamWin(win: Rules['win']): boolean {
+  return win.type === 'team' || win.type === 'defeat';
+}
+
+/** GDD 4 rule 10: how an attribute is drawn. */
+export const ATTRIBUTE_SHOWS = ['number', 'steps', 'bar'] as const;
+
 export const Attribute = z.strictObject({
   id,
   label: Text,
@@ -232,6 +267,10 @@ export const Attribute = z.strictObject({
   icon: id,
   model: z.optional(id),
   visible: z.optional(z.boolean()),
+  /** GDD 4 rule 10: how the screen draws it: a number (the default), one notch per point, or a full bar; `max` is 100%. */
+  show: z.optional(z.enum(ATTRIBUTE_SHOWS)),
+  /** GDD 4 rule 11, GDD 36 rule 8: the starting value and the max with 1, 2, 3… players (the last one holds for more). */
+  by_players: z.optional(ByPlayers),
   // GDD 35 rule 1: `actor:<id>` is an actor of the Ruleset.
   entities: z.optional(z.array(z.union([z.enum(['player', 'director']), z.string().check(z.regex(/^actor:[a-z0-9_-]{1,40}$/))]))),
 });
@@ -278,7 +317,9 @@ export const EventDef = z.strictObject({
   text: Text,
   target: z.enum(['current', 'all']),
   effects: z.optional(z.array(Effect)),
-  options: z.optional(z.array(z.strictObject({ label: Text, effects: z.array(Effect) }))),
+  options: z.optional(z.array(z.strictObject({ label: Text, effects: z.array(Effect), art: z.optional(z.enum(CARD_ARTS)) }))),
+  /** GDD 36 rule 3: the options are a hand of cards: drawn as a fan, and a used one rests (`rules.cards.rest`). */
+  cards: z.optional(z.boolean()),
   default: z.optional(z.int()),
 });
 export type EventDef = z.infer<typeof EventDef>;
@@ -370,7 +411,7 @@ export const ModeDef = z.strictObject({
 export type ModeDef = z.infer<typeof ModeDef>;
 
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
-export const RULESET_RULE_KEYS = ['director', 'actors', 'flood', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
+export const RULESET_RULE_KEYS = ['director', 'actors', 'flood', 'cards', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
 export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
 
@@ -389,6 +430,7 @@ export const RulesetDef = z.strictObject({
   director: z.optional(z.nullable(DirectorPresence)),
   actors: z.optional(z.nullable(z.array(Actor))),
   flood: z.optional(z.nullable(Flood)),
+  cards: z.optional(z.nullable(Cards)),
   dice: z.optional(Dice),
   win: z.optional(Win),
   max_rounds: z.optional(MaxRounds),

@@ -55,10 +55,17 @@ export function bankruptSvg(color: string): SafeHtml {
     <path d="M18 3.5 A12.5 12.5 0 0 1 18 28.5 L15.5 21 L19.5 16 L16 10Z" fill="${color}" stroke="#4a4458" stroke-width="1.2" transform="translate(1.5 0.8) rotate(6 16 16)"/></svg>`;
 }
 
+/** A fox's face: the enemy of a card match and her moves (GDD 36). */
+export function foxSvg(color: string): SafeHtml {
+  return html`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 3 L11.5 9 H20.5 L28 3 L28.5 16 L16 29.5 L3.5 16Z" fill="${color}" stroke="#4a4458" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M3.8 16.3 L12.5 18 L16 29 Z M28.2 16.3 L19.5 18 L16 29Z" fill="#fff6e6"/><path d="M9 13.5 L13.6 15.8 M23 13.5 L18.4 15.8" stroke="#2a1d1a" stroke-width="2.3" stroke-linecap="round"/><circle cx="16" cy="27" r="2.2" fill="#2a1d1a"/></svg>`;
+}
+
 /** The icon of an event group by name (GDD 32 rule 2b); an unknown name falls back to the star. */
 export function groupSvg(icon: string, color: string): SafeHtml {
   if (icon === 'chance') return chanceSvg(color);
   if (icon === 'bankrupt') return bankruptSvg(color);
+  if (icon === 'fox') return foxSvg(color);
   return starSvg(color);
 }
 
@@ -118,6 +125,10 @@ export function attributeSvg(name: string): SafeHtml {
   if (name === 'drop') {
     return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 4 C11 12 7 16.5 7 20.5 C7 25.5 11 28.5 16 28.5 C21 28.5 25 25.5 25 20.5 C25 16.5 21 12 16 4Z"
       fill="#4a90d9" stroke="#1f4f86" stroke-width="1.8"/><path d="M11.5 20 C11.5 22.5 13 24.5 15.5 25" fill="none" stroke="#cfe6ff" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
+  if (name === 'flame') {
+    return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M17 2 C19 9 26 12 26 20 C26 26 21.5 30 16 30 C10.5 30 6 26 6 20 C6 15 9 13 10 8 C12.5 10 13.5 11.5 13.5 14 C16 11 17.5 7 17 2Z"
+      fill="#e8602c" stroke="#7a2a12" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 15 C17.5 19 21 20 21 24 C21 27 18.8 28.5 16 28.5 C13.2 28.5 11 27 11 24 C11 21 15 19.5 16.5 15Z" fill="#ffc94d"/></svg>`;
   }
   if (name === 'heart') {
     return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 27 C4 18 5 8 11 7 C14 6.5 15.5 8.5 16 10 C16.5 8.5 18 6.5 21 7 C27 8 28 18 16 27Z"

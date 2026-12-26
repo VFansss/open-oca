@@ -1,5 +1,5 @@
 {
-  "about": "Tutti i tempi del gioco, in secondi, in un posto solo. Sono del motore, non del pack: valgono per qualunque pack. Ogni valore ha min, max e step per il pannello di regolazione. In turbo i tempi della partita scorrono turbo_speed volte più veloci, tranne il dado, che rotola sempre per roll_seconds.",
+  "about": "Tutti i tempi del gioco, in secondi, in un posto solo. Sono del motore, non del pack: valgono per qualunque pack. Ogni valore ha min, max e step per il pannello di regolazione. In turbo i turni degli altri scorrono turbo_speed volte più veloci (hyper_speed in Turbo 2), tranne il dado, che rotola sempre per roll_seconds; il turno di chi gioca su questo schermo non cambia mai.",
   "match": {
     "hop_seconds": { "value": 0.2, "min": 0.05, "max": 0.6, "step": 0.01, "note": "One hop of the pawn from a tile to the next. A long jump (goose, bridge) counts as three hops." },
     "roll_seconds": { "value": 0.7, "min": 0.1, "max": 2, "step": 0.05, "note": "The die rolling. Even in turbo the match waits for it to stop." },
@@ -17,8 +17,12 @@
     "question_words_per_second": { "value": 3, "min": 1, "max": 8, "step": 0.25, "note": "Quiz (GDD 34 Q2): reading speed of a question and its answers. The time to answer is words / this value plus the Ruleset's answer_think_seconds. Turbo does not shorten it." },
     "answer_reveal_seconds": { "value": 1.5, "min": 0.5, "max": 5, "step": 0.25, "note": "Quiz (GDD 34 rule 16): how long the right answer stays green, and a wrong pick red, after the answer." },
     "ai_answer_seconds": { "value": 3, "min": 1, "max": 8, "step": 0.25, "note": "Quiz (GDD 34 rule 26): an AI answers a question this long after it appears, so the others read it." },
+    "hand_seconds": { "value": 0.7, "min": 0.1, "max": 3, "step": 0.1, "note": "Cards (GDD 36 rule 10): how long an AI looks at its hand before it plays a card." },
+    "card_play_seconds": { "value": 1, "min": 0.2, "max": 3, "step": 0.1, "note": "Cards (GDD 36 rule 10): the card played lies on the table this long, then the die rolls by itself." },
+    "strike_seconds": { "value": 1.4, "min": 0.3, "max": 4, "step": 0.1, "note": "Cards (GDD 36 rule 10): the damage and the steps of the roll stay this long before the pawn moves." },
     "end_seconds": { "value": 1.5, "min": 0, "max": 5, "step": 0.1, "note": "Pause on the end of the match before the ranking." },
-    "turbo_speed": { "value": 3, "min": 1.5, "max": 8, "step": 0.5, "note": "In turbo the times above run this many times faster (except roll_seconds). It applies to your own screen only." }
+    "turbo_speed": { "value": 1.5, "min": 1, "max": 4, "step": 0.25, "note": "In turbo the turns of the others run this many times faster (except roll_seconds and the cards for everybody). A human's own turn never changes. It applies to your own screen only." },
+    "hyper_speed": { "value": 3, "min": 1.5, "max": 8, "step": 0.5, "note": "In Turbo 2 the turns of the others run this many times faster (except roll_seconds). A human's own turn never changes." }
   },
   "screen": {
     "toast_seconds": { "value": 2.5, "min": 0.5, "max": 8, "step": 0.25, "note": "The message at the top that tells what happens." },

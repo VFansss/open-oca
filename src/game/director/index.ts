@@ -23,7 +23,7 @@
 import { ThresholdWatch, applyDelta, applySet, randomDelta } from '../attributes';
 import { walk } from '../board';
 import { canonical, Fnv64, fnv64, hashCanonical } from '../hash';
-import { parseSetupCode, resolveSetup, setupFingerprint, type Actor, type ActorPresence, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
+import { isTeamWin, parseSetupCode, resolveSetup, setupFingerprint, type Actor, type ActorPresence, type ClockSetting, type Effect, type EventDef, type Launch, type Pack, type PackTile, type Question, type Category, type TriggerRule } from '../pack';
 import { makeRng, type Rng } from '../rng';
 
 /** Who controls a seat. */
@@ -57,6 +57,8 @@ export interface PlayerState {
   left: boolean;
   /** Attribute values, by id (GDD 4: only declared attributes exist). */
   readonly attrs: Map<string, number>;
+  /** GDD 36 rule 5: the cards this player used, by `<event>:<option>`, and the hands each still sits out (−1: until the hand is empty). */
+  readonly resting: Map<string, number>;
 }
 
 /** The three kinds of loop (rule 3). */
@@ -175,7 +177,8 @@ export type LogBody =
   | { type: 'loopDropped'; dropped: number; reason: 'actor_gone' | 'no_subject' | 'idle_question' }
   | { type: 'loopEnded' }
   | { type: 'eventDrawn'; group: string; eventId: string; index: number; subject: string | null }
-  | { type: 'eventShown'; eventId: string; targets: string[] }
+  /** `resting`: on a hand of cards, the options its player cannot use now (GDD 36 rule 5). */
+  | { type: 'eventShown'; eventId: string; targets: string[]; resting?: number[] }
   | { type: 'triggerFired'; rule: string; at: TriggerPoint; subject: string | null; group: string; launch: Launch; launched: number }
   | { type: 'launched'; by: 'master'; group: string; launch: Launch; subject: string | null; launched: number }
   | { type: 'launchDemoted'; launched: number }
@@ -206,6 +209,10 @@ export type LogBody =
   | { type: 'actorPresence'; actor: string; presence: number; fired: boolean; launched: number | null }
   /** GDD 35 rule 15: a tile changed state (`ok`: healthy again). */
   | { type: 'tileState'; tile: number; state: TileState | 'ok' }
+  /** GDD 36 rule 4: a card's roll: the die, the damage dealt, the steps to walk, and whether fury made it harder. */
+  | { type: 'strike'; playerId: string; total: number; damage: number; steps: number; fury: boolean }
+  /** GDD 36 rule 6: the player's used cards are back in the hand. */
+  | { type: 'dealt'; playerId: string }
   /** GDD 35 rule 25: the team's result, just before `matchOver`. */
   | { type: 'teamResult'; won: boolean }
   | { type: 'chainStopped'; playerId: string }
@@ -322,6 +329,8 @@ interface Run {
   lastRoll: number;
   /** An extra turn from a `reroll` outside the player's own turn: it does not use up a `skip` (GDD 8, rule 8). */
   bonus?: boolean;
+  /** GDD 36 rule 4: what the card played before this turn's roll makes of it. */
+  strike?: { readonly hit: number; readonly steps: number };
   /** GDD 34 rule 17b: the rolls a turn already had from right answers on held tokens. */
   heldRerolls?: number;
   /** GDD 34 rule 8: a question loop's category. */
@@ -406,7 +415,7 @@ export class Director {
       new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes(entity)).map(a => [a.id, a.initial]));
     this.players = opts.players.map(p => ({
       id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal',
-      pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs: initial('player'),
+      pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs: initial('player'), resting: new Map(),
     }));
     for (const [k, v] of initial('director')) this.directorAttrs.set(k, v);
     for (const a of this.pack.rules.actors ?? []) this.actorAttrs.set(a.id, initial(`actor:${a.id}`));
@@ -449,6 +458,14 @@ export class Director {
   get actor(): PlayerState | null {
     const w = this.top?.wait;
     return w && !this.paused ? this.player(w.actor) : null;
+  }
+
+  /** GDD 36 rule 5: how long a used card rests, in hands, or until the hand is empty; null in a match without cards. */
+  get cardsRest(): number | 'until_empty' | null { return this.pack.rules.cards?.rest ?? null; }
+
+  /** GDD 36 rule 10: a card was played this turn and its die is the next thing: true until the roll. */
+  get cardPlayed(): boolean {
+    return this.top?.wait?.kind === 'roll' && this.top.strike !== undefined;
   }
 
   /** The event waiting for a choice or an ack, or null. */
@@ -548,6 +565,21 @@ export class Director {
   /** The planned loops after the current one, in order. */
   get planned(): LoopInfo[] { return this.queue.map(info); }
 
+  /** GDD 36 rule 10: a loop that only deals a hand of cards: a part of its player's turn, not a stop of its own. */
+  private isHand(r: Run): boolean {
+    return r.kind === 'event' && r.group !== undefined && (this.pack.events.get(r.group)?.some(e => e.cards) ?? false);
+  }
+
+  /** The turn a hand's loop belongs to (GDD 36 rule 10); any other loop is itself. */
+  turnLoop(loopId: number): number {
+    const at = this.history.findIndex(r => r.id === loopId);
+    const hand = at >= 0 ? this.history[at] : this.stack.find(r => r.id === loopId);
+    if (!hand || !this.isHand(hand)) return loopId;
+    // The hand is played over its turn: the turn ends after it, or is still under way.
+    const turn = [...(at >= 0 ? this.history.slice(at + 1) : []), ...[...this.stack].reverse()].find(r => r.kind === 'turn' && r.subject === hand.subject);
+    return turn?.id ?? loopId;
+  }
+
   /**
    * The timeline: past loops, the current one, what is suspended, the queue, the
    * heads of later rounds and the projected loops, and the end when `max_rounds` is set.
@@ -572,17 +604,19 @@ export class Director {
       ...(willSkip(r) ? { skipped: true } : {}),
     });
     // The screen may lag behind the rules: loops it has not shown yet are still future.
-    const k = view === undefined ? -1 : this.history.findIndex(r => r.id === view);
+    const history = this.history.filter(r => !this.isHand(r)), stack = this.stack.filter(r => !this.isHand(r)), top = stack.at(-1);
+    const seen = view === undefined ? undefined : this.turnLoop(view);
+    const k = seen === undefined ? -1 : history.findIndex(r => r.id === seen);
     const items: TimelineItem[] = [];
     if (k >= 0) {
-      for (const r of this.history.slice(Math.max(0, k - pastCount), k)) items.push(row(r, 'past'));
-      items.push(row(this.history[k], 'current'));
-      for (const r of this.history.slice(k + 1)) items.push(row(r, 'future', false));
-      for (const r of [...this.stack].reverse()) items.push(row(r, 'future', false));
+      for (const r of history.slice(Math.max(0, k - pastCount), k)) items.push(row(r, 'past'));
+      items.push(row(history[k], 'current'));
+      for (const r of history.slice(k + 1)) items.push(row(r, 'future', false));
+      for (const r of [...stack].reverse()) items.push(row(r, 'future', false));
     } else {
-      for (const r of this.history.slice(-pastCount)) items.push(row(r, 'past'));
-      if (this.top) items.push(row(this.top, 'current'));
-      for (const r of this.stack.slice(0, -1).reverse()) items.push(row(r, 'suspended'));
+      for (const r of history.slice(-pastCount)) items.push(row(r, 'past'));
+      if (top) items.push(row(top, 'current'));
+      for (const r of stack.slice(0, -1).reverse()) items.push(row(r, 'suspended'));
     }
     const max = this.pack.rules.max_rounds;
     const heads = [...this.roundHead.entries()].sort(([a], [b]) => a - b);
@@ -703,6 +737,7 @@ export class Director {
     const options = this.top!.event?.options;
     if (!(w.kind === 'choice' && !!options && Number.isInteger(a.option) && a.option >= 0 && a.option < options.length)) return false;
     if (this.top!.question) return a.target === undefined;
+    if (!this.optionReady(a.option)) return false;
     // GDD 35 rules 13 and 31: an option with `who: chosen` needs a target it admits; another option none.
     const targets = this.optionTargets(a.option);
     return targets === null ? a.target === undefined : a.target !== undefined && targets.includes(a.target);
@@ -722,6 +757,40 @@ export class Director {
     return this.racing().filter(p => p.id !== run.subject && (among === 'any' || (among === 'trapped') === (p.trapped !== null))).map(p => p.id);
   }
 
+  /** GDD 36 rule 5: option `k` of the pending choice can be used now: false only for a card at rest. */
+  optionReady(k: number): boolean {
+    const run = this.top;
+    if (!run?.event?.cards || run.subject === null) return true;
+    return !this.player(run.subject).resting.has(cardKey(run.event.id, k));
+  }
+
+  /** The options of a hand its player cannot use now, in order (GDD 36 rule 5). */
+  private restingOptions(ev: EventDef, playerId: string): number[] {
+    const resting = this.player(playerId).resting;
+    return (ev.options ?? []).map((_, k) => k).filter(k => resting.has(cardKey(ev.id, k)));
+  }
+
+  /** GDD 36 rule 5: card `k` is used: the others at rest come one hand nearer, this one starts its rest. */
+  private useCard(ev: EventDef, playerId: string, k: number): void {
+    const rest = this.pack.rules.cards?.rest ?? 0;
+    const { resting } = this.player(playerId);
+    for (const [key, left] of [...resting]) {
+      if (left === 1) resting.delete(key);
+      else if (left > 1) resting.set(key, left - 1);
+    }
+    if (rest !== 0) resting.set(cardKey(ev.id, k), rest === 'until_empty' ? -1 : rest);
+    // Never a hand with nothing to play: a whole hand used comes back.
+    if (this.restingOptions(ev, playerId).length === ev.options!.length) this.dealBack(playerId);
+  }
+
+  /** GDD 36 rule 6: every used card back in the hand; nothing to say when none was out. */
+  private dealBack(playerId: string): void {
+    const { resting } = this.player(playerId);
+    if (resting.size === 0) return;
+    resting.clear();
+    this.emit({ type: 'dealt', playerId });
+  }
+
   /** Closes the current wait: roll, choice, ack, or the default on timeout (rule 11). */
   private answer(a: Exclude<Action, { type: 'command' }>): void {
     const run = this.top!;
@@ -737,12 +806,13 @@ export class Director {
       let target = a.type === 'choose' ? a.target : undefined;
       if (a.type !== 'choose') {
         // A timeout takes the default; an option with nobody to choose is not offered, so the first one that is (GDD 35 rule 13).
-        const offered = (k: number): boolean => { const t = this.optionTargets(k); return t === null || t.length > 0; };
+        const offered = (k: number): boolean => { const t = this.optionTargets(k); return this.optionReady(k) && (t === null || t.length > 0); };
         if (!offered(option)) option = ev.options!.findIndex((_, k) => offered(k));
         target = this.optionTargets(option)?.[0];
       }
       this.emit({ type: 'chose', playerId: w.actor, eventId: ev.id, option, target });
       effects = ev.options![option].effects;
+      if (ev.cards) this.useCard(ev, w.actor, option);
       run.tasks.push({ ...this.list(w.actor, effects, { kind: 'event', id: ev.id }, 0, null), ...(target !== undefined ? { chosen: target } : {}) });
       return;
     } else {
@@ -760,7 +830,7 @@ export class Director {
     const attrs = new Map([...this.pack.attributes.values()].filter(a => (a.entities ?? ['player']).includes('player')).map(a => [a.id, a.initial]));
     const p: PlayerState = {
       id: setup.id, name: setup.name, controller: setup.controller, aiLevel: setup.aiLevel ?? 'normal',
-      pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs,
+      pos: 0, skip: 0, trapped: null, finishedRank: null, left: false, attrs, resting: new Map(),
     };
     (this.players as PlayerState[]).push(p);
     this.pack.rules.triggers.forEach((rule, i) => {
@@ -1001,7 +1071,8 @@ export class Director {
         run.tasks.push(this.list(`actor:${run.actor}`, ev.effects ?? [], { kind: 'event', id: ev.id }, 0, null));
         return;
       }
-      this.emit({ type: 'eventShown', eventId: ev.id, targets: [run.subject!] });
+      const resting = ev.cards ? this.restingOptions(ev, run.subject!) : [];
+      this.emit({ type: 'eventShown', eventId: ev.id, targets: [run.subject!], ...(resting.length ? { resting } : {}) });
       run.wait = { kind: ev.options ? 'choice' : 'ack', actor: run.subject! };
       return;
     }
@@ -1035,8 +1106,39 @@ export class Director {
       p.trapped = null;
       this.emit({ type: 'trapEscaped', playerId: p.id, index, total });
     }
-    this.moveBy(p, total, 'roll');
+    const strike = run.strike;
+    run.strike = undefined;
+    const steps = strike ? this.playStrike(p, total, strike) : total;
+    if (steps === 0) return; // a planted pawn does not land again on its tile (GDD 36 rule 4)
+    this.moveBy(p, steps, 'roll');
     run.tasks.push({ k: 'land', pid: p.id, depth: 1, scope: null });
+  }
+
+  /**
+   * GDD 36, formulas K1–K2: a card's roll hits the target for `ceil(die × hit)`, `fury.times` as
+   * hard when the player is furious (then the fury is spent), and returns the steps to walk, `die × steps`.
+   */
+  private playStrike(p: PlayerState, total: number, strike: { readonly hit: number; readonly steps: number }): number {
+    const cards = this.pack.rules.cards!;
+    const f = cards.fury;
+    const fury = f !== undefined && (p.attrs.get(f.attribute) ?? 0) >= f.at_least;
+    const damage = strikeDamage(total, strike.hit, fury ? f.times : 1);
+    const steps = total * strike.steps;
+    this.emit({ type: 'strike', playerId: p.id, total, damage, steps, fury });
+    const attrs = this.actorAttrs.get(cards.target.actor);
+    const def = this.pack.attributes.get(cards.target.attribute);
+    if (attrs && def && damage > 0) {
+      const c = applyDelta(attrs.get(def.id) ?? def.initial, -damage, { min: def.min, max: def.max });
+      attrs.set(def.id, c.value);
+      this.emit({ type: 'attribute', entity: `actor:${cards.target.actor}`, attribute: def.id, ...c, cause: 'strike' });
+    }
+    if (fury) {
+      const rage = this.pack.attributes.get(f.attribute)!;
+      const c = applySet(p.attrs.get(rage.id) ?? rage.initial, f.set, { min: rage.min, max: rage.max });
+      p.attrs.set(rage.id, c.value);
+      this.emit({ type: 'attribute', entity: p.id, attribute: rage.id, ...c, cause: 'fury' });
+    }
+    return steps;
   }
 
   /** The escape roll of the trap on tile `index` (GDD 2, `trap.escape`), or undefined when only another player frees it. */
@@ -1090,7 +1192,7 @@ export class Director {
       this.emit({ type: 'attribute', entity: `actor:${e.actor}`, attribute: e.attribute, ...c, cause });
       return;
     }
-    const who = e.who ?? 'self';
+    const who = 'who' in e ? e.who ?? 'self' : 'self';
     if (who !== 'self') {
       // GDD 35 rule 13: the effect, without its `who`, in a list of its own for each player it names, in order.
       const one = { ...e, who: undefined, among: undefined } as Effect;
@@ -1170,6 +1272,15 @@ export class Director {
         this.emit({ type: 'reroll', playerId: p.id });
         return;
       }
+      case 'strike': {
+        // GDD 36 rule 4: it waits for this turn's roll; outside the player's own turn there is none.
+        const turn = this.turnOf(p.id);
+        if (turn) turn.strike = { hit: e.hit, steps: e.steps };
+        return;
+      }
+      case 'deal':
+        this.dealBack(p.id);
+        return;
       case 'event':
         t.events.push(e.group);
         return;
@@ -1361,6 +1472,14 @@ export class Director {
   /** At `loop_end` only arrivals and `empty` end the match; `max_rounds` only before planning a round. */
   private checkEnd(beforeRound: boolean): boolean {
     const win = this.pack.rules.win;
+    if (win.type === 'defeat') {
+      // GDD 36 rule 1: the enemy down wins, also on the very roll that arrives; anybody arrived loses.
+      if ((this.actorAttrs.get(win.actor)?.get(win.attribute) ?? Infinity) <= win.at_most) return this.endMatch('win');
+      if (this.finishedCount > 0) return this.endMatch('lost');
+      if (this.racing().length === 0) return this.endMatch('empty');
+      const last = this.pack.rules.max_rounds;
+      return beforeRound && last !== null && this.roundValue >= last ? this.endMatch('rounds') : false;
+    }
     if (win.type === 'team') {
       // GDD 35 rules 22–25: everyone (or one) arrived wins; the losing attribute, or the last round, loses.
       const needed = win.need === 'one' ? 1 : Math.max(1, this.players.filter(p => !p.left || p.finishedRank !== null).length);
@@ -1396,7 +1515,7 @@ export class Director {
       ...this.stack, ...this.queue, ...[...this.roundHead.values()].flat(), ...this.projected.map(p => p.run),
     ].map(r => r.id).sort((a, b) => a - b);
     this.over = true;
-    if (this.pack.rules.win.type === 'team') this.emit({ type: 'teamResult', won: reason === 'win' });
+    if (this.team) this.emit({ type: 'teamResult', won: reason === 'win' });
     this.emit({ type: 'matchOver', reason, ranking: this.rankingValue, dropped });
     return true;
   }
@@ -1569,9 +1688,22 @@ export class Director {
     return w.type === 'team' ? w.need : null;
   }
 
-  /** Rule 10: the match is played as one team (`win.type: "team"`). */
+  /** Rule 10: the match is played as one team (`win.type: "team"`, or GDD 36's `defeat`). */
   get team(): boolean {
-    return this.pack.rules.win.type === 'team';
+    return isTeamWin(this.pack.rules.win);
+  }
+
+  /** GDD 36 rule 1: the enemy the team must bring down, and how much of it is left; null in another match. */
+  get enemy(): { readonly actor: string; readonly attribute: string; readonly left: number } | null {
+    const w = this.pack.rules.win;
+    if (w.type !== 'defeat') return null;
+    return { actor: w.actor, attribute: w.attribute, left: Math.max(0, (this.actorAttrs.get(w.actor)?.get(w.attribute) ?? 0) - w.at_most) };
+  }
+
+  /** GDD 36 rule 7: the times a strike of this player hits now: `fury.times` when furious, else 1. */
+  furyOf(playerId: string): number {
+    const f = this.pack.rules.cards?.fury;
+    return f && (this.player(playerId).attrs.get(f.attribute) ?? 0) >= f.at_least ? f.times : 1;
   }
 
   /** Rule 25: the team's result once the match is over; null before, or in a match that is not a team's. */
@@ -1667,6 +1799,16 @@ export class Director {
     entry.h = this.chain;
     this.log.push(Object.freeze(entry) as unknown as GameEvent);
   }
+}
+
+/** GDD 36, K1: what a card's roll takes from the enemy: `ceil(die × hit) × times`. */
+export function strikeDamage(total: number, hit: number, times: number): number {
+  return Math.ceil(total * hit) * times;
+}
+
+/** GDD 36 rule 5: a card of a hand, by its event and its place in it. */
+function cardKey(eventId: string, option: number): string {
+  return `${eventId}:${option}`;
 }
 
 /** GDD 34, Q1: the indices 0…n−1 shuffled by Fisher–Yates from the last one down, n−1 draws. */

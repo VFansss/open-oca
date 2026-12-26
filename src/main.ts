@@ -16,7 +16,7 @@ import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from 
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, themeOrder, type SetupLimits } from './play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
@@ -25,6 +25,7 @@ import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from '.
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { actorName, actorOfEvent, describe } from './ui/describe';
+import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
@@ -41,6 +42,8 @@ import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
+import { handOf, rollsText, spanText } from './play/hand';
+import type { EnemyView } from './ui/hand-view';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
@@ -99,8 +102,8 @@ function themeLook(id: string): { palette: { color: string; dark: string }[]; di
     groups: theme.event_groups,
   };
 }
-/** The chosen theme (GDD 32). */
-const currentTheme = (): Theme => pack.themes.get(setup.theme) ?? [...pack.themes.values()][0];
+/** The theme on the table (GDD 32): the chosen one, or the one "Random" drew. */
+const currentTheme = (): Theme => pack.themes.get(tableTheme) ?? [...pack.themes.values()][0];
 /**
  * The pack of the match on the table: the Setup the lobby chose (GDD 14 rule 26), with the
  * Ruleset's rules and the theme's events and words; the hash the pack's.
@@ -168,7 +171,7 @@ function applyVolumes(): void {
 const trackUrls = new Map<string, string>();
 /** The soundtrack of the theme on screen (GDD 23 rule 3): from the pack's own audio files. */
 function themeMusic(): void {
-  const id = pack.themes.has(setup.theme) ? setup.theme : [...pack.themes.keys()][0];
+  const id = pack.themes.has(tableTheme) ? tableTheme : [...pack.themes.keys()][0];
   const theme = pack.themes.get(id);
   const tracks: PlayableTrack[] = [];
   for (const t of theme?.music?.tracks ?? []) {
@@ -330,8 +333,8 @@ function closeOptions(): void {
 }
 
 // ---- Lobby (system 31, first cut) ---------------------------------------------------------
-/** The seats' default names: the first is the player's, "You" in the language on screen (GDD 5). */
-const seatNames = config.seats.map(s => s.name ?? i18n.t('seat_you_name'));
+/** The seats' names before their characters' (GDD 31 rule 3b): the first is the player's, "You" in the language on screen (GDD 5). */
+const seatNames = config.seats.map((_, i) => i18n.t(i === 0 ? 'seat_you_name' : `pawn_${i % ARCHETYPE_COUNT}`));
 const baseLimits: SetupLimits = { names: seatNames, minPlayers: config.minPlayers };
 
 /**
@@ -378,42 +381,76 @@ let themeIds: string[] = [];
 /** The lobby: the one saved last time, checked against this pack (settings.md, Edge Cases), with the saved name and turbo. */
 let setup: MatchSetup = (() => {
   if (!checked.ok) return defaultSetup(baseLimits, config.aiCount.value, '');
-  const saved = settings.value.lobby as { ruleset?: unknown } | null;
+  const saved = upgradeLobby(settings.value.lobby, config.timeOfDay.lobby.cycle) as { ruleset?: unknown } | null;
   const ruleset = rulesetOf(pack, typeof saved?.ruleset === 'string' ? saved.ruleset : pack.defaultRuleset).id;
   limits = limitsOf(pack, ruleset);
   themeIds = themesOf(pack, ruleset);
-  const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, themeIds[0] ?? '', ruleset);
+  const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, RANDOM_THEME, ruleset);
   const s = restoreSetup(saved, base, limits, themeIds, rulesetIds(pack, rulesetOf(pack, ruleset).mode), [...pack.playlists.keys()]);
   if (s.playlist) limits = limitsOf(pack, ruleset, s.playlist);
   return { ...renameSeat(s, limits, 0, settings.value.name || seatNames[0]), turbo: settings.value.turbo };
 })();
 
+/** "Random"'s draws (GDD 31 rule 8): really random; in a check the first theme, or `?themeseed=`'s. */
+const themeRng = !manual ? () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
+  : params.has('themeseed') ? makeRng(seedFrom(Number(params.get('themeseed')))) : null;
+/** The theme the table wears: the lobby's choice, the one "Random" drew, or a playlist's match. Always a theme's id. */
+let tableTheme = wantedTheme('', true);
+
+/** The theme the lobby's choice puts on the table; "Random" keeps `now` while the Ruleset allows it, unless it draws again. */
+function wantedTheme(now: string, draw: boolean): string {
+  if (setup.theme !== RANDOM_THEME) return setup.theme;
+  if (!draw && themeIds.includes(now)) return now;
+  return themeRng ? pickTheme(themeIds, now, themeRng) : themeIds[0] ?? now;
+}
+
+/** Puts the lobby's theme on the table, a new one with `draw` on "Random"; true when it changed. */
+function dressTable(draw: boolean): boolean {
+  const next = wantedTheme(tableTheme, draw);
+  if (next === tableTheme) return false;
+  tableTheme = next;
+  return true;
+}
+
+/** The setup with a look and a name on every taken seat (GDD 31 rules 3b and 6b): after any change of seats or pack. */
+function settleSeats(s: MatchSetup): MatchSetup {
+  const c = lookChoicesNow(), looks = settleLooks(s, c);
+  return settleNames(looks, i => figureName(lookOf(looks, i, c).figure));
+}
+
+/** A figure's name in the player's language: the pack figure's own, or the archetype's. */
+function figureName(ref: FigureRef): string {
+  const id = packFigureOf(ref), f = id ? pack.figures.find(x => x.id === id) : undefined;
+  return f ? read(f.name) : i18n.t(`pawn_${archetypeOf(ref)}`);
+}
+
 /**
  * Applies a lobby change: a new Ruleset brings its limits and themes (a theme it does not
- * allow becomes its first), a new theme its colours; then the lobby again.
+ * allow becomes "Random"), a new theme its colours; then the lobby again.
  */
 function changeSetup(next: MatchSetup): void {
-  next = settleLooks(next, lookChoicesNow()); // GDD 31 rule 6b: never two seats with one colour or figure
+  next = settleSeats(next); // GDD 31 rule 6b: never two seats with one colour or figure
   if (next.ruleset !== setup.ruleset || next.playlist !== setup.playlist) {
     limits = limitsOf(pack, next.ruleset, next.playlist);
     themeIds = themesOf(pack, next.ruleset);
-    if (!themeIds.includes(next.theme)) next = { ...next, theme: themeIds[0] };
+    if (!themeIds.includes(next.theme)) next = { ...next, theme: RANDOM_THEME };
   }
-  const themeChanged = next.theme !== setup.theme;
+  const themeChosen = next.theme !== setup.theme;
   setup = next;
-  settings.set({ lobby: { seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset, clock: setup.clock, playlist: setup.playlist }, name: setup.seats[0].name, turbo: setup.turbo });
+  settings.set({ lobby: { v: LOBBY_VERSION, seats: setup.seats, theme: setup.theme, ruleset: setup.ruleset, clock: setup.clock, playlist: setup.playlist }, name: setup.seats[0].name, turbo: setup.turbo });
   // The guests see the room's seats as they are now (GDD 6 rule 4b).
   onlineHost?.session.roomChanged();
-  if (themeChanged) applyTheme(true);
+  // Never under a match: its table keeps the theme it started with.
+  if (scene !== 'play' && scene !== 'results' && (themeChosen || !themeIds.includes(tableTheme)) && dressTable(themeChosen)) applyTheme(true);
   else if (scene === 'lobby') showLobby();
 }
 
 /**
- * Puts the chosen theme everywhere (GDD 32): the seat colours, the interface's palette and
+ * Puts the table's theme everywhere (GDD 32): the seat colours, the interface's palette and
  * font, and, with `rebuild`, the table behind the screens (landscape, tiles, lights, neon).
  */
 function applyTheme(rebuild: boolean): void {
-  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
+  ({ palette, director: directorColor, groups } = themeLook(tableTheme));
   hud.setPalette(directorColor, palette, groups);
   hud.setTheme(currentTheme().ui);
   themeMusic();
@@ -521,9 +558,7 @@ function lookPickerOf(looks: readonly (SeatLook | null)[], editable: (i: number)
   return {
     colors: palette.slice(0, c.colors),
     figures: c.figures.map(ref => {
-      const id = packFigureOf(ref), arch = archetypeOf(ref);
-      const f = id ? pack.figures.find(x => x.id === id) : undefined;
-      return { ref, name: f ? read(f.name) : i18n.t(`pawn_${arch}`), styleIndex: arch };
+      return { ref, name: figureName(ref), styleIndex: archetypeOf(ref) };
     }),
     seats: looks.map((own, i) => {
       const look = own ?? defaultLook(i, c);
@@ -541,7 +576,7 @@ function lookPickerOf(looks: readonly (SeatLook | null)[], editable: (i: number)
 }
 
 function showLobby(): void {
-  setup = settleLooks(setup, lookChoicesNow()); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
+  setup = settleSeats(setup); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
   hud.showLobby(setup, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
     chosen: chosenView(),
@@ -580,17 +615,18 @@ function lobbyPlaylist(): { id: string; shuffle: boolean; matches: string[] } | 
   const p = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
   if (!p) return null;
   const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
-  return { id: p.id, shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, setup.theme, i))) };
+  return { id: p.id, shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
 }
 
 /** Puts the playlist's current match in the setup: its Ruleset and theme, the table rebuilt for a new theme. */
 function usePlaylistMatch(): void {
   const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
   if (!p || !playlistRun) return;
-  const m = matchAt(pack, p, playlistRun, setup.theme);
-  const themeChanged = m.theme !== setup.theme;
+  const m = matchAt(pack, p, playlistRun, tableTheme);
+  const themeChanged = m.theme !== tableTheme;
   themeIds = themesOf(pack, m.ruleset);
-  setup = { ...setup, ruleset: m.ruleset, theme: m.theme };
+  setup = { ...setup, ruleset: m.ruleset };
+  tableTheme = m.theme;
   if (themeChanged) applyTheme(true);
 }
 
@@ -599,7 +635,7 @@ function playlistResults(): { n: number; total: number; name: string; next: stri
   const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
   if (!p || !playlistRun) return null;
   playlistNext = nextMatch(p, playlistRun, playlistRng);
-  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(matchAt(pack, p, playlistNext, setup.theme)) };
+  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(matchAt(pack, p, playlistNext, tableTheme)) };
 }
 
 /**
@@ -609,6 +645,8 @@ function playlistResults(): { n: number; total: number; name: string; next: stri
 function restart(): void {
   if (onlineGuest) { toLobby(); return; }
   if (playlistRun && playlistNext) { playlistRun = playlistNext; playlistNext = null; usePlaylistMatch(); }
+  // "Random" draws again for the rematch; the match builds its own table (GDD 31 rule 8).
+  else if (dressTable(true)) applyTheme(false);
   requestStart();
 }
 
@@ -770,8 +808,9 @@ function usePack(p: Pack): void {
   const ruleset = rulesetOf(p, setup.ruleset).id;
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
-  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, setup, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
+  setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, { ...setup, theme: RANDOM_THEME }, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
   limits = limitsOf(p, ruleset, setup.playlist);
+  dressTable(false);
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
@@ -851,8 +890,8 @@ async function loadLocalPacks(): Promise<void> {
 }
 
 /**
- * The turbo button: off → turbo → hyperturbo → off (GDD 30 rule 5). It speeds up this screen, for
- * this match and the next; never the others' screens.
+ * The turbo button: off → turbo → Turbo 2 → off (GDD 30 rule 5). It speeds up the others' turns on
+ * this screen, for this match and the next; never the others' screens.
  */
 function toggleTurbo(): void {
   // Online everyone plays at normal speed: the button is hidden there (GDD 6 rule 3b).
@@ -918,7 +957,6 @@ function localHuman(id: string | undefined): boolean {
 }
 
 /** The input of the human who must act, signed with their id (GDD 1, rule 10): with several humans on one device, whoever's turn it is. */
-/** GDD 35 rule 25: why the team lost, under the title: the losing attribute at its mark, the last round, or all stuck. */
 /** The last card's outcome lines, by the seq of its `eventShown`: drawn and timed from the same lines. */
 let outcomeCache: { seq: number; lines: OutcomeLine[] } | null = null;
 /**
@@ -963,6 +1001,30 @@ function valueAfter(log: readonly GameEvent[], at: number, lose: { actor: string
   return value ?? director?.actorAttribute(lose.actor, lose.attribute) ?? null;
 }
 
+/** GDD 36 rule 13: what each player took from the enemy, for the results; empty in a match without one. */
+function damageDone(d: Director): Map<string, string> {
+  if (!d.enemy) return new Map();
+  const sum = new Map(d.players.map(p => [p.id, 0]));
+  for (const e of d.log) if (e.type === 'strike') sum.set(e.playerId, (sum.get(e.playerId) ?? 0) + e.damage);
+  return new Map([...sum].map(([id, n]) => [id, i18n.t(n === 1 ? 'strike_damage_one' : 'strike_damage', { n })]));
+}
+
+/** Why the match ended as it did, under the results' title: a team's defeat, or how the enemy went (GDD 36 rule 13). */
+function teamWhy(d: Director): string | null {
+  const win = (played ?? pack).rules.win;
+  if (d.teamWon === null) return null;
+  if (win.type === 'defeat') {
+    const p = played ?? pack;
+    const max = p.attributes.get(win.attribute)?.max ?? 0;
+    const actor = actorName(p, win.actor, read, k => i18n.t(k)), value = d.enemy?.left ?? 0;
+    if (d.teamWon) return i18n.t('results_why_beaten', { actor, n: d.round });
+    const first = d.players.find(x => x.finishedRank !== null);
+    return first ? i18n.t('results_why_arrived', { name: nameOf(first.id), actor, value, max }) : i18n.t('results_why_too_long', { actor, value, max, n: d.round });
+  }
+  return teamLossWhy(d);
+}
+
+/** GDD 35 rule 25: why the team lost: the losing attribute at its mark, the last round, or all stuck. */
 function teamLossWhy(d: Director): string | null {
   if (d.teamWon !== false) return null;
   const over = d.log.findLast(e => e.type === 'matchOver');
@@ -991,8 +1053,67 @@ function humanAct(type: 'roll' | 'ack' | 'choose', option = 0, target?: string):
  */
 function chooseOption(option: number, target?: string): void {
   const question = director?.pendingQuestion != null;
+  if (director && !director.optionReady(option)) return; // a card at rest (GDD 36 rule 5)
   if (!humanAct('choose', option, target)) return;
+  if (hud.cards.open) { hud.cards.hide(); handSent = HAND_AGAIN_SECONDS; return; }
   if (question) hud.lockAnswers(); else hud.hideCard();
+}
+
+/** How long a guest's fan stays closed waiting for the host to play the card sent, before it opens again. */
+const HAND_AGAIN_SECONDS = 3;
+/** Seconds left of that wait; 0 when no card is on its way. */
+let handSent = 0;
+
+/** Opens the fan of the hand the director waits a card from (GDD 36 rule 9). */
+function openHand(d: Director): void {
+  const hand = handOf(d);
+  if (!hand) return;
+  const seat = seats.find(s => s.id === hand.playerId);
+  const certain = d.dice.count * (d.dice.faces - 1) + 1; // how many totals the die has: all of them is a sure thing
+  const odds = (rolls: readonly number[], some: string, all: string): string | null =>
+    rolls.length === 0 ? null : rolls.length === certain ? i18n.t(all) : i18n.t(some, { rolls: rollsText(rolls) });
+  hud.hideCard();
+  hud.cards.clear();
+  hud.cards.show({
+    color: seat?.color ?? seats[0].color, dark: seat?.dark ?? seats[0].dark, fury: hand.fury,
+    cards: hand.cards.map(c => ({
+      option: c.option, name: read(c.name), art: c.art, resting: c.resting, damage: spanText(c.damage), steps: spanText(c.steps),
+      wins: odds(c.wins, 'card_wins', 'card_wins_any'), loses: odds(c.loses, 'card_loses', 'card_loses_any'),
+    })),
+  });
+}
+
+/** The enemy's life as the screen has shown it so far: the director runs ahead of the screen. */
+let enemyLife = 0;
+
+/** GDD 36 rule 11: the enemy's life and the first player's way to the end; null in a match without an enemy. */
+function enemyView(d: Director): EnemyView | null {
+  const p = played ?? pack, win = p.rules.win;
+  if (win.type !== 'defeat') return null;
+  const actor = p.rules.actors?.find(a => a.id === win.actor);
+  const group = actor?.group ?? '';
+  const first = shownRows.rows.reduce<PlayerRow | null>((a, r) => (r.pos > (a?.pos ?? 0) ? r : a), null);
+  const of = p.board.length, at = first?.pos ?? 0;
+  return {
+    name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group), color: actor?.color ?? hud.groupColor(group),
+    value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
+    lead: { name: first ? nameOf(first.id) : null, at, of, danger: of - at <= config.hud.dangerTiles },
+  };
+}
+
+/** The card match on the screen, from what it has shown: the bars, and each pawn's rage (GDD 36 rules 7, 11). */
+function showCardMatch(d: Director): void {
+  hud.cards.setEnemy(enemyView(d));
+  const fury = (played ?? pack).rules.cards?.fury;
+  if (fury) for (const r of shownRows.rows) board?.setRage(r.id, (r.attrs[fury.attribute] ?? 0) / fury.at_least);
+}
+
+/** Follows the enemy's life through an entry of the log, as it is shown. */
+function followEnemy(e: GameEvent): void {
+  const win = (played ?? pack).rules.win;
+  if (win.type !== 'defeat') return;
+  if (e.type === 'strike') enemyLife = Math.max(0, enemyLife - e.damage);
+  if (e.type === 'attribute' && e.entity === `actor:${win.actor}` && e.attribute === win.attribute) enemyLife = e.value;
 }
 
 /** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
@@ -1072,7 +1193,7 @@ function startMatch(): void {
   seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
     () => crypto.getRandomValues(new Uint32Array(1))[0]);
   // GDD 14 rule 26: the lobby's choice resolved into the Setup the director plays, named by its code.
-  const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: setup.theme, players: players.length });
+  const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: tableTheme, players: players.length });
   // GDD 19 rules 4, 6: the Ruleset's clock or the lobby's; without one, the interface's switch is the hour.
   const ck = matchClock(setup, rulesetOf(pack, setup.ruleset).time);
   matchClockSetting = ck;
@@ -1111,6 +1232,9 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   if (d.log.length === 0) d.start();
   started();
   shownRows = new ShownRows(rows());
+  handSent = 0;
+  if (played.rules.win.type === 'defeat') enemyLife = played.attributes.get(played.rules.win.attribute)?.initial ?? 0;
+  showCardMatch(d);
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
@@ -1191,7 +1315,7 @@ const roomHooks: RoomHooks = {
   wins: guest => wins.get(`g:${guest}`) ?? 0,
   defaultName: n => i18n.t('online_guest_name', { n }),
   // The lobby's choice, live on every guest's screen (GDD 6 rule 4c).
-  setup: () => ({ pack: pack.manifest.id, ruleset: setup.ruleset, theme: setup.theme, playlist: setup.playlist }),
+  setup: () => ({ pack: pack.manifest.id, ruleset: setup.ruleset, theme: tableTheme, playlist: setup.playlist }),
   // The pack the room plays: a guest plays it only with the same hash (GDD 6 rule 3d).
   pack: () => roomPackOf(pack),
   // Each guest chooses its seat's colour and figure; what another seat holds is refused (GDD 31 rule 6b).
@@ -1450,8 +1574,8 @@ function guestMatch(d: Director): void {
   const ck = parseClock(r.config.clock);
   matchClockSetting = ck;
   dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
-  if (code) setup = { ...setup, ruleset: code.choice.ruleset, theme: code.choice.theme };
-  ({ palette, director: directorColor, groups } = themeLook(setup.theme));
+  if (code) { setup = { ...setup, ruleset: code.choice.ruleset }; tableTheme = code.choice.theme; }
+  ({ palette, director: directorColor, groups } = themeLook(tableTheme));
   hud.setPalette(directorColor, palette, groups);
   hud.setTheme(currentTheme().ui);
   // The host's theme brings its soundtrack too (GDD 23 rule 3).
@@ -1642,8 +1766,10 @@ function toMenu(): void {
   leaveOnline();
   rejoin = null;
   wins.clear();
+  const leftMatch = scene === 'play' || scene === 'results';
   scene = 'menu';
   offTable();
+  if (leftMatch) redress();
   hud.showMainMenu(menuView());
 }
 
@@ -1674,7 +1800,7 @@ function showPicker(): void {
     modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp', rulesets: rulesetIds(pack, m.id).map(id => item(pack.rulesets.get(id)!)) })),
     playlists: [...pack.playlists.values()].map(p => {
       const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
-      return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, setup.theme, i))) };
+      return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
     }),
     ...pick, online: lobbyOnline,
   }, {
@@ -1709,6 +1835,8 @@ function pickNext(): void {
     const ruleset = pick.ruleset ?? rulesetIds(pack, pick.mode)[0];
     changeSetup({ ...setup, playlist: null, ruleset });
   } else return;
+  // The table may still wear a playlist's theme, or a host's: the lobby's own comes back.
+  if (dressTable(false)) applyTheme(true);
   scene = 'lobby';
   // A local lobby has no online seats: they become empty (GDD 31 rule 1b). An online one is the room.
   if (!lobbyOnline && isOnline(setup)) changeSetup(localSeats_(setup));
@@ -1771,6 +1899,7 @@ function toLobby(): void {
     playlistRun = null;
     playlistNext = null;
     roomInMatch = false;
+    redress();
     backToLobby();
     return;
   }
@@ -1778,9 +1907,15 @@ function toLobby(): void {
   lobbyOnline = false;
   playlistRun = null;
   playlistNext = null;
+  redress();
   scene = 'lobby';
   offTable();
   showLobby();
+}
+
+/** After a match the table goes back to the lobby's theme; on "Random" it draws the next match's (GDD 31 rule 8). */
+function redress(): void {
+  if (dressTable(true)) applyTheme(true);
 }
 
 /** "Crediti & Readme". */
@@ -1800,9 +1935,6 @@ const buttonFocused = (): boolean => {
   const el = document.activeElement;
   return el instanceof HTMLButtonElement && el.getClientRects().length > 0;
 };
-
-/** Log entries that belong to a card on screen; any other one closes it. */
-const CARD_EVENTS: ReadonlySet<GameEvent['type']> = new Set(['eventDrawn', 'eventShown', 'action', 'chose', 'answered', 'triggerFired', 'launched', 'launchDemoted']);
 
 // ---- The time of day (GDD 19) ---------------------------------------------------------------
 // dayClock and shownPeriod are declared with the match state above: applyUiTheme() reads them at boot.
@@ -1837,14 +1969,18 @@ function show(e: GameEvent): void {
   // The toasts read short on a phone, where there is no room to enjoy the pack's prose, or
   // when the player chose the short lines (playtest of 2026-12-15).
   const line = describe(e, nameOf, played ?? pack, i18n, read, hud.logShort || !logFits());
-  // Hyperturbo (GDD 30 rule 5b): the turns no human here plays show their moves and tags only.
-  const quiet = controller?.quiet(e) ?? false;
+  // Turbo 2 (GDD 30 rule 5b): the turns no human here plays show their moves and tags only. In turbo
+  // only the cards an AI draws stay off the screen, and a message says what they were (rule 5).
+  const quiet = controller?.quiet(e) ?? false, noCard = controller?.skipsCard(e) ?? false;
   // A card stays up for its countdown only: when anything else comes on screen (its
   // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
-  if (!CARD_EVENTS.has(e.type)) hud.hideCard();
+  // The clock's hour is no part of the turn: the card stays (rule 6b, playtest of 2026-12-25).
+  if (closesCard(e.type) || noCard) hud.hideCard();
   switch (e.type) {
     case 'loopStarted':
       hud.hideCard();
+      hud.cards.hide();
+      hud.cards.clear();
       hud.showDie(null);
       if (e.subject) b.setFocus(e.subject);
       break;
@@ -1856,8 +1992,8 @@ function show(e: GameEvent): void {
       tone(220, 0.08, 'square', 0.15);
       break;
     case 'moved':
-      // In turbo the pawn hops as fast as the screen goes on, so it lands before the next event.
-      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (speed() !== 'off' ? config.timing.turboSpeed : 1), e.cause);
+      // The pawn hops as fast as the screen goes on, so it lands before the next event.
+      b.movePawn(e.playerId, e.path, config.timing.hopSeconds / (controller?.pace ?? 1), e.cause);
       b.movePill(e.from, e.to);
       // GDD 35 rule 27h: the statue leaps at whom its actor drags back, now that the card has closed.
       if (e.loopId === statueLoop) { b.statueLeap(e.playerId); statueLoop = null; }
@@ -1867,8 +2003,15 @@ function show(e: GameEvent): void {
       break;
     case 'eventShown': {
       const ev = d.eventOf(e.loopId);
-      if (!ev || quiet) break;
+      if (!ev || noCard) break;
       const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && localHuman(d.actor?.id);
+      if (ev.cards) {
+        // GDD 36 rules 9–10: the fan for the player here, a card face down for anybody else.
+        const s = seats.find(x => x.id === e.targets[0]);
+        if (forHuman) openHand(d); else if (s) { hud.hideCard(); hud.cards.play(s, null); }
+        tone(392, 0.1);
+        break;
+      }
       const all = ev.target === 'all';
       const subject = all ? null : e.targets[0] ?? null;
       // A question wears its category's colour (GDD 34 rule 7).
@@ -1896,7 +2039,7 @@ function show(e: GameEvent): void {
     case 'answered': {
       // GDD 34 rule 16: the right answer green, a wrong pick red, for answer_reveal_seconds.
       const q = d.questionOf(e.loopId);
-      if (!q || quiet) break;
+      if (!q || noCard) break;
       hud.revealAnswer(q.right, e.index, line ?? '');
       tone(e.correct ? 784 : 196, e.correct ? 0.25 : 0.3, e.correct ? 'sine' : 'square', e.correct ? 0.3 : 0.12);
       break;
@@ -1910,14 +2053,36 @@ function show(e: GameEvent): void {
       break;
     }
     case 'chose': {
-      if (quiet) break;
+      if (noCard) break;
       const ev = d.eventOf(e.loopId);
       const label = ev?.options?.[e.option]?.label;
+      if (ev?.cards) {
+        const s = seats.find(x => x.id === e.playerId);
+        hud.cards.hide();
+        handSent = 0;
+        if (s && label) hud.cards.play(s, { name: read(label), art: ev.options![e.option].art ?? null });
+        tone(330, 0.09, 'triangle', 0.25);
+        break;
+      }
       const said = i18n.t('event_chose', { name: nameOf(e.playerId), label: label ? read(label) : '' });
       hud.markChoice(e.option, e.target !== undefined ? i18n.t('event_chose_for', { said, target: nameOf(e.target) }) : said);
       break;
     }
+    case 'strike': {
+      // GDD 36 rule 10: the numbers beside the die, the blow on the enemy.
+      const times = e.fury ? (played ?? pack).rules.cards?.fury?.times ?? 1 : 1;
+      hud.cards.strike(e.damage, e.steps, times);
+      hud.cards.hit();
+      b.statueHit(e.damage, e.fury);
+      if (e.damage >= enemyLife) b.statueFall(); // the blow that takes the last of its life
+      tone(e.fury ? 82 : 110, e.fury ? 0.4 : 0.22, 'sawtooth', e.fury ? 0.3 : 0.18);
+      break;
+    }
+    case 'teamResult':
+      if (e.won && (played ?? pack).rules.win.type === 'defeat') b.statueFall();
+      break;
     case 'attribute': {
+      if (e.cause === 'fury') break; // spent on the blow the screen just showed
       const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
@@ -1946,6 +2111,8 @@ function show(e: GameEvent): void {
       break;
   }
   shownRows.show(e);
+  followEnemy(e);
+  showCardMatch(d);
   say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   hud.setTeamMeter(teamMeter(d));
@@ -1968,9 +2135,33 @@ function say(e: GameEvent, line: string | null, quiet: boolean): void {
     // "X rolls Y" once the die has stopped on Y, not while it tumbles.
     if (e.type === 'rolled' && !still()) { flushRoll(); pendingRoll = line; } else logLine(line.segs, e.type === 'attribute', line.short);
   }
-  if (!line || quiet || hud.logActive) return;
-  if (e.type === 'rolled') hud.toast(line, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
-  else hud.toast(line);
+  if (hud.logActive) return;
+  // Turbo 2 says only what happens to a player here in another's turn (GDD 30 rule 5b).
+  if (quiet && !happensHere(e)) return;
+  const text = skippedCardLine(e) ?? line;
+  if (!text) return;
+  if (e.type === 'rolled') hud.toast(text, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
+  // The message stays as long as the match waits on it: a long tile is never a still, empty screen.
+  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0));
+}
+
+/** True when `e` moves, changes or stops a player of this device. */
+function happensHere(e: GameEvent): boolean {
+  const id = 'playerId' in e ? e.playerId : e.type === 'attribute' ? e.entity : null;
+  return typeof id === 'string' && localHuman(id);
+}
+
+/** In turbo, the message in the place of an AI's card (GDD 30 rule 5): what it drew, or what it chose; null for any other event. */
+function skippedCardLine(e: GameEvent): string | null {
+  if (!controller?.skipsCard(e) || controller.quiet(e)) return null;
+  const ev = director!.eventOf(e.loopId);
+  if (!ev || (e.type === 'eventShown' && ev.options)) return null;
+  const short = hud.logShort || !logFits() ? '_short' : '';
+  if (e.type === 'eventShown') return i18n.t(`event_drew${short}`, { name: nameOf(e.targets[0]), title: read(ev.title) });
+  if (e.type !== 'chose') return null;
+  const label = ev.options?.[e.option]?.label;
+  const said = i18n.t(`event_drew_chose${short}`, { name: nameOf(e.playerId), title: read(ev.title), label: label ? read(label) : '' });
+  return e.target !== undefined ? i18n.t('event_chose_for', { said, target: nameOf(e.target) }) : said;
 }
 
 /** A line into the log, after a roll still held: the log keeps the order things happened in. */
@@ -2000,6 +2191,8 @@ function catchUpShow(e: GameEvent): void {
   if (e.type === 'timeOfDay') { if (onlineGuest) dayClock?.sync(e.minute); shownPeriod = e.period; }
   if (e.type === 'kicked') b.removePawn(e.playerId);
   shownRows.show(e);
+  followEnemy(e);
+  showCardMatch(d);
   hud.updatePlayers(shownRows.rows, null);
 }
 
@@ -2012,8 +2205,9 @@ function updateTimeline(): void {
 
 /** The player whose turn the screen is showing, or null on an event. */
 function currentViewPlayer(): string | null {
-  const id = controller?.viewLoopId;
-  if (id === undefined) return null;
+  const view = controller?.viewLoopId;
+  if (view === undefined) return null;
+  const id = director!.turnLoop(view); // a hand of cards is its player's turn (GDD 36 rule 10)
   const started = director!.log.find(x => x.type === 'loopStarted' && x.loopId === id);
   return started && started.type === 'loopStarted' && started.kind === 'turn' ? started.subject : null;
 }
@@ -2029,14 +2223,16 @@ function playInput(c: MatchController, d: Director): void {
   if (pressed('KeyT')) toggleTurbo();
   if ((pressed('Space') || pressed('Enter')) && hud.skippableCard && readingHold(c.hold)) c.skip();
   if (pressed('Space') || pressed('Enter')) {
-    if (d.phase === 'await_roll') humanAct('roll');
+    if (hud.cards.open) hud.cards.confirm();
+    else if (d.phase === 'await_roll') humanAct('roll');
     else if (d.phase === 'await_ack' && humanAct('ack')) hud.hideCard();
   }
   // Up to four answers to a question (GDD 34 rule 13); an event has two to four options (GDD 9 rule 11).
   // An option that chooses a player opens the players, up to the most a match seats (GDD 35 rule 13).
   for (let k = 0; k < 9; k++) {
     if (!pressed(`Digit${k + 1}`) && !pressed(`Numpad${k + 1}`)) continue;
-    if (!hud.pickKey(k) && k < 4) chooseOption(k);
+    if (hud.cards.open) hud.cards.tap(k);
+    else if (!hud.pickKey(k) && k < 4) chooseOption(k);
   }
 }
 
@@ -2078,6 +2274,8 @@ function step(): void {
     if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
     // Esc on a card's players goes back to its options (GDD 35 rule 13).
     else if (pressed('Escape') && !paused && hud.targetBack()) { /* back to the options */ }
+    // Esc lowers the raised card (GDD 36 rule 9).
+    else if (pressed('Escape') && !paused && hud.cards.lower()) { /* the fan stays open */ }
     // Esc over the match's settings closes them (the "i" beside the clock).
     else if (pressed('Escape') && hud.matchInfoShown) hud.closeMatchInfo();
     else if (pressed('Escape') || pressed('KeyP')) setPaused(!paused);
@@ -2096,7 +2294,7 @@ function step(): void {
     nudgeHost(c, d);
     const hold = c.hold;
     // A row shows the tile of arrival once the pawn is there (GDD 21 AC-05).
-    if (shownRows.settle(hold?.event ?? null)) hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null);
+    if (shownRows.settle(hold?.event ?? null)) { hud.updatePlayers(shownRows.rows, d.current ? currentViewPlayer() : null); showCardMatch(d); }
     // The bar is the reading countdown: empty while an AI is still choosing, then it fills (2026-12-06).
     // A question's countdown, the same on every screen (GDD 34 rule 14).
     const clock = c.answerClock;
@@ -2110,8 +2308,12 @@ function step(): void {
       hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling, dieEdge);
     }
     if (dieTimer <= 0) flushRoll();
-    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll', d.actor?.name ?? '');
-    if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
+    // A card's die rolls by itself (GDD 36 rule 10): no button for it.
+    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll' && !d.cardPlayed, d.actor?.name ?? '');
+    if (handSent > 0) handSent -= STEP;
+    if (c.humanTurn && d.pendingEvent?.cards) {
+      if (!hud.cards.open && handSent <= 0) openHand(d);
+    } else if (c.humanTurn && d.phase !== 'await_roll' && !hud.cardShown && d.pendingEvent) {
       const qColor = questionColor(d, d.current?.id ?? null);
       hud.showCard(d.pendingEvent, { kind: 'answer', targets: cardTargets(d) }, qColor ?? seats[0].color, d.actor && !qColor ? d.optionThresholds(d.pendingEvent, d.actor.id) : [], d.actor?.id ?? null, qColor !== null, heldNote(d, d.current?.id ?? null));
     }
@@ -2123,7 +2325,7 @@ function step(): void {
       hud.hideCard();
       if (!onlineGuest) countWin(d);
       flushRoll();
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamLossWhy(d));
+      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamWhy(d), damageDone(d));
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
@@ -2219,7 +2421,7 @@ install({
       // GDD 6 rule 8: how far this screen has shown the match, and whose move it waits for.
       shown: controller?.shown ?? null, logLength: director?.log.length ?? 0, actor: director?.actor?.id ?? null,
       // GDD 14 rule 30: what is played, and where the playlist is.
-      ruleset: setup.ruleset, theme: setup.theme, board: played?.board.length ?? null,
+      ruleset: setup.ruleset, theme: tableTheme, board: played?.board.length ?? null,
       playlist: playlistRun ? { id: playlistRun.id, at: playlistRun.at, order: playlistRun.order } : null,
       // GDD 19: the clock on this screen, the period the director reads, and the light on the table.
       time: { minute: dayClock ? Math.floor(dayClock.minute) : null, period: director?.timePeriod ?? null, night: board?.night ?? null,
@@ -2235,6 +2437,8 @@ install({
       get tileMarks() { return board?.tileMarks ?? null; },
       // GDD 35 rules 27g–27i: the statue at the centre.
       statue: board?.statueLook ?? null,
+      // GDD 36: the fan (its hand and the raised card) and each pawn's rage as the table draws it.
+      hand: hud.cards.open && director ? { up: hud.cards.up, ...handOf(director) } : null, rage: board?.rageLevels ?? null, enemyLife,
       cardShown: hud.cardShown, offFocus: board?.offFocus ?? false, zoom: board?.zoom ?? 1, match: director?.snapshot() ?? null,
       render: board ? { calls: board.renderer.info.render.calls, triangles: board.renderer.info.render.triangles, frames: board.renderer.info.render.frame, pixelRatio: board.renderer.getPixelRatio(), shadows: board.renderer.shadowMap.enabled } : null,
       performance: settings.value.performance,

@@ -183,13 +183,14 @@ stessi colori e un pulsante **Copia** che lo copia come testo (la più recente i
 cima, i cambi rientrati di quattro spazi sotto la loro causa) e lo dice con una
 nota in alto. Serve a rileggere la partita e a mandarla a chi cerca un bug.
 
-**8. Turbo.** Pulsante sotto la lista giocatori, con `T` (GDD 30). Ha tre stati
-(decisione 2026-12-07), un passo per pressione:
-- spento: "Turbo" attenuato, che resta un pulsante premibile;
-- turbo: "Turbo ⚡";
-- hyperturbo: "Turbo ⚡⚡", a colori pieni.
+**8. Velocità.** Pulsante sotto la lista giocatori, con `T`. Che cosa fa ogni
+velocità è nel GDD 30, regola 5. Ha tre stati (decisione 2026-12-07), un passo per
+pressione:
+- Normale: "Turbo" attenuato, che resta un pulsante premibile;
+- Turbo: "Turbo ⚡";
+- Turbo 2: "Turbo ⚡⚡", a colori pieni.
 
-Dopo l'hyperturbo si torna a spento. È uguale su desktop e telefono, e in lobby
+Dopo il Turbo 2 si torna a Normale. È uguale su desktop e telefono, e in lobby
 (GDD 31) (`turbo-off-2026-12-07.png`, `turbo-on-2026-12-07.png`,
 `hyperturbo-button-2026-12-07.png`).
 
@@ -214,7 +215,8 @@ schermo verticale ogni valore sta sotto la sua voce, una riga dopo l'altra; su
 uno orizzontale accanto (richiesta del 2026-12-14).
 Sotto la Modalità e il Ruleset, chiuso, il **Come si gioca** del Mode (GDD 14
 regola 20b, richiesta del 2026-12-25): un tocco lo apre lì, senza lasciare il
-pannello.
+pannello. Una freccia a destra del titolo dice che si apre, e si gira quando è
+aperto (prova dell'utente del 2026-12-25, `match-info-chevron-phone-2026-12-25.png`).
 
 **10c. Schermi bassi e larghi** (richiesta del 2026-12-13, dal Retroid Pocket 6
 in orizzontale). Un pannello più alto dello schermo (menu, "Gioca online",

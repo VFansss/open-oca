@@ -32,8 +32,10 @@ export interface Timing {
   readingWordsPerSecond: number;
   /** Time added to a card's reading time, so the player has a little more than enough. */
   readingExtraSeconds: number;
-  /** How many times faster everything runs in turbo mode. */
+  /** Turbo: how many times faster the turns of the others run; one's own turn keeps its pace. */
   turboSpeed: number;
+  /** Turbo 2: the same, faster. */
+  hyperSpeed: number;
   /** An AI's choice comes this long after its card appears; the reading countdown starts after it. */
   aiChoiceSeconds: number;
   /** Reading speed for a special tile's name and text. */
@@ -46,6 +48,12 @@ export interface Timing {
   answerRevealSeconds: number;
   /** GDD 34 rule 26: an AI answers a question this long after it appears. */
   aiAnswerSeconds: number;
+  /** GDD 36 rule 10: an AI plays a card this long after its hand opens. */
+  handSeconds: number;
+  /** GDD 36 rule 10: the card played stays on the table this long, then the die rolls by itself. */
+  cardPlaySeconds: number;
+  /** GDD 36 rule 10: the damage and the steps of a card's roll stay this long. */
+  strikeSeconds: number;
 }
 
 /** GDD 34 rule 14: the time left to answer the question on screen, and its whole length. */
@@ -96,6 +104,9 @@ export interface NetHooks {
   readonly cardSeconds?: number;
 }
 
+/** How long a guest waits for the host's answer to a card's own roll before it sends it again. */
+const ROLL_AGAIN_SECONDS = 3;
+
 /** Paces a match for the screen. */
 export class MatchController {
   private cursor = 0;
@@ -109,11 +120,15 @@ export class MatchController {
   private viewSubject: string | null = null;
   /** The number of events shown when the timed OK was sent: a guest sends it once, not on every step until the host answers. */
   private ackedAt = -1;
+  /** The same for the roll that follows a played card (GDD 36 rule 10), and the seconds since: a roll lost on the way goes again. */
+  private rolledAt = -1;
+  private rolledAgo = 0;
   /** The question's countdown (GDD 34 rule 14), from its card on screen to the answer. */
   private clock: { loopId: number; left: number; total: number } | null = null;
   /**
-   * The screen's speed (presentation-pacing rule 5): in 'turbo' and 'hyper' the screen and the
-   * AI run `turboSpeed` times faster; 'hyper' also keeps quiet the turns no human here plays.
+   * The screen's speed (presentation-pacing rules 5 and 5b): 'off' shows everything; 'turbo' leaves
+   * the others' cards off the screen and runs their turns a little faster; 'hyper' (Turbo 2) shows
+   * only their moves, faster still. The turn of a human here is the same at every speed.
    */
   speed: Speed = 'off';
   /**
@@ -187,9 +202,26 @@ export class MatchController {
     this.busy = 0;
   }
 
-  /** Advances by `dt` seconds of game time (`turboSpeed` times more in turbo mode). */
+  /** True while the turn or the event on screen is not a human's: an AI's, or an actor's. */
+  private get othersTurn(): boolean {
+    return this.viewSubject === null || this.playsAi(this.viewSubject);
+  }
+
+  /**
+   * How many times faster than normal the screen runs now (rule 5): 1 in a human's turn, whatever
+   * the speed, and in turbo while a card to read is open, since everybody reads it.
+   */
+  get pace(): number {
+    if (this.speed === 'off' || !this.othersTurn) return 1;
+    if (this.speed === 'hyper') return this.timing.hyperSpeed;
+    const h = this.busy > 0 ? this.holding : null;
+    const reading = h !== null && (h.type === 'eventShown' || h.type === 'chose' || h.type === 'answered') && !this.skipsCard(h);
+    return reading ? 1 : this.timing.turboSpeed;
+  }
+
+  /** Advances by `realDt` seconds, which are `pace` times more of the match's. */
   step(realDt: number): void {
-    const dt = this.speed !== 'off' ? realDt * this.timing.turboSpeed : realDt;
+    const dt = realDt * this.pace;
     if (this.busy > 0) {
       // The die tumbles at its own pace even in turbo: the game waits for it to stop (2026-12-06).
       this.busy = Math.max(0, this.busy - (this.holding?.type === 'rolled' ? realDt : dt));
@@ -217,6 +249,13 @@ export class MatchController {
     if (this.net.cardSeconds && this.humanTurn && this.director.phase === 'await_ack' && this.ackedAt !== this.cursor) {
       this.ackedAt = this.cursor;
       this.send({ type: 'ack', by: this.director.actor!.id });
+    }
+    // GDD 36 rule 10: the card is the decision; its die rolls by itself, nothing more to press.
+    this.rolledAgo += realDt;
+    if (this.humanTurn && this.director.cardPlayed && (this.rolledAt !== this.cursor || this.rolledAgo > ROLL_AGAIN_SECONDS)) {
+      this.rolledAt = this.cursor;
+      this.rolledAgo = 0;
+      this.send({ type: 'roll', by: this.director.actor!.id });
     }
     if (this.state !== 'caughtUp' || this.net.ai === false) return;
     const actor = this.director.actor;
@@ -302,7 +341,7 @@ export class MatchController {
   }
 
   /**
-   * True when hyperturbo keeps `e` off the screen (rule 5b): it belongs to a turn no human here
+   * True when Turbo 2 keeps `e` off the screen (rule 5b): it belongs to a turn no human here
    * plays (an AI's or the director's) and no human must answer it. Its card, the pick and the
    * toast are not shown; the pawns still move and their tags still rise.
    */
@@ -312,12 +351,38 @@ export class MatchController {
     return subject === null || this.playsAi(subject);
   }
 
-  /** How long an event holds the screen, in seconds. */
+  /**
+   * True when the card of `e` stays off the screen: in Turbo 2 every quiet one, in turbo the ones
+   * drawn by an AI (rule 5): a message says what it drew or chose. A card for everybody is no
+   * enemy's card, and a card played from a hand is a move, like a roll: turbo shows them.
+   */
+  skipsCard(e: GameEvent): boolean {
+    if (e.type !== 'eventShown' && e.type !== 'chose' && e.type !== 'answered') return false;
+    if (this.quiet(e)) return true;
+    if (this.speed !== 'turbo') return false;
+    const ev = this.director.eventOf(e.loopId);
+    if (!ev || ev.cards || ev.target === 'all') return false;
+    return e.type === 'eventShown' ? e.targets.length === 1 && this.playsAi(e.targets[0]) : this.playsAi(e.playerId);
+  }
+
+  /** The seconds to read a short message, a special tile's or a skipped card's: its words at the tile reading speed, capped. */
+  private messageSeconds(texts: readonly Text[]): number {
+    const t = this.timing;
+    const words = texts.map(this.read).join(' ').split(/\s+/).filter(Boolean).length;
+    return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds, words / t.tileWordsPerSecond) * this.readingScale);
+  }
+
+  /** How long an event holds the screen, in seconds of the match (`pace` of them a second). */
   duration(e: GameEvent): number {
     const t = this.timing;
     if (this.quiet(e)) {
       if (e.type === 'eventShown' || e.type === 'chose' || e.type === 'answered') return 0;
       if (e.type === 'landed') return this.director.tile(e.index) ? t.eventSeconds : 0;
+    } else if (this.skipsCard(e)) {
+      const ev = this.director.eventOf(e.loopId)!;
+      // The pick's message says it all: a card with a choice waits for it.
+      if (e.type === 'eventShown') return ev.options ? 0 : this.messageSeconds([ev.title]);
+      if (e.type === 'chose') return this.messageSeconds([ev.title, ev.options?.[e.option]?.label ?? '']);
     }
     switch (e.type) {
       case 'moved': return hopCount(e) * t.hopSeconds;
@@ -328,7 +393,7 @@ export class MatchController {
         // An AI's answer to a question comes after ai_answer_seconds, so the others read it (GDD 34 rule 26).
         if (this.aiChoice(e) && this.director.questionOf(e.loopId)) return t.aiAnswerSeconds;
         // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
-        if (this.aiChoice(e)) return t.aiChoiceSeconds;
+        if (this.aiChoice(e)) return ev.cards ? t.handSeconds : t.aiChoiceSeconds;
         // Online, a card to OK holds every screen alike, then closes by itself.
         if (this.timedCard(e)) return this.net.cardSeconds!;
         // A card a human must answer waits for the answer, not for a countdown: the buttons work at once.
@@ -342,6 +407,8 @@ export class MatchController {
         // After an AI's pick, or a pick made on another device, the card and the pick stay for
         // their reading time, with the bar: a quick answer there never hides the card here (BUG-008).
         const ev = this.director.eventOf(e.loopId);
+        // A hand is the same every turn: the card played shows, nobody reads it again (GDD 36 rule 10).
+        if (ev?.cards) return t.cardPlaySeconds;
         if (!ev || !(this.playsAi(e.playerId) || this.remoteHuman(e.playerId))) return t.eventSeconds;
         return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
@@ -354,14 +421,15 @@ export class MatchController {
       // The right answer shown, and a wrong pick (GDD 34 rule 16).
       case 'answered': return t.answerRevealSeconds;
       case 'loopStarted': return t.loopSeconds;
-      case 'attribute': return t.attributeSeconds;
+      case 'strike': return t.strikeSeconds;
+      // A blow and the fury spent on it are told by the strike itself (GDD 36 rule 10).
+      case 'attribute': return e.cause === 'strike' || e.cause === 'fury' ? 0 : t.attributeSeconds;
       case 'matchOver': return t.endSeconds;
       case 'landed': {
         // A special tile holds the screen long enough to read what it does (feedback request, 2026-12-06).
         const tile = this.director.tile(e.index);
         if (!tile) return t.eventSeconds;
-        const words = [tile.name, tile.text ?? ''].map(this.read).join(' ').split(/\s+/).filter(Boolean).length;
-        return Math.max(t.eventSeconds, Math.min(t.tileMaxSeconds * this.readingScale, words / t.tileWordsPerSecond * this.readingScale));
+        return this.messageSeconds([tile.name, tile.text ?? '']);
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
       case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined': case 'questionSkipped':

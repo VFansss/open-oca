@@ -2,6 +2,7 @@
 // Implements design/gdd/attributes.md, UI Requirements 1–5 and rule 8.
 
 import type { Attribute, Category, Text } from '../game/pack';
+import type { GaugeLook } from './gauge';
 
 /** One attribute as the row shows it; `label` only in the long form. */
 export interface AttributeChip {
@@ -9,6 +10,8 @@ export interface AttributeChip {
   label?: string;
   value: number;
   icon: string;
+  /** GDD 4 rule 10: drawn as notches or as a bar toward `max`; a number without it. */
+  gauge?: GaugeLook;
 }
 
 /** How much room the row has. */
@@ -33,6 +36,7 @@ export function attributeChips(defs: readonly Attribute[], values: Readonly<Reco
   const long = room.own && !room.compact;
   const chips = visible.slice(0, Math.max(0, room.max)).map(d => ({
     id: d.id, ...(long ? { label: read(d.label) } : {}), value: values[d.id] ?? d.initial, icon: d.icon,
+    ...((d.show === 'steps' || d.show === 'bar') && d.max !== undefined ? { gauge: { as: d.show, max: d.max } } : {}),
   }));
   return { chips, more: visible.length - chips.length };
 }

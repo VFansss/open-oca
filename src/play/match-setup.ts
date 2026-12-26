@@ -6,6 +6,9 @@ import type { AiLevel, PlayerSetup } from '../game/director';
 import { parseClock, type ClockSetting } from '../game/pack';
 import { parseLook, type SeatLook } from './seat-look';
 
+/** The lobby's "Random" theme (GDD 31 rule 8), its default: each match wears one of the Ruleset's. No theme's id looks like it. */
+export const RANDOM_THEME = '*';
+
 /** What sits on a seat: a human here, an AI, a human on another device (GDD 6), or nobody. */
 export type SeatKind = 'human' | 'ai' | 'online' | 'empty';
 
@@ -13,6 +16,8 @@ export type SeatKind = 'human' | 'ai' | 'online' | 'empty';
 export interface SeatSetup {
   readonly kind: SeatKind;
   readonly name: string;
+  /** True when a player typed the name; else it is its character's (GDD 31 rule 3b, `settleNames`). */
+  readonly named?: boolean;
   readonly aiLevel: AiLevel;
   /** For an `online` seat: the id of the room's guest who has it (GDD 6 rule 4b). */
   readonly guest?: string;
@@ -21,8 +26,9 @@ export interface SeatSetup {
 }
 
 /**
- * How fast this screen plays (presentation-pacing rule 5, decision 2026-12-07): off, turbo, or
- * hyperturbo, which in a local match also keeps quiet the turns no human here plays.
+ * How fast this screen plays the turns of the others (presentation-pacing rule 5, decision of
+ * 2026-12-25): off shows everything, turbo leaves their cards out, hyper (Turbo 2) shows only
+ * their moves. A human's own turn is the same at every speed.
  */
 export type Speed = 'off' | 'turbo' | 'hyper';
 
@@ -47,7 +53,7 @@ export interface MatchSetup {
   readonly seats: readonly SeatSetup[];
   /** Turbo for this screen only: it never changes the match or the other players. */
   readonly turbo: Speed;
-  /** The pack theme's id. */
+  /** The pack theme's id, or `RANDOM_THEME`. */
   readonly theme: string;
   /** The Ruleset's id (GDD 14 rule 28); its Mode comes with it. */
   readonly ruleset: string;
@@ -142,10 +148,43 @@ export function withoutOnline(s: MatchSetup): MatchSetup {
   return { ...s, seats: s.seats.map(({ guest: _guest, ...x }) => x.kind === 'online' ? { ...x, kind: 'empty' as const } : x) };
 }
 
-/** The seat `i` with a new name; a blank name falls back to the default one. */
+/** The seat `i` with a new name; a blank name falls back to the default one, its character's. */
 export function renameSeat(s: MatchSetup, limits: SetupLimits, i: number, name: string): MatchSetup {
-  const clean = name.trim().slice(0, 16);
-  return withSeat(s, i, { ...s.seats[i], name: clean || limits.names[i] });
+  const clean = name.trim().slice(0, NAME_CHARS);
+  const { named: _named, ...seat } = s.seats[i];
+  return withSeat(s, i, { ...seat, name: clean || limits.names[i], ...(clean && i > 0 ? { named: true } : {}) });
+}
+
+/** The most characters a seat's name has. */
+const NAME_CHARS = 16;
+
+/** A character's name as a seat's: whole words up to `NAME_CHARS`, or its first characters. */
+function seatName(character: string): string {
+  const name = character.trim();
+  if (name.length <= NAME_CHARS) return name;
+  const words = name.slice(0, NAME_CHARS + 1).lastIndexOf(' ');
+  return name.slice(0, words > 0 ? words : NAME_CHARS).trim();
+}
+
+/**
+ * GDD 31 rule 3b: every AI and every other player on this device has its character's name, until
+ * somebody types one. The first seat is the player's own, a guest's seat has the guest's name.
+ * `characterOf` names the figure seat `i` wears: call it after `settleLooks`.
+ */
+export function settleNames(s: MatchSetup, characterOf: (i: number) => string): MatchSetup {
+  const seats = s.seats.map((x, i): SeatSetup => {
+    if (i === 0 || x.named || (x.kind !== 'ai' && x.kind !== 'human')) return x;
+    const name = seatName(characterOf(i));
+    return name === '' || name === x.name ? x : { ...x, name };
+  });
+  return seats.every((x, i) => x === s.seats[i]) ? s : { ...s, seats };
+}
+
+/** The theme a match on "Random" wears: one of `ids`, not `last` when there is another; `random` gives 0–1. */
+export function pickTheme(ids: readonly string[], last: string, random: () => number): string {
+  const others = ids.filter(id => id !== last);
+  const from = others.length > 0 ? others : ids;
+  return from[Math.min(from.length - 1, Math.floor(random() * from.length))] ?? last;
 }
 
 /** The seat `i` with a new AI level. */
@@ -204,11 +243,34 @@ export function themeOrder(ids: Iterable<string>, packId: string): string[] {
   return sorted.includes(packId) ? [packId, ...sorted.filter(id => id !== packId)] : sorted;
 }
 
+/** The version of the lobby saved in the settings; one without it is from before 2026-12-25. */
+export const LOBBY_VERSION = 2;
+/** The seats' names and the day-and-night cycle the lobby gave by itself before version 2. */
+const OLD_NAMES: readonly string[] = ['Bruna', 'Ottavio', 'Gemma', 'Lapo', 'Nives'];
+const OLD_CYCLE = { type: 'cycle', from: '08:00', minutes: 24 } as const;
+
+/**
+ * A lobby saved before version 2, as version 2 says it: what was the default of then takes the
+ * default of now (the theme, which nobody could tell apart from a choice; the cycle's minutes,
+ * now `cycle`'s; the seats' names), what a player typed or chose stays.
+ */
+export function upgradeLobby(saved: unknown, cycle: ClockSetting): unknown {
+  if (typeof saved !== 'object' || saved === null || (saved as { v?: unknown }).v === LOBBY_VERSION) return saved;
+  const s = saved as { seats?: unknown; clock?: unknown };
+  const clock = parseClock(s.clock);
+  const wasDefault = clock?.type === 'cycle' && clock.from === OLD_CYCLE.from && clock.minutes === OLD_CYCLE.minutes;
+  const seats = Array.isArray(s.seats) ? s.seats.map((x: unknown) => {
+    const name = typeof x === 'object' && x !== null ? (x as { name?: unknown }).name : undefined;
+    return typeof name === 'string' && name.trim() !== '' && !OLD_NAMES.includes(name) ? { ...(x as object), named: true } : x;
+  }) : s.seats;
+  return { ...s, seats, theme: RANDOM_THEME, clock: wasDefault ? cycle : s.clock, v: LOBBY_VERSION };
+}
+
 /**
  * The lobby saved in the settings (design/gdd/settings.md, Edge Cases), checked seat by
  * seat against `base`: extra seats are dropped, missing ones and wrong fields take the
- * base's, the first seat is never empty, and a theme or a Ruleset the pack lacks becomes
- * its first (`rulesets` lists the default first).
+ * base's, the first seat is never empty, a theme the pack lacks becomes the base's, and a
+ * Ruleset it lacks its first (`rulesets` lists the default first).
  */
 export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimits, themes: readonly string[], rulesets: readonly string[] = [base.ruleset], playlists: readonly string[] = []): MatchSetup {
   if (typeof saved !== 'object' || saved === null) return base;
@@ -221,12 +283,12 @@ export function restoreSetup(saved: unknown, base: MatchSetup, limits: SetupLimi
     if (i === 0 && (kind === 'empty' || kind === 'online')) kind = 'human';
     // A guest's seat is not kept: the guest belonged to a room that is gone (GDD 6 rule 4b).
     if (kind === 'online') kind = 'empty';
-    const name = typeof x.name === 'string' ? x.name.trim().slice(0, 16) : '';
+    const name = typeof x.name === 'string' ? x.name.trim().slice(0, NAME_CHARS) : '';
     const aiLevel = LEVELS.includes(x.aiLevel as AiLevel) ? x.aiLevel as AiLevel : def.aiLevel;
     const look = parseLook(x.look); // checked against the pack by settleLooks (GDD 31 rule 6b)
-    return { kind, name: name || limits.names[i], aiLevel, ...(look ? { look } : {}) };
+    return { kind, name: name || limits.names[i], aiLevel, ...(x.named === true && name && i > 0 ? { named: true } : {}), ...(look ? { look } : {}) };
   });
-  const theme = typeof s.theme === 'string' && themes.includes(s.theme) ? s.theme : (themes[0] ?? base.theme);
+  const theme = typeof s.theme === 'string' && (themes.includes(s.theme) || s.theme === RANDOM_THEME) ? s.theme : base.theme;
   // GDD 14, Edge Cases: a Ruleset the pack no longer has falls back to the default one.
   const ruleset = typeof s.ruleset === 'string' && rulesets.includes(s.ruleset) ? s.ruleset : (rulesets[0] ?? base.ruleset);
   const clock = parseClock(s.clock);

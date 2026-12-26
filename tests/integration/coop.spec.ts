@@ -99,7 +99,7 @@ test('the first step marks each Mode PvP or Coop (GDD 35 AC-10)', async ({ page 
   await expect(coop.locator('.kindtag.coop')).toHaveText('Coop');
   await expect(page.locator('.picker .pill.mode', { hasText: 'Classic' }).locator('.kindtag.pvp')).toHaveText('PvP');
   await coop.click();
-  await expect(page.locator('.picker .group').nth(1).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await expect(page.locator('.picker .group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
   await shot(page, 'pick-mode');
   expect(errors).toEqual([]);
 });

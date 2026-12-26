@@ -114,6 +114,19 @@ function drawIcon(g: CanvasRenderingContext2D, icon: PillIcon, x: number, y: num
       g.lineWidth = 2.5;
       g.stroke();
       return;
+    case 'flame': // the rage (GDD 36 rule 7)
+      g.beginPath();
+      g.moveTo(cx + s * 0.05, cy - s * 0.46);
+      g.bezierCurveTo(cx + s * 0.12, cy - s * 0.15, cx + s * 0.38, cy - s * 0.05, cx + s * 0.36, cy + s * 0.18);
+      g.bezierCurveTo(cx + s * 0.32, cy + s * 0.52, cx - s * 0.32, cy + s * 0.52, cx - s * 0.36, cy + s * 0.18);
+      g.bezierCurveTo(cx - s * 0.36, cy + s * 0.02, cx - s * 0.24, cy - s * 0.08, cx - s * 0.2, cy - s * 0.24);
+      g.bezierCurveTo(cx - s * 0.1, cy - s * 0.18, cx + s * 0.02, cy - s * 0.26, cx + s * 0.05, cy - s * 0.46);
+      g.fillStyle = '#e8602c';
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 2.5;
+      g.stroke();
+      return;
     default: // 'coin'
       g.beginPath();
       g.arc(cx, cy, s * 0.44, 0, Math.PI * 2);

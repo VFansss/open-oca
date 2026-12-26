@@ -303,8 +303,8 @@ lacuna.
   con `verify`, versione del gioco. Probabile ADR nuovo.
 - **Ruoli e autorità (GDD 28) e server headless**: chi è autorità se il regista
   gira sul server; estende ADR-0009 e ADR-0013.
-- **Mode 3, carte in mano (PvP)**: se servono azioni nuove del regista o stato
-  nascosto per giocatore, un ADR; altrimenti solo dati.
+- ~~**Mode 3, carte in mano (PvP)**~~: tagliata il 2026-12-25, la sostituisce la
+  tana della volpe (GDD 36), che non ha stato nascosto né azioni nuove.
 
 **Rimandabili:** accessibilità, audio oltre la musica.
 

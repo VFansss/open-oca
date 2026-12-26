@@ -89,6 +89,24 @@
           "visible": {
             "type": "boolean"
           },
+          "show": {
+            "type": "string",
+            "enum": [
+              "number",
+              "steps",
+              "bar"
+            ]
+          },
+          "by_players": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            }
+          },
           "entities": {
             "type": "array",
             "items": {

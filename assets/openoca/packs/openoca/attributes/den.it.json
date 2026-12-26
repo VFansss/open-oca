@@ -1,0 +1,14 @@
+[
+  {
+    "id": "position",
+    "label": "Casella"
+  },
+  {
+    "id": "rage",
+    "label": "Rabbia"
+  },
+  {
+    "id": "life",
+    "label": "Volpe"
+  }
+]

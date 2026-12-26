@@ -27,10 +27,11 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   await page.locator('.mainmenu .newlocal').click();
   expect((await state(page)).scene).toBe('pick');
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Open hand', 'Counted hand']);
   await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake']);
-  await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
+  await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
   // The saved choice (the pack's default) is chosen: both boxes show it.
   await expect(picker.locator('.pill.chosen')).toHaveText([/^Classic/, 'With the director']);

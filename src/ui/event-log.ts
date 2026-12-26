@@ -100,6 +100,7 @@ export function cardLine(e: GameEvent, name: NameOf, pack: Pack, tr: Translator,
   for (const [group, list] of pack.events) {
     const ev = list.find(x => x.id === e.eventId);
     if (!ev) continue;
+    if (ev.cards) return null; // the same hand every turn: the card played has its line
     const title = read(ev.title);
     return e.targets.length === 1
       ? tr.t(k('log_card'), { name: name(e.targets[0]), group: groupLabel(group), title })

@@ -10,7 +10,7 @@ import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, Text, Theme, ThemeEventRef, TileType,
+  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, isTeamWin, Text, Theme, ThemeEventRef, TileType,
   type Category, type ClockSetting, type Question, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -115,6 +115,8 @@ export interface PackMode {
   readonly lapsAttribute: string | null;
   /** GDD 35 rule 10: everyone against everyone, or one team. */
   readonly kind: 'pvp' | 'coop';
+  /** GDD 36: its events or tiles need the rules' `cards` block. */
+  readonly usesCards: boolean;
 }
 
 /** A Ruleset as the validator resolved it (GDD 14 rule 21): with which rules. */
@@ -175,7 +177,7 @@ export const PLAYER_COLOR_COUNT = 12;
 const PLAYER_COUNT = PLAYER_COLOR_COUNT;
 
 /** The icons an event group may use in the timeline (GDD 32 rule 2b): drawn by the engine, named by packs. */
-export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt'] as const;
+export const EVENT_GROUP_ICONS = ['star', 'chance', 'bankrupt', 'fox'] as const;
 
 /**
  * Format migrations, each tied to the game version that changed the format
@@ -302,7 +304,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   }
 
   // Stage 5: references and meaning, Mode by Mode (GDD 14).
-  const sources = library ? readModes(docs, readable, themes, problems, lang) : [implicitMode(manifest, themes)];
+  const sources = library ? inOrder(readModes(docs, readable, themes, problems, lang), manifest.play?.modes ?? [], problems) : [implicitMode(manifest, themes)];
   if (library) for (const f of ROOT_FILES) if (root.has(f)) problems.warn(f, '', 'root_file_unused', { file: f });
   const modes = new Map<string, PackMode>();
   const ledger = new UnknownLedger();
@@ -410,6 +412,15 @@ function implicitMode(manifest: Manifest, themes: ReadonlyMap<string, Theme>): M
     id: IMPLICIT_ID, name: manifest.name, description: undefined, howToPlay: [], time: null, own: [], lapsAttribute: null, kind: 'pvp',
     layout: { board: FILES.board, rules: FILES.rules, tiles: [FILES.tileTypes], attributes: [FILES.attributes], events: [FILES.events], themes: [...themes.keys()].sort(), categories: null },
   };
+}
+
+/** GDD 14 rule 23: the Modes in the order the pack lists them (`play.modes`), then the ones it does not name, by id. */
+function inOrder(sources: readonly ModeSource[], order: readonly string[], problems: ProblemList): readonly ModeSource[] {
+  order.forEach((id, i) => {
+    if (!sources.some(s => s.id === id) && !problems.hasErrors()) problems.error(FILES.pack, joinPath(joinPath('play', 'modes'), i), 'unknown_mode', { id });
+  });
+  const place = (s: ModeSource): number => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
+  return [...sources].sort((a, b) => place(a) - place(b));
 }
 
 /** The pack's `modes/*.json`, each with its `extends` applied and its references resolved (GDD 14 rules 19, 20, 22). */
@@ -649,6 +660,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     categories: categoriesOk ? new Set(categories.map(c => c.id)) : null,
     wrap: board?.wrap === true,
     tileChanges: new Set(),
+    cardUses: new Set(),
   };
   // GDD 14 decision 6: an event id is one event, in every group and file the Mode uses.
   const seen = new Set<string>();
@@ -658,7 +670,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
   if (rules) checkRules(ctx, L.rules, rules, tilesOk ? tileTypes : null, eventsOk ? events : null);
   if (rules) checkWin(ctx, L.rules, rules.win, categories.length > 0);
   // A pack without modes/ has no Mode file to say its kind: a team's win makes it coop (GDD 35 rule 26).
-  const kind = src.id === IMPLICIT_ID && rules?.win.type === 'team' ? 'coop' : src.kind;
+  const kind = src.id === IMPLICIT_ID && rules && isTeamWin(rules.win) ? 'coop' : src.kind;
   if (rules) checkKind(problems, L.rules, kind, rules.win);
   // GDD 34 rules 4 and 7: the laps' attribute and each category's token are attributes of the player.
   const playerAttr = (id: string, file: string, at: string): void => {
@@ -733,6 +745,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     themeQuestions,
     lapsAttribute: src.lapsAttribute,
     kind,
+    usesCards: ctx.cardUses.size > 0,
   };
 }
 
@@ -770,8 +783,8 @@ function checkWin(ctx: Context, file: string, win: Rules['win'], hasCategories: 
 
 /** GDD 35 rule 10: a `coop` Mode wins as a team, a `pvp` one never does. */
 function checkKind(problems: ProblemList, file: string, kind: 'pvp' | 'coop', win: Rules['win']): void {
-  if (kind === 'coop' && win.type !== 'team') problems.error(file, 'win', 'coop_without_team_win');
-  if (kind === 'pvp' && win.type === 'team') problems.error(file, 'win', 'team_win_in_pvp');
+  if (kind === 'coop' && !isTeamWin(win)) problems.error(file, 'win', 'coop_without_team_win');
+  if (kind === 'pvp' && isTeamWin(win)) problems.error(file, 'win', 'team_win_in_pvp');
 }
 
 /** An event with a theme's words over it; its effects are the event's own (GDD 32 rule 12, GDD 14 rule 25). */
@@ -941,6 +954,8 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   }
   if (def.actors || (def.director && !def.actors)) checkActors(merged.actors ?? [], problems, file, known, null);
   if (def.win) checkKind(problems, file, mode.kind, merged.win);
+  if (def.win || def.cards || def.actors !== undefined) checkCards(merged, mode.attributes, problems, file);
+  if (def.cards === null && mode.usesCards) problems.error(file, 'cards', 'cards_without_rules');
   const span = (key: 'total' | 'humans', low: number, high: number): readonly [number, number] | null => {
     const v = def.players?.[key];
     if (!v) return null;
@@ -1156,6 +1171,8 @@ interface Context {
   readonly wrap: boolean;
   /** GDD 35 rule 15: the `flood`/`drain` counts the Mode's effects use (`level`, `count`). */
   readonly tileChanges: Set<string>;
+  /** GDD 36: what of the Mode's content needs the rules' `cards` block (`strike`, `deal`, a hand). */
+  readonly cardUses: Set<string>;
 }
 
 /** Checks one list of effects; `entity` is who receives them (`player` for tiles and events). */
@@ -1199,6 +1216,14 @@ function checkEffects(ctx: Context, file: string, path: string, effects: readonl
       case 'flood':
       case 'drain':
         ctx.tileChanges.add(e.count === 'level' ? 'level' : 'count');
+        break;
+      case 'strike':
+        // GDD 36 rule 4: a strike is a card a player plays before their roll.
+        ctx.cardUses.add('strike');
+        if (!inOption) problems.error(file, at, 'strike_outside_option');
+        break;
+      case 'deal':
+        ctx.cardUses.add('deal');
         break;
       default:
         break;
@@ -1248,6 +1273,10 @@ function checkEvent(ctx: Context, file: string, at: string, ev: EventDef): void 
   }
   if (ev.default !== undefined && (!hasOptions || ev.default < 0 || ev.default >= ev.options!.length)) ctx.problems.error(file, joinPath(at, 'default'), 'event_default', { default: ev.default });
   if (hasEffects) checkEffects(ctx, file, joinPath(at, 'effects'), ev.effects!);
+  if (ev.cards) {
+    ctx.cardUses.add('cards');
+    if (!hasOptions) ctx.problems.error(file, joinPath(at, 'cards'), 'cards_without_options');
+  }
 }
 
 function checkTileTypes(ctx: Context, file: string, types: Readonly<Record<string, TileType>>): void {
@@ -1376,12 +1405,31 @@ function checkFlood(ctx: Context, file: string, rules: Rules, events: Readonly<R
   if (events) for (const a of rules.actors ?? []) {
     if (a.presence && (events[a.group] ?? []).some(e => e.options !== undefined)) problems.error(file, 'actors', 'actor_event_options', { id: a.id, group: a.group });
   }
+  if (ctx.cardUses.size > 0 && !rules.cards) problems.error(file, 'cards', 'cards_without_rules');
+  checkCards(rules, ctx.attributes, problems, file);
   const win = rules.win;
   if (win.type === 'team' && win.lose) {
     if (!(rules.actors ?? []).some(a => a.id === win.lose!.actor)) problems.error(file, joinPath('win', 'lose'), 'unknown_actor', { id: win.lose.actor });
     const def = ctx.attributes?.get(win.lose.attribute);
     if (ctx.attributes && !def) problems.error(file, joinPath('win', 'lose'), 'unknown_attribute', { id: win.lose.attribute });
   }
+}
+
+/** GDD 36 rules 1, 4 and 7: the enemy of `win: defeat` and of the cards is an actor with that attribute; the fury is a player's. */
+function checkCards(rules: Rules, attributes: ReadonlyMap<string, Attribute> | null, problems: ProblemList, file: string): void {
+  const has = (at: string, attribute: string, entity: string): void => {
+    const def = attributes?.get(attribute);
+    if (attributes && !def) problems.error(file, at, 'unknown_attribute', { id: attribute });
+    else if (def && !(def.entities ?? ['player']).includes(entity)) problems.error(file, at, 'attribute_entity', { id: attribute, entity });
+  };
+  const ofActor = (at: string, t: { readonly actor: string; readonly attribute: string }): void => {
+    if (!(rules.actors ?? []).some(a => a.id === t.actor)) problems.error(file, at, 'unknown_actor', { id: t.actor });
+    has(at, t.attribute, `actor:${t.actor}`);
+  };
+  if (rules.win.type === 'defeat') ofActor('win', rules.win);
+  if (!rules.cards) return;
+  ofActor(joinPath('cards', 'target'), rules.cards.target);
+  if (rules.cards.fury) has(joinPath('cards', 'fury'), rules.cards.fury.attribute, 'player');
 }
 
 function checkRules(ctx: Context, file: string, rules: Rules, types: Readonly<Record<string, TileType>> | null, events: Readonly<Record<string, readonly EventDef[]>> | null): void {

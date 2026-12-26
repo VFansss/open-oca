@@ -2,7 +2,7 @@
 // test states only what it is about. Every pack goes through the real validator.
 
 import { Director, type PlayerSetup } from '../../../src/game/director';
-import { validatePack, type EventDef, type Pack, type Rules, type TileType, type TriggerRule } from '../../../src/game/pack';
+import { validatePack, type Effect, type EventDef, type Pack, type Rules, type TileType, type TriggerRule } from '../../../src/game/pack';
 import type { Rng } from '../../../src/game/rng';
 import { bundledPackFiles } from '../../../src/play/bundled-pack';
 import { files, fixture } from './pack/fixture';
@@ -95,3 +95,32 @@ export function started(pack: Pack, n: number, rng: Rng): Director {
 
 /** The log's types from `seq` on, for compact order assertions. */
 export const typesFrom = (d: Director, seq = 0): string[] => d.log.slice(seq).map(e => e.type);
+
+/** GDD 36: the three cards of a hand: half the die and planted, the die, double. */
+const HAND: EventDef = {
+  id: 'hand', title: 'hand', text: 'hand', target: 'current', cards: true, default: 1,
+  options: [
+    { label: 'dig', effects: [{ type: 'strike', hit: 0.5, steps: 0 }] },
+    { label: 'peck', effects: [{ type: 'strike', hit: 1, steps: 1 }] },
+    { label: 'charge', effects: [{ type: 'strike', hit: 2, steps: 2 }] },
+  ],
+};
+
+/** GDD 36: a small board with a hand of cards and a fox to beat. */
+export function cardPack(o: { life?: number; length?: number; rest?: number | 'until_empty'; rounds?: number; rage?: number; tiles?: Record<number, Effect[]> } = {}): Pack {
+  const life = o.life ?? 30;
+  return makePack({
+    length: o.length ?? 30, tiles: o.tiles,
+    attributes: [
+      { id: 'rage', label: 'Rage', initial: o.rage ?? 0, min: 0, max: 3, icon: 'flame', show: 'steps' },
+      { id: 'life', label: 'Fox', initial: life, min: 0, max: life, icon: 'heart', show: 'bar', entities: ['actor:fox'] },
+    ],
+    events: { hand: [HAND], hunt: [{ id: 'growl', title: 'g', text: 'g', target: 'all', effects: [] }] },
+    triggers: [{ id: 'hand', at: 'loop_start', loop: 'turn', group: 'hand', launch: 'now' }],
+    rules: {
+      win: { type: 'defeat', actor: 'fox', attribute: 'life', at_most: 0 }, exact_finish: false, max_rounds: o.rounds ?? null,
+      actors: [{ id: 'fox', name: 'Fox', icon: 'star', group: 'hunt' }],
+      cards: { target: { actor: 'fox', attribute: 'life' }, rest: o.rest ?? 1, fury: { attribute: 'rage', at_least: 3, times: 2, set: 0 } },
+    } as Partial<Rules>,
+  });
+}

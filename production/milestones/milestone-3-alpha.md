@@ -13,7 +13,9 @@
 Prima di tutto, la domanda del concept: **il gioco diverte?** (Pilastro 2, le due
 domande per iscritto). Poi tutte le funzioni della v1 presenti, anche in forma
 grezza: l'amministrazione della stanza e le partite registrate da sfidare offline
-(ghost). Lo spettatore c'è già dal Vertical Slice. Alla fine non manca nessuna funzione: resta da lucidare. *L'oca master
+(ghost). Lo spettatore c'è già dal Vertical Slice, e **le modalità ci sono tutte**:
+Classica, La tana della volpe, L'oca sapiente, Tutti contro la volpe, Sprint
+(decisione dell'utente 2026-12-25). Alla fine non manca nessuna funzione: resta da lucidare. *L'oca master
 che lancia eventi in diretta (29) e passa il ruolo è spostata alla Full Vision,
 con i pack della community (decisione dell'utente 2026-12-14).*
 
@@ -50,7 +52,8 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 |---------|-----------|-------|--------------|-----------|--------|
 | Server dedicato headless (opzionale) | GDD 6, ADR-0013 | utente + Claude | dopo i Must Ship | resta il relay di ADR-0013 (con il self-hosting su Bun) | da progettare nel GDD 6 |
 | Temi aggiuntivi | themes.md | utente | quando vuoi | meno varietà | da fare |
-| Modalità 3: carte in mano, PvP (3 carte, una prima del tiro: spingi, scambia, scudo, dado doppio, ruba) | — (da scrivere, GDD 36) | utente + Claude | dopo i Must Ship | restano classica, sprint, quiz e coop | decisa a grandi linee il 2026-12-22; spostata dal Vertical Slice (utente, 2026-12-25) |
+| La tana della volpe: carte in mano, tutti contro la volpe | GDD 36 | utente + Claude | — | — | Fatta e provata dall'utente (2026-12-25) |
+| ~~Modalità 3~~: carte in mano, PvP (3 carte, una prima del tiro: spingi, scambia, scudo, dado doppio, ruba) | — (da scrivere; la base delle carte è nel GDD 36) | utente + Claude | dopo i Must Ship | restano classica, sprint, quiz e coop | **Tagliata** (utente, 2026-12-25): la sostituisce la tana della volpe |
 
 ### Stretch Goals (Only if Ahead of Schedule)
 

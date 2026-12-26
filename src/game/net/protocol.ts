@@ -17,8 +17,10 @@ z.config({ jitless: true });
  * `look`, and the guest's `look` message (GDD 31 rule 6b). Version 6 (2026-12-22): the record's log
  * has `actorPresence` where it had `directorPresence` (GDD 35 rule 32): same messages, but a guest
  * of version 5 would replay another log and fall out of sync, so it is refused up front.
+ * Version 7 (2026-12-25): the hand of cards (GDD 36): a guest of version 6 does not know its
+ * effects and log entries.
  */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** Why the host turned a guest away, or closed the room. */
 export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed';

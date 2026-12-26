@@ -3,7 +3,7 @@ import type { GameEvent } from '../../../src/game/director';
 import { describe as describeEvent, signed } from '../../../src/ui/describe';
 import { i18n } from '../../../src/game/i18n';
 import { resolveSetup, textIn, type Pack, type Text } from '../../../src/game/pack';
-import { classicPack, makePack } from '../game/fixtures';
+import { cardPack, classicPack, makePack } from '../game/fixtures';
 import en from '../../../data/ui_strings_en.json';
 import it_ from '../../../data/ui_strings_it.json';
 
@@ -143,5 +143,35 @@ suite('describe: the cooperative mode (GDD 35)', () => {
 suite('signed', () => {
   it('puts a plus on positive numbers only', () => {
     expect([signed(5), signed(-5), signed(0)]).toEqual(['+5', '-5', '0']);
+  });
+});
+
+// design/gdd/card-mode.md, GDD 36 rule 10: a turn with cards in the log.
+suite('describe: a card and its blow', () => {
+  const cards = cardPack();
+  const at = (e: object): string | null => describeEvent(ev(e), name, cards, i18n, read);
+
+  it('names the card played; the choice on any other card has no line', () => {
+    expect(at({ type: 'chose', playerId: 'a', eventId: 'hand', option: 2, auto: false })).toBe('Anna chooses: charge');
+    expect(at({ type: 'chose', playerId: 'a', eventId: 'growl', option: 0, auto: false })).toBeNull();
+  });
+
+  it('tells the blow in damage and steps, in the singular too', () => {
+    const strike = { type: 'strike', playerId: 'a', option: 1, total: 4, damage: 4, steps: 4, fury: false };
+    expect(at(strike)).toBe('Anna: 4 damage, 4 steps');
+    expect(at({ ...strike, damage: 1, steps: 1 })).toBe('Anna: 1 damage, 1 step');
+    expect(at({ ...strike, steps: 0 })).toBe('Anna: 4 damage, stays put');
+    expect(at({ ...strike, fury: true })).toContain('rage');
+  });
+
+  it('the life and the fury of a blow are not told twice', () => {
+    for (const cause of ['strike', 'fury']) expect(at({ type: 'attribute', entity: 'a', attribute: 'rage', requested: -3, applied: -3, value: 0, cause })).toBeNull();
+    expect(at({ type: 'attribute', entity: 'a', attribute: 'rage', requested: 1, applied: 1, value: 1, cause: 'tile' })).toBe('Anna: +1 rage');
+  });
+
+  it('whoever arrives is not the winner', () => {
+    expect(at({ type: 'finished', playerId: 'a', rank: 1 })).toBe('Anna has reached the last tile!');
+    expect(at({ type: 'matchOver', reason: 'win', ranking: ['a'], dropped: [] })).toBeNull();
+    expect(at({ type: 'dealt', playerId: 'a' })).toContain('Anna');
   });
 });

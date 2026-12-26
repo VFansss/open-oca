@@ -62,4 +62,16 @@ describe('the quiz tokens strip (GDD 34 rule 7)', () => {
     const { chips } = attributeChips(defs, {}, { own: false, compact: false, max: 9 }, read, cats);
     expect(chips.map(c => c.id)).toEqual(['luck']);
   });
+
+  it('GDD 4 rule 10: an attribute to show as notches or as a bar says how, and up to what', () => {
+    const drawn: Attribute[] = [
+      { id: 'rage', label: 'Rage', initial: 0, min: 0, max: 3, icon: 'flame', show: 'steps' },
+      { id: 'life', label: 'Life', initial: 50, min: 0, max: 50, icon: 'heart', show: 'bar' },
+      { id: 'money', label: 'Money', initial: 5, max: 9, icon: 'coin', show: 'number' },
+      { id: 'fame', label: 'Fame', initial: 5, icon: 'star', show: 'bar' }, // no max: nothing to fill
+    ];
+    const r = attributeChips(drawn, { rage: 2 }, { own: false, compact: false, max: 5 }, read);
+    expect(r.chips.map(c => c.gauge)).toEqual([{ as: 'steps', max: 3 }, { as: 'bar', max: 50 }, undefined, undefined]);
+    expect(r.chips[0].value).toBe(2);
+  });
 });

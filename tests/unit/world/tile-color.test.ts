@@ -1,6 +1,6 @@
 // design/gdd/themes.md, AC-06: a theme's tile_plain colours the plain tiles, and only them.
 import { describe, expect, it } from 'vitest';
-import { tileColor } from '../../../src/world/components/figures';
+import { dangerColor, tileColor } from '../../../src/world/components/figures';
 import { numberInk, sceneLights } from '../../../src/world/components/board-scene';
 
 describe('tileColor', () => {
@@ -47,5 +47,16 @@ describe('a question tile (GDD 34 rule 7, playtest of 2026-12-20)', () => {
 
   it('a theme may still give the look its own colour', () => {
     expect(tileColor(q as never, 3, 42, '#f3e7cf', { q_history: '#ff0000', neutral: '#393256' }, cats)).toBe('#ff0000');
+  });
+
+  it('GDD 36 rule 11: the last tiles redden toward an end nobody must reach; a special tile keeps its colour', () => {
+    const goose = { index: 38, type: 'goose', name: 'Goose', text: undefined, look: 'goose', effects: [], relief: 'bonus' } as const;
+    expect(dangerColor(undefined, 7, 6)).toBeNull();
+    const green = (hex: string | null): number => parseInt(hex!.slice(3, 5), 16);
+    const reds = [6, 5, 4, 3, 2, 1, 0].map(left => green(dangerColor(undefined, left, 6)));
+    expect(reds).toEqual([...reds].sort((a, b) => b - a)); // less and less green
+    expect(new Set(reds).size).toBe(7);
+    expect(dangerColor(goose, 2, 6)).toBeNull();
+    expect(dangerColor(goose, 0, 6)).not.toBeNull();
   });
 });

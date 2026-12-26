@@ -47,7 +47,7 @@ function untilOwnQuestion(page: Page): Promise<boolean> {
 test('the wise goose is a Mode of the first step, under the classic (GDD 34 AC-01)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
   await page.locator('.mainmenu .newlocal').click();
-  await expect(page.locator('.picker .pill.mode')).toHaveText([/^ClassicPvP$/, /^Everyone against the foxCoop$/, /^The wise goosePvP$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(page.locator('.picker .pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
   await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
   await expect(page.locator('.picker .about-mode h3')).toContainText('The wise goose');
   await shot(page, 'pick-mode');
