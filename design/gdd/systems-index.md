@@ -201,7 +201,7 @@ narrativa emergente, e non c'è progressione tra partite in questa fase.
 |------|------------|------------------|----------------|
 | **MVP** | Serve al ciclo di gioco: senza, non si verifica se gli imprevisti rendono divertente il dado (partite classiche da 5–10 minuti, decisione 2026-12-07) | MVP (concept: 1-2 mesi, ipotesi) | Design FIRST |
 | **Vertical Slice** | Una partita completa e bella: rete P2P, luci, audio, map rotation, accessibilità | v1 del concept | Design SECOND |
-| **Alpha** | Tutte le funzioni presenti in forma grezza: ruoli, oca master live, spettatore | v1 completa | Design THIRD |
+| **Alpha** | Tutte le funzioni presenti in forma grezza: ruoli, ghost challenge, spettatore (l'oca master live è passata alla Full Vision, 2026-12-14) | v1 completa | Design THIRD |
 | **Full Vision** | Contenuti e funzioni opzionali | Full Vision del concept | Design as needed |
 
 Due spostamenti decisi per coerenza: 25 Impostazioni e 26 Pipeline asset sono

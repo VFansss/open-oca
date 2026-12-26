@@ -36,7 +36,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 - [ ] **(tu)** Il gamepad del Retroid provato sul dispositivo (BUG-005, M-08): Opzioni → Gamepad dice se il browser lo vede e quale tasto arriva.
 - [x] **(Claude)** 20 partite online con spettatori senza desincronizzazioni: 20 su 20, tutte le Modalità, con pausa per tutti e pagina ricaricata ([rapporto](../qa/online-20-matches-2026-12-26.md), 2026-12-26)
 - [x] Nessun bug S1 aperto; i bug S2 hanno un piano *(2026-12-26: aperto solo BUG-005, S3)*
-- [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati
+- [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati *(fatto il 2026-12-26: CONCERNS, nessun blocco tecnico; aspetta l'utente, [rapporto](../gate-checks/gate-alpha-full-vision-2026-12-26.md))*
 
 ## Feature List
 

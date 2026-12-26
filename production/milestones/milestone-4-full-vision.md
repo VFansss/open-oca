@@ -6,7 +6,7 @@
 
 - **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
 - **Type**: Gold / Post-Launch
-- **Sprint**: blocchi di lavoro pianificati con `/sprint-plan`, senza un numero fissato
+- **Lavoro**: per caselle, senza sprint né storie ("build over ceremony", decisione dell'utente 2026-12-07)
 
 ## Milestone Goal
 
@@ -25,7 +25,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 - [~] Un pack della community si crea, si valida e si carica da file o da link: formato e schemi per gli editor ci sono (`npm run schema`); manca il caricamento (pack-loading AC-11, spostato qui dal Vertical Slice il 2026-12-14; screens AC-10)
 - [ ] Camere di intermezzo: gli stacchi nei momenti forti (camera.md) *(dall'Alpha, decisione dell'utente 2026-12-26)*
 - [-] Server dedicato che fa da regista senza un giocatore (headless, ADR-0003). *Annullato (decisione dell'utente 2026-12-26): sta nella visione a lungo termine, in fondo. Il server delle stanze c'è (Cloudflare e Bun, ADR-0013).*
-- [ ] Prestazioni misurate sul Retroid Pocket 6 (performance AC-06) e validazione del pack sul Nord 2 (pack-format AC-28), rinviate qui dall'MVP
+- [ ] Prestazioni misurate sul Retroid Pocket 6 (performance AC-06) e validazione del pack sul Nord 2 (pack-format AC-28), rinviate qui dall'MVP; sul Nord 2 anche i fantasmi e il calcolo di idoneità delle sfide, senza scatti (ADR-0015)
 - [ ] `/release-checklist` completata
 - [ ] Nessun bug S1 o S2 aperto
 
@@ -74,6 +74,9 @@ Idee che restano scritte e non bloccano nessuna milestone (decisione dell'utente
 |------|------------|--------|-----------|-------|--------|
 | Due prodotti in uno (motore e gioco) | Alta | Alto | Pilastro 5: solo capacità generiche del motore | utente | aperto |
 | Mercato affollato | — | — | non studiato | utente | aperto |
+| Il divertimento (Pilastro 2) non è ancora provato con gli amici | Media | Alto | le due domande alla prima serata con gli amici, quando l'utente può; meglio prima di costruire i sistemi 15 e 29 | utente | aperto (gate dell'Alpha) |
+| Endless: chi entra a metà riceve tutta la partita in un messaggio, e oltre 256 kB il server chiude la stanza | Media | Alto | una ADR prima del sistema 15 (messaggio a pezzi, o partita riassunta) | Claude | aperto (gate dell'Alpha) |
+| La CI prova solo test unitari, tipi e build: server e browser si provano a mano | Media | Medio | server e `@boot` nella CI come primo lavoro | Claude | aperto (gate dell'Alpha) |
 
 ## Dependencies
 

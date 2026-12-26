@@ -300,9 +300,9 @@ lacuna.
 **Prossimi, prima del sistema che riguardano (Alpha):**
 
 - ✅ **Ghost challenge (GDD 33)**: [ADR-0015](adr-0015-ghost-challenge.md), accettata
-  il 2026-12-26 (idoneità simulata, classifica sul server per 21 giorni, un tentativo); da costruire.
-- **Ruoli e autorità (GDD 28) e server headless**: chi è autorità se il regista
-  gira sul server; estende ADR-0009 e ADR-0013.
+  il 2026-12-26 (idoneità simulata, classifica sul server per 21 giorni, un tentativo); costruita (1.4.0).
+- ~~**Ruoli e autorità (GDD 28) e server headless**~~: i ruoli sono costruiti (1.5.0) senza
+  cambiare l'autorità, che resta di chi ospita; il server headless è annullato (utente, 2026-12-26).
 - ~~**Mode 3, carte in mano (PvP)**~~: tagliata il 2026-12-25, la sostituisce la
   tana della volpe (GDD 36), che non ha stato nascosto né azioni nuove.
 
@@ -331,7 +331,7 @@ lacuna.
 | QQ-03 | ~~Serve un linter?~~ Risolta: nessun ESLint per ora (non gira su TS 7); i controlli sono `tsc` e il test d'architettura | — | ADR-0003 |
 | QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |
 | QQ-08 | ~~Lettura dei sorgenti con `import.meta.glob` `?raw`?~~ Risolta: funziona con Vite 8 e Vitest 5 (`tests/unit/architecture/source.ts`, 2026-12-05) | — | ADR-0003 |
-| QQ-09 | I livelli interni di `game/` restano una convenzione; il regista contiene ormai Core e Feature in un file. Spezzarlo, e quando? | Media | prima del ghost o dei ruoli (Alpha) |
+| QQ-09 | I livelli interni di `game/` restano una convenzione; il regista contiene ormai Core e Feature in un file. Spezzarlo, e quando? | Media | non decisa nell'Alpha (gate del 2026-12-26); prima dei sistemi 15 e 29 |
 | QQ-04 | ~~Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni?~~ Risolta in ADR-0008 | — | ADR-0008 |
 | QQ-05 | Soggetto degli imprevisti rinviati in un evento `all` (W6-2 / H9 della cross-review) | Media | GDD 1 / GDD 9 |
 | QQ-06 | Budget di draw call e triangoli per i 60 fps su mobile; le figure GLB non sono ancora misurate a parte | Media | ADR-0006, GDD 27 |
