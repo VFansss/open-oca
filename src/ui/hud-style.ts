@@ -18,6 +18,8 @@ export const HUD_CSS = `
 
 /* The online room over the match: no pause button or clock behind it (no pause → room → pause loop). */
 .hud:has(> .screen:not(.hidden) .panel.overmatch) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.overmatch) .topinfo { display: none; }
+/* The screen's width as a block of the interface sees it: the larger text (GDD 24 rule 2) zooms the blocks, and the plain screen width does not know. */
+.hud { --vw: calc(100vw / var(--text-scale, 1)); }
 .hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
@@ -72,7 +74,7 @@ export const HUD_CSS = `
 .menu .panel h2 { align-self: flex-start; line-height: 44px; margin: -14px 0 0 -12px; }
 .menu .panel .sub { margin: 0 0 4px; }
 .menu .quit, .menu .options, .menu .openroom { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
-.nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); }
+.nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(var(--vw) - 24px); }
 .nudge p { margin: 0; font-weight: 600; }
 .nudge .primary { white-space: nowrap; font-size: 15px; padding: 8px 16px; }
 @media (max-width: 560px) { .nudge { flex-direction: column; gap: 8px; bottom: 150px; text-align: center; } }
@@ -126,7 +128,7 @@ export const HUD_CSS = `
 
 /* The timeline is a roller (systems-index, request 17): a fixed window centred on the
    screen, and a track that slides so the current loop is always in the middle. */
-.timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(calc(100vw - 24px), 980px);
+.timeline { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(calc(var(--vw) - 24px), 980px);
   overflow: hidden; padding: 26px 0 6px; background: var(--glass); border-radius: 16px; pointer-events: auto;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
@@ -148,7 +150,7 @@ export const HUD_CSS = `
 .timeline .loop.end { border-style: dotted; }
 .timeline .loop.open { outline: 3px solid var(--ink2); }
 
-.detail { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(360px, calc(100vw - 32px));
+.detail { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(360px, calc(var(--vw) - 32px));
   background: var(--panel); border-top: 6px solid var(--c); border-radius: 14px; padding: 12px 16px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; }
 .detail .ic { float: right; }
 .detail h3 { margin: 0 0 6px; font-size: 17px; }
@@ -156,7 +158,7 @@ export const HUD_CSS = `
 
 /* The action zone (art bible, Zona azioni): the main button at the bottom right, the others stacked above it, bottom up. */
 .actions { position: absolute; right: 18px; bottom: 96px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px;
-  max-width: min(380px, calc(100vw - 36px)); pointer-events: auto; }
+  max-width: min(380px, calc(var(--vw) - 36px)); pointer-events: auto; }
 .actions .act { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px;
   background: var(--panel); color: var(--ink); font: 700 16px system-ui, sans-serif; text-align: left; cursor: pointer;
   box-shadow: inset 0 0 0 3px var(--c), 0 4px 0 rgba(70,55,60,.25), 0 8px 18px rgba(70,55,60,.2); }
@@ -174,7 +176,7 @@ export const HUD_CSS = `
 .die.rolling { animation: shake .12s infinite alternate; }
 @keyframes shake { from { transform: translateX(-50%) rotate(-12deg); } to { transform: translateX(-50%) rotate(12deg); } }
 
-.card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); width: min(420px, calc(100vw - 32px));
+.card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); width: min(420px, calc(var(--vw) - 56px));
   background: var(--panel); border-radius: 18px; padding: 18px 20px; border-top: 10px solid var(--c); box-shadow: 0 12px 30px rgba(70,55,60,.35); pointer-events: auto;
   /* Over the player rows and their YOU and NOW tags, under the log and the menus (playtest of 2026-12-25). */
   z-index: 3; }
@@ -196,7 +198,7 @@ export const HUD_CSS = `
    goes in the room on its left instead of covering them (playtest of 2026-12-25). 400px: the zone and its margin;
    480px: those, the card's paddings and a margin on each side. */
 @media (min-width: 701px) and (max-height: 480px) {
-  .hud:has(.actions .act) .card { left: calc((100vw - 400px) / 2); width: min(420px, calc(100vw - 480px)); }
+  .hud:has(.actions .act) .card { left: calc((var(--vw) - 400px) / 2); width: min(420px, calc(var(--vw) - 480px)); }
 }
 .card .opts kbd, .card .choices kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .8; }
 .card .choices { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -231,9 +233,9 @@ export const HUD_CSS = `
 .card .opt:disabled:not(.right):not(.wrong) { opacity: .6; }
 
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
-  border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(100vw - 260px)); text-align: center; }
+  border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(var(--vw) - 260px)); text-align: center; }
 
-.perfhint { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
+.perfhint { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(var(--vw) - 32px);
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
 .perfhint .on { min-height: 40px; border: 0; border-radius: 10px; background: var(--ink2); color: var(--panel); font-weight: 700; padding: 0 14px; }
 .perfhint .no { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
@@ -245,7 +247,7 @@ export const HUD_CSS = `
 /* A panel taller than the screen (a short, wide handheld) scrolls with the screen, from its top. */
 .screen { overflow-y: auto; align-items: safe center; overscroll-behavior: contain; }
 .screen > .panel { flex-shrink: 0; margin: 12px 0; }
-.panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(100vw - 32px)); }
+.panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(var(--vw) - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
 .mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
 .mainmenu .presents + h1 { font-size: 34px; margin-top: 0; }
@@ -257,14 +259,14 @@ export const HUD_CSS = `
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }
 .panel .logo svg { width: 48px; height: 48px; }
 .panel .help { font-size: 12px; color: var(--faint); margin: 14px 0 0; }
-.lobby { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(100vw - 24px)); }
+.lobby { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(var(--vw) - 24px)); }
 .lobby { padding: 16px 24px; box-sizing: border-box; }
 .lobby h1 { font-size: 28px; margin: 0 0 12px; }
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
 /* GDD 31 rule 1c (2026-12-25): the Mode's "How to play" always in view where it fits: a third column
    on the right from 1000 px, under the two columns on a tablet held upright, behind a button on a phone. */
-.lobby:has(.cols.withhow) { width: min(1240px, calc(100vw - 24px)); }
+.lobby:has(.cols.withhow) { width: min(1240px, calc(var(--vw) - 24px)); }
 .lobby .cols.withhow { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2.2fr); }
 .lobby .howto-col .howto { gap: 0; }
 /* Its own box, scrolling inside (request of 2026-12-25): a shadow at the top or bottom edge says there is more
@@ -286,7 +288,7 @@ export const HUD_CSS = `
   .lobby .howtobox { max-height: calc(100dvh / var(--text-scale, 1) - 290px); }
 }
 @media (min-width: 701px) and (max-width: 999px) {
-  .lobby:has(.cols.withhow) { width: min(880px, calc(100vw - 24px)); }
+  .lobby:has(.cols.withhow) { width: min(880px, calc(var(--vw) - 24px)); }
   .lobby .cols.withhow { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .lobby .howto-col { grid-column: 1 / -1; }
   .lobby .howto-col .howto { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
@@ -330,7 +332,7 @@ export const HUD_CSS = `
 .mainmenu .menunotes.hidden { display: none; }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.creditspanel { text-align: left; width: min(820px, calc(100vw - 32px)); }
+.creditspanel { text-align: left; width: min(820px, calc(var(--vw) - 32px)); }
 .creditspanel .creditcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: start; }
 .creditspanel section { min-width: 0; }
 .creditspanel section h3 { margin: 4px 0 6px; font-size: 18px; color: var(--ink); }
@@ -353,7 +355,7 @@ export const HUD_CSS = `
 .creditspanel small { color: var(--faint); word-break: break-all; }
 .creditspanel .back { display: block; margin: 14px auto 0; }
 .creditspanel .help { text-align: center; }
-.loadpackpanel { width: min(760px, calc(100vw - 32px)); text-align: center; }
+.loadpackpanel { width: min(760px, calc(var(--vw) - 32px)); text-align: center; }
 .loadpackpanel .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
 .loadpackpanel section { border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
 .loadpackpanel h3 { margin: 0 0 6px; font-size: 16px; }
@@ -365,7 +367,7 @@ export const HUD_CSS = `
 .lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
 .lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 .lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
-.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
+.lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px 0; width: min(560px, calc(var(--vw) - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
 .lookcard h3 { margin: 0 0 8px; }
 /* "Done" stays in sight at the card's foot, with room under it, however many figures a pack has; dvh: a phone's
    browser bars do not hide it (playtest of 2026-12-25). */
@@ -470,10 +472,10 @@ export const HUD_CSS = `
   /* In the vertical timeline the tag sits inside its box: above it would cover the item before. */
   .timeline .loop .tag { position: static; transform: none; font-size: 9px; letter-spacing: 0; }
   .timeline .loop.current { margin: 6px 0; }
-  .detail { bottom: auto; top: 50%; left: 56px; transform: translateY(-50%); width: min(280px, calc(100vw - 72px)); }
+  .detail { bottom: auto; top: 50%; left: 56px; transform: translateY(-50%); width: min(280px, calc(var(--vw) - 72px)); }
   .actions { right: 10px; bottom: 14px; }
   .roll { padding: 0 16px; font-size: 17px; }
-  .toast { max-width: calc(100vw - 120px); font-size: 12px; top: auto; bottom: 80px; }
+  .toast { max-width: calc(var(--vw) - 120px); font-size: 12px; top: auto; bottom: 80px; }
   /* At the left edge, under the timeline: further right it met the roll button (request of 2026-12-21). */
   .focus { bottom: 14px; left: 6px; }
   /* Two answers or more fill the bottom right, often the whole width: the message and
@@ -487,7 +489,7 @@ export const HUD_CSS = `
    above the timeline, stays, and slides back out; on a phone it comes from the right under
    the turbo switch, title only. Reduced motion: it fades instead. */
 .trackbanner { position: absolute; left: 16px; bottom: 132px; z-index: 6; display: flex; align-items: center; gap: 12px;
-  max-width: min(460px, calc(100vw - 32px)); padding: 6px 30px 6px 6px; border: 2px solid var(--accent); border-radius: 999px 14px 14px 999px;
+  max-width: min(460px, calc(var(--vw) - 32px)); padding: 6px 30px 6px 6px; border: 2px solid var(--accent); border-radius: 999px 14px 14px 999px;
   background: linear-gradient(100deg, #17121d 0%, #2a2133 70%, #3a2e46 100%); color: #fbf6ff; box-shadow: 0 8px 24px rgba(20,14,28,.45);
   transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform var(--slide) cubic-bezier(.2,.8,.25,1), visibility 0s linear var(--slide); }
 .trackbanner.in { transform: none; visibility: visible; transition: transform var(--slide) cubic-bezier(.2,.8,.25,1), visibility 0s; }
@@ -561,7 +563,7 @@ export const HUD_CSS = `
 
 @media (max-width: 700px) {
   .trackbanner { left: auto; right: 0; bottom: auto; top: 210px; gap: 8px; padding: 4px 14px 4px 4px; border-right: 0; border-radius: 999px 0 0 999px;
-    max-width: calc(100vw - 72px); transform: translateX(calc(100% + 24px)); }
+    max-width: calc(var(--vw) - 72px); transform: translateX(calc(100% + 24px)); }
   .trackbanner .tb-badge { width: 36px; height: 36px; border-width: 3px; }
   .trackbanner .tb-badge svg { width: 18px; height: 18px; }
   .trackbanner .tb-title { font-size: 14px; }

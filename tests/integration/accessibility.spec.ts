@@ -59,6 +59,46 @@ test('the options have an accessibility section; each setting is saved and shown
   expect(errors).toEqual([]);
 });
 
+for (const scale of [1, 1.5]) test(`at ${scale * 100}% text on a phone every panel stays inside the screen, side to side (GDD 24 rule 2)`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(n => localStorage.setItem('open-oca.settings', JSON.stringify({ text_scale: n })), scale);
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu&lang=it&seed=5&ai=3');
+  expect(await page.locator('.hud').evaluate(e => e.hasAttribute('data-big'))).toBe(scale > 1);
+  const wide: string[] = [];
+  /** Notes the panels and cards on show that leave the screen on a side. */
+  const look = async (where: string): Promise<void> => {
+    wide.push(...await page.evaluate(at => [...document.querySelectorAll('.screen .panel, .card, .detail')]
+      .map(e => ({ e, b: e.getBoundingClientRect() }))
+      .filter(({ b }) => b.width > 0 && (b.left < 0 || b.right > innerWidth))
+      .map(({ e, b }) => `${at}: ${e.className} ${Math.round(b.left)}..${Math.round(b.right)}`), where));
+  };
+  await look('menu');
+  await options(page);
+  await look('options');
+  await page.locator('.optionspanel .back').click();
+  await page.locator('.mainmenu .toonline').click();
+  await look('online');
+  await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
+  await page.locator('.mainmenu .newlocal').click();
+  await look('picker');
+  await page.locator('.picker .next').click();
+  await look('lobby');
+  await page.locator('.lobby .start').click();
+  await expect.poll(async () => (await state(page)).scene).toBe('play');
+  await page.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });
+  await expect(page.locator('.menu .resume')).toBeVisible();
+  await look('pause');
+  await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
+  await page.evaluate(() => {
+    const g = window.game!;
+    for (let i = 0; i < 600 && document.querySelector('.card')!.classList.contains('hidden'); i++) { g.press('Space'); g.step(10, false); }
+  });
+  await expect(page.locator('.card')).toBeVisible();
+  await look('card');
+  expect(wide).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('reduced motion on auto follows the device; on and off override it (GDD 24 AC-03)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, 'manual=1&cheap=1&scene=menu');

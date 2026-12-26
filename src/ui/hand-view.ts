@@ -327,11 +327,11 @@ export const HAND_CSS = `
   .enemy > div { grid-template-columns: 22px 1fr auto; }
   .enemy b { display: none; }
   /* No room beside the fan: the line over it. */
-  .hand .say { position: static; width: auto; max-width: calc(100vw - 32px); margin: 0 0 48px; padding: 4px 14px; border-radius: 999px; }
+  .hand .say { position: static; width: auto; max-width: calc(var(--vw) - 32px); margin: 0 0 48px; padding: 4px 14px; border-radius: 999px; }
   .hand .say::after { display: none; }
 }
 @media (max-width: 700px) {
-  .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((100vw / var(--text-scale, 1) - 22px) / 3)); bottom: 24px; }
+  .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((var(--vw) - 22px) / 3)); bottom: 24px; }
   /* Turned less than on a wide screen: at 6 degrees the outer corners leave a phone's side. */
   .hand .pcard { margin: 0 -4px; transform: translateY(calc(max(var(--i), -1 * var(--i)) * 11px)) rotate(calc(var(--i) * 4deg)); }
   .hand .say { font-size: 13px; }

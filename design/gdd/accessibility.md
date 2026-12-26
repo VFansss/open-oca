@@ -146,6 +146,7 @@ margine → 4,83 s a × 1, 9,67 s a × 2.
 - **AC-07** Gamepad: A con niente in focus è Invio (Gioca, tira il dado); B è Esc (pausa); X/Y le opzioni; RB il turbo; un pulsante tenuto agisce una volta. *(unit `accessibility.test.ts`, e2e)*
 - **AC-08** La croce direzionale sposta il focus fra i controlli visibili, con l'anello visibile. *(e2e + screenshot `pause-pad-focus-2026-12-13.png`)*
 - **AC-09** Lo stesso seed dà lo stesso hash con qualunque impostazione di accessibilità (sono solo dello schermo). *(per costruzione: `readingScale` non entra nel regista; test del ritmo con turbo)*
+- **AC-10** Su un telefono da 360 px, col testo al 100 % e al 150 %, nessun pannello e nessuna carta escono dai lati dello schermo. *(e2e `accessibility.spec.ts`)*
 
 ## Open Questions
 

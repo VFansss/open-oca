@@ -334,10 +334,10 @@ export const LOG_CSS = `
 /* The results screen (rule 7c): in debug mode, "Event log" opens the match's log on the right of
    the ranking, to read and copy. Closed, the ranking stands alone. */
 .results .matchlog[hidden] { display: none; }
-.results.haslog { width: min(540px, calc(100vw - 32px)); }
+.results.haslog { width: min(540px, calc(var(--vw) - 32px)); }
 .results.haslog .startrow { flex-wrap: wrap; }
 .results.haslog .startrow button { white-space: nowrap; }
-.results.withlog { width: min(980px, calc(100vw - 32px)); }
+.results.withlog { width: min(980px, calc(var(--vw) - 32px)); }
 .results .showlog[aria-expanded="true"] { border-color: var(--accent-edge); }
 .results.withlog .resultcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; text-align: left; }
 .results .matchlog { display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--line2); border-radius: 14px; background: var(--field); }

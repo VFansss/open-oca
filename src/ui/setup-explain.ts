@@ -71,7 +71,7 @@ export const SETUP_CSS = `
 .howto h3 { margin: 0; font-size: 16px; color: var(--ink); }
 .howto p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink2); }
 .howtopanel { max-height: calc(100dvh - 32px); overflow-y: auto; }
-.countdown .panel { width: min(720px, calc(100vw - 32px)); }
+.countdown .panel { width: min(720px, calc(var(--vw) - 32px)); }
 .countdown .cols { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr; gap: 18px; align-items: center; }
 .countdown .count { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .countdown .num { font: 800 96px/1 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -86,7 +86,7 @@ export const SETUP_CSS = `
 }
 .join .explain { margin: 0 0 8px; }
 .join .waithost { color: var(--ink); font-weight: 700; }
-.matchinfo .panel { width: min(600px, calc(100vw - 32px)); }
+.matchinfo .panel { width: min(600px, calc(var(--vw) - 32px)); }
 .matchinfo .explain { margin-bottom: 12px; }
 .matchinfo .elapsed { font-variant-numeric: tabular-nums; }
 `;
