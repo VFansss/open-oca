@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../../src/game/pack/validate';
 import { textIn } from '../../../src/game/pack/text';
-import { HOW_TO_PLAY_TEXT_CHARS } from '../../../src/game/pack/schema';
+import { HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS } from '../../../src/game/pack/schema';
 import { bundledPackFiles, bundledPackIds } from '../../../src/play/bundled-pack';
 
 describe('bundled packs', () => {
@@ -28,7 +28,7 @@ describe('bundled packs', () => {
       'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
       'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'rules/classic.it.json', 'rules/classic.json',
       'rules/coop.it.json', 'rules/coop.json', 'rules/den.it.json', 'rules/den.json', 'rules/quiz.json', 'rules/sprint.it.json', 'rules/sprint.json', 'rulesets/coop-all.it.json', 'rulesets/coop-all.json', 'rulesets/coop-one.it.json', 'rulesets/coop-one.json', 'rulesets/den-count.it.json', 'rulesets/den-count.json', 'rulesets/den.it.json', 'rulesets/den.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
-      'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz-risk.it.json', 'rulesets/quiz-risk.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
+      'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz-challenge.it.json', 'rulesets/quiz-challenge.json', 'rulesets/quiz-risk.it.json', 'rulesets/quiz-risk.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
       'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
       'themes/downtown/music/urban-theme.ogg', 'themes/downtown/theme.it.json', 'themes/downtown/theme.json',
@@ -82,6 +82,22 @@ describe('bundled packs', () => {
         expect(textIn(x, 'it', 'en'), m.id).not.toBe(textIn(x, 'en', 'en'));
       }
     }
+  });
+
+  it('GDD 14 rule 20b: a Ruleset played another way has its own "How to play", with the same checks', () => {
+    const files = new Map(bundledPackFiles('openoca'));
+    const own = validatePack(files, { gameVersion: '0.1.0', language: 'en' });
+    if (!own.ok) throw new Error('openoca is not valid');
+    // The others have none of their own: the Mode's is shown.
+    expect([...own.pack.rulesets.values()].filter(r => r.howToPlay).map(r => r.id)).toEqual(['quiz-challenge']);
+    for (const h of own.pack.rulesets.get('quiz-challenge')!.howToPlay!) for (const x of [h.title, h.text]) expect(textIn(x, 'it', 'en')).not.toBe(textIn(x, 'en', 'en'));
+
+    const doc = JSON.parse(new TextDecoder().decode(files.get('rulesets/quiz-challenge.json')!)) as { how_to_play: { title: string; text: string }[] };
+    doc.how_to_play[0].title = 'x'.repeat(HOW_TO_PLAY_TITLE_CHARS + 1);
+    files.set('rulesets/quiz-challenge.json', new TextEncoder().encode(JSON.stringify(doc)));
+    expect(validatePack(files, { gameVersion: '0.1.0', language: 'en' }).problems.map(p => [p.severity, p.file, p.path, p.code])).toEqual([
+      ['warning', 'rulesets/quiz-challenge.json', 'how_to_play[0].title', 'how_to_play_long'],
+    ]);
   });
 
   it('GDD 14 rule 20b: a "How to play" longer than its limits is a warning, in the language it is long in', () => {

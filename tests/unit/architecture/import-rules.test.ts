@@ -51,10 +51,13 @@ describe('import rules', () => {
     expect(checkImports(project())).toEqual([]);
   });
 
-  it("lets play/ alone import the room server's protocol (ADR-0013)", () => {
+  it("lets play/ alone import the room server's protocols (ADR-0013, ADR-0015)", () => {
     expect(rules({ 'src/play/relay.ts': "import { RELAY_VERSION } from '../../server/src/core/protocol';" })).toEqual([]);
     expect(rules({ 'src/ui/bad.ts': "import { RELAY_VERSION } from '../../server/src/core/protocol';" })).toEqual(['area src/ui/bad.ts']);
     expect(rules({ 'src/play/bad.ts': "import { Room } from '../../server/src/core/room';" })).toEqual(['unresolved src/play/bad.ts']);
+    expect(rules({ 'src/play/ghost-client.ts': "import { parseGhostView } from '../../server/src/core/ghost-protocol';" })).toEqual([]);
+    expect(rules({ 'src/ui/bad.ts': "import { parseGhostView } from '../../server/src/core/ghost-protocol';" })).toEqual(['area src/ui/bad.ts']);
+    expect(rules({ 'src/play/bad.ts': "import { Ghosts } from '../../server/src/core/ghosts';" })).toEqual(['unresolved src/play/bad.ts']);
   });
 
   it('flags three outside world/', () => {

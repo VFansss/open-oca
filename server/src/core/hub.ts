@@ -3,9 +3,10 @@
 // whole server: on Node in the process, on Cloudflare in one Durable Object.
 
 import type { ServerConfig } from './config';
-import { Gate, type LimitKind } from './limits';
+import type { Ghosts } from './ghosts';
+import { Gate, networkOf, type LimitKind } from './limits';
 import type { Lobby } from './lobby';
-import type { Monitor } from './monitor';
+import type { Monitor, OpenRoom } from './monitor';
 import { newRoomCode, type Listing, type LobbiesAnswer } from './protocol';
 import type { RoomReport, RoomState } from './room';
 
@@ -18,7 +19,10 @@ const hex = (b: Uint8Array): string => [...b].map(x => x.toString(16).padStart(2
 export class Hub {
   private readonly gate: Gate;
 
-  constructor(private readonly cfg: ServerConfig, readonly monitor: Monitor, private readonly random: RandomBytes, private readonly now: () => number, private readonly lobby: Lobby) {
+  constructor(
+    private readonly cfg: ServerConfig, readonly monitor: Monitor, private readonly random: RandomBytes, private readonly now: () => number,
+    private readonly lobby: Lobby, readonly ghosts: Ghosts,
+  ) {
     this.gate = new Gate(cfg.limits);
   }
 
@@ -34,7 +38,7 @@ export class Hub {
     if (busy) return this.refuse('daily', now);
     let code = newRoomCode(this.random(this.cfg.codeLength));
     while (taken(code)) code = newRoomCode(this.random(this.cfg.codeLength));
-    const limit = this.gate.room(ip, code, now);
+    const limit = this.gate.room(networkOf(ip), code, now);
     if (limit) return this.refuse(limit, now);
     return { code, hostKey: hex(this.random(KEY_BYTES)), createdAt: now, nextLink: 1 };
   }
@@ -42,7 +46,7 @@ export class Hub {
   /** May `ip` open a connection now? Null when yes, else the limit. */
   connect(ip: string): LimitKind | null {
     const now = this.now();
-    const limit = this.gate.connect(ip, now);
+    const limit = this.gate.connect(networkOf(ip), now);
     if (limit) this.monitor.record({ at: now, kind: 'limit', detail: limit });
     return limit;
   }
@@ -66,9 +70,16 @@ export class Hub {
     return { rooms: this.lobby.rooms(), playing: { rooms: live.rooms, players: live.rooms + live.guests } };
   }
 
-  /** Housekeeping: old hours, expired windows. */
+  /** Every open room for the monitor (ADR-0015 decision 16), with what a public one shows in the lobby. */
+  rooms(): (OpenRoom & { readonly listing: Listing | null })[] {
+    const listings = this.lobby.all();
+    return this.monitor.rooms().map(r => ({ ...r, listing: listings.get(r.room) ?? null }));
+  }
+
+  /** Housekeeping: old hours, expired windows, expired challenges. */
   sweep(): void {
     this.monitor.prune();
+    this.ghosts.sweep();
     this.gate.sweep(this.now());
   }
 

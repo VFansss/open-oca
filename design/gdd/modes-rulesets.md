@@ -230,6 +230,8 @@ lista chiusa della decisione 5:
 | `dice`, `win`, `max_rounds`, `exact_finish`, `max_chain`, `min_lead_loops` | il valore omonimo di `rules` | forma del GDD 2 |
 | `theme` | `{ "default": "<id>", "allowed": ["<id>", …] }` | solo temi del Mode |
 | `time` | l'orologio della partita (GDD 19 regola 2), oppure `null` (sceglie la lobby) | forma del GDD 19; anche il Mode può avere `time` (2026-12-13) |
+| `how_to_play` | un "Come si gioca" suo al posto di quello del Mode (2026-12-26) | GDD 2 regole 20b–20c |
+| `ghost_challenge` | chiede una sfida a distanza: `{ "questions": N }` (5–40) oppure `true`; `null` toglie quella del padre (2026-12-26) | GDD 33, ADR-0015: con `questions` le altre chiavi di regole e `players` le decide il gioco, tranne `answer_think_seconds` |
 
 `triggers`, `board`, `events` e gli altri campi del Mode **non** sono nel
 Ruleset: una chiave fuori lista è un errore (`ruleset_key_not_allowed`).

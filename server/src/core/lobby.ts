@@ -24,6 +24,11 @@ export class Lobby {
     this.sql.exec('DELETE FROM lobby WHERE room = ?', code);
   }
 
+  /** Every public room's listing by its code, full ones too, for the monitor. */
+  all(): Map<string, Listing> {
+    return new Map(this.sql.exec('SELECT room, listing FROM lobby').map(r => [String(r.room), JSON.parse(String(r.listing)) as Listing]));
+  }
+
   /** The public rooms someone can come into, newest first, at most `maxRooms`. */
   rooms(): LobbyRoom[] {
     this.sql.exec('DELETE FROM lobby WHERE at < ?', this.now() - this.cfg.staleMs);

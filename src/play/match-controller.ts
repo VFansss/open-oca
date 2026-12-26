@@ -16,6 +16,7 @@ import type { Action, Director, GameEvent } from '../game/director';
 import type { EventDef, Text } from '../game/pack';
 import type { Rng } from '../game/rng';
 import type { Speed } from './match-setup';
+import type { StartWatch } from './stopwatch';
 
 /** Seconds each kind of event holds the screen; from data/config_timing.json's `match` block. */
 export interface Timing {
@@ -123,8 +124,10 @@ export class MatchController {
   /** The same for the roll that follows a played card (GDD 36 rule 10), and the seconds since: a roll lost on the way goes again. */
   private rolledAt = -1;
   private rolledAgo = 0;
-  /** The question's countdown (GDD 34 rule 14), from its card on screen to the answer. */
-  private clock: { loopId: number; left: number; total: number } | null = null;
+  /** The question's countdown (GDD 34 rule 14), from its card on screen to the answer; `real`, in a ghost challenge, reads it from the real clock. */
+  private clock: { loopId: number; left: number; total: number; real?: () => number } | null = null;
+  /** GDD 33, G1: how long each answer of a ghost challenge took, in milliseconds. */
+  private readonly times: number[] = [];
   /**
    * The screen's speed (presentation-pacing rules 5 and 5b): 'off' shows everything; 'turbo' leaves
    * the others' cards off the screen and runs their turns a little faster; 'hyper' (Turbo 2) shows
@@ -136,6 +139,11 @@ export class MatchController {
    * multiplied by it, 1 to 2. Screen time only: the match is the same.
    */
   readingScale = 1;
+  /**
+   * Set in a ghost challenge (GDD 33 rules 4 and 5): the pawn steps by itself, with no die, and a
+   * question's countdown is this stopwatch's real time, which no pause and no hidden tab stops.
+   */
+  race: StartWatch | null = null;
 
   constructor(
     readonly director: Director,
@@ -197,6 +205,20 @@ export class MatchController {
    */
   get answerClock(): AnswerClock | null { return this.clock; }
 
+  /** GDD 33, G1: the milliseconds each answer of a ghost challenge took; a time run out counts whole. */
+  get answerTimes(): readonly number[] { return this.times; }
+
+  /** GDD 33, G2: the answering time so far in a ghost challenge, the open question included. */
+  get answeringMs(): number {
+    const c = this.clock;
+    return this.times.reduce((a, b) => a + b, 0) + (c?.real && this.asking(c) ? Math.min(c.total * 1000, c.real()) : 0);
+  }
+
+  /** Runs the real clock of a ghost challenge while the match stands still in the pause menu (GDD 33 rule 5). */
+  tickPaused(): void {
+    if (this.race) this.tickClock(0);
+  }
+
   /** Ends the current hold at once: the next event comes on the next step. */
   skip(): void {
     this.busy = 0;
@@ -235,7 +257,7 @@ export class MatchController {
       if (e.type === 'eventShown' && this.director.questionOf(e.loopId)) {
         const ev = this.director.eventOf(e.loopId);
         const total = ev ? questionSeconds(ev, this.timing, this.director.answerThinkSeconds, this.read) : 0;
-        this.clock = { loopId: e.loopId!, left: total, total };
+        this.clock = { loopId: e.loopId!, left: total, total, ...(this.race ? { real: this.race() } : {}) };
       }
       if (e.type === 'answered') this.clock = null;
       this.sink.show(e);
@@ -252,7 +274,9 @@ export class MatchController {
     }
     // GDD 36 rule 10: the card is the decision; its die rolls by itself, nothing more to press.
     this.rolledAgo += realDt;
-    if (this.humanTurn && this.director.cardPlayed && (this.rolledAt !== this.cursor || this.rolledAgo > ROLL_AGAIN_SECONDS)) {
+    // GDD 33 rule 4: nor is there anything to press for the step of a ghost challenge.
+    const byItself = this.director.cardPlayed || (this.race !== null && this.director.phase === 'await_roll');
+    if (this.humanTurn && byItself && (this.rolledAt !== this.cursor || this.rolledAgo > ROLL_AGAIN_SECONDS)) {
       this.rolledAt = this.cursor;
       this.rolledAgo = 0;
       this.send({ type: 'roll', by: this.director.actor!.id });
@@ -281,13 +305,19 @@ export class MatchController {
     const c = this.clock;
     if (!c) return;
     const d = this.director;
-    if (d.current?.id !== c.loopId || !d.pendingQuestion) {
+    if (!this.asking(c)) {
       // Answered (its event not shown yet) or gone: the clock stops where it is.
       if (d.current?.id !== c.loopId && this.cursor >= d.log.length) this.clock = null;
       return;
     }
-    c.left = Math.max(0, c.left - realDt);
-    if (c.left === 0 && this.net.ai !== false) d.act({ type: 'timeout' });
+    c.left = Math.max(0, c.real ? c.total - c.real() / 1000 : c.left - realDt);
+    if (c.left > 0 || this.net.ai === false) return;
+    if (d.act({ type: 'timeout' }) && c.real) this.times.push(Math.round(c.total * 1000));
+  }
+
+  /** True while the question of clock `c` waits for its answer. */
+  private asking(c: { readonly loopId: number }): boolean {
+    return this.director.current?.id === c.loopId && this.director.pendingQuestion !== null;
   }
 
   /**
@@ -298,7 +328,14 @@ export class MatchController {
     if (!this.humanTurn || action.type === 'timeout' || action.type === 'command') return false;
     // Online a card to OK closes by itself, for everyone at once: no OK by hand.
     if (action.type === 'ack' && this.net.cardSeconds) return false;
-    return this.send(action);
+    const c = this.clock;
+    if (action.type !== 'choose' || !c?.real || !this.asking(c)) return this.send(action);
+    // GDD 33 rule 5: back from a hidden tab, a tap may come before the next step: the time already run out counts.
+    const ms = c.real();
+    if (ms >= c.total * 1000) { this.tickClock(0); return false; }
+    const sent = this.send(action);
+    if (sent) this.times.push(Math.round(ms));
+    return sent;
   }
 
   /** Sends a local human's input: to the host on a guest, to the director here otherwise. */
@@ -386,7 +423,7 @@ export class MatchController {
     }
     switch (e.type) {
       case 'moved': return hopCount(e) * t.hopSeconds;
-      case 'rolled': return t.rollSeconds;
+      case 'rolled': return this.race ? 0 : t.rollSeconds;
       case 'eventShown': {
         const ev = this.director.eventOf(e.loopId);
         if (!ev) return t.cardSeconds;

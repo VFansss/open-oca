@@ -1,0 +1,27 @@
+{
+  "id": "quiz-challenge",
+  "name": "The challenge",
+  "description": "Twelve questions, the same for everyone. Then you send the code: who gets more right, or takes less time?",
+  "how_to_play": [
+    {
+      "title": "Twelve questions",
+      "text": "One per tile, the same for everyone. Right or wrong, you step ahead: there is no die."
+    },
+    {
+      "title": "Who wins",
+      "text": "Whoever gets more right. With the same number, whoever took less time to answer."
+    },
+    {
+      "title": "The clock",
+      "text": "It runs even in the pause menu. If the time is up, the answer is wrong."
+    },
+    {
+      "title": "One attempt",
+      "text": "At the end you get a code to send. Whoever opens it plays once: closing the page halfway wastes it."
+    }
+  ],
+  "mode": "quiz",
+  "ghost_challenge": {
+    "questions": 12
+  }
+}

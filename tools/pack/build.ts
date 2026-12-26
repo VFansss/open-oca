@@ -10,6 +10,8 @@ import { prune, textureCompress } from '@gltf-transform/functions';
 import { zipSync } from 'fflate';
 import sharp from 'sharp';
 import type { PackLimits } from '../../src/config';
+import type { AiTuning } from '../../src/game/ai';
+import { ghostProblem, suitability, type GhostLimits } from '../../src/game/ghost';
 import { FIGURE_LIMITS, FIGURES_FILE, loadPack, parseHex, problemMessage, TINT_TOLERANCE, tintMask, type LoadOptions, type Problem } from '../../src/game/pack';
 import { openZip } from '../../src/play/zip';
 
@@ -17,6 +19,8 @@ import { openZip } from '../../src/play/zip';
 export interface BuildOptions {
   readonly load: LoadOptions;
   readonly limits: PackLimits;
+  /** How the game judges a Ruleset that asks for a ghost challenge (ADR-0015 decision 3). */
+  readonly ghost: { readonly tuning: AiTuning; readonly limits: GhostLimits };
 }
 
 /** The built pack: the zip and what identifies it, or the problems that stop it. */
@@ -135,8 +139,11 @@ export async function buildPack(folder: ReadonlyMap<string, Uint8Array>, opts: B
   }
   const r = loadPack(opened.files, opts.load);
   if (!r.ok) return { ok: false, problems: r.problems };
+  // ADR-0015 decision 3: the author learns here what the game will say of each challenge asked for.
+  const challenges = [...r.pack.rulesets.values()].filter(rs => rs.ghost)
+    .map(rs => ghostProblem(r.pack, rs.id, suitability(r.pack, rs.id, opts.ghost.tuning, opts.ghost.limits), opts.ghost.limits, opts.load.language));
   return {
     ok: true, zip, id: r.pack.manifest.id, version: r.pack.manifest.version, hash: r.hash,
-    warnings: r.problems.filter(p => p.severity !== 'error'), masks,
+    warnings: [...r.problems.filter(p => p.severity !== 'error'), ...challenges.filter(p => p !== null)], masks,
   };
 }

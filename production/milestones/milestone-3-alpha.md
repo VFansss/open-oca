@@ -27,11 +27,11 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 - [ ] **(tu)** Nei playtest la maggioranza rigiocherebbe e sa raccontare un imprevisto (Pilastro 2): le due domande per iscritto ("lo rigiocheresti?", "racconta un imprevisto che ti è rimasto"). *Prima casella: è la prova del concept (dal Vertical Slice, decisione dell'utente 2026-12-25).*
 - [x] **(Claude)** `/architecture-review` dopo quiz, coop, attori e figure (gate del Vertical Slice, 2026-12-25): `architecture.md` e la tracciabilità aggiornate. Fatto il 2026-12-25: CONCERNS senza bloccanti, 54 requisiti (39 coperti, 15 dai GDD, 0 lacune), [report](../../docs/architecture/architecture-review-2026-12-25.md).
 - [x] **(Claude)** ADR-0014, gli attori (2026-12-25).
-- [ ] **(Claude)** Ogni sistema Alpha (28, 33) ha il suo GDD ed è costruito, in quest'ordine: prima 28 (la stanza: la pausa per tutti), poi 33 (il ghost, che si progetta su ADR-0001 e ADR-0014). *Niente epic né storie: "build over ceremony", decisione 2026-12-07.*
+- [ ] **(Claude)** Ogni sistema Alpha (28, 33) ha il suo GDD ed è costruito, in quest'ordine: prima 33 (il ghost, GDD scritto il 2026-12-26), poi 28 (la stanza: la pausa per tutti); ordine invertito dall'utente il 2026-12-26. *Niente epic né storie: "build over ceremony", decisione 2026-12-07.*
 - [x] Uno spettatore entra in una partita in corso da un link e la segue senza poter agire *(fatto nel Vertical Slice: chi entra senza posto guarda, "Spettatori: N"; GDD 6 AC-24)*
 - [~] Chi ospita gestisce la stanza: espelle ✅ e fa giocare l'IA al posto di chi è uscito ✅ (GDD 6 regola 8d); **mette in pausa per tutti** da fare
 - [-] L'oca master lancia un evento durante la partita (sistema 29) e passa il ruolo. *Spostati alla Full Vision (2026-12-14).*
-- [ ] **(Claude)** Una partita registrata si rigioca come ghost e dà lo stesso log (sistema 33; il record e il replay ci sono già, ADR-0001)
+- [ ] **(Claude)** Ghost challenge (sistema 33): un quiz in singolo con le stesse domande per tutti; a fine partita un codice da condividere, un tentativo per browser e la classifica sul server per 21 giorni. Solo dove il gioco trova idoneo il regolamento ([ADR-0015](../../docs/architecture/adr-0015-ghost-challenge.md); decisione dell'utente 2026-12-26: è per il singolo, non per il multi)
 - [ ] **(Claude, poi tu sul dispositivo)** I comandi fisici rivisti insieme: il gamepad (BUG-005, M-08: un pad sul PC e i controlli del Retroid) e i tasti che non fanno niente in alcune carte (BUG-006). *Dal Vertical Slice (decisione dell'utente 2026-12-25).*
 - [ ] Nessun bug S1 aperto; i bug S2 hanno un piano
 - [ ] `/gate-check` Alpha con esito PASS o CONCERNS accettati
@@ -44,7 +44,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 |---------|-----------|-------|--------------|--------|
 | 28 Ruoli e amministrazione della stanza | — (da scrivere) | utente + Claude | 1° | In parte: espulsione e IA al posto di chi esce ci sono (GDD 6 regola 8d); manca la pausa per tutti |
 | 16 Modalità spettatore | GDD 6 (AC-24) | utente + Claude | — | Fatta nel Vertical Slice ("Spettatori: N") |
-| 33 Ghost: partite registrate e sfide offline | — (da scrivere) | utente + Claude | 2° | Not Started; il registro di partita esiste già (ADR-0001, ADR-0014) |
+| 33 Ghost challenge: quiz in singolo con codice e classifica | [GDD 33](../../design/gdd/ghost-challenge.md), ADR-0015 | utente + Claude | 1° (utente, 2026-12-26: prima della pausa) | In costruzione (2026-12-26): motore, server, schermate e fantasmi sul tabellone fatti; mancano il server pubblicato (tu) e la prova con gli amici (tu) |
 
 ### Should Ship (Planned but Cuttable)
 
@@ -66,7 +66,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 | Gate | Threshold | Measurement Method |
 |------|-----------|-------------------|
 | Desincronizzazione | 0 in 20 partite con spettatori | hash finale del log |
-| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2 | misura sul dispositivo |
+| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2 | misura sul dispositivo. *Provato dall'utente dopo la coop e la tana della volpe: "perfetto" (2026-12-26)* |
 | Critical bugs | 0 open S1 | `production/qa/` |
 
 ## Risk Register
@@ -82,7 +82,7 @@ Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `
 | Feature | Depends On | Owner of Dependency | Status |
 |---------|-----------|-------------------|--------|
 | Spettatore (16) | Rete (6), Timeline (20), Ruoli (28) | Claude | fatto (VS) |
-| Ghost (33) | Regista (1), Pack (2), Vittoria (11), Attori (ADR-0014) | Claude | pronte |
+| Ghost (33) | Regista (1), Pack (2), Vittoria (11), Attori (ADR-0014), ADR-0015 | Claude | pronte |
 
 ### External Dependencies
 

@@ -1,20 +1,35 @@
 // The monitor's HTTP side (ADR-0013 decision 5), the same on both adapters: `GET /monitor` is
-// the page, `/monitor/api/{live,summary,events}` the data, behind a bearer token. Pure: the
-// adapter turns a request into these arguments and the answer into its own response.
+// the page, `/monitor/api/{live,summary,events,rooms,ghosts}` the data, behind a bearer token.
+// Pure: the adapter turns a request into these arguments and the answer into its own response.
 
-import type { Monitor, Range } from './monitor';
-import { MONITOR_PAGE } from './monitor-page';
+import type { Hub } from './hub';
+import type { Range } from './monitor';
+import { MONITOR_PAGE, MONITOR_SCRIPT } from './monitor-page';
 
 /** An answer for the adapter to send. */
 export interface ApiAnswer {
   readonly status: number;
   readonly type: string;
   readonly body: string;
+  /** Headers besides those every answer has. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
+
+/**
+ * The page runs its own script file and nothing else (ADR-0015 decision 15): were a player's name
+ * ever to reach it as HTML, the browser would still run none of it, nor send the token anywhere.
+ */
+const PAGE_HEADERS: Readonly<Record<string, string>> = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+};
 
 const json = (status: number, value: unknown): ApiAnswer => ({ status, type: 'application/json; charset=utf-8', body: JSON.stringify(value) });
 const RANGES: readonly Range[] = ['day', '7d', '30d'];
 const MAX_EVENTS = 1000;
+/** The challenges the page lists at most; the total is in the live view. */
+const MAX_GHOSTS = 500;
+const GHOST = /^\/monitor\/api\/ghosts\/([2-9A-HJKMNP-Z]{4,12})$/;
 
 /** Compares two strings in time independent of where they first differ. */
 function sameSecret(a: string, b: string): boolean {
@@ -32,7 +47,8 @@ export function monitorGate(path: string, auth: string | null, token: string | u
   if (path !== '/monitor' && !path.startsWith('/monitor/')) return null;
   if (!token) return json(404, { error: 'monitor_off' });
   // The page itself holds no data: it asks for the token and sends it with each call.
-  if (path === '/monitor' || path === '/monitor/') return { status: 200, type: 'text/html; charset=utf-8', body: MONITOR_PAGE };
+  if (path === '/monitor' || path === '/monitor/') return { status: 200, type: 'text/html; charset=utf-8', body: MONITOR_PAGE, headers: PAGE_HEADERS };
+  if (path === '/monitor/app.js') return { status: 200, type: 'text/javascript; charset=utf-8', body: MONITOR_SCRIPT };
   if (!auth || !sameSecret(auth, `Bearer ${token}`)) return json(401, { error: 'token' });
   return null;
 }
@@ -41,14 +57,19 @@ export function monitorGate(path: string, auth: string | null, token: string | u
  * Answers a request under `/monitor`, or null when `path` is not one. `token` is the server's
  * MONITOR_TOKEN: without one the monitor is off (404). `auth` is the Authorization header.
  */
-export function monitorRequest(path: string, query: (name: string) => string | null, auth: string | null, monitor: () => Monitor, token: string | undefined): ApiAnswer | null {
+export function monitorRequest(path: string, query: (name: string) => string | null, auth: string | null, hub: () => Hub, token: string | undefined): ApiAnswer | null {
   if (path !== '/monitor' && !path.startsWith('/monitor/')) return null;
   const door = monitorGate(path, auth, token);
   if (door) return door;
-  const m = monitor();
+  const h = hub(), m = h.monitor;
   m.add({ requests: 1 });
+  const ghost = GHOST.exec(path);
+  if (ghost) {
+    const detail = h.ghosts.detail(ghost[1]);
+    return detail ? json(200, detail) : json(404, { error: 'not_found' });
+  }
   switch (path) {
-    case '/monitor/api/live': return json(200, m.live());
+    case '/monitor/api/live': return json(200, { ...m.live(), ghosts: h.ghosts.alive() });
     case '/monitor/api/summary': {
       const range = query('range') as Range;
       return RANGES.includes(range) ? json(200, m.summary(range)) : json(400, { error: 'range' });
@@ -57,6 +78,9 @@ export function monitorRequest(path: string, query: (name: string) => string | n
       const n = Math.min(MAX_EVENTS, Math.max(1, Number(query('n')) || 100));
       return json(200, m.recent(n));
     }
+    // ADR-0015 decision 16: everything the server keeps, one by one.
+    case '/monitor/api/rooms': return json(200, h.rooms());
+    case '/monitor/api/ghosts': return json(200, h.ghosts.list(MAX_GHOSTS));
     default: return json(404, { error: 'not_found' });
   }
 }

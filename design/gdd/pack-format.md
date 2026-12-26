@@ -290,6 +290,12 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
 `wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
 
+**Aggiunta della sfida a distanza (GDD 33, 2026-12-26).** Ruleset: `ghost_challenge`.
+Errori nuovi: `ghost_challenge_fixed_key`, `ghost_challenge_without_categories`,
+`ghost_challenge_without_tile`, `ghost_challenge_few_questions`,
+`playlist_ghost_challenge`. Avvisi, dati dal gioco dopo il caricamento e da `npm run
+pack`: `ghost_challenge_unsuitable`, `ghost_challenge_questions_only`.
+
 **20b. "Come si gioca" di un Mode** (richiesta del 2026-12-25). Il Mode ha il
 campo facoltativo `how_to_play`: da 1 a 6 paragrafi `{ "title", "text" }`, due
 Testi (il titolo obbligatorio, come i nomi). Spiegano i ruoli e le regole che
@@ -297,7 +303,9 @@ contano: chi gioca contro chi, gli attori (il regista, la piena, la volpe, il
 contadino), le caselle speciali, come si vince e come si perde. Si traducono per
 indice nel `<mode>.it.json` (regola 3b); un Mode che ne estende un altro prende i
 suoi se non ne dà di propri, altrimenti li sostituisce tutti. Il pack openoca ne
-dà uno a ogni Mode. Lo mostrano la lobby (GDD 31 regola 1c), la "i" in partita
+dà uno a ogni Mode. **Anche un Ruleset può averne uno suo** (2026-12-26), con gli
+stessi limiti: sostituisce tutto quello del Mode. Serve quando si gioca in un altro
+modo: la sfida a distanza (GDD 33) non ha né piume da raccogliere né dado. Lo mostrano la lobby (GDD 31 regola 1c), la "i" in partita
 (GDD 22 regola 10b) e la stanza dell'ospite online.
 
 **20c. Brevi e concisi** (richiesta del 2026-12-25: "senza spiegare cose

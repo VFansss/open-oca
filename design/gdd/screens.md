@@ -69,6 +69,7 @@ problemi di un pack non valido. Con un pack diverso da quello del gioco
 al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
 - **Partita locale** (pulsante principale) → primo passo, Modalità (GDD 31 regola 1b);
 - **Gioca online** (pulsante principale) → crea o entra in una stanza (GDD 6 regola 3b);
+- **Le tue sfide** → le sfide a distanza lanciate e giocate (regola 5f); solo se ce n'è almeno una;
 - **Opzioni** → opzioni (GDD 23, regola 6: volumi e muto);
 - **Carica un pack** → la schermata dei modi di caricare un pack (regola 5b);
 - **Crediti & Readme** → crediti.
@@ -117,6 +118,18 @@ contrasto alto, interfaccia chiara o scura. Perché c'è: il sistema chiede meno
 movimento anche senza che il giocatore lo sappia, per esempio in Desktop remoto o
 su una macchina virtuale, dove Windows spegne gli "Effetti animazione". Il dado
 che non rotola sembrava allora un guasto (playtest del 2026-12-25).
+
+**5f. La sfida a distanza** (GDD 33, 2026-12-26). Tre schermate, più due aggiunte alla
+partita:
+- **Sfida ricevuta**, dal link `#ghost=` o dal codice scritto: chi sfida, tema, domande,
+  giorni rimasti, nome, "Gioca" e la classifica. Se non si può giocare (già giocata, pack
+  mancante o diverso, sfida piena o scaduta) una riga dice perché al posto di "Gioca".
+- **Risultati**: giuste e tempo; poi codice con Condividi e Copia link; a destra (sotto, sul
+  telefono) la classifica, dove un tocco su un nome apre le sue risposte. **Invio non li chiude.**
+- **Le tue sfide**: l'elenco con posto e giorni rimasti, e il campo "Hai un codice?".
+- **In partita** accanto alla pausa: "Domanda 5 di 12", le giuste, il tempo di risposta.
+- **In pausa** si legge che l'orologio di una domanda aperta non si ferma; il primo tocco su
+  "Torna al menu principale" dice che cosa si perde, il secondo esce.
 
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga

@@ -161,5 +161,16 @@
   "team_win_in_pvp": "\"win\" di tipo \"team\" o \"defeat\" è per le Modalità \"coop\": dai alla Modalità \"kind\": \"coop\".",
   "strike_outside_option": "\"strike\" aspetta il tiro di un giocatore: usalo solo in un'opzione di un evento.",
   "cards_without_options": "\"cards\" mostra le opzioni come una mano di carte: l'evento ha bisogno di \"options\".",
-  "cards_without_rules": "Una mano di carte, \"strike\" e \"deal\" hanno bisogno del blocco \"cards\" nelle regole, con il suo \"target\"."
+  "cards_without_rules": "Una mano di carte, \"strike\" e \"deal\" hanno bisogno del blocco \"cards\" nelle regole, con il suo \"target\".",
+  "ghost_challenge_fixed_key": "Con un numero di domande è il gioco a decidere \"{key}\": toglilo. \"extends\" porta con sé le chiavi del padre: usa \"mode\".",
+  "ghost_challenge_without_categories": "Una sfida a domande vuole una Modalità con \"categories\": {mode} non ne ha.",
+  "ghost_challenge_without_tile": "Nessun tipo di casella della Modalità fa una domanda della categoria {category} e nient'altro: alla sfida ne serve uno.",
+  "ghost_challenge_few_questions": "La categoria {category} ha {have} domande nel tema {theme} e alla sfida ne servono {need}: una sfida non ne ripete.",
+  "playlist_ghost_challenge": "Il regolamento {id} è una sfida a distanza e si gioca da soli: non può stare in una playlist.",
+  "ghost_challenge_unsuitable_needs_other_players": "Niente sfida a distanza per il regolamento {ruleset}: un fantasma non reagisce, e questo regolamento non si gioca da soli.",
+  "ghost_challenge_unsuitable_no_round_limit": "Niente sfida a distanza per il regolamento {ruleset}: da soli può non finire mai. Dagli \"max_rounds\".",
+  "ghost_challenge_unsuitable_uses_time_of_day": "Niente sfida a distanza per il regolamento {ruleset}: le sue regole guardano l'ora del giorno, che non è uguale per tutti.",
+  "ghost_challenge_unsuitable_luck_differs": "Niente sfida a distanza per il regolamento {ruleset}: due giocatori avrebbero una sorte diversa. Dadi, eventi e domande erano uguali nel {same_luck}% delle coppie simulate, serve il {same_luck_min}%.",
+  "ghost_challenge_unsuitable_luck_decides": "Niente sfida a distanza per il regolamento {ruleset}: decide la fortuna, non le scelte. Chi gioca bene ha battuto chi gioca male per {skill} punti su 100 partite, ne servono {skill_min}.",
+  "ghost_challenge_questions_only": "Il regolamento {ruleset} è adatto a una sfida a distanza, ma questa versione del gioco gioca solo quelle a domande: \"ghost_challenge\": { \"questions\": 12 }."
 }

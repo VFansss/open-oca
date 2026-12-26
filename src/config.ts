@@ -6,6 +6,7 @@
 import raw from '../data/config.json';
 import rawTiming from '../data/config_timing.json';
 import type { AiTuning } from './game/ai';
+import type { GhostLimits } from './game/ghost';
 import type { CoreGroupLooks } from './ui/group-look';
 import type { Timing } from './play/match-controller';
 import { toMinute, type TimeOfDayTuning } from './play/clock';
@@ -138,6 +139,8 @@ export interface GameConfig {
   /** How many attributes a player's row shows before the rest folds into "+N". */
   hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number; loseWarningSteps: number; dangerTiles: number };
   graphics: GraphicsTuning;
+  /** GDD 33: the ghosts on the board at most, how solid they look and how long an answer's sign stays, how strict the suitability is (ADR-0015 decision 2) and its share of a frame, how long a call to the server may take and how often a result goes again. */
+  ghost: { maxOnBoard: number; opacity: number; markSeconds: number; limits: GhostLimits; requestSeconds: number; retrySeconds: number; fitMsPerFrame: number };
   performance: PerformanceTuning;
   packLimits: PackLimits;
   accessibility: AccessibilityConfig;
@@ -241,6 +244,11 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     packLimits: {
       zipMb: r.pack_limits.zip_mb, files: r.pack_limits.files, fileMb: r.pack_limits.file_mb, jsonMb: r.pack_limits.json_mb,
       totalMb: r.pack_limits.total_mb, compressionRatio: r.pack_limits.compression_ratio, ratioFromKb: r.pack_limits.ratio_from_kb,
+    },
+    ghost: {
+      maxOnBoard: r.ghost.max_on_board.value, opacity: r.ghost.opacity.value, markSeconds: r.ghost.mark_seconds.value,
+      limits: { pairs: r.ghost.pairs.value, sameLuckMin: r.ghost.same_luck_min.value, skillMin: r.ghost.skill_min.value },
+      requestSeconds: r.ghost.request_seconds.value, retrySeconds: r.ghost.retry_seconds.value, fitMsPerFrame: r.ghost.fit_ms_per_frame.value,
     },
     performance: {
       hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,

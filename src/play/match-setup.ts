@@ -143,6 +143,14 @@ function emptySeat(limits: SetupLimits, i: number, x: SeatSetup): SeatSetup {
   return { kind: 'empty', name: limits.names[i], aiLevel: x.aiLevel, look: x.look };
 }
 
+/**
+ * The setup of a ghost challenge (GDD 33 rule 1): the first seat alone, a player's. The others
+ * are only put aside: the next match of another Ruleset has them again.
+ */
+export function soloSetup(s: MatchSetup): MatchSetup {
+  return { ...s, seats: s.seats.map(({ guest: _guest, ...x }, i) => ({ ...x, kind: i === 0 ? 'human' as const : 'empty' as const })) };
+}
+
 /** The setup with every online seat empty: a local lobby's (GDD 31 rule 1b). */
 export function withoutOnline(s: MatchSetup): MatchSetup {
   return { ...s, seats: s.seats.map(({ guest: _guest, ...x }) => x.kind === 'online' ? { ...x, kind: 'empty' as const } : x) };

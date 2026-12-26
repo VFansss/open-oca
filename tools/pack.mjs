@@ -48,6 +48,7 @@ const bases = id => (bundled.bundledPackIds().includes(id) ? bundled.bundledPack
 const r = await build.buildPack(readFolder(resolve(folder)), {
   load: { gameVersion: config.gameVersion, language: 'en', bases },
   limits: config.packLimits,
+  ghost: { tuning: config.ai, limits: config.ghost.limits },
 });
 
 const where = p => [p.file, p.path].filter(Boolean).join(' › ');

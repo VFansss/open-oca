@@ -22,5 +22,15 @@
   "lobby": {
     "max_rooms": 50,
     "list_min_seconds": 2
+  },
+  "ghosts": {
+    "days": 21,
+    "players_max": 100,
+    "max_total": 5000,
+    "per_ip_per_day": 20,
+    "starts_per_ip_per_day": 50,
+    "calls_per_ip_per_minute": 30,
+    "body_max_kb": 8,
+    "name_max": 20
   }
 }

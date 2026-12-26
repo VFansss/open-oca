@@ -38,12 +38,30 @@ export interface LobbySettings {
   readonly staleMs: number;
 }
 
+/** The ghost challenges (ADR-0015 decisions 7, 9 and 15). */
+export interface GhostSettings {
+  readonly codeLength: number;
+  /** How long a challenge lives. */
+  readonly lifeMs: number;
+  /** The most players in one challenge, and challenges alive at once on the server. */
+  readonly playersMax: number;
+  readonly maxTotal: number;
+  /** Per network: challenges created and attempts started in a day, calls in a minute. */
+  readonly newPerIpPerDay: number;
+  readonly startsPerIpPerDay: number;
+  readonly callsPerIpPerMinute: number;
+  readonly bodyMaxBytes: number;
+  /** The longest name shown, in characters. */
+  readonly nameMax: number;
+}
+
 export interface ServerConfig {
   readonly relayVersion: number;
   readonly codeLength: number;
   readonly limits: Limits;
   readonly monitor: MonitorSettings;
   readonly lobby: LobbySettings;
+  readonly ghosts: GhostSettings;
 }
 
 /** The shape of server/config.json. */
@@ -57,11 +75,15 @@ export interface RawServerConfig {
   };
   monitor: { days: number; recent_events: number; report_seconds: number; provider_daily_requests: number; daily_soft_limit: number };
   lobby: { max_rooms: number; list_min_seconds: number };
+  ghosts: {
+    days: number; players_max: number; max_total: number; per_ip_per_day: number; starts_per_ip_per_day: number;
+    calls_per_ip_per_minute: number; body_max_kb: number; name_max: number;
+  };
 }
 
 /** Maps server/config.json into the units the core uses (milliseconds, bytes). */
 export function mapServerConfig(r: RawServerConfig): ServerConfig {
-  const l = r.limits, m = r.monitor;
+  const l = r.limits, m = r.monitor, g = r.ghosts;
   return {
     relayVersion: r.relay_version,
     codeLength: r.code_length,
@@ -88,6 +110,17 @@ export function mapServerConfig(r: RawServerConfig): ServerConfig {
       maxRooms: r.lobby.max_rooms,
       listMinMs: r.lobby.list_min_seconds * 1000,
       staleMs: l.room_max_hours * 3_600_000,
+    },
+    ghosts: {
+      codeLength: r.code_length,
+      lifeMs: g.days * 86_400_000,
+      playersMax: g.players_max,
+      maxTotal: g.max_total,
+      newPerIpPerDay: g.per_ip_per_day,
+      startsPerIpPerDay: g.starts_per_ip_per_day,
+      callsPerIpPerMinute: g.calls_per_ip_per_minute,
+      bodyMaxBytes: g.body_max_kb * 1024,
+      nameMax: g.name_max,
     },
   };
 }

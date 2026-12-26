@@ -29,7 +29,7 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   const picker = page.locator('.picker');
   await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
   await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Open hand', 'Counted hand']);
-  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake']);
+  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake', /^The challengeAsync PvP$/]); // GDD 33 rule 1
   await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
   await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
   await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
@@ -240,5 +240,16 @@ test('the full-screen switch sits in the main menu and in a match, and fills the
   await expect(inMatch).toBeVisible();
   expect(await right('.topinfo .fsbtn')).toBeGreaterThan(await right('.topinfo .infobtn'));
   await page.screenshot({ path: 'production/qa/evidence/fullscreen-in-match-2026-12-13.png' });
+  expect(errors).toEqual([]);
+});
+
+test('a name just typed does not swallow the click on Play: one click starts the match with that name', async ({ page }) => {
+  const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&lang=en&scene=lobby');
+  await page.locator('.seat .name[data-i="0"]').fill('Ada');
+  // The click takes the focus from the field, whose change draws the lobby again under the pointer.
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, false));
+  expect(await page.evaluate(() => window.game!.scene)).toBe('play');
+  await expect(page.locator('.players .player').first()).toContainText('Ada');
   expect(errors).toEqual([]);
 });

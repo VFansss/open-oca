@@ -45,10 +45,13 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * other Ruleset and theme, 1080 matches). Re-pinned
  * 2026-12-25 for the card Mode (GDD 36: pack content and engine rules off by default; the log entries without their
  * hashes are identical for seeds 1–20 on every other Ruleset and theme, 1440 matches); re-pinned the same day for its
- * first playtest (the Modes' order, the counted hand's life: the other Rulesets' entries identical again) and for two coop labels (words only). A change of
+ * first playtest (the Modes' order, the counted hand's life: the other Rulesets' entries identical again) and for two coop labels (words only); re-pinned
+ * 2026-12-26 for the Ruleset quiz-challenge (GDD 33: pack content only, without its two files the hash 68787e7bfd775b6e comes
+ * back, and the log entries without their hashes are identical for seeds 1–20 on every other Ruleset and theme, 1800 matches); re-pinned the same day for that Ruleset's own "How to play"
+ * (words only: without them the hash 0dc1c0cef9988429 comes back, and the same 1800 matches are identical). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '68787e7bfd775b6e';
+export const PINNED_SEED7_HASH = 'd5996e76b1047e24';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
@@ -56,6 +59,8 @@ export const PINNED_SEED7_HASH = '68787e7bfd775b6e';
  * (pack content only, rule 27j: the coop log entries without their hashes are identical with and without it);
  * re-pinned 2026-12-25 for the first playtest's changes (rules 17b–17c, the fox's bite, the flood at 60–70%): the
  * coop match itself changes; re-pinned 2026-12-25 for the card Mode (GDD 36: pack content only for this match), and again for its first playtest (the same);
- * re-pinned the same day for two labels of its help cards ("you skip this turn", words only).
+ * re-pinned the same day for two labels of its help cards ("you skip this turn", words only); re-pinned 2026-12-26 for the
+ * Ruleset quiz-challenge (GDD 33: pack content only, without its two files the hash 353bea6258f831b4 comes back), and the
+ * same day for its own "How to play" (words only: without them the hash 0e53387d3e532ab0 comes back).
  */
-export const PINNED_COOP_SEED7_HASH = '353bea6258f831b4';
+export const PINNED_COOP_SEED7_HASH = 'a6ee47842cbd4570';

@@ -332,7 +332,8 @@ export const HAND_CSS = `
 }
 @media (max-width: 700px) {
   .hand { --h: clamp(150px, 23vh, 200px); --w: min(calc(var(--h) * .7), calc((100vw / var(--text-scale, 1) - 22px) / 3)); bottom: 24px; }
-  .hand .pcard { margin: 0 -4px; }
+  /* Turned less than on a wide screen: at 6 degrees the outer corners leave a phone's side. */
+  .hand .pcard { margin: 0 -4px; transform: translateY(calc(max(var(--i), -1 * var(--i)) * 11px)) rotate(calc(var(--i) * 4deg)); }
   .hand .say { font-size: 13px; }
   /* The whole width under the pause button's row; the players start under it. */
   .enemy { top: 52px; left: 6px; right: 6px; width: auto; min-width: 0; padding: 3px 9px 4px; }
