@@ -25,8 +25,10 @@ test('AC-01: the single-file build weighs at most 25 MB with gzip', () => {
   expect(gzipSync(readFileSync(BUILD)).length).toBeLessThanOrEqual(MAX_GZIP_BYTES);
 });
 
-test('AC-07: waiting for the human with nothing moving, the table draws at most 62 frames in 2 s', async ({ page }) => {
+// Bug of 2026-12-26: the glowing themes, eight of the nine, kept the table at 60 frames a second.
+for (const theme of ['openoca', 'cyberpunk']) test(`AC-07: waiting for the human with nothing moving, the table draws at most 62 frames in 2 s (${theme})`, async ({ page }) => {
   await openLive(page, 'cheap=1&seed=7&ai=1');
+  await page.locator('.lobby select.theme').selectOption(theme);
   await page.evaluate(() => window.game!.press('Enter'));
   await expect.poll(async () => (await state(page)).humanTurn, { timeout: 15_000 }).toBe(true);
   await page.waitForTimeout(2500); // the camera settles

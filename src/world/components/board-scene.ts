@@ -450,7 +450,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged || this.halos !== null
+    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged
       || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || (this.ghosts?.busy ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -516,10 +516,9 @@ export class BoardScene {
       const step = dt / this.cfg.screenTiming.nightFadeSeconds;
       this.nightNow = this.nightWant > this.nightNow ? Math.min(this.nightWant, this.nightNow + step) : Math.max(this.nightWant, this.nightNow - step);
       this.applyNight();
-    } else if (this.halos) {
-      this.neonClock += dt;
-      this.applyNight();
     }
+    this.neonClock += dt;
+    this.pulseNeon();
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
     this.ghosts?.update(dt);
     this.tileStates.update(dt, this.still);
@@ -761,7 +760,12 @@ export class BoardScene {
     this.hemi.intensity = d.hemi + (n.hemi - d.hemi) * k;
     this.sun.color.copy(mix(d.sun, n.sun));
     this.sun.intensity = d.sun_intensity + (n.sun_intensity - d.sun_intensity) * k;
-    const neon = this.look.neon;
+    this.pulseNeon();
+  }
+
+  /** The neon's slow breath, drawn at the pace of the frames there are: it does not keep the table from resting (GDD 27 rule 8). */
+  private pulseNeon(): void {
+    const neon = this.look.neon, k = this.nightNow;
     if (!neon || !this.halos) return;
     const pulse = 0.85 + 0.15 * Math.sin(this.neonClock * 2.2);
     (this.halos.material as THREE.PointsMaterial).opacity = (neon.day + (neon.night - neon.day) * k) * pulse;
