@@ -10,13 +10,14 @@ import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
+import { realWatch, type StartWatch } from './play/stopwatch';
 import { StallWatch } from './play/stall';
 import { comebackToken } from './play/comeback';
 import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from './play/lobbies';
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, type SetupLimits } from './play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { colorblindPalette, moveFocus, padPresses, type PadButtons } from './play/accessibility';
 import { FpsMeter } from './play/fps-meter';
@@ -34,6 +35,14 @@ import { MusicPlayer, type PlayableTrack } from './play/music';
 import { ShownRows } from './ui/shown-rows';
 import { LANGUAGES, makeTranslator, pickLanguage } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
+import { challengeOf, Challenges, type Race } from './challenges';
+import { challengeQuestions } from './game/ghost';
+import { ghostCodeFrom, GhostClient, ghostLink, hashGhost, mayWorkLater } from './play/ghost-client';
+import { boardLines, answerTime, daysLeft } from './play/ghost-board';
+import { GhostFit } from './play/ghost-fit';
+import { GhostStore, type GhostEntry } from './play/ghost-store';
+import type { GhostShare } from './ui/ghost-screens';
+import serverConfig from '../server/config.json';
 import { TapCounter } from './play/taps';
 import type { HookSeat, HostSession, RoomHooks, RoomPack } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
@@ -59,6 +68,10 @@ const i18n = makeTranslator(!import.meta.env.PROD, lang);
 
 /** Simulation step in seconds: everything moves per second, never per frame. */
 const STEP = 1 / 60;
+
+/** This browser's ghost challenges (GDD 33 rules 8 and 12), and what the game thinks of the packs' (ADR-0015 decision 2). */
+const ghostStore = new GhostStore(browserStore(), Date.now, n => crypto.getRandomValues(new Uint8Array(n)));
+const ghostFit = new GhostFit(ghostStore, config.gameVersion, config.ai, config.ghost.limits);
 
 // The pack: the bundled one the page names (?pack=id), validated before anything else
 // (design/gdd/pack-format.md, ADR-0002). An invalid pack stops at the error screen (AC-20).
@@ -206,7 +219,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
 
 // ---- The match ---------------------------------------------------------------------------
 /** The screen on show (GDD 22): the main menu, the lobby, the credits, the ways to load a pack, a match, its results, or an error. */
-let scene: 'menu' | 'pick' | 'online' | 'publicrooms' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
+let scene: 'menu' | 'ghost' | 'ghosts' | 'pick' | 'online' | 'publicrooms' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
 /** The online room this page hosts, or the one it joined (GDD 6); null in a local match. */
 let onlineHost: OnlineHost | null = null;
 let onlineGuest: OnlineGuest | null = null;
@@ -283,6 +296,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onPerformance: () => performanceOn(),
   onNewLocal: () => toPicker(false),
   onOnline: () => toOnline(),
+  onMyGhosts: () => toMyGhosts(),
   onCredits: () => toCredits(),
   onVersionTap: () => versionTap(),
   onLoadPackScreen: () => { scene = 'loadpack'; offTable(); hud.showLoadPack(); },
@@ -328,7 +342,7 @@ function openOptions(): void {
 function closeOptions(): void {
   if (hud.optionsFrom === 'pause') {
     hud.closeOptions();
-    hud.showPauseMenu(true, pauseStopsMatch(), matchSeconds(), onlineHost !== null);
+    showPause(true);
   } else toMenu();
 }
 
@@ -337,12 +351,25 @@ function closeOptions(): void {
 const seatNames = config.seats.map((_, i) => i18n.t(i === 0 ? 'seat_you_name' : `pawn_${i % ARCHETYPE_COUNT}`));
 const baseLimits: SetupLimits = { names: seatNames, minPlayers: config.minPlayers };
 
+/** True when the Ruleset is a ghost challenge: one player, the questions the pack asks for (GDD 33 rule 1). */
+const isChallenge = (p: Pack, ruleset: string): boolean => p.rulesets.get(ruleset)?.ghost?.questions != null;
+/** False for a challenge online, and for one the game has found unsuitable (GDD 33 AC-13, AC-14); not judged yet, it is there. */
+const offered = (p: Pack, ruleset: string, online = false): boolean =>
+  !isChallenge(p, ruleset) || (!online && ghostFit.verdict(p, ruleset)?.ok !== false);
+/** The Ruleset `id` of `p`, or the Mode's first when it is a challenge not on offer. */
+function settledRuleset(p: Pack, id: string, online = false): string {
+  const r = rulesetOf(p, id);
+  return offered(p, r.id, online) ? r.id : rulesetIds(p, r.mode, online)[0] ?? p.defaultRuleset;
+}
+
 /**
  * The Rulesets of a Mode in lobby order (GDD 14 rule 28): the pack's default first, else the one
- * named like the Mode, then the others by id. The first is the one a new Mode brings.
+ * named like the Mode, then the others by id, the ghost challenges last. The first is the one a
+ * new Mode brings.
  */
-function rulesetIds(p: Pack, mode: string): string[] {
-  const ids = [...p.rulesets.values()].filter(r => r.mode === mode).map(r => r.id).sort();
+function rulesetIds(p: Pack, mode: string, online = false): string[] {
+  const ids = [...p.rulesets.values()].filter(r => r.mode === mode && offered(p, r.id, online)).map(r => r.id)
+    .sort((a, b) => Number(isChallenge(p, a)) - Number(isChallenge(p, b)) || (a < b ? -1 : 1));
   const first = ids.includes(p.defaultRuleset) ? p.defaultRuleset : ids.includes(mode) ? mode : null;
   return first ? [first, ...ids.filter(id => id !== first)] : ids;
 }
@@ -354,7 +381,7 @@ function setupInfo(p: Pack, ruleset: string, playlist: string | null): SetupInfo
     playlist: list ? read(list.name) : null,
     mode: { name: read(m.name), text: m.description ? read(m.description) : '' },
     ruleset: { name: read(r.name), text: r.description ? read(r.description) : '' },
-    how: m.howToPlay.map(h => ({ title: read(h.title), text: read(h.text) })),
+    how: (r.howToPlay ?? m.howToPlay).map(h => ({ title: read(h.title), text: read(h.text) })),
   };
 }
 /** The themes a Ruleset can be played with, in lobby order: its default first, else the pack's own (GDD 32 rule 1). */
@@ -368,9 +395,10 @@ function limitsOf(p: Pack, ruleset: string, playlist: string | null = null): Set
   const r = (playlist ? p.playlists.get(playlist)?.players : undefined) ?? rulesetOf(p, ruleset).players;
   // A team's match may be played alone (GDD 35 rule 26): its Ruleset's own minimum, at least one.
   const coop = p.modes.get(rulesetOf(p, ruleset).mode)?.kind === 'coop';
+  const alone = !playlist && isChallenge(p, ruleset); // against ghosts only (GDD 33 rule 1)
   return {
     ...baseLimits,
-    minPlayers: coop ? Math.max(1, r.total?.[0] ?? 1) : Math.max(baseLimits.minPlayers, r.total?.[0] ?? 0),
+    minPlayers: coop || alone ? Math.max(1, r.total?.[0] ?? 1) : Math.max(baseLimits.minPlayers, r.total?.[0] ?? 0),
     ...(r.total ? { maxPlayers: r.total[1] } : {}),
     ...(r.humans ? { humans: r.humans } : {}),
   };
@@ -382,7 +410,7 @@ let themeIds: string[] = [];
 let setup: MatchSetup = (() => {
   if (!checked.ok) return defaultSetup(baseLimits, config.aiCount.value, '');
   const saved = upgradeLobby(settings.value.lobby, config.timeOfDay.lobby.cycle) as { ruleset?: unknown } | null;
-  const ruleset = rulesetOf(pack, typeof saved?.ruleset === 'string' ? saved.ruleset : pack.defaultRuleset).id;
+  const ruleset = settledRuleset(pack, typeof saved?.ruleset === 'string' ? saved.ruleset : pack.defaultRuleset);
   limits = limitsOf(pack, ruleset);
   themeIds = themesOf(pack, ruleset);
   const base = defaultSetup(limits, Number(params.get('ai')) || config.aiCount.value, RANDOM_THEME, ruleset);
@@ -390,6 +418,9 @@ let setup: MatchSetup = (() => {
   if (s.playlist) limits = limitsOf(pack, ruleset, s.playlist);
   return { ...renameSeat(s, limits, 0, settings.value.name || seatNames[0]), turbo: settings.value.turbo };
 })();
+
+/** The setup a match starts with: in a ghost challenge the player's seat alone (GDD 33 rule 1). */
+const atTable = (): MatchSetup => (!setup.playlist && isChallenge(pack, setup.ruleset) ? soloSetup(setup) : setup);
 
 /** "Random"'s draws (GDD 31 rule 8): really random; in a check the first theme, or `?themeseed=`'s. */
 const themeRng = !manual ? () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
@@ -478,6 +509,7 @@ function menuView(): MenuView {
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems,
     debug: settings.value.debug,
     notes: menuNotesNow(),
+    myGhosts: ghostStore.entries.length > 0, packWarnings: ghostFit.warnings(pack, lang),
   };
 }
 /** The main menu's note under "Options", in the player's language (GDD 22 rule 5e). */
@@ -544,8 +576,8 @@ function showLookPreview(canvas: HTMLCanvasElement, i: number, angle?: number): 
 
 /** The look panel's grids and, per seat, its look and what others hold (GDD 31 rule 6b). */
 function lookPickerView(): LookPickerView {
-  const c = lookChoicesNow();
-  return lookPickerOf(setup.seats.map((x, i) => (x.kind === 'empty' ? null : lookOf(setup, i, c))), i => setup.seats[i].kind !== 'empty' && setup.seats[i].kind !== 'online');
+  const c = lookChoicesNow(), s = atTable();
+  return lookPickerOf(s.seats.map((x, i) => (x.kind === 'empty' ? null : lookOf(s, i, c))), i => s.seats[i].kind !== 'empty' && s.seats[i].kind !== 'online');
 }
 
 /**
@@ -576,8 +608,12 @@ function lookPickerOf(looks: readonly (SeatLook | null)[], editable: (i: number)
 }
 
 function showLobby(): void {
+  hud.afterPress(() => { if (scene === 'lobby') drawLobby(); });
+}
+function drawLobby(): void {
   setup = settleSeats(setup); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
-  hud.showLobby(setup, {
+  const table = atTable();
+  hud.showLobby(table, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
     chosen: chosenView(),
     howToPlay: lobbyHowToPlay(),
@@ -586,7 +622,8 @@ function showLobby(): void {
     themes: themeIds.map(id => ({ id, name: read(pack.themes.get(id)!.name), events: eventCount(pack, setup.ruleset, id) })),
     packName: read(pack.manifest.name),
     looks: setup.seats.map((_, i) => seatLook(i)), lookPicker: lookPickerView(),
-    canStart: canStart(setup, limits), canAdd: canAddSeat(setup, limits), minPlayers: limits.minPlayers,
+    canStart: canStart(table, limits), canAdd: canAddSeat(table, limits), minPlayers: limits.minPlayers,
+    challenge: table === setup ? null : { days: serverConfig.ghosts.days, named: ownName() !== '', onCode: text => openGhost(text) },
     clock: { fixed: setup.playlist ? null : rulesetOf(pack, setup.ruleset).time, chosen: setup.clock, minutes: config.timeOfDay.minutes },
     playlist: lobbyPlaylist(),
     wins: setup.seats.map((_, i) => wins.get(seatKey(i)) ?? 0),
@@ -659,6 +696,8 @@ let countdown: { left: number; total: number } | null = null;
  * every screen, with the match explained (GDD 6 rule 5b); offline the match starts at once.
  */
 function requestStart(): void {
+  // The others see who launched a challenge: "You" is no name for them (GDD 33 rule 1).
+  if (scene === 'lobby' && atTable() !== setup && ownName() === '') { hud.askName(); return; }
   const total = config.network.startCountdownSeconds;
   if (!onlineHost || total <= 0 || !canStart(setup, limits)) { startMatch(); return; }
   if (countdown) return;
@@ -805,7 +844,8 @@ function usePack(p: Pack): void {
   pack = p;
   hud.setPack(p);
   watchFigures(p);
-  const ruleset = rulesetOf(p, setup.ruleset).id;
+  ghostFit.watch(p);
+  const ruleset = settledRuleset(p, setup.ruleset);
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
   setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, { ...setup, theme: RANDOM_THEME }, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
@@ -841,6 +881,8 @@ async function loadPackFile(file: File): Promise<void> {
   }
   packProblems = [];
   usePack(r);
+  // Loaded for a challenge received (GDD 33, Edge Cases): back to it.
+  if (ghostWaiting) { toGhost(ghostWaiting); return; }
   // Loaded for a room (GDD 6 rule 3d): the right pack goes back in by itself, another one says so again.
   if (rejoin && r.hash === rejoin.pack.hash) {
     const code = rejoin.code;
@@ -922,10 +964,16 @@ const matchSeconds = (): number => matchSteps * STEP;
  */
 const pauseStopsMatch = (): boolean => !onlineHost && !onlineGuest;
 
+/** Draws the pause menu, or hides it; in a ghost challenge it says what leaving costs (GDD 33 rule 8). */
+function showPause(on: boolean): void {
+  hud.showPauseMenu(on, pauseStopsMatch(), matchSeconds(), onlineHost !== null || onlineGuest !== null,
+    race ? i18n.t(race.code ? 'ghost_quit_accept' : 'ghost_quit_launch') : null);
+}
+
 /** Opens or closes the pause menu, in a match only. */
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
-  hud.showPauseMenu(paused, pauseStopsMatch(), matchSeconds(), onlineHost !== null || onlineGuest !== null);
+  showPause(paused);
   if (paused) hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 }
 
@@ -1177,11 +1225,26 @@ function matchId(): string {
   return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}`;
 }
 
+/** The seed the address asks for (`?seed=`), or null. */
+function askedSeed(): number | null {
+  const asked = Number(params.get('seed'));
+  return Number.isFinite(asked) && asked > 0 ? asked : null;
+}
+
+/** GDD 19 rules 4, 6: the match's clock, the Ruleset's or the lobby's, and the period it starts in; without one, the interface's switch is the hour. */
+function startClock(): { timeOfDay: string; clock?: ClockSetting } {
+  const ck = matchClock(setup, rulesetOf(pack, setup.ruleset).time);
+  matchClockSetting = ck;
+  dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
+  return { timeOfDay: dayClock ? dayClock.first.period : uiDark() ? 'night' : 'day', ...(ck ? { clock: ck } : {}) };
+}
+
 function startMatch(): void {
-  if (!canStart(setup, limits)) return;
+  if (!canStart(atTable(), limits)) return;
   // A new match from the results: the guests who left the last one are gone, their seats free (GDD 6 rule 8).
   if (onlineHost?.session.match) { onlineHost.session.endMatch(); onlineHost.note('match_end'); }
-  if (!canStart(setup, limits)) { toLobby(); return; }
+  if (!canStart(atTable(), limits)) { toLobby(); return; }
+  if (atTable() !== setup) { launchChallenge(); return; }
   // GDD 14 rule 30: the lobby's Play starts the playlist at its first match.
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
   if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(list, playlistRng); usePlaylistMatch(); }
@@ -1189,24 +1252,20 @@ function startMatch(): void {
   seats = makeSeats();
   // Online, each guest's seat has the name its guest gave (GDD 6, rule 4).
   const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => ({ ...p, name: seats.find(s => s.id === p.id)!.name }));
-  const asked = Number(params.get('seed'));
-  seed = matchSeed(Number.isFinite(asked) && asked > 0 ? asked : null, manual, config.seed,
-    () => crypto.getRandomValues(new Uint32Array(1))[0]);
+  seed = matchSeed(askedSeed(), manual, config.seed, () => crypto.getRandomValues(new Uint32Array(1))[0]);
   // GDD 14 rule 26: the lobby's choice resolved into the Setup the director plays, named by its code.
   const chosen = resolveSetup(pack, { ruleset: setup.ruleset, theme: tableTheme, players: players.length });
-  // GDD 19 rules 4, 6: the Ruleset's clock or the lobby's; without one, the interface's switch is the hour.
-  const ck = matchClock(setup, rulesetOf(pack, setup.ruleset).time);
-  matchClockSetting = ck;
-  dayClock = ck ? new MatchClock(ck, config.timeOfDay) : null;
-  const timeOfDay = dayClock ? dayClock.first.period : uiDark() ? 'night' : 'day';
-  const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, timeOfDay, ...(ck ? { clock: ck } : {}) });
+  const d = new Director({ pack: chosen.pack, players, seed, rng: makeRng(seed), matchId: matchId(), setup: chosen.code, ...startClock() });
   const online = onlineIds(setup);
   localSeats = onlineHost ? new Set(players.filter(p => p.controller === 'human' && !online.includes(p.id)).map(p => p.id)) : null;
   beginMatch(d, chosen.pack, localSeats ? { localSeats, standIn: hostStandIns, cardSeconds: config.network.cardSecondsOnline } : {}, () => { onlineHost?.session.start(d); onlineHost?.note('match_start', players.length); });
 }
 
-/** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. */
-function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}): void {
+/** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. `run` is the ghost challenge it is, if it is one. */
+function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}, run: Race | null = null): void {
+  race = run;
+  raceAt = { n: 0, right: 0 };
+  if (!run) challenges.result = null;
   // A guest's countdown ends with the match it announced.
   countdown = null;
   hud.hideCountdown();
@@ -1220,7 +1279,10 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show, cardWords: e => outcomeOf(e).reduce((n, l) => n + l.text.split(/\s+/).length, 0) }, net);
   controller.speed = speed();
   controller.readingScale = settings.value.reading_scale;
-  hud.setTurbo(speed(), !playingOnline());
+  controller.race = race ? startWatch : null;
+  // Alone against the ghosts there are no turns of others to speed up.
+  hud.setTurbo(speed(), !playingOnline() && !race);
+  showRace();
   hud.setSeats(seats);
   hud.setTeamMeter(teamMeter(director));
   hud.hideScreen();
@@ -1245,6 +1307,196 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   updateTimeline();
   scene = 'play';
   tone(523, 0.12);
+}
+
+// ---- The ghost challenge (GDD 33, ADR-0015) ------------------------------------------------
+/** The challenge being played; null in any other match. */
+let race: Race | null = null;
+/** The question on the screen, from 1, and the right answers shown so far. */
+let raceAt = { n: 0, right: 0 };
+/** The time a check's steps have run, in milliseconds: its real time. */
+let manualMs = 0;
+/** GDD 33 rule 5: the real clock of a question. */
+const startWatch: StartWatch = manual ? () => { const at = manualMs; return () => manualMs - at; } : realWatch(() => performance.now(), Date.now);
+
+/** GDD 33 rules 2–3: a new challenge from the lobby, its questions drawn now. */
+function launchChallenge(): void {
+  const asked = askedSeed();
+  seed = matchSeed(asked, manual, config.seed, () => crypto.getRandomValues(new Uint32Array(1))[0]);
+  runRace(challenges.launch(pack, resolveSetup(pack, { ruleset: setup.ruleset, theme: tableTheme, players: 1 }), seed, ghostSelf(ownName()), asked !== null));
+}
+
+/** Who plays a challenge here: the name to show and the pack's figure of the first seat, if it has one. */
+function ghostSelf(name: string): { name: string; figure: string } {
+  return { name, figure: packFigureOf(lookNow(0).figure) ?? '' };
+}
+
+/** Puts a challenge on the table: one player, its questions, its theme (GDD 33 rules 3–4). */
+function runRace(r: Race): void {
+  playlistRun = null;
+  localSeats = null;
+  if (tableTheme !== r.setup.choice.theme) { tableTheme = r.setup.choice.theme; applyTheme(false); }
+  const { name } = r.player;
+  seats = [{ id: 'p0', name, ...seatLook(0), human: true }];
+  const d = new Director({
+    pack: r.setup.pack, players: [{ id: 'p0', name, controller: 'human' }], seed, rng: makeRng(seed), matchId: matchId(), setup: r.setup.code,
+    questions: r.challenge.questions, ...startClock(),
+  });
+  beginMatch(d, r.setup.pack, {}, () => {}, r);
+}
+
+/** The chip of the challenge under way: the question, the right answers, the answering time. */
+function showRace(): void {
+  hud.setRace(race && controller ? { n: Math.max(1, raceAt.n), total: race.challenge.questions.length, right: raceAt.right, ms: controller.answeringMs } : null);
+}
+
+/** Closing the page in the middle of a challenge received loses the only attempt: the browser asks first, where it does (GDD 33 rule 8). */
+addEventListener('beforeunload', e => { if (race?.code && scene === 'play') e.preventDefault(); });
+
+/** The code of the challenge received, waiting for its pack to be loaded. */
+let ghostWaiting: string | null = null;
+/** Where "Back" goes from a challenge: the menu, or "Your challenges" it was opened from. */
+let ghostFrom: 'menu' | 'ghosts' = 'menu';
+
+/** Opens the challenge of a code or link typed; false when it is not one. */
+function openGhost(text: string): boolean {
+  const code = ghostCodeFrom(text);
+  if (code) toGhost(code);
+  return code !== null;
+}
+
+/** GDD 33 rule 7: the challenge `code`, read from the server. */
+function toGhost(code: string, from: 'menu' | 'ghosts' = 'menu'): void {
+  leaveOnline();
+  lobbyOnline = false;
+  ghostWaiting = null;
+  ghostFrom = from;
+  scene = 'ghost';
+  offTable();
+  void challenges.read(code);
+}
+
+/** A link whose code was cut or mistyped on the way: the page says so. */
+function toBrokenGhost(): void {
+  scene = 'ghost';
+  offTable();
+  hud.showGhost({ state: 'error', error: 'ghost_err_not_found' }, { onPlay: () => {}, onRetry: () => toMyGhosts(), onLoadPack: () => {}, onBack: () => toMenu() });
+}
+
+/** The Ruleset and theme of a setup code in words, with this page's pack; else their ids. */
+function ghostWhat(code: string): string {
+  const c = challengeOf(code), p = c ? packs.get(c.pack.id) : undefined;
+  if (!c) return code;
+  const words = (t: Text | undefined, id: string): string => (t && p ? textIn(t, lang, p.manifest.default_language) : id);
+  return `${words(p?.rulesets.get(c.ruleset)?.name, c.ruleset)} · ${words(p?.themes.get(c.theme)?.name, c.theme)}`;
+}
+
+/** The leaderboard of a challenge, with the questions this page's pack has. */
+function ghostLines(rows: Parameters<typeof boardLines>[0], setupCode: string, questions: Race['challenge']['questions']): ReturnType<typeof boardLines> {
+  const c = challengeOf(setupCode), p = (c && packs.get(c.pack.id)) ?? pack, challenge = { setup: setupCode, questions };
+  return boardLines(rows, challenge, challengeQuestions(p, challenge), t => textIn(t, lang, p.manifest.default_language));
+}
+
+/** The code, the link and the words to pass a challenge on (GDD 33 rule 6). */
+function ghostShare(code: string, setupCode: string, score: number, n: number, ms: number): GhostShare {
+  const id = challengeOf(setupCode)?.pack.id ?? null;
+  const shown = formatRoomCode(code);
+  return {
+    code: shown, link: ghostLink(location.href, code, id !== null && id !== config.pack && bundledPackIds().includes(id) ? id : null),
+    text: i18n.t('ghost_share_text', { score, n, time: answerTime(ms, i18n.t('decimal_mark')), code: shown }),
+  };
+}
+
+/** Draws the challenge received or reopened. */
+function showGhostScreen(): void {
+  const o = challenges.open;
+  if (!o) return;
+  const on = {
+    onPlay: (name: string) => void acceptChallenge(name),
+    onRetry: () => void challenges.read(o.code),
+    onLoadPack: () => { challenges.closeOpen(); ghostWaiting = o.code; scene = 'loadpack'; hud.showLoadPack(); },
+    onBack: () => leaveGhost(),
+  };
+  const v = o.view;
+  if (!v) { hud.showGhost(o.state === 'error' ? { state: 'error', error: `ghost_err_${o.why}` } : { state: 'reading' }, on); return; }
+  const c = challengeOf(v.setup), you = v.board.find(r => r.you), by = v.board.find(r => r.by), n = v.questions.length;
+  const unplayable = challenges.unplayable(v, c ? packs.get(c.pack.id) : undefined);
+  hud.showGhost({
+    state: 'ready', by: by?.name ?? '', yours: you?.by === true, what: ghostWhat(v.setup), questions: n, days: daysLeft(v.expires, Date.now()),
+    board: ghostLines(v.board, v.setup, v.questions),
+    turn: you ? (you.done ? 'played' : ghostStore.entry(v.code)?.state === 'unsent' ? 'unsent' : 'half') : unplayable ?? (o.state === 'starting' ? 'starting' : 'play'),
+    pack: c?.pack ?? { id: '', version: '' }, name: ownName(), error: o.why ? `ghost_err_${o.why}` : null,
+    share: ghostShare(v.code, v.setup, you?.score ?? 0, n, you?.ms ?? 0),
+  }, on);
+}
+
+/** Out of a challenge received: the address no longer asks for it. */
+function leaveGhost(): void {
+  challenges.closeOpen();
+  if (ghostFrom === 'ghosts') toMyGhosts(); else toMenu();
+}
+
+/** Takes the challenge's code out of the address. */
+function dropHash(): void {
+  if (/^#ghost=/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
+}
+
+/** GDD 33 rule 8: "Play" on a challenge received: the server is told first, then the match starts. */
+async function acceptChallenge(name: string): Promise<void> {
+  const c = challenges.open?.view ? challengeOf(challenges.open.view.setup) : null, p = c ? packs.get(c.pack.id) : undefined;
+  if (!c || !p) return;
+  keepName(name);
+  if (p !== pack) usePack(p);
+  changeSetup({ ...renameSeat(setup, limits, 0, ownName()), ruleset: c.ruleset, playlist: null });
+  seed = matchSeed(null, manual, config.seed, () => crypto.getRandomValues(new Uint32Array(1))[0]);
+  const r = await challenges.accept(p, ghostSelf(ownName()));
+  if (r) runRace(r);
+}
+
+/** GDD 33 rules 10–11: the results of a challenge, again whenever the server says something. */
+function showGhostEnd(): void {
+  const r = challenges.result;
+  if (!r) return;
+  const you = r.board.find(x => x.you)!, n = r.challenge.questions.length, board = ghostLines(r.board, r.setup, r.challenge.questions);
+  const later = r.why !== null && r.why !== 'unreachable' && r.why !== 'rate' && mayWorkLater(r.why);
+  const note = r.state === 'sending' ? 'ghost_sending' : r.state === 'practice' ? 'ghost_practice'
+    : r.state === 'unsent' ? (r.why === 'no_server' ? 'ghost_err_no_server' : later ? 'ghost_unsent_later' : 'ghost_unsent')
+    : r.state === 'lost' ? (r.why === 'not_found' ? 'ghost_lost_expired' : `ghost_err_${r.why}`) : null;
+  hud.showGhostResults({
+    score: you.score, questions: n, ms: you.ms, board, note, retry: r.state === 'unsent',
+    place: r.state === 'done' ? { n: board.find(l => l.you)!.place!, of: r.board.filter(x => x.done).length } : null,
+    share: r.code && r.state === 'done' ? ghostShare(r.code, r.setup, you.score, n, you.ms) : null,
+  }, {
+    onRetry: () => void challenges.flush(),
+    onNew: () => restart(),
+    onLobby: () => toLobby(),
+  });
+}
+
+/** GDD 33 rule 12: "Your challenges"; what waits to be sent goes now, if it can. */
+function toMyGhosts(): void {
+  scene = 'ghosts';
+  offTable();
+  showMyGhosts();
+  void challenges.flush();
+}
+function showMyGhosts(): void {
+  const status = (e: GhostEntry): string => (e.state === 'unsent' ? i18n.t('ghost_mine_unsent') : e.state === 'started' ? i18n.t('ghost_not_finished')
+    : e.state === 'lost' || e.place === null ? i18n.t('ghost_mine_lost') : i18n.t('ghost_mine_place', { place: e.place, n: e.players ?? 1 }));
+  hud.showMyGhosts(ghostStore.entries.map(e => ({ id: e.id, what: ghostWhat(e.setup), launched: e.launched, score: e.score, questions: e.questions, days: daysLeft(e.expires, Date.now()), status: status(e) })), {
+    onOpen: id => { const code = ghostStore.entry(id)?.code; if (code) toGhost(code, 'ghosts'); else void challenges.flush(); },
+    onCode: text => { const code = ghostCodeFrom(text); if (code) toGhost(code, 'ghosts'); return code !== null; },
+    onBack: () => toMenu(),
+  });
+}
+
+/** The verdicts on the pack's challenges (ADR-0015 decision 2), a slice a frame and never during a match. */
+function judgeChallenges(): void {
+  if (scene === 'play' || scene === 'error' || !ghostFit.step(config.ghost.fitMsPerFrame, () => performance.now())) return;
+  if (scene === 'menu') hud.showMainMenu(menuView());
+  if (scene === 'results' || offered(pack, setup.ruleset)) return;
+  changeSetup({ ...setup, ruleset: settledRuleset(pack, setup.ruleset) }); // it was a challenge, and it is not one
+  if (scene === 'pick') toPicker(lobbyOnline);
 }
 
 // ---- A match over the network (GDD 6, ADR-0009) ------------------------------------------
@@ -1363,6 +1615,8 @@ function winsById(): Map<string, number> {
 /** Opens an online room (GDD 6 rule 3b): this page is its director; the lobby is the room. */
 function openRoom(): void {
   if (onlineHost) return;
+  // A ghost challenge is played alone, never in a room (GDD 33 AC-13).
+  if (!offered(pack, setup.ruleset, true)) changeSetup({ ...setup, ruleset: settledRuleset(pack, setup.ruleset, true) });
   wins.clear();
   const pageUrl = location.href.split('#')[0];
   const h = new OnlineHost(config.gameVersion, roomHooks, relay, pageUrl, () => roomChanged(), settings.value.debug);
@@ -1465,6 +1719,18 @@ const relay = { base: relayBase(params.get('relay'), import.meta.env.VITE_ROOM_S
  * server answers and how many play), shown by "Public rooms" while fresh, read again on "Refresh".
  */
 const lobbies = new LobbyCache(config.network.lobbyCacheSeconds * 1000, Date.now, () => fetchLobbies(relay.base));
+/** The ghost challenges of this page (GDD 33): on the same server as the rooms. */
+const challenges = new Challenges(new GhostClient(relay.base, config.ghost.requestSeconds * 1000), ghostStore, {
+  gameVersion: config.gameVersion, lifeMs: serverConfig.ghosts.days * 86_400_000, retryMs: config.ghost.retrySeconds * 1000,
+  now: Date.now, later: (f, ms) => { setTimeout(f, ms); },
+  onChange: () => {
+    if (scene === 'results') showGhostEnd();
+    else if (scene === 'ghost') showGhostScreen();
+    else if (scene === 'ghosts') showMyGhosts();
+  },
+});
+addEventListener('online', () => void challenges.flush());
+
 /** True when the host ticked "Public": the room is in the list. A new room starts private. */
 let roomPublic = false;
 
@@ -1765,6 +2031,11 @@ function offTable(): void {
 function toMenu(): void {
   leaveOnline();
   rejoin = null;
+  ghostWaiting = null;
+  race = null;
+  challenges.closeOpen();
+  challenges.result = null;
+  dropHash();
   wins.clear();
   const leftMatch = scene === 'play' || scene === 'results';
   scene = 'menu';
@@ -1787,7 +2058,7 @@ function toPicker(online: boolean): void {
   playlistRun = null;
   playlistNext = null;
   pick = setup.playlist ? { mode: null, ruleset: null, playlist: setup.playlist }
-    : { mode: rulesetOf(pack, setup.ruleset).mode, ruleset: setup.ruleset, playlist: null };
+    : { mode: rulesetOf(pack, setup.ruleset).mode, ruleset: settledRuleset(pack, setup.ruleset, online), playlist: null };
   scene = 'pick';
   offTable();
   showPicker();
@@ -1797,7 +2068,7 @@ function toPicker(online: boolean): void {
 function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
   hud.showPicker({
-    modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp', rulesets: rulesetIds(pack, m.id).map(id => item(pack.rulesets.get(id)!)) })),
+    modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0),
     playlists: [...pack.playlists.values()].map(p => {
       const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
       return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
@@ -1832,7 +2103,7 @@ function pickNext(): void {
     const first = pack.playlists.get(pick.playlist)!.entries[0];
     changeSetup({ ...setup, playlist: pick.playlist, ruleset: first.ruleset });
   } else if (pick.mode) {
-    const ruleset = pick.ruleset ?? rulesetIds(pack, pick.mode)[0];
+    const ruleset = pick.ruleset ?? rulesetIds(pack, pick.mode, lobbyOnline)[0];
     changeSetup({ ...setup, playlist: null, ruleset });
   } else return;
   // The table may still wear a playlist's theme, or a host's: the lobby's own comes back.
@@ -1891,6 +2162,9 @@ function keepName(name: string): boolean {
 }
 
 function toLobby(): void {
+  race = null;
+  challenges.result = null;
+  dropHash();
   // A guest's lobby is the room on its own screen; the host's room stays open, its guests in it (GDD 6 rule 4b).
   if (onlineGuest) { scene = 'join'; offTable(); showJoinScreen(); return; }
   if (onlineHost) {
@@ -1985,6 +2259,7 @@ function show(e: GameEvent): void {
       if (e.subject) b.setFocus(e.subject);
       break;
     case 'rolled':
+      if (race) break; // the pawn takes its step by itself, with no die (GDD 33 rule 4)
       dieTimer = config.timing.rollSeconds;
       dieFace = e.dice[0];
       dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
@@ -2004,6 +2279,7 @@ function show(e: GameEvent): void {
     case 'eventShown': {
       const ev = d.eventOf(e.loopId);
       if (!ev || noCard) break;
+      raceAt.n++;
       const forHuman = d.current?.id === e.loopId && d.pendingEvent === ev && localHuman(d.actor?.id);
       if (ev.cards) {
         // GDD 36 rules 9–10: the fan for the player here, a card face down for anybody else.
@@ -2040,6 +2316,7 @@ function show(e: GameEvent): void {
       // GDD 34 rule 16: the right answer green, a wrong pick red, for answer_reveal_seconds.
       const q = d.questionOf(e.loopId);
       if (!q || noCard) break;
+      if (e.correct) raceAt.right++;
       hud.revealAnswer(q.right, e.index, line ?? '');
       tone(e.correct ? 784 : 196, e.correct ? 0.25 : 0.3, e.correct ? 'sine' : 'square', e.correct ? 0.3 : 0.12);
       break;
@@ -2113,7 +2390,8 @@ function show(e: GameEvent): void {
   shownRows.show(e);
   followEnemy(e);
   showCardMatch(d);
-  say(e, line, quiet);
+  // Alone against the ghosts there is no die to read, nor a place on a table of one (GDD 33 rules 4 and 10).
+  if (!race || !(e.type === 'rolled' || e.type === 'finished' || e.type === 'matchOver')) say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   hud.setTeamMeter(teamMeter(d));
   updateTimeline();
@@ -2237,6 +2515,7 @@ function playInput(c: MatchController, d: Director): void {
 }
 
 function step(): void {
+  manualMs += STEP * 1000;
   pollPad();
   publishRoom();
   if (pressed('KeyM')) {
@@ -2255,6 +2534,10 @@ function step(): void {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'publicrooms') {
     if (pressed('Escape')) toOnline();
+  } else if (scene === 'ghost') {
+    if (pressed('Escape')) leaveGhost();
+  } else if (scene === 'ghosts') {
+    if (pressed('Escape')) toMenu();
   } else if (scene === 'credits' || scene === 'loadpack') {
     if (pressed('Escape') || (pressed('Enter') && !buttonFocused())) toMenu();
   } else if (scene === 'options') {
@@ -2267,7 +2550,8 @@ function step(): void {
   } else if (scene === 'room' || scene === 'join') {
     if (pressed('Escape')) toMenu();
   } else if (scene === 'results') {
-    if (pressed('Enter') && !buttonFocused()) toLobby();
+    // The results of a challenge do not close by mistake (GDD 33 rule 11).
+    if (pressed('Enter') && !buttonFocused() && !challenges.result) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
@@ -2284,6 +2568,7 @@ function step(): void {
     // L cycles the event log's look, as its switch does (GDD 21 rule 7b).
     else if (pressed('KeyL') && !paused) hud.setLogLook(nextLogLook(hud.logLook), true);
     if (hud.matchInfoShown) hud.setMatchInfoTime(matchSeconds());
+    if (paused && race) { c.tickPaused(); showRace(); } // the clock of an open question does not stop (GDD 33 rule 5)
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
     if (!paused && !roomInMatch) playInput(c, d);
     matchSteps++;
@@ -2299,6 +2584,7 @@ function step(): void {
     // A question's countdown, the same on every screen (GDD 34 rule 14).
     const clock = c.answerClock;
     if (clock) hud.setAnswerTimer(clock.left, clock.total);
+    if (race) showRace();
     if (hud.readingCard) hud.setProgress(!readingHold(hold) ? 1 : c.aiChoice(hold!.event) ? 0 : hold!.elapsed / hold!.total);
     board!.update(STEP);
     if (dieTimer > 0) {
@@ -2309,7 +2595,7 @@ function step(): void {
     }
     if (dieTimer <= 0) flushRoll();
     // A card's die rolls by itself (GDD 36 rule 10): no button for it.
-    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll' && !d.cardPlayed, d.actor?.name ?? '');
+    hud.setRollEnabled(c.humanTurn && d.phase === 'await_roll' && !d.cardPlayed && !race, d.actor?.name ?? '');
     if (handSent > 0) handSent -= STEP;
     if (c.humanTurn && d.pendingEvent?.cards) {
       if (!hud.cards.open && handSent <= 0) openHand(d);
@@ -2323,9 +2609,10 @@ function step(): void {
       setPaused(false);
       hud.showTable(false);
       hud.hideCard();
-      if (!onlineGuest) countWin(d);
+      if (!onlineGuest && !race) countWin(d);
       flushRoll();
-      hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamWhy(d), damageDone(d));
+      if (race) { const r = race; race = null; challenges.finish(r, d.log, c.answerTimes); }
+      else hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamWhy(d), damageDone(d));
       tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
     }
   }
@@ -2351,6 +2638,7 @@ function performanceOn(): void {
  * nothing does (GDD 27, rule 8). In a match, the frame times feed the hint.
  */
 function draw(dt = 0): void {
+  judgeChallenges();
   if (!board) return;
   if (scene === 'play' && !paused && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
@@ -2432,6 +2720,9 @@ install({
       online: onlineHost ? { role: 'host', seats: onlineHost.session.seats(), present: onlineHost.session.present(), room: onlineHost.view(), guests: onlineHost.session.guests.map(({ token: _token, ...g }) => g), roomInMatch }
         : onlineGuest ? { role: 'guest', state: onlineGuest.session.state, seat: onlineGuest.session.seat, you: onlineGuest.session.you, seats: onlineGuest.session.seats, present: onlineGuest.session.present, started: onlineGuest.started, error: onlineGuest.relayError, lost: onlineGuest.lost } : null,
       wins: Object.fromEntries(wins),
+      // GDD 33: the challenge being played, or its result and what the server said of it.
+      race: race ? { code: race.code, ...raceAt, total: race.challenge.questions.length, ms: controller?.answeringMs ?? 0, ghosts: race.runs.length, order: race.challenge.questions } : null,
+      ghostResult: challenges.result ? { state: challenges.result.state, code: challenges.result.code, rows: challenges.result.board.length } : null,
       // GDD 35 rule 27b: the tiles' states on the table.
       tileLooks: board?.tileLooks ?? null,
       get tileMarks() { return board?.tileMarks ?? null; },
@@ -2476,8 +2767,10 @@ if (!checked.ok) {
   applyTheme(true);
   if (board) {
     // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
-    const asked = hashRoom(location.hash);
-    if (asked === 'old') toOldInvite();
+    const asked = hashRoom(location.hash), ghost = hashGhost(location.hash);
+    if (ghost) toGhost(ghost);
+    else if (/^#ghost=/i.test(location.hash)) toBrokenGhost();
+    else if (asked === 'old') toOldInvite();
     else if (asked) toJoin(asked.code);
     else if (params.get('scene') === 'lobby') toLobby();
     // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
@@ -2488,4 +2781,8 @@ if (!checked.ok) {
 }
 if (manual) draw();
 else loop.start();
+// A challenge opened from its link while the page is already open changes the address only.
+addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') toGhost(code); });
+// What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
+if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
 if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();

@@ -11,7 +11,7 @@ import { themeCss } from './theme-css';
 import type { AiLevel, TimelineItem } from '../game/director';
 import { RANDOM_THEME, type MatchSetup, type Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
-import { keepPlace } from './keep-place';
+import { keepPlace, PressGuard } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
 import { attributeChips, tokenSlots } from './attribute-chips';
 import { attributeLabel } from './describe';
@@ -34,6 +34,8 @@ import { SETUP_CSS, howToPlayList, setupExplain, type HowToPlayView, type SetupI
 import { EventLogView, LOG_CSS, type LogViewHandlers } from './event-log-view';
 import { copyText, pageCopyWays } from './clipboard';
 import type { Segment } from './event-log';
+import { codeField, GHOST_CSS, showGhost, showGhostResults, showMyGhosts, wireCodeField, type GhostHandlers, type GhostResultsHandlers, type GhostResultsView, type GhostView, type MyGhost, type MyGhostsHandlers } from './ghost-screens';
+import { answerTime } from '../play/ghost-board';
 import type { EventLogLook, EventLogSize } from '../play/settings';
 
 /** A seat as the HUD shows it. */
@@ -118,6 +120,8 @@ export interface HudCallbacks {
   onNewLocal(): void;
   /** Main menu: "Gioca online", create or join a room (GDD 6 rule 3b). */
   onOnline(): void;
+  /** "Your challenges" (GDD 33 rule 12). */
+  onMyGhosts(): void;
   /** Main menu: "Crediti & Readme". */
   onCredits(): void;
   /** Main menu: a tap on the game version (the debug mode's hidden switch, GDD 22 rule 5d). */
@@ -222,6 +226,11 @@ export interface LobbyView {
   readonly wins: readonly number[];
   /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
   readonly room: LobbyRoom | null;
+  /**
+   * GDD 33 rule 1: the Ruleset is a ghost challenge. One seat, the player's own; `days` the server
+   * keeps it; `named` once the player has written a name to show the others.
+   */
+  readonly challenge: { readonly days: number; readonly named: boolean; onCode(text: string): boolean } | null;
 }
 
 /** The look panel of the lobby (GDD 31 rule 6b): the grids, and per seat what it has and what is taken. */
@@ -283,6 +292,10 @@ export interface MenuView {
   readonly debug: boolean;
   /** What is not as usual, under "Options" (GDD 22 rule 5e): empty hides the line. */
   readonly notes: readonly string[];
+  /** GDD 33 rule 12: true once there is a challenge in "Your challenges". */
+  readonly myGhosts: boolean;
+  /** The pack's Rulesets that asked for a ghost challenge and get none, and why (GDD 33 AC-14). */
+  readonly packWarnings: readonly string[];
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -331,6 +344,13 @@ export class Hud {
   private readonly clockChip: HTMLElement;
   /** GDD 35 rule 27: the team's danger, as a row of steps (the flood's water toward its mark). */
   private readonly teamChip: HTMLElement;
+  /** GDD 33, UI Requirements: the question of a ghost challenge, the right answers and the time so far. */
+  private readonly raceChip: HTMLElement;
+  private raceShown = false;
+  /** Redraws of the lobby that would swallow the click under way wait for it. */
+  private readonly press: PressGuard;
+  /** GDD 33 rule 8: what leaving the match costs, said by the pause menu before it lets go; null when nothing. */
+  private quitWarning: string | null = null;
   private teamShown = false;
   private readonly topInfo: HTMLElement;
   private readonly infoBtn: HTMLElement;
@@ -413,7 +433,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -469,6 +489,7 @@ export class Hud {
     this.focusBtn.textContent = tr.t('back_to_focus');
     this.focusBtn.addEventListener('click', () => this.cb.onReturnFocus());
     this.screen = el('div', 'screen hidden', this.root);
+    this.press = new PressGuard(this.screen);
     this.detail.addEventListener('click', () => this.closeDetail());
     // The game menu: a pause button top left, and its panel over the table (request 19).
     this.pauseBtn = el('button', 'pausebtn hidden', this.root);
@@ -480,6 +501,7 @@ export class Hud {
     this.topInfo = el('div', 'topinfo hidden', this.root);
     this.clockChip = el('div', 'clockchip hidden', this.topInfo);
     this.teamChip = el('div', 'teamchip hidden', this.topInfo);
+    this.raceChip = el('div', 'racechip hidden', this.topInfo);
     this.infoBtn = el('button', 'infobtn', this.topInfo);
     setHtml(this.infoBtn, infoSvg());
     this.infoBtn.setAttribute('aria-label', tr.t('info_open'));
@@ -503,6 +525,7 @@ export class Hud {
       <button class="primary resume">${tr.t('resume')}</button>
       <button class="options">${tr.t('pause_options')}</button>
       <button class="openroom hidden">${tr.t('pause_room')}</button>
+      <p class="quitwarning" role="alert" hidden></p>
       <button class="quit">${tr.t('quit_to_menu')}</button>
       <p class="help">${tr.t('pause_help')}</p>${this.uiToggle()}${this.musicQuick()}</div>`);
     this.bindUiToggle(this.menu);
@@ -510,7 +533,14 @@ export class Hud {
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
     this.menu.querySelector('.options')!.addEventListener('click', () => this.cb.onOptions());
     this.menu.querySelector('.openroom')!.addEventListener('click', () => this.cb.onOpenRoom());
-    this.menu.querySelector('.quit')!.addEventListener('click', () => this.cb.onQuit());
+    this.menu.querySelector('.quit')!.addEventListener('click', () => {
+      const says = this.menu.querySelector<HTMLElement>('.quitwarning')!;
+      if (this.quitWarning === null || !says.hidden) { this.cb.onQuit(); return; }
+      // The first press says what is lost, the second leaves (GDD 33 rule 8).
+      says.textContent = this.quitWarning;
+      says.hidden = false;
+      this.menu.querySelector('.quit')!.textContent = this.tr.t('ghost_quit_sure');
+    });
     // The soundtrack banner: badge, title, artist, album (GDD 23 rule 5); last, so it is on top.
     this.banner = el('div', 'trackbanner', this.root);
     this.banner.setAttribute('role', 'status');
@@ -679,14 +709,18 @@ export class Hud {
   /**
    * Shows or hides the pause menu. `stopped` says whether the match stands still
    * behind it (every player on this device) or goes on (a match over the network).
+   * `challenge`, in a ghost challenge, is what leaving costs: the menu says it first.
    */
-  showPauseMenu(on: boolean, stopped = true, seconds = 0, room = false): void {
+  showPauseMenu(on: boolean, stopped = true, seconds = 0, room = false, challenge: string | null = null): void {
     this.menu.classList.toggle('hidden', !on);
+    this.quitWarning = challenge;
+    this.menu.querySelector<HTMLElement>('.quitwarning')!.hidden = true;
+    this.menu.querySelector('.quit')!.textContent = this.tr.t('quit_to_menu');
     this.menu.querySelector('.openroom')!.classList.toggle('hidden', !room);
     this.menu.querySelector('.musicpop')!.classList.add('hidden');
     this.menu.querySelector('.musicbtn')!.setAttribute('aria-expanded', 'false');
     if (!on && this.options === 'pause') this.closeOptions();
-    this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(stopped ? 'pause_stopped' : 'pause_running') : '';
+    this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(challenge !== null ? 'pause_challenge' : stopped ? 'pause_stopped' : 'pause_running') : '';
     this.menu.querySelector('.duration')!.textContent = on ? this.tr.t('match_duration', { time: formatDuration(seconds) }) : '';
     if (on) this.menu.querySelector<HTMLButtonElement>('.resume')!.focus();
   }
@@ -724,6 +758,7 @@ export class Hud {
     if (!on) this.closeMatchInfo();
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     this.teamChip.classList.toggle('hidden', !on || !this.teamShown);
+    this.raceChip.classList.toggle('hidden', !on || !this.raceShown);
     if (!on) this.showPauseMenu(false);
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); this.cards.hide(); this.cards.clear(); this.cards.setEnemy(null); }
   }
@@ -753,6 +788,7 @@ export class Hud {
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="primary toonline">${t('menu_online')}</button>
+          ${view.myGhosts ? html`<button class="entry myghostsbtn">${t('ghost_mine')}</button>` : ''}
           <button class="entry tooptions">${t('menu_options')}</button>
           <button class="menunotes${view.notes.length ? '' : ' hidden'}">${view.notes.join(' · ')}</button>
           <button class="entry toloadpack">${t('menu_load_pack')}</button>
@@ -760,6 +796,7 @@ export class Hud {
         </nav>
         ${packs ? html`<div class="packarea">${packs}</div>` : ''}
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
+        ${view.packWarnings.length ? html`<div class="packproblems warnings"><b>${t('pack_warnings')}</b><ul>${view.packWarnings.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${t('menu_help')}</p>
         <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
         ${this.uiToggle()}${this.musicQuick()}
@@ -769,6 +806,7 @@ export class Hud {
     this.bindMusicQuick(this.screen);
     this.screen.querySelector('.newlocal')!.addEventListener('click', () => this.cb.onNewLocal());
     this.screen.querySelector('.toonline')!.addEventListener('click', () => this.cb.onOnline());
+    this.screen.querySelector('.myghostsbtn')?.addEventListener('click', () => this.cb.onMyGhosts());
     this.screen.querySelector('.tocredits')!.addEventListener('click', () => this.cb.onCredits());
     this.screen.querySelector('.tooptions')!.addEventListener('click', () => this.cb.onOptions());
     this.screen.querySelector('.mainmenu .menunotes')!.addEventListener('click', () => this.cb.onOptions());
@@ -901,10 +939,11 @@ export class Hud {
       const pawn = view.lookPicker && x.kind !== 'online'
         ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
         : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
-      return [html`<li class="seat k-${x.kind}" style="--c:${c.color}">
+      // A ghost challenge has one seat, a player's (GDD 33 rule 1): the pawn and the name alone, nothing to switch or to empty.
+      return [html`<li class="seat k-${x.kind}${view.challenge ? ' solo' : ''}" style="--c:${c.color}">
         ${pawn}
-        <input class="name" data-i="${i}" value="${x.name}" maxlength="16" aria-label="${t('lobby_name')}"${x.kind === 'online' ? ' disabled' : ''}>
-        ${winsBadge(view.wins[i] ?? 0, t)}<span class="levelslot">${level}</span>${kind}${clear}</li>`];
+        <input class="name" data-i="${i}" value="${view.challenge?.named === false ? '' : x.name}" maxlength="16" aria-label="${t('lobby_name')}"${view.challenge ? html` placeholder="${t('join_name_hint')}"` : ''}${x.kind === 'online' ? ' disabled' : ''}>
+        ${view.challenge ? '' : html`${winsBadge(view.wins[i] ?? 0, t)}<span class="levelslot">${level}</span>${kind}${clear}`}</li>`];
     });
     // Under the list: "Add a player" takes the first empty seat; online, the host can seat a guest of the bar there (GDD 6 rule 4b).
     const free = setup.seats.findIndex(x => x.kind === 'empty');
@@ -931,9 +970,9 @@ export class Hud {
     const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby') !== null;
     const draw = (): void => setHtml(this.screen, html`
       <div class="panel lobby">
-        <h1>${t(view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
+        <h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
         ${view.room ? roomBar(view.room.bar, t) : ''}
-        <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}</div>
+        <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}${view.challenge ? html` <span class="kindtag async">${t('mode_kind_async')}</span>` : ''}</div>
           <div class="chosenbtns"><button class="entry change">${t('lobby_change')}</button>${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}</div></div>
         <div class="cols${view.howToPlay ? ' withhow' : ''}">
           <section class="col players-col">
@@ -941,13 +980,14 @@ export class Hud {
             ${view.lookPicker ? html`<p class="lookhint">${t('lobby_look_hint')}</p>` : ''}
             ${view.room ? presentRow(view.room.bar.present, t) : ''}
             <ul class="seats">${rows}</ul>
+            ${view.challenge ? html`<p class="bad noname" role="alert" hidden>${t('ghost_name_needed')}</p>${codeField(t)}` : ''}
             ${addRow}
             ${view.spectators > 0 ? html`<p class="watchers">${t('spectators', { n: view.spectators })}</p>` : ''}
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
             <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
-            ${view.online ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}<small class="speedhint">${t(`speed_hint_${setup.turbo}`)}</small></div>`}
+            ${view.online || view.challenge ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}<small class="speedhint">${t(`speed_hint_${setup.turbo}`)}</small></div>`}
             ${rotation}${themeRow}
             ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
@@ -957,7 +997,8 @@ export class Hud {
           <button class="entry back">${t('back')}</button>
           <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
         </div>
-        <p class="help">${view.canStart ? t(view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
+        ${view.challenge ? html`<p class="help privacy">${t('ghost_privacy', { days: view.challenge.days })}</p>` : ''}
+        <p class="help">${view.canStart ? t(view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls') : t('lobby_need', { n: view.minPlayers })}</p>
       </div>`);
     if (wasLobby) keepPlace(this.screen, draw); else draw();
     // The online room has the menu's corner: music, sun/moon, full screen (playtest of 2026-12-15).
@@ -967,6 +1008,7 @@ export class Hud {
     each<HTMLButtonElement>('.seat button.kind', 'click', (_, i) => this.cb.onSeatKind(i));
     each<HTMLButtonElement>('.seat .clear:not(.free)', 'click', (_, i) => this.cb.onSeatClear(i));
     this.screen.querySelector('.addseat')?.addEventListener('click', () => this.cb.onSeatAdd());
+    if (view.challenge) wireCodeField(this.screen, text => view.challenge!.onCode(text));
     const room = view.room;
     if (room) {
       wireRoomBar(this.screen, room.on);
@@ -994,6 +1036,36 @@ export class Hud {
     this.screen.querySelector('.start')!.addEventListener('click', () => this.cb.onStart());
     this.screen.querySelector('.lobby .back')!.addEventListener('click', () => this.cb.onLobbyBack());
     this.screen.classList.remove('hidden');
+  }
+
+  /** Runs `redraw` now, or right after the click under way, which it would otherwise swallow. */
+  afterPress(redraw: () => void): void { this.press.run(redraw); }
+
+  /** GDD 33 rule 1: a challenge needs a name to show the others: the lobby asks for it. */
+  askName(): void {
+    this.screen.querySelector<HTMLElement>('.lobby .noname')?.removeAttribute('hidden');
+    this.screen.querySelector<HTMLElement>('.lobby .seat .name')?.focus();
+  }
+
+  /** A ghost challenge received or reopened (GDD 33 rule 7). */
+  showGhost(view: GhostView, on: GhostHandlers): void { this.closeLook(); this.options = null; showGhost(this.screen, this.tr, view, on); }
+
+  /** The results of a ghost challenge (GDD 33 rules 6, 10, 11). */
+  showGhostResults(view: GhostResultsView, on: GhostResultsHandlers): void { showGhostResults(this.screen, this.tr, view, on); }
+
+  /** "Your challenges" (GDD 33 rule 12). */
+  showMyGhosts(list: readonly MyGhost[], on: MyGhostsHandlers): void { this.options = null; showMyGhosts(this.screen, this.tr, list, on); }
+
+  /** GDD 33, UI Requirements: which question it is, how many right and the answering time so far; null outside a challenge. */
+  setRace(v: { readonly n: number; readonly total: number; readonly right: number; readonly ms: number } | null): void {
+    this.raceShown = v !== null;
+    this.raceChip.classList.toggle('hidden', !v || this.pauseBtn.classList.contains('hidden'));
+    if (!v) return;
+    const time = answerTime(v.ms, this.tr.t('decimal_mark')).slice(0, -2), key = `${v.n}|${v.total}|${v.right}|${time}`;
+    if (this.raceChip.dataset.key === key) return;
+    this.raceChip.dataset.key = key;
+    this.raceChip.setAttribute('aria-label', this.tr.t('ghost_race', { n: v.n, total: v.total, right: v.right, time }));
+    setHtml(this.raceChip, html`<span class="long">${this.tr.t('ghost_question', { n: v.n, total: v.total })}</span><span class="short">${v.n}/${v.total}</span><span class="ok">✓ ${v.right}</span><span>${time}</span>`);
   }
 
   /** True while the lobby's look panel is open: Esc closes it, not the lobby. */

@@ -303,7 +303,9 @@ contano: chi gioca contro chi, gli attori (il regista, la piena, la volpe, il
 contadino), le caselle speciali, come si vince e come si perde. Si traducono per
 indice nel `<mode>.it.json` (regola 3b); un Mode che ne estende un altro prende i
 suoi se non ne dà di propri, altrimenti li sostituisce tutti. Il pack openoca ne
-dà uno a ogni Mode. Lo mostrano la lobby (GDD 31 regola 1c), la "i" in partita
+dà uno a ogni Mode. **Anche un Ruleset può averne uno suo** (2026-12-26), con gli
+stessi limiti: sostituisce tutto quello del Mode. Serve quando si gioca in un altro
+modo: la sfida a distanza (GDD 33) non ha né piume da raccogliere né dado. Lo mostrano la lobby (GDD 31 regola 1c), la "i" in partita
 (GDD 22 regola 10b) e la stanza dell'ospite online.
 
 **20c. Brevi e concisi** (richiesta del 2026-12-25: "senza spiegare cose

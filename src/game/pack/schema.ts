@@ -385,14 +385,15 @@ export type ClockSetting = z.infer<typeof ClockSetting>;
 export const HOW_TO_PLAY_MAX = 6;
 export const HOW_TO_PLAY_TITLE_CHARS = 24;
 export const HOW_TO_PLAY_TEXT_CHARS = 140;
+/** "How to play": a few short paragraphs, each with its title: the roles and the rules that matter. */
+const HowToPlayList = z.array(z.strictObject({ title: Text, text: Text })).check(z.minLength(1), z.maxLength(HOW_TO_PLAY_MAX));
 
 /** GDD 14 rule 20: a Mode, what is played. `extends` is resolved before this shape is checked. */
 export const ModeDef = z.strictObject({
   id,
   name: Text,
   description: z.optional(Text),
-  /** GDD 14 rule 20b: "How to play", a few short paragraphs, each with its title: the roles and the rules that matter. */
-  how_to_play: z.optional(z.array(z.strictObject({ title: Text, text: Text })).check(z.minLength(1), z.maxLength(HOW_TO_PLAY_MAX))),
+  how_to_play: z.optional(HowToPlayList),
   board: refPath,
   tiles: Ref,
   attributes: Ref,
@@ -413,7 +414,7 @@ export type ModeDef = z.infer<typeof ModeDef>;
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
 export const RULESET_RULE_KEYS = ['director', 'actors', 'flood', 'cards', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
-export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', 'ghost_challenge', ...RULESET_RULE_KEYS];
+export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'how_to_play', 'extends', 'players', 'theme', 'time', 'ghost_challenge', ...RULESET_RULE_KEYS];
 /** GDD 33 rule 3: the Ruleset keys the game sets itself when `ghost_challenge` names a number of questions. */
 export const GHOST_FIXED_KEYS: readonly string[] = ['players', ...RULESET_RULE_KEYS.filter(k => k !== 'answer_think_seconds')];
 
@@ -432,6 +433,8 @@ export const RulesetDef = z.strictObject({
   id,
   name: Text,
   description: z.optional(Text),
+  /** In place of the Mode's, for a Ruleset played another way (GDD 14 rule 20b). */
+  how_to_play: z.optional(HowToPlayList),
   mode: id,
   players: z.optional(z.strictObject({ total: z.optional(span), humans: z.optional(span) })),
   theme: z.optional(z.strictObject({ default: z.optional(id), allowed: z.optional(z.array(id).check(z.minLength(1))) })),

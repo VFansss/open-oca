@@ -53,6 +53,8 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
 1. **In lobby** è un regolamento dell'Oca sapiente con l'etichetta "PvP asincrono". C'è un
    solo posto, il tuo: niente IA, stanza online o playlist. Sotto "Gioca" una riga dice:
    "Nome, risposte e tempi restano sul server per 21 giorni. Chi ha il codice vede la classifica."
+   Per lanciare **serve un nome**: se manca, "Gioca" lo chiede. Un regolamento che il gioco
+   trova non idoneo non compare, e il menu principale dice il motivo.
 2. **Le domande** si estraggono all'inizio, una categoria dopo l'altra nell'ordine del pack,
    senza ripetizioni. La lista, con l'ordine delle risposte, è la sfida.
 3. **Il tabellone** ha una casella per domanda, del colore della sua categoria.
@@ -66,7 +68,8 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
 
 7. **Aprire il link** mostra: chi sfida, tema, quante domande, classifica (nome, giuste,
    tempo), giorni rimasti, il campo del nome e "Gioca". Sotto: "Hai un solo tentativo: se
-   chiudi la pagina è perso."
+   chiudi la pagina è perso." Lo stesso fa **scrivere il codice** nel campo "Hai un codice?",
+   nella lobby della sfida e in "Le tue sfide": vale il codice o tutto il link, anche minuscolo.
 8. **"Gioca" dice subito al server "X ha iniziato la sfida"**: da lì il tentativo è usato.
    Chi chiude, ricarica o esce **non riprende** e non rigioca: in classifica resta in fondo
    come "Non finita", senza punti e senza fantasma. "Esci" dal menu di pausa chiede conferma
@@ -136,7 +139,10 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **Il pack non ha la figura di un fantasma**: usa la prima del pack.
 - **Nomi uguali**: restano uguali; la tua riga è evidenziata.
 - **Lingue diverse**: stesse domande tradotte; il tempo a disposizione segue le parole della lingua di chi gioca.
-- **Sfida piena**: "Questa sfida ha già 100 giocatori"; la classifica si legge.
+- **Sfida piena**: "Questa sfida è al completo"; la classifica si legge.
+- **Link tagliato o codice inesistente**: "Questa sfida è scaduta, oppure il codice è sbagliato"; il server non dice quale dei due.
+- **`?seed=` nell'indirizzo**: la partita è una prova e non diventa una sfida; i risultati lo dicono.
+- **Si apre un link con la pagina già aperta**: la sfida si apre subito; durante una partita no.
 
 ## Dependencies
 
@@ -153,6 +159,9 @@ quiz di prova con 12 domande: 100% e 0,99.
 | `ghost_challenge.questions` | regolamento | 12 (openoca) | 5–40 | durata; con poche domande più pareggi |
 | `ghost.max_on_board` | `data/config.json` | 5 | 0–5 | affollamento del tabellone |
 | `ghost.pairs`, `same_luck_min`, `skill_min` | `data/config.json` | 200; 0,95; 0,30 | 50–500; 0–1; 0–1 | severità dell'idoneità |
+| `ghost.request_seconds` | `data/config.json` | 10 | 3–30 | attesa prima di dire "il server non risponde" |
+| `ghost.retry_seconds` | `data/config.json` | 30 | 10–300 | ogni quanto riparte un risultato da inviare; 20 volte più rado se il server è pieno |
+| `ghost.fit_ms_per_frame` | `data/config.json` | 4 | 1–8 | fluidità dei menu mentre il gioco simula le partite dell'idoneità |
 | `ghosts.days` | `server/config.json` | 21 | 1–60 | vita di una sfida |
 | `ghosts.players_max` | `server/config.json` | 100 | 10–500 | spazio per sfida |
 | `ghosts.per_ip_per_day` | `server/config.json` | 20 | 1–100 | abusi |

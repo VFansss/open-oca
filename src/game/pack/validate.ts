@@ -124,6 +124,8 @@ export interface PackRuleset {
   readonly id: string;
   readonly name: Text;
   readonly description: Text | undefined;
+  /** GDD 14 rule 20b: its own "How to play", shown in place of the Mode's; null when it has none. */
+  readonly howToPlay: readonly HowToPlay[] | null;
   readonly mode: string;
   /** The Ruleset's file and its parents' (GDD 14, F2); none for an implicit Ruleset. */
   readonly files: readonly string[];
@@ -438,18 +440,7 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     const def = parse(ModeDef, file, new Map([[file, chain.doc]]), problems);
     if (!def) continue;
     checkText(problems, file, 'name', def.name, lang, true);
-    def.how_to_play?.forEach((h, i) => {
-      const at = joinPath('how_to_play', i);
-      checkText(problems, file, joinPath(at, 'title'), h.title, lang, true);
-      checkText(problems, file, joinPath(at, 'text'), h.text, lang, false);
-      // Short and to the point (GDD 14 rule 20b): a longer text is read, with a warning, in every language.
-      for (const [k, max] of [['title', HOW_TO_PLAY_TITLE_CHARS], ['text', HOW_TO_PLAY_TEXT_CHARS]] as const) {
-        const t = h[k];
-        for (const [language, value] of typeof t === 'string' ? [[lang, t]] : Object.entries(t)) {
-          if (value.length > max) problems.warn(file, joinPath(at, k), 'how_to_play_long', { language, length: value.length, max });
-        }
-      }
-    });
+    checkHowToPlay(def.how_to_play, problems, file, lang);
     const one = (ref: string, folder: string, key: string): string | null => refFiles(ref, folder, readable, problems, file, key)?.[0] ?? null;
     const board = one(def.board, 'boards', 'board');
     const rules = one(def.rules, 'rules', 'rules');
@@ -465,6 +456,22 @@ function readModes(docs: ReadonlyMap<string, JsonValue>, readable: ReadonlySet<s
     });
   }
   return out;
+}
+
+/** GDD 14 rules 20b–20c: a Mode's or a Ruleset's "How to play": its texts, and a warning for each one too long. */
+function checkHowToPlay(list: readonly HowToPlay[] | undefined, problems: ProblemList, file: string, lang: string): void {
+  list?.forEach((h, i) => {
+    const at = joinPath('how_to_play', i);
+    checkText(problems, file, joinPath(at, 'title'), h.title, lang, true);
+    checkText(problems, file, joinPath(at, 'text'), h.text, lang, false);
+    // Short and to the point (rule 20c): a longer text is read, with a warning, in every language.
+    for (const [k, max] of [['title', HOW_TO_PLAY_TITLE_CHARS], ['text', HOW_TO_PLAY_TEXT_CHARS]] as const) {
+      const t = h[k];
+      for (const [language, value] of typeof t === 'string' ? [[lang, t]] : Object.entries(t)) {
+        if (value.length > max) problems.warn(file, joinPath(at, k), 'how_to_play_long', { language, length: value.length, max });
+      }
+    }
+  });
 }
 
 /** The objects of the files a pattern matches, by the id in their name, in path order. */
@@ -890,6 +897,7 @@ function readRulesets(docs: ReadonlyMap<string, JsonValue>, sources: readonly Mo
     const def = parse(RulesetDef, file, new Map([[file, chain.doc]]), problems);
     if (!def) continue;
     checkText(problems, file, 'name', def.name, lang, true);
+    checkHowToPlay(def.how_to_play, problems, file, lang);
     if (!declared.includes(def.mode)) { problems.error(file, 'mode', 'unknown_mode', { id: def.mode }); continue; }
     const mode = modes.get(def.mode);
     if (mode) out.set(id, rulesetOf(def, chain.files, mode, problems, file));
@@ -986,7 +994,7 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
     if (def.win.type !== 'collect' && mode.board.wrap) problems.error(file, 'win', 'wrap_without_finish', { type: def.win.type });
   }
   return {
-    id: def.id, name: def.name, description: def.description, mode: mode.id, files,
+    id: def.id, name: def.name, description: def.description, howToPlay: def.how_to_play ?? null, mode: mode.id, files,
     rules: merged, players: { total, humans }, time: def.time === undefined ? mode.time : def.time, themes, defaultTheme: dflt, groups,
     ghost: def.ghost_challenge ? { questions: null } : null, board: null,
   };
@@ -1037,7 +1045,7 @@ function questionsRuleset(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partia
   }
   const { director: _d, actors: _a, flood: _f, cards: _c, ...rest } = rules;
   return {
-    id: def.id, name: def.name, description: def.description, mode: mode.id, files,
+    id: def.id, name: def.name, description: def.description, howToPlay: def.how_to_play ?? null, mode: mode.id, files,
     rules: {
       ...rest, dice: { count: 1, faces: 1 }, win: { type: 'first' }, max_rounds: n, exact_finish: false, triggers: [],
       final_question: false, correct_answer_rolls_again: false, held_token_rerolls: 0, held_token_lost_on_wrong: false, skip_idle_questions: false,

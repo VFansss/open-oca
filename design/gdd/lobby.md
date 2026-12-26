@@ -59,8 +59,14 @@ passa da due schermate:
   playlist), l'ora del giorno se né Mode né Regolamento la fissano (GDD 19). Una
   lobby locale non ha posti online: un posto online salvato diventa vuoto.
 
-**1c. Come si gioca** (richieste del 2026-12-25). I paragrafi del Mode scelto
-(GDD 14 regola 20b), ciascuno sotto il suo titolo, si vedono sempre dove c'è
+**1b-bis. La lobby di una sfida a distanza** (GDD 33, 2026-12-26). Titolo "Nuova
+sfida" ed etichetta "PvP asincrono" accanto alla scelta. Un posto solo, pedina e
+nome, senza tipo, livello o "Aggiungi"; niente velocità. Il nome è obbligatorio.
+Sotto c'è "Hai un codice?", per aprire la sfida di un amico; in fondo la riga sulla
+privacy.
+
+**1c. Come si gioca** (richieste del 2026-12-25). I paragrafi del Mode scelto, o del
+Regolamento se ne ha di suoi (GDD 2 regola 20b), ciascuno sotto il suo titolo, si vedono sempre dove c'è
 spazio:
 - **da 1000 px di larghezza** (desktop, tablet orizzontale): terza colonna a destra
   delle opzioni, alla loro altezza;

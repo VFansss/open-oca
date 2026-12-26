@@ -206,7 +206,7 @@ describe('suitability (ADR-0015 decisions 1–3)', () => {
       den: 'ok', 'den-count': 'ok', 'coop-all': 'luck_differs', 'coop-one': 'luck_differs',
       quiz: 'no_round_limit', 'quiz-risk': 'no_round_limit', original: 'no_round_limit', director: 'no_round_limit', sprint: 'no_round_limit', 'night-run': 'no_round_limit',
     });
-  });
+  }, 60_000); // hundreds of matches for each Ruleset: a second alone, more on a busy machine
 
   it('gives the same numbers in steps, one pair a step', () => {
     const steps = suitabilitySteps(pack, 'quiz-challenge', config.ai, { ...limits, pairs: 50 });

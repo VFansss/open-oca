@@ -139,8 +139,8 @@ export interface GameConfig {
   /** How many attributes a player's row shows before the rest folds into "+N". */
   hud: { attributesShown: number; playersVisiblePhone: number; playersVisibleDesktop: number; logMaxLines: number; logKeptLines: number; loseWarningSteps: number; dangerTiles: number };
   graphics: GraphicsTuning;
-  /** GDD 33: the ghosts on the board at most, and how strict the suitability is (ADR-0015 decision 2). */
-  ghost: { maxOnBoard: number; limits: GhostLimits };
+  /** GDD 33: the ghosts on the board at most, how strict the suitability is (ADR-0015 decision 2) and its share of a frame, how long a call to the server may take and how often a result goes again. */
+  ghost: { maxOnBoard: number; limits: GhostLimits; requestSeconds: number; retrySeconds: number; fitMsPerFrame: number };
   performance: PerformanceTuning;
   packLimits: PackLimits;
   accessibility: AccessibilityConfig;
@@ -248,6 +248,7 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     ghost: {
       maxOnBoard: r.ghost.max_on_board.value,
       limits: { pairs: r.ghost.pairs.value, sameLuckMin: r.ghost.same_luck_min.value, skillMin: r.ghost.skill_min.value },
+      requestSeconds: r.ghost.request_seconds.value, retrySeconds: r.ghost.retry_seconds.value, fitMsPerFrame: r.ghost.fit_ms_per_frame.value,
     },
     performance: {
       hintWindowSeconds: r.performance.hint_window_seconds.value, hintP95Ms: r.performance.hint_p95_ms.value,

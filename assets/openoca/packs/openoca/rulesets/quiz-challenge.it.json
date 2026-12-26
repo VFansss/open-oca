@@ -1,4 +1,22 @@
 {
   "name": "La sfida",
-  "description": "Dodici domande, uguali per tutti. Poi mandi il codice: chi ne indovina di più, o ci mette meno?"
+  "description": "Dodici domande, uguali per tutti. Poi mandi il codice: chi ne indovina di più, o ci mette meno?",
+  "how_to_play": [
+    {
+      "title": "Dodici domande",
+      "text": "Una per casella, uguali per tutti. Giusta o sbagliata, vai avanti di un passo: il dado non c'è."
+    },
+    {
+      "title": "Chi vince",
+      "text": "Chi ne indovina di più. A pari risposte, chi ci ha messo meno tempo."
+    },
+    {
+      "title": "Il tempo",
+      "text": "Corre anche nel menu di pausa. Se scade, la risposta è sbagliata."
+    },
+    {
+      "title": "Un solo tentativo",
+      "text": "Alla fine hai un codice da mandare. Chi lo apre gioca una volta sola: se chiude la pagina a metà, il tentativo è perso."
+    }
+  ]
 }

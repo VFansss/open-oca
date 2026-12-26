@@ -166,6 +166,68 @@ export function cleanName(v: unknown, max: number): string | null {
   return [...s].slice(0, max).join('').trim() || null;
 }
 
+// ── The game's side: what the server answered, checked field by field like what it receives ──
+
+/** The most a name takes in an answer: a server may allow longer ones than this one does. */
+const NAME_READ_MAX = 40;
+const CODE = /^[2-9A-HJKMNP-Z]{4,12}$/;
+const OK = /^[01]+$/;
+const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+
+/** The answer to `POST /ghosts`: the new challenge's code and when it is deleted. */
+export function parseGhostCreated(v: unknown): { readonly code: string; readonly expires: number } | null {
+  return isObject(v) && matches(v.code, CODE) && count(v.expires) ? { code: v.code, expires: v.expires } : null;
+}
+
+/** The answer to `…/start`: the ghosts of a challenge of `n` questions; null when it is not one. */
+export function parseGhostRuns(v: unknown, n: number): GhostRun[] | null {
+  if (!isObject(v) || !Array.isArray(v.runs)) return null;
+  const out: GhostRun[] = [];
+  for (const r of v.runs as unknown[]) {
+    if (!isObject(r)) return null;
+    const who = person(r), ms = times(r.ms, n);
+    if (!who || !ms || !matches(r.ok, OK) || r.ok.length !== n || !count(r.at)) return null;
+    out.push({ ...who, ok: r.ok, ms, at: r.at, ...(r.by === true ? { by: true as const } : {}) });
+  }
+  return out;
+}
+
+/** A challenge with its leaderboard, or null when it is not one. */
+export function parseGhostView(v: unknown): GhostView | null {
+  if (!isObject(v) || !matches(v.code, CODE) || !matches(v.game, GAME) || !matches(v.setup, SETUP) || !matches(v.check, CHECK)) return null;
+  const list = questions(v.questions);
+  if (!list || !count(v.created) || !count(v.expires) || !Array.isArray(v.board)) return null;
+  const board: GhostRow[] = [];
+  for (const r of v.board as unknown[]) {
+    const row = isObject(r) ? boardRow(r, list.length) : null;
+    if (!row) return null;
+    board.push(row);
+  }
+  return { code: v.code, game: v.game, setup: v.setup, questions: list, check: v.check, created: v.created, expires: v.expires, board };
+}
+
+function boardRow(r: Obj, n: number): GhostRow | null {
+  const who = person(r);
+  if (!who || typeof r.done !== 'boolean' || !count(r.score) || r.score > n || !count(r.ms) || !count(r.at)) return null;
+  const row: GhostRow = { ...who, done: r.done, score: r.score, ms: r.ms, at: r.at, ...(r.by === true ? { by: true as const } : {}), ...(r.you === true ? { you: true as const } : {}) };
+  if (r.answers === undefined) return row;
+  if (!isObject(r.answers)) return null;
+  const { ok, moves } = r.answers, ms = times(r.answers.ms, n);
+  if (!ms || !matches(ok, OK) || ok.length !== n || !matches(moves, MOVES) || moves.length !== n) return null;
+  return { ...row, answers: { ok, moves, ms } };
+}
+
+function person(r: Obj): { readonly name: string; readonly figure: string } | null {
+  const name = cleanName(r.name, NAME_READ_MAX), figure = r.figure;
+  return name !== null && (figure === '' || matches(figure, ID)) ? { name, figure } : null;
+}
+
+function times(v: unknown, n: number): number[] | null {
+  return Array.isArray(v) && v.length === n && (v as unknown[]).every(t => count(t) && t <= QUESTION_MS_MAX) ? v as number[] : null;
+}
+
+// ── Internals ──────────────────────────────────────────────────────────────────────
+
 function questions(v: unknown): GhostQuestion[] | null {
   if (!Array.isArray(v) || v.length < QUESTIONS_MIN || v.length > QUESTIONS_MAX) return null;
   const out: GhostQuestion[] = [];

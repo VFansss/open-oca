@@ -135,6 +135,12 @@ export function replayGhost(pack: Pack, g: Challenge & { readonly moves: string 
   return ended && i === g.moves.length ? d : null;
 }
 
+/** The questions a challenge asks, in order, to read them again beside the answers; null where the pack no longer has one. */
+export function challengeQuestions(pack: Pack, c: Challenge): (Question | null)[] {
+  const setup = challengeSetup(pack, c.setup);
+  return c.questions.map((q, i) => (setup ? questionAt(setup, i, q.id) ?? null : null));
+}
+
 /** What the player of a challenge answered, read from the match's log. */
 export function answersOf(log: readonly GameEvent[]): GhostAnswers {
   let ok = '', moves = '';

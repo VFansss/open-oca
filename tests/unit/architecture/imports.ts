@@ -40,8 +40,8 @@ export function extractImports(src: string): ImportEdge[] {
   return edges;
 }
 
-/** The room server's protocol, outside src/ (ADR-0013); play/ may import it. */
-export const SERVER_PROTOCOL = 'server/src/core/protocol';
+/** The room server's protocols, outside src/: the rooms' (ADR-0013) and the ghosts' (ADR-0015); play/ may import them. */
+export const SERVER_PROTOCOLS: readonly string[] = ['server/src/core/protocol', 'server/src/core/ghost-protocol'];
 
 /** Joins a relative specifier onto the importing file's folder (`src/ui/hud.ts` + `../game/pack` → `src/game/pack`). */
 function join(fromFile: string, spec: string): string {
@@ -117,9 +117,9 @@ export function checkImports(sources: ReadonlyMap<string, string>): ImportViolat
         continue;
       }
 
-      // The room server's protocol (ADR-0013): one file with no imports, shared with the server
-      // so both speak the same frames; only play/'s relay client reads it.
-      if (join(file, specifier.replace(/\.(js|ts)$/, '')) === SERVER_PROTOCOL) {
+      // The room server's protocols (ADR-0013, ADR-0015): files with no imports, shared with the
+      // server so both speak the same frames; only play/'s relay and ghost clients read them.
+      if (SERVER_PROTOCOLS.includes(join(file, specifier.replace(/\.(js|ts)$/, '')))) {
         if (area !== 'play') v('area', `${area}/ may not import the server's protocol: play/ only`);
         continue;
       }
