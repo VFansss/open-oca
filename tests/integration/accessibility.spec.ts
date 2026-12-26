@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { NARROW_PHONE, stickingOut } from '../shared/overflow';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
@@ -59,19 +60,15 @@ test('the options have an accessibility section; each setting is saved and shown
   expect(errors).toEqual([]);
 });
 
-for (const scale of [1, 1.5]) test(`at ${scale * 100}% text on a phone every panel stays inside the screen, side to side (GDD 24 rule 2)`, async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.addInitScript(n => localStorage.setItem('open-oca.settings', JSON.stringify({ text_scale: n })), scale);
-  const errors = await open(page, 'manual=1&cheap=1&scene=menu&lang=it&seed=5&ai=3');
+for (const [width, scale, font] of [[360, 1, ''], [360, 1.5, ''], [NARROW_PHONE, 1, ''], [NARROW_PHONE, 1, 'ui-monospace, "Courier New", monospace']] as const) test(`at ${scale * 100}% text on a phone ${width} px wide${font && ', in a wide font,'} every panel stays inside the screen and holds what is in it, side to side (GDD 24 rule 2)`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 640 });
+  await page.addInitScript(n => localStorage.setItem('open-oca.settings', JSON.stringify({ text_scale: n, language: 'it' })), scale);
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu&seed=5&ai=3');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it'); // Italian words are longer
   expect(await page.locator('.hud').evaluate(e => e.hasAttribute('data-big'))).toBe(scale > 1);
+  if (font) await page.addStyleTag({ content: `.hud { --font: ${font} !important; }` });
   const wide: string[] = [];
-  /** Notes the panels and cards on show that leave the screen on a side. */
-  const look = async (where: string): Promise<void> => {
-    wide.push(...await page.evaluate(at => [...document.querySelectorAll('.screen .panel, .card, .detail')]
-      .map(e => ({ e, b: e.getBoundingClientRect() }))
-      .filter(({ b }) => b.width > 0 && (b.left < 0 || b.right > innerWidth))
-      .map(({ e, b }) => `${at}: ${e.className} ${Math.round(b.left)}..${Math.round(b.right)}`), where));
-  };
+  const look = async (where: string): Promise<void> => { wide.push(...await stickingOut(page, where)); };
   await look('menu');
   await options(page);
   await look('options');
@@ -79,9 +76,17 @@ for (const scale of [1, 1.5]) test(`at ${scale * 100}% text on a phone every pan
   await page.locator('.mainmenu .toonline').click();
   await look('online');
   await page.evaluate(() => { window.game!.press('Escape'); window.game!.step(1, true); });
+  for (const [button, panel] of [['toloadpack', 'loadpackpanel'], ['tocredits', 'creditspanel']] as const) {
+    await page.locator(`.mainmenu .${button}`).click();
+    await expect(page.locator(`.${panel}`)).toBeVisible();
+    await look(panel);
+    await page.locator(`.${panel} .back`).click();
+  }
   await page.locator('.mainmenu .newlocal').click();
   await look('picker');
   await page.locator('.picker .next').click();
+  await look('picker, loading');
+  await expect(page.locator('.lobby .start')).toBeVisible();
   await look('lobby');
   await page.locator('.lobby .start').click();
   await expect.poll(async () => (await state(page)).scene).toBe('play');

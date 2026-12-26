@@ -147,7 +147,8 @@ export const PICKER_CSS = `
 .picker .kindtag.coop { color: #2f7d4a; }
 .picker .kindtag.pvp { color: #9a3b2e; }
 .kindtag.async { color: #6a4bb5; }
-.picker .pill.ruleset { display: inline-flex; align-items: center; gap: 7px; }
+.picker .children li { max-width: 100%; }
+.picker .pill.ruleset { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 7px; max-width: 100%; }
 .hud[data-ui="dark"] .picker .kindtag.coop { color: #7fd39c; }
 .hud[data-ui="dark"] .picker .kindtag.pvp { color: #f09a8a; }
 .hud[data-ui="dark"] .kindtag.async { color: #c3aef5; }
@@ -163,11 +164,12 @@ export const PICKER_CSS = `
 .picker .about p { margin: 0; color: var(--ink2); }
 .picker .about .hint { color: var(--muted); font-style: italic; }
 .picker .about .matches { margin: 4px 0 0; padding-left: 20px; }
-.online-entry .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
+/* minmax(0, …): a plain 1fr is never narrower than the code field, and on a narrow phone the boxes left the panel (BUG-018). */
+.online-entry .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; text-align: left; }
 .online-entry .ways section { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .online-entry .ways h3 { margin: 0; font-size: 17px; }
 .online-entry .ways p { margin: 0; color: var(--ink2); font-size: 14px; }
-.online-entry input { font: 600 16px system-ui, sans-serif; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px 10px; min-width: 0; pointer-events: auto; }
+.online-entry input { font: 600 16px system-ui, sans-serif; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px 10px; min-width: 0; box-sizing: border-box; pointer-events: auto; }
 .online-entry input::placeholder { color: var(--muted); font-weight: 400; }
 .online-entry input:focus-visible { outline: 3px solid var(--accent-edge); outline-offset: 1px; }
 .online-entry .invite { font-family: ui-monospace, monospace; letter-spacing: 1px; }
@@ -192,11 +194,11 @@ export const PICKER_CSS = `
 .lobby .chosenrow .chosenbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .lobby .chosenrow .change, .lobby .chosenrow .howtobtn { min-height: 36px; padding: 4px 14px; font-size: 14px; }
 @media (max-width: 700px) {
-  .online-entry .ways { grid-template-columns: 1fr; }
+  .online-entry .ways { grid-template-columns: minmax(0, 1fr); }
   .picker .about { min-height: 0; }
 }
 @media (max-width: 700px) and (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
-  .online-entry .ways { grid-template-columns: 1fr 1fr; margin: 8px 0; }
+  .online-entry .ways { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 8px 0; }
 }
 `;
 

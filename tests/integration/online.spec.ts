@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BunProcess } from '../../server/tests/adapters/bun-process';
+import { NARROW_PHONE, stickingOut } from '../shared/overflow';
 import { stickPackZip } from '../shared/stick-figure';
 import { startRelay } from './relay-server';
 
@@ -837,6 +838,71 @@ test('on a phone the room over the match fits the screen, the copy buttons copy 
   await expect(host.locator('.room .back')).toBeInViewport();
   await host.screenshot({ path: shot('online-room-phone') });
   await ctx.close();
+});
+
+// BUG-018: on a phone 307 px wide the boxes of "Play online" left their panel.
+test('on a narrow phone in Italian every online screen holds what is in it, side to side (GDD 24 rule 2)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const phone = { viewport: { width: NARROW_PHONE, height: 640 }, isMobile: true, hasTouch: true, locale: 'it-IT' };
+  const hostCtx = await browser.newContext(phone), guestCtx = await browser.newContext(phone);
+  const host = await hostCtx.newPage(), guest = await guestCtx.newPage();
+  const errors = [errorsOf(host), errorsOf(guest)];
+  const wide: string[] = [];
+  const look = async (p: Page, where: string): Promise<void> => { wide.push(...await stickingOut(p, where)); };
+
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=5'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await roomLink(host, '.lobby');
+  await host.locator('.lobby .roombar .public').check();
+  await look(host, 'host lobby');
+  // The link's pill goes on a second row: it is in view, not past the edge of a row that scrolls.
+  expect(await host.locator('.lobby .roombar .shareslots').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+
+  await guest.goto(build('manual=1'));
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  await guest.waitForTimeout(2500); // the server takes the listing at most every list_min_seconds
+  await guest.locator('.mainmenu .toonline').click();
+  await guest.locator('.online-entry .myname').fill('Massimiliano WWW');
+  await expect(guest.locator('.online-entry .netstatus')).toHaveClass(/\bup\b/);
+  await expect(guest.locator('html')).toHaveAttribute('lang', 'it');
+  await look(guest, 'play online');
+  await guest.evaluate(() => window.game!.step(1, true));
+  await guest.screenshot({ path: 'production/qa/evidence/online-entry-narrow-phone-2026-12-26.png' });
+  await guest.locator('.online-entry .open-lobbies').click();
+  await expect(guest.locator('.publicrooms .pubroom')).toHaveCount(1);
+  await look(guest, 'public rooms');
+  await guest.locator('.publicrooms .go').click();
+  await expect(guest.locator('.join')).toBeVisible();
+  await look(guest, 'join');
+  if (await guest.locator('.join .go').isVisible()) await guest.locator('.join .go').click();
+  await expect(guest.locator('.join .sit[data-seat="p3"]')).toBeVisible({ timeout: 20_000 });
+  await look(guest, 'room, standing');
+  await expect(host.locator('.presentrow .present .guest')).toHaveCount(1);
+  await look(host, 'host lobby with a guest');
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await look(guest, 'room, seated');
+  await look(host, 'host lobby, guest seated');
+
+  await host.locator('.lobby .start').click();
+  await expect(host.locator('.countdown')).toBeVisible();
+  await look(host, 'countdown');
+  await host.evaluate(() => window.game!.step(60 * 8, false));
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  for (const [p, who] of [[host, 'host'], [guest, 'guest']] as const) {
+    await p.evaluate(() => { window.game!.step(30, true); window.game!.press('Escape'); window.game!.step(1, true); });
+    await expect(p.locator('.menu .openroom')).toBeVisible();
+    await look(p, `${who} pause`);
+    await p.locator('.menu .openroom').click();
+    await expect(p.locator(who === 'host' ? '.room' : '.join')).toBeVisible();
+    await look(p, `${who} room over the match`);
+    if (who === 'host') await p.locator('.room .kick').scrollIntoViewIfNeeded();
+    if (who === 'host') await p.screenshot({ path: 'production/qa/evidence/online-room-narrow-phone-2026-12-26.png' });
+  }
+  expect(wide).toEqual([]);
+  expect(errors).toEqual([[], []]);
+  await hostCtx.close();
+  await guestCtx.close();
 });
 
 // GDD 6 rule 12: what keeps a player out of a room, said plainly, with the way back.

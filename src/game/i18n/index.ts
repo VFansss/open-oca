@@ -17,7 +17,7 @@ export class Translator {
    * @param strict true in development and tests: a gap throws; false in production: it shows and goes on
    */
   constructor(
-    private readonly table: Strings,
+    private table: Strings,
     private readonly base: Strings = table,
     private readonly strict = true,
   ) {}
@@ -40,6 +40,9 @@ export class Translator {
     });
   }
 
+  /** Changes the current table: from here on every text is in its language (GDD 5, rule 1). What is already written stays. */
+  speak(table: Strings): void { this.table = table; }
+
   /** True when the current or the base table has `key`. */
   has(key: string): boolean { return key in this.table || key in this.base; }
 }
@@ -61,9 +64,18 @@ const TABLES: Readonly<Record<string, Strings>> = { en: english, it: italian };
 /** The languages with a table of the game's strings. */
 export const LANGUAGES: readonly string[] = Object.keys(TABLES);
 
+/** The game's strings in `language`; the base language's when the game has no table for it. */
+export function stringsOf(language: string): Strings { return Object.hasOwn(TABLES, language) ? TABLES[language] : english; }
+
+/** What a language calls itself ("Italiano"), for the options' list: each table says it (GDD 5, rule 1b). */
+export function languageName(language: string): string { return stringsOf(language).language_name; }
+
+/** The text of `key` in every language, to know a default written before the language changed (a seat called "You"). */
+export function inEveryLanguage(key: string): string[] { return LANGUAGES.map(l => stringsOf(l)[key] ?? english[key as keyof typeof english]); }
+
 /** The game's translator in `language` over the English base, strict outside production builds. */
 export function makeTranslator(strict: boolean, language: string = BASE_LANGUAGE): Translator {
-  return new Translator(TABLES[language] ?? english, english, strict);
+  return new Translator(stringsOf(language), english, strict);
 }
 
 /** The game's translator for checks and tools: English, strict. */

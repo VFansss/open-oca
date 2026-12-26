@@ -29,6 +29,13 @@ export interface LogViewHandlers {
   onShort(short: boolean): void;
 }
 
+/** A line for the log, in its full and its short form; `sub` for a change under the line that caused it. */
+export interface ToldLine {
+  readonly segments: readonly Segment[];
+  readonly short: readonly Segment[];
+  readonly sub: boolean;
+}
+
 /** The screens the log is drawn on; on a narrower or shorter one it is hidden (the CSS below). */
 const WIDE_QUERY = '(min-width: 701px)';
 
@@ -85,9 +92,9 @@ export class EventLogView {
     this.el = document.createElement('div');
     this.el.className = 'eventlog hidden';
     parent.appendChild(this.el);
-    setHtml(this.el, html`<div class="loghead"><button class="logmove" aria-label="${tr.t('log_move')}" title="${tr.t('log_move')}">${moveVerticalSvg()}</button>
-      <small>${tr.t('log_title')}</small><button class="logshort" aria-label="${tr.t('log_short')}" title="${tr.t('log_short')}">${shortLinesSvg()}</button>${padGlyph('lt')}<button class="logtoggle">${logSvg()}</button></div>
-      <ol class="loglines" role="log" aria-label="${tr.t('log_title')}"></ol>
+    setHtml(this.el, html`<div class="loghead"><button class="logmove">${moveVerticalSvg()}</button>
+      <small></small><button class="logshort">${shortLinesSvg()}</button>${padGlyph('lt')}<button class="logtoggle">${logSvg()}</button></div>
+      <ol class="loglines" role="log"></ol>
       <div class="loggrip" aria-hidden="true"></div>`);
     this.list = this.el.querySelector('.loglines')!;
     this.toggle = this.el.querySelector('.logtoggle')!;
@@ -96,7 +103,27 @@ export class EventLogView {
     this.shortBtn.addEventListener('click', () => this.setShort(!this.short, true));
     this.bindGrip(this.el.querySelector('.loggrip')!);
     this.bindMove(this.el.querySelector('.logmove')!);
+    this.relabel();
+  }
+
+  /** Writes the panel's own words in the current language: at the start, and when it changes (GDD 5, rule 1). */
+  relabel(): void {
+    const title = this.tr.t('log_title');
+    for (const [sel, key] of [['.logmove', 'log_move'], ['.logshort', 'log_short']]) {
+      const b = this.el.querySelector<HTMLElement>(sel)!;
+      b.setAttribute('aria-label', this.tr.t(key));
+      b.title = this.tr.t(key);
+    }
+    this.el.querySelector('small')!.textContent = title;
+    this.list.setAttribute('aria-label', title);
     this.paint();
+  }
+
+  /** The whole log told again, oldest line first: the same lines in another language (GDD 5, rule 1). */
+  retell(lines: readonly ToldLine[]): void {
+    this.log.clear();
+    for (const l of lines) this.log.push(l.segments, l.sub, l.short);
+    this.setShort(this.short);
   }
 
   /** True when the lines go here and not to the toasts: the log is on and the screen is wide. */

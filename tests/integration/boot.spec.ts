@@ -302,9 +302,9 @@ test('"Next" in the Mode picker says "Loading…" as soon as it is pressed, then
 // Request of 2026-12-21, on a phone: the players' list covered the hour, info and full screen
 // at the top; "Back to focus" covered the roll button at the bottom.
 test('on a narrow phone the players clear the top buttons and "Back to focus" clears the roll button', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, locale: 'it-IT' });
   const page = await ctx.newPage();
-  await open(page, 'manual=1&cheap=1&seed=5&ai=3&lang=it');
+  await open(page, 'manual=1&cheap=1&seed=5&ai=3');
   await page.evaluate(() => {
     const g = window.game!;
     g.press('Enter'); g.step(1, false);

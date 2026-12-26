@@ -76,8 +76,14 @@ export class HandView {
     this.table.setAttribute('role', 'status');
     this.fan = el('hand hidden', root);
     this.fan.setAttribute('role', 'group');
-    this.fan.setAttribute('aria-label', tr.t('hand_title'));
+    this.relabel();
   }
+
+  /** The fan's name in the current language; what it holds is drawn again by its owner (GDD 5, rule 1). */
+  relabel(): void { this.fan.setAttribute('aria-label', this.tr.t('hand_title')); }
+
+  /** True while a card lies on the table, face down or played. */
+  get tableShown(): boolean { return !this.table.classList.contains('hidden'); }
 
   /** True while the fan is open. */
   get open(): boolean { return this.view !== null; }

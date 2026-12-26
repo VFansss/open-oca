@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-15
+> **Last Updated**: 2026-12-26
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita", 4 (60 fps su telefono, tramite la modalità performance)
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -40,7 +40,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | Campo | Tipo | Default | Chi lo usa |
 |---|---|---|---|
 | `name` | testo, 1–16 caratteri dopo il trim | il primo nome di `config.json` `seats` ("Tu") | 31 Lobby (primo posto) |
-| `language` | codice di lingua o `null` | `null` (decide il GDD 5) | 5 Localizzazione |
+| `language` | codice di lingua o `null` | `null` (come il browser, GDD 5) | 5 Localizzazione, regola 1b (Opzioni, "Lingua") |
 | `volume` | numero 0–1, passo 0,05 | `config.json` `volume` (0,5) | 23 Audio |
 | `music_volume` | numero 0–1, passo 0,05 | `config.json` `music_volume` (0,6) | 23 Audio (Opzioni, nota in pausa) |
 | `sfx_volume` | numero 0–1, passo 0,05 | `config.json` `sfx_volume` (1) | 23 Audio (Opzioni) |
@@ -150,6 +150,8 @@ Stessa regola della lobby (`renameSeat` in `src/play/match-setup.ts`).
   tra schede nell'MVP.
 - **Se `language` nomina una lingua senza tabella** (tabella rimossa in una
   versione nuova): si usa la regola 1 del GDD 5 come se fosse `null`.
+- **Se `name` è il "Tu" di un'altra lingua** (salvato prima di cambiare la lingua del gioco o
+  del browser): vale come nessun nome, e il primo posto è il "Tu" della lingua corrente.
 - **Se una partita è in corso e il giocatore cambia il turbo**: cambia subito
   solo la velocità del suo schermo (GDD 30); la partita non cambia.
 - **Se il nome contiene HTML**: si salva com'è e si mostra come testo (GDD 5,
@@ -213,6 +215,9 @@ La schermata delle impostazioni è del GDD 22. Il GDD 25 chiede solo che:
   posti sono quelli salvati.
 - **AC-09** — **GIVEN** `validateSettings`, **WHEN** riceve `volume` 0,73,
   **THEN** restituisce 0,75 (test unitario, senza browser).
+
+- **AC-10** (2026-12-26) — **GIVEN** il nome salvato "You" e un browser in italiano, **WHEN** si
+  apre la lobby, **THEN** il primo posto si chiama "Tu". *(e2e `language.spec.ts`)*
 
 ## Open Questions
 

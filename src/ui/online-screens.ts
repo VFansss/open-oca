@@ -485,7 +485,7 @@ export const ONLINE_CSS = `
 @media (max-width: 700px) {
   .roombar.share { padding: 8px 6px; }
   .roombar.share .sharetitle { margin: 0 4px 6px; }
-  .roombar .shareslots { display: flex; gap: 4px; justify-content: space-between; scroll-snap-type: none; }
+  .roombar .shareslots { display: flex; flex-wrap: wrap; gap: 6px 4px; justify-content: space-between; scroll-snap-type: none; }
   .roombar .slot { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 4px; padding: 3px 3px 3px 8px; border-radius: 999px; }
   .roombar .slot .hint, .roombar .codeslot > .label, .roombar .linkslot > .label { display: none; }
   .roombar .slotrow { min-height: 0; gap: 3px; }
@@ -504,7 +504,10 @@ export const ONLINE_CSS = `
   background: var(--panel); color: var(--ink); border: 2px solid var(--accent-edge); box-shadow: 0 6px 18px rgba(70,55,60,.25); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; }
 .roombar .code { font: 700 26px ui-monospace, monospace; letter-spacing: 3px; color: var(--ink); user-select: all; }
 .wins { font-size: 13px; font-weight: 700; color: var(--ink2); margin-left: 6px; white-space: nowrap; }
-.room .seat .who, .join .seat .who { flex: 1; text-align: left; }
+/* No room beside the name: how the seat is played goes under it, the name stays whole. */
+.room .seat, .join .seat { flex-wrap: wrap; }
+.room .seat .who, .join .seat .who { flex: 1 1 7.5em; min-width: 0; overflow-wrap: break-word; text-align: left; }
+.room .seat .status, .join .seat .status { margin-left: auto; text-align: right; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
 .publicrooms { width: min(640px, 94vw); }
@@ -527,7 +530,7 @@ export const ONLINE_CSS = `
 .publicrooms .go { grid-area: go; }
 .publicrooms .empty, .publicrooms .reading { margin: 8px 0 14px; }
 .room .seat.standin .status { color: var(--ink2); }
-.room .seattools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.room .seattools { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .room .entry.standin, .room .entry.kick, .room .entry.ban { font-size: 13px; padding: 4px 10px; min-height: 34px; }
 .room .entry.kick.sure, .room .entry.ban { border-color: #b23a48; color: #b23a48; font-weight: 700; }
 .presentrow .banguest { min-width: 32px; min-height: 32px; margin: 0 -8px 0 4px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 700; cursor: pointer; }
