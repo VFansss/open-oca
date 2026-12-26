@@ -413,7 +413,17 @@ export type ModeDef = z.infer<typeof ModeDef>;
 /** The rule keys a Ruleset may change (GDD 14 rule 21, decision 5): a closed list. */
 export const RULESET_RULE_KEYS = ['director', 'actors', 'flood', 'cards', 'dice', 'win', 'max_rounds', 'exact_finish', 'max_chain', 'min_lead_loops', 'final_question', 'correct_answer_rolls_again', 'held_token_rerolls', 'held_token_lost_on_wrong', 'skip_idle_questions', 'answer_think_seconds'] as const;
 /** Every key a Ruleset file may have. */
-export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', ...RULESET_RULE_KEYS];
+export const RULESET_KEYS: readonly string[] = ['id', 'name', 'description', 'mode', 'extends', 'players', 'theme', 'time', 'ghost_challenge', ...RULESET_RULE_KEYS];
+/** GDD 33 rule 3: the Ruleset keys the game sets itself when `ghost_challenge` names a number of questions. */
+export const GHOST_FIXED_KEYS: readonly string[] = ['players', ...RULESET_RULE_KEYS.filter(k => k !== 'answer_think_seconds')];
+
+/**
+ * ADR-0015 decisions 1 and 4: a request for a ghost challenge, which the game grants only when
+ * its own simulated matches say the Ruleset suits it. `questions`: a challenge of that many
+ * questions of the Mode, on a board the game builds; `true`: the Ruleset as it is.
+ */
+export const GhostChallenge = z.union([z.literal(true), z.strictObject({ questions: int(5, 40) })]);
+export type GhostChallenge = z.infer<typeof GhostChallenge>;
 
 const span = z.array(int(0, 99)).check(z.minLength(2), z.maxLength(2));
 
@@ -427,6 +437,8 @@ export const RulesetDef = z.strictObject({
   theme: z.optional(z.strictObject({ default: z.optional(id), allowed: z.optional(z.array(id).check(z.minLength(1))) })),
   /** GDD 19 rule 3: over the Mode's clock; `null` lets the lobby choose again. */
   time: z.optional(z.nullable(ClockSetting)),
+  /** GDD 33: asks for a ghost challenge; `null` takes the parent's away. */
+  ghost_challenge: z.optional(z.nullable(GhostChallenge)),
   director: z.optional(z.nullable(DirectorPresence)),
   actors: z.optional(z.nullable(z.array(Actor))),
   flood: z.optional(z.nullable(Flood)),

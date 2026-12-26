@@ -135,6 +135,18 @@ export interface MatchConfig {
   readonly timeOfDay?: string;
   /** GDD 19 rule 4: the clock the match keeps, for the guests and the replay's look. */
   readonly clock?: ClockSetting;
+  /** GDD 33 rule 2: the questions of a challenge, in order. */
+  readonly questions?: readonly DrawnQuestion[];
+}
+
+/**
+ * GDD 33 rule 2: a question already drawn: its id, and the pack index of the answer shown at each
+ * place. A challenge is a list of these and not a seed: one more question in the pack would
+ * change what a seed draws (ADR-0015 decision 4).
+ */
+export interface DrawnQuestion {
+  readonly id: string;
+  readonly order: readonly number[];
 }
 
 /** An accepted action and the seq of its log entry. */
@@ -254,6 +266,8 @@ export interface DirectorOptions {
   readonly timeOfDay?: string;
   /** GDD 19 rule 4: the match's clock, sealed in the chain and the record; the director never reads it. */
   readonly clock?: ClockSetting;
+  /** GDD 33 rule 2: the questions to ask, in order, in place of the decks; sealed in the chain and the record. */
+  readonly questions?: readonly DrawnQuestion[];
   /** Tests only: a scripted generator in place of mulberry32 from `seed`. */
   readonly rng?: Rng;
   /** The setup code of the Setup `pack` comes from (GDD 14 rule 27; ADR-0004): sealed in the chain and the record. */
@@ -396,6 +410,9 @@ export class Director {
   private readonly lastFired = new Map<string, number>();
   /** GDD 34 rule 11: each category's deck, shuffled, and how many of it were drawn. */
   private readonly decks = new Map<string, { order: number[]; next: number }>();
+  /** GDD 33 rule 2: the questions given in place of the decks, and how many were asked. */
+  private readonly given: readonly DrawnQuestion[] | undefined;
+  private asked = 0;
   /** GDD 34 rule 22: who answered right after holding every token (only with `final_question`). */
   private readonly finalists = new Set<string>();
 
@@ -408,6 +425,7 @@ export class Director {
     this.timeOfDay = opts.timeOfDay;
     this.period = opts.timeOfDay;
     this.clock = opts.clock;
+    this.given = opts.questions && Object.freeze(opts.questions.map(q => Object.freeze({ id: q.id, order: Object.freeze([...q.order]) })));
     this.setups = opts.players.map(p => Object.freeze({ id: p.id, name: p.name, controller: p.controller, aiLevel: p.aiLevel ?? 'normal' }));
     this.setup = opts.setup ?? null;
     this.chain = chainStart(this.seed, this.pack.hash, this.config(), this.setup);
@@ -665,6 +683,7 @@ export class Director {
       matchId: this.matchId, players: this.setups,
       ...(this.timeOfDay === undefined ? {} : { timeOfDay: this.timeOfDay }),
       ...(this.clock === undefined ? {} : { clock: this.clock }),
+      ...(this.given === undefined ? {} : { questions: this.given }),
     };
   }
 
@@ -692,8 +711,8 @@ export class Director {
     if (this.started) throw new Error('Director: already started');
     this.started = true;
     this.emit({ type: 'matchStarted', seed: this.seed, players: this.players.map(p => p.id), pack: { id: this.pack.manifest.id, version: this.pack.manifest.version } });
-    // GDD 34, Q1: each category's deck, shuffled in the Mode's category order.
-    for (const c of this.pack.categories) {
+    // GDD 34, Q1: each category's deck, shuffled in the Mode's category order; none when the questions are given.
+    if (!this.given) for (const c of this.pack.categories) {
       const n = this.pack.questions.get(c.id)?.length ?? 0;
       this.decks.set(c.id, { order: shuffled(n, this.rng), next: 0 });
     }
@@ -1522,10 +1541,17 @@ export class Director {
 
   // ── Questions (GDD 34) ───────────────────────────────────────────────────────────
 
-  /** Rules 11–12: the top of the category's deck (shuffled again when it ran out), its answers shuffled. */
+  /** Rules 11–12: the top of the category's deck (shuffled again when it ran out), its answers shuffled; the next one given in a challenge (GDD 33 rule 2). */
   private drawQuestion(run: Run): void {
     const cat = this.pack.categories.find(c => c.id === run.category)!;
     const list = this.pack.questions.get(cat.id)!;
+    if (this.given) {
+      const next = this.given[this.asked++];
+      const q = next && list.find(x => x.id === next.id);
+      if (!q || !isOrder(next.order, q.answers.length)) throw new Error(`Director: question ${this.asked} of the list is not one of category ${cat.id}`);
+      this.ask(run, cat, q, next.order);
+      return;
+    }
     const deck = this.decks.get(cat.id)!;
     if (deck.next >= deck.order.length) {
       deck.order = shuffled(list.length, this.rng);
@@ -1533,13 +1559,17 @@ export class Director {
       this.emit({ type: 'deckReshuffled', category: cat.id });
     }
     const q = list[deck.order[deck.next++]];
-    const order = shuffled(q.answers.length, this.rng);
+    this.ask(run, cat, q, shuffled(q.answers.length, this.rng));
+  }
+
+  /** Puts a question on the loop's card, its answers in `order`. */
+  private ask(run: Run, cat: Category, q: Question, order: readonly number[]): void {
     run.question = { q, order, held: this.heldStakes(run.subject, cat) };
     run.event = {
       id: q.id, title: cat.name, text: q.text, target: 'current',
       options: order.map(i => ({ label: q.answers[i], effects: [] })),
     };
-    this.emit({ type: 'questionDrawn', category: cat.id, questionId: q.id, order, subject: run.subject });
+    this.emit({ type: 'questionDrawn', category: cat.id, questionId: q.id, order: [...order], subject: run.subject });
   }
 
   /**
@@ -1821,6 +1851,11 @@ export function shuffled(n: number, rng: Rng): number[] {
   return out;
 }
 
+/** True when `order` names each of 0…n−1 once: a question's answers in some order. */
+export function isOrder(order: readonly number[], n: number): boolean {
+  return order.length === n && new Set(order).size === n && order.every(i => Number.isInteger(i) && i >= 0 && i < n);
+}
+
 /** ADR-0001: the next link of the chain. */
 function chainHash(prev: string, entryWithoutH: object): string {
   return hashCanonical(new Fnv64().text(prev), entryWithoutH).hex;
@@ -1872,6 +1907,7 @@ export function replay(pack: Pack, record: MatchRecord): Director {
   }
   const d = new Director({
     pack: played, players: record.config.players, seed: record.seed, matchId: record.config.matchId, timeOfDay: record.config.timeOfDay, clock: record.config.clock,
+    ...(record.config.questions ? { questions: record.config.questions } : {}),
     ...(record.setup !== null ? { setup: record.setup } : {}),
   });
   d.start();

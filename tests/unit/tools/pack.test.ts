@@ -12,7 +12,7 @@ import { strToU8, unzipSync } from 'fflate';
 import { checkerPng, stickFigureGlb, stickPackFiles } from '../../shared/stick-figure';
 
 const load = { gameVersion: config.gameVersion, language: 'en', bases: (id: string): PackFiles | undefined => (id === 'openoca' ? bundledPackFiles('openoca') : undefined) } as const;
-const opts = { load, limits: config.packLimits };
+const opts = { load, limits: config.packLimits, ghost: { tuning: config.ai, limits: config.ghost.limits } };
 
 /** A stick figure with a 2048 px colour texture plus a normal and a metal-roughness one of 2048 px. */
 async function threeTextureFigure(): Promise<Uint8Array> {
@@ -91,6 +91,20 @@ describe('npm run pack (GDD 26 rule 11)', () => {
     expect([info.width, info.height, info.channels]).toEqual([64, 64, 1]);
     const at = (x: number, y: number) => data[y * 64 + x];
     expect([at(48, 16), at(16, 16), at(16, 48), at(48, 48)]).toEqual([255, 0, 0, 0]);
+  });
+
+  it('ADR-0015 decision 3: a Ruleset that asks for a ghost challenge and does not suit one gets the game\'s own warning', async () => {
+    const asking = (ruleset: string): Map<string, Uint8Array> => {
+      const folder = new Map(bundledPackFiles('openoca')!);
+      const path = `rulesets/${ruleset}.json`;
+      folder.set(path, strToU8(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(folder.get(path))), ghost_challenge: true })));
+      return folder;
+    };
+    const r = await buildPack(asking('coop-all'), opts);
+    if (!r.ok) throw new Error(JSON.stringify(r.problems));
+    // The pack's own challenge suits: only the one asked for here is warned about.
+    expect(r.warnings.filter(w => w.path === 'ghost_challenge').map(w => [w.code, w.file, w.params.reason])).toEqual([['ghost_challenge_unsuitable', 'rulesets/coop-all.json', 'luck_differs']]);
+    expect(r.warnings.at(-1)!.message).toMatch(/the same in \d+% of the simulated pairs, 95% are needed/);
   });
 
   it('a mask already named in figures.json is kept as it is', async () => {

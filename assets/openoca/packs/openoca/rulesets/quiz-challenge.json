@@ -1,0 +1,9 @@
+{
+  "id": "quiz-challenge",
+  "name": "The challenge",
+  "description": "Twelve questions, the same for everyone. Then you send the code: who gets more right, or takes less time?",
+  "mode": "quiz",
+  "ghost_challenge": {
+    "questions": 12
+  }
+}

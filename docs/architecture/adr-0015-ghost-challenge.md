@@ -121,7 +121,10 @@ delle risposte in 200 coppie su 200, sempre 12 domande. Difficile contro facile 
    **La partita gioca una lista di domande, non un seed**: chi lancia le estrae una volta, con
    l'ordine delle risposte, e la lista entra in `MatchConfig.questions`. Ripescarle dal seed
    non regge: con una sola domanda aggiunta al pack, 0 sfide su 200 davano ancora le stesse.
-   Un regolamento che non è un quiz scrive `"ghost_challenge": true` e tiene il suo tabellone.
+   Le altre chiavi di regole sono un errore, tranne `answer_think_seconds`.
+   Un regolamento che non è un quiz scrive `"ghost_challenge": true` e tiene il suo tabellone. Per
+   ora il gioco ne calcola l'idoneità e basta: la classifica conta risposte giuste, e per un
+   regolamento come `den` va ancora decisa. Se è idoneo l'avviso è `ghost_challenge_questions_only`.
 5. **Punteggio: risposte giuste; a pari merito, meno tempo totale per rispondere.** Le
    giuste si contano dal log. Il tempo di ogni risposta lo misura la pagina, dalla comparsa
    della domanda alla scelta, con l'ora vera: la pausa e una scheda nascosta **non lo fermano**
@@ -212,7 +215,7 @@ classifica ◄─ finish ◄─ partita con le stesse domande ◄─ start (GUID
 ### Key Interfaces
 ```ts
 // src/game/ghost — puro, senza DOM (ADR-0003)
-type Unsuitable = 'no_round_limit' | 'uses_time_of_day' | 'luck_differs' | 'luck_decides';
+type Unsuitable = 'needs_other_players' | 'no_round_limit' | 'uses_time_of_day' | 'luck_differs' | 'luck_decides';
 interface Suitability { ok: boolean; reason?: Unsuitable; sameLuck: number; skill: number }
 function suitability(pack: Pack, ruleset: string, tuning: AiTuning, limits: GhostLimits): Suitability;
 function replayGhost(pack: Pack, g: { setup: string; questions: Question[]; moves: string }): Director | null;

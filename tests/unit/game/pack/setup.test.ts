@@ -39,7 +39,7 @@ describe('openoca in the library format (GDD 14 rule 29)', () => {
     const pack = openoca();
     expect([...pack.modes.keys()]).toEqual(['classic', 'den', 'quiz', 'coop', 'sprint']);
     expect(pack.defaultRuleset).toBe('director');
-    expect([...pack.rulesets.keys()].sort()).toEqual(['coop-all', 'coop-one', 'den', 'den-count', 'director', 'night-run', 'original', 'quiz', 'quiz-risk', 'sprint']);
+    expect([...pack.rulesets.keys()].sort()).toEqual(['coop-all', 'coop-one', 'den', 'den-count', 'director', 'night-run', 'original', 'quiz', 'quiz-challenge', 'quiz-risk', 'sprint']);
     expect([...pack.playlists.keys()]).toEqual(['grand-tour', 'quick-mix']);
     expect(pack.rulesets.get('original')!.rules.director).toBeUndefined();
   });
@@ -94,7 +94,7 @@ describe('the setup code (GDD 14 rule 27)', () => {
       expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: rs.mode, fingerprint: s.fingerprint });
       n++;
     }
-    expect(n).toBe(10 * 9 * 5); // 10 Rulesets (quiz-risk, coop-all and coop-one on 2026-12-22, den and den-count on 2026-12-25) × 9 themes (three more on 2026-12-21) × 2–6 players
+    expect(n).toBe(11 * 9 * 5); // 11 Rulesets (quiz-risk, coop-all and coop-one on 2026-12-22, den and den-count on 2026-12-25, quiz-challenge on 2026-12-26) × 9 themes (three more on 2026-12-21) × 2–6 players
   });
 
   it('anything else is not a setup code', () => {

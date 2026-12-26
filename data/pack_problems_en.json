@@ -161,5 +161,16 @@
   "team_win_in_pvp": "\"win\" of type \"team\" or \"defeat\" is for \"coop\" Modes: give the Mode \"kind\": \"coop\".",
   "strike_outside_option": "\"strike\" waits for a player's roll: use it only in an option of an event.",
   "cards_without_options": "\"cards\" shows the options as a hand of cards: the event needs \"options\".",
-  "cards_without_rules": "A hand of cards, \"strike\" and \"deal\" need a \"cards\" block in the rules, with its \"target\"."
+  "cards_without_rules": "A hand of cards, \"strike\" and \"deal\" need a \"cards\" block in the rules, with its \"target\".",
+  "ghost_challenge_fixed_key": "With a number of questions the game sets \"{key}\" itself: take it out. An \"extends\" brings its parent's keys: name the \"mode\" instead.",
+  "ghost_challenge_without_categories": "A challenge of questions needs a Mode with \"categories\": {mode} has none.",
+  "ghost_challenge_without_tile": "No tile type of the Mode asks a question of category {category} and nothing else: the challenge needs one.",
+  "ghost_challenge_few_questions": "Category {category} has {have} questions in theme {theme} and the challenge needs {need}: a challenge never asks one twice.",
+  "playlist_ghost_challenge": "Ruleset {id} is a ghost challenge, played alone: it cannot be in a playlist.",
+  "ghost_challenge_unsuitable_needs_other_players": "Ruleset {ruleset} gets no ghost challenge: a ghost cannot react, and this Ruleset is not played alone.",
+  "ghost_challenge_unsuitable_no_round_limit": "Ruleset {ruleset} gets no ghost challenge: alone it may never end. Give it \"max_rounds\".",
+  "ghost_challenge_unsuitable_uses_time_of_day": "Ruleset {ruleset} gets no ghost challenge: its rules read the time of day, which is not the same for everyone.",
+  "ghost_challenge_unsuitable_luck_differs": "Ruleset {ruleset} gets no ghost challenge: two players would get different luck. Dice, events and questions were the same in {same_luck}% of the simulated pairs, {same_luck_min}% are needed.",
+  "ghost_challenge_unsuitable_luck_decides": "Ruleset {ruleset} gets no ghost challenge: luck decides it, not choices. A good player beat a poor one by {skill} points in 100 matches, {skill_min} are needed.",
+  "ghost_challenge_questions_only": "Ruleset {ruleset} suits a ghost challenge, but this version of the game plays only those made of questions: \"ghost_challenge\": { \"questions\": 12 }."
 }

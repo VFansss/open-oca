@@ -10,7 +10,7 @@ import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
-  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, isTeamWin, Text, Theme, ThemeEventRef, TileType,
+  Actor, Attribute, Board, Categories, DirectorPresence, Figure, EFFECT_TYPES, Effect, EventDef, HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS, MAX_OPTIONS, Manifest, ModeDef, PlaylistDef, PositionAttribute, Questions, GHOST_FIXED_KEYS, RULESET_KEYS, RULESET_RULE_KEYS, Rules, RulesetDef, isTeamWin, Text, Theme, ThemeEventRef, TileType,
   type Category, type ClockSetting, type Question, type Ref, type ThemeMusic, type ThemeTexts, type ThemeUi, type TriggerRule, type UiPalette,
 } from './schema';
 import { textProblem } from './text';
@@ -138,6 +138,10 @@ export interface PackRuleset {
   readonly defaultTheme: string | null;
   /** The event groups a match can draw from (GDD 14, F1). */
   readonly groups: readonly string[];
+  /** GDD 33: the ghost challenge it asks for (`questions`: how many, null for the Ruleset as it is); null when it asks for none. */
+  readonly ghost: { readonly questions: number | null } | null;
+  /** GDD 33 rule 3: the board the game built for a challenge of questions; null: the Mode's own. */
+  readonly board: PackBoard | null;
 }
 
 /** A playlist as the validator resolved it (GDD 14 rule 30). */
@@ -917,6 +921,7 @@ function readPlaylists(docs: ReadonlyMap<string, JsonValue>, rulesets: ReadonlyM
       const at = joinPath(joinPath('entries', i), 'ruleset');
       const rs = rulesets.get(e.ruleset);
       if (!rs) { problems.error(file, at, 'unknown_ruleset', { id: e.ruleset }); ok = false; return; }
+      if (rs.ghost?.questions) { problems.error(file, at, 'playlist_ghost_challenge', { id: e.ruleset }); ok = false; return; } // GDD 33 rule 1
       if (e.theme !== undefined && !rs.themes.includes(e.theme)) {
         problems.error(file, joinPath(joinPath('entries', i), 'theme'), 'playlist_theme_not_allowed', { id: e.theme, ruleset: e.ruleset });
         ok = false;
@@ -943,6 +948,8 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
     if (def[k] === undefined) continue;
     if (def[k] === null) delete rules[k]; else rules[k] = def[k];
   }
+  const questions = def.ghost_challenge && def.ghost_challenge !== true ? def.ghost_challenge.questions : null;
+  if (questions !== null) return questionsRuleset(def, files, mode, rules as Rules, questions, problems, file);
   const merged = rules as Rules;
   const known = new Set([...mode.events.keys(), ...[...mode.themeEvents.values()].flatMap(e => [...e.keys()])]);
   // GDD 35 rule 9: a Ruleset's older `director` key is its actor `director`; `null` takes the actors away.
@@ -964,11 +971,7 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   };
   const total = span('total', 1, PLAYER_COUNT);
   const humans = span('humans', 0, total ? total[1] : PLAYER_COUNT);
-  const allowed = def.theme?.allowed ?? mode.themes;
-  for (const t of allowed) if (!mode.themes.includes(t)) problems.error(file, 'theme.allowed', 'theme_not_in_mode', { id: t, mode: mode.id });
-  const themes = mode.themes.filter(t => allowed.includes(t));
-  const dflt = def.theme?.default ?? null;
-  if (dflt !== null && !themes.includes(dflt)) problems.error(file, 'theme.default', 'theme_not_in_mode', { id: dflt, mode: mode.id });
+  const { themes, dflt } = rulesetThemes(def, mode, problems, file);
   const groups = [...new Set([...mode.effectGroups, ...merged.triggers.map(t => t.group), ...(merged.actors ?? []).map(a => a.group)])].sort();
   // Rule 14: every group the match can draw from has an event in every theme it can be played with.
   for (const t of themes) {
@@ -985,6 +988,64 @@ function rulesetOf(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<Rules
   return {
     id: def.id, name: def.name, description: def.description, mode: mode.id, files,
     rules: merged, players: { total, humans }, time: def.time === undefined ? mode.time : def.time, themes, defaultTheme: dflt, groups,
+    ghost: def.ghost_challenge ? { questions: null } : null, board: null,
+  };
+}
+
+/** The themes a Ruleset can be played with, in the Mode's order, and its default one. */
+function rulesetThemes(def: Partial<RulesetDef>, mode: PackMode, problems: ProblemList, file: string): { readonly themes: readonly string[]; readonly dflt: string | null } {
+  const allowed = def.theme?.allowed ?? mode.themes;
+  for (const t of allowed) if (!mode.themes.includes(t)) problems.error(file, 'theme.allowed', 'theme_not_in_mode', { id: t, mode: mode.id });
+  const themes = mode.themes.filter(t => allowed.includes(t));
+  const dflt = def.theme?.default ?? null;
+  if (dflt !== null && !themes.includes(dflt)) problems.error(file, 'theme.default', 'theme_not_in_mode', { id: dflt, mode: mode.id });
+  return { themes, dflt };
+}
+
+/**
+ * GDD 33 rules 1–4: the Ruleset of a challenge of `n` questions. The pack says only how many:
+ * one player, a board as long as the questions with one question a tile, the categories in turn
+ * in the pack's order, one step a turn (a die of one face), nothing drawn, the end on the last tile.
+ */
+function questionsRuleset(def: Pick<RulesetDef, 'id' | 'name' | 'mode'> & Partial<RulesetDef>, files: readonly string[], mode: PackMode, rules: Rules, n: number, problems: ProblemList, file: string): PackRuleset {
+  for (const k of GHOST_FIXED_KEYS) if (Object.hasOwn(def, k)) problems.error(file, k, 'ghost_challenge_fixed_key', { key: k });
+  const { themes, dflt } = rulesetThemes(def, mode, problems, file);
+  const at = 'ghost_challenge.questions';
+  const cats = mode.categories;
+  if (cats.length === 0) problems.error(file, at, 'ghost_challenge_without_categories', { mode: mode.id });
+  checkKind(problems, file, mode.kind, { type: 'first' });
+  // The tile of each category is the Mode's own, so it keeps the pack's name and look.
+  const types = cats.map(c => {
+    const found = [...mode.tileTypes].find(([, t]) => t.effects.length === 1 && t.effects[0].type === 'question' && t.effects[0].category === c.id);
+    if (!found) problems.error(file, at, 'ghost_challenge_without_tile', { category: c.id });
+    return found;
+  });
+  cats.forEach((c, i) => {
+    // A challenge never asks the same question twice (ADR-0015 decision 4).
+    const need = Math.floor(n / cats.length) + (i < n % cats.length ? 1 : 0);
+    for (const t of themes) {
+      const have = mode.themeQuestions.get(t)?.get(c.id)?.length ?? 0;
+      if (have < need) problems.error(file, at, 'ghost_challenge_few_questions', { category: c.id, theme: t, have, need });
+    }
+  });
+  const tiles = new Map<number, PackTile>();
+  for (let i = 1; i <= n; i++) {
+    const found = types[(i - 1) % types.length];
+    if (!found) continue; // reported above
+    const [type, t] = found;
+    tiles.set(i, { index: i, type, name: t.name, text: t.text, look: t.look, effects: t.effects, relief: reliefAt(t.relief, i, t.effects) });
+  }
+  const { director: _d, actors: _a, flood: _f, cards: _c, ...rest } = rules;
+  return {
+    id: def.id, name: def.name, description: def.description, mode: mode.id, files,
+    rules: {
+      ...rest, dice: { count: 1, faces: 1 }, win: { type: 'first' }, max_rounds: n, exact_finish: false, triggers: [],
+      final_question: false, correct_answer_rolls_again: false, held_token_rerolls: 0, held_token_lost_on_wrong: false, skip_idle_questions: false,
+    },
+    players: { total: [1, 1], humans: [1, 1] }, time: def.time === undefined ? mode.time : def.time, themes, defaultTheme: dflt, groups: [],
+    ghost: { questions: n },
+    // No board file has a colon in its name: a theme's names for the pack's own boards never land here.
+    board: { id: `ghost:${n}`, length: n, tiles, wrap: false },
   };
 }
 

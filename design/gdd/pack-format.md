@@ -290,6 +290,12 @@ riscritto nel formato nuovo con `game_version: "0.1.0"`.
 nuovi: `trap_needs_escape_on_wrap`, `category_without_questions`,
 `wrap_without_finish`, `duplicate_answers`. Eventi: `options` da 2 a 4.
 
+**Aggiunta della sfida a distanza (GDD 33, 2026-12-26).** Ruleset: `ghost_challenge`.
+Errori nuovi: `ghost_challenge_fixed_key`, `ghost_challenge_without_categories`,
+`ghost_challenge_without_tile`, `ghost_challenge_few_questions`,
+`playlist_ghost_challenge`. Avvisi, dati dal gioco dopo il caricamento e da `npm run
+pack`: `ghost_challenge_unsuitable`, `ghost_challenge_questions_only`.
+
 **20b. "Come si gioca" di un Mode** (richiesta del 2026-12-25). Il Mode ha il
 campo facoltativo `how_to_play`: da 1 a 6 paragrafi `{ "title", "text" }`, due
 Testi (il titolo obbligatorio, come i nomi). Spiegano i ruoli e le regole che

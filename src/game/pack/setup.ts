@@ -84,7 +84,7 @@ export function resolveSetup(pack: Pack, choice: SetupChoice): Setup {
     attributes: attributesFor(mode.attributes, choice.players, rs.rules.cards?.target),
     position: mode.position,
     tileTypes: mode.tileTypes,
-    board: mode.board,
+    board: rs.board ?? mode.board,
     events: mode.themeEvents.get(theme)!,
     categories: mode.categories,
     questions: mode.themeQuestions.get(theme) ?? new Map(),
