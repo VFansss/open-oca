@@ -127,7 +127,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   // The guest comes into the room without a seat: the host's bar shows it.
   const guest = await joinRoom(guestBrowser, link, 'Bea', shots);
   const guestErrors = errorsOf(guest);
-  await expect(host.locator('.presentrow .present .guest')).toHaveText('Bea');
+  await expect(host.locator('.presentrow .present .guest b')).toHaveText('Bea');
   expect((await state(guest)).online?.state).toBe('room');
   // The host's seat, left as "You" in the lobby, is "Host" to the guest.
   await expect(guest.locator('.join .seats')).toContainText('Host');
@@ -289,7 +289,7 @@ test('the host starts with nobody seated; a guest in the room watches the match'
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(host.locator('.lobby .start')).toBeEnabled();
   const guest = await joinByCode(host, browser);
-  await expect(host.locator('.presentrow .present .guest')).toHaveText('Guest 1');
+  await expect(host.locator('.presentrow .present .guest b')).toHaveText('Guest 1');
   // The host's theme is the match's: on the guest's screen its look and its music (GDD 23 rule 3).
   await host.locator('.lobby .theme').selectOption('cyberpunk');
   await hostStarts(host);
@@ -473,7 +473,7 @@ test('a guest without the room pack loads it and goes back in by itself, chooses
   await guest.locator('.join .loadpack').click();
   await guest.locator('.loadpackpanel .fromdisk input[type=file]').setInputFiles({ name: 'stick-figures.zip', mimeType: 'application/zip', buffer: zip });
   await expect.poll(async () => (await state(guest)).online?.state, { timeout: 20_000 }).toBe('room');
-  await expect(host.locator('.presentrow .present .guest')).toHaveText('Bea');
+  await expect(host.locator('.presentrow .present .guest b')).toHaveText('Bea');
 
   // Seated, the guest's own pawn opens the look panel; its colour reaches the host and back.
   await guest.locator('.join .sit').first().click();
