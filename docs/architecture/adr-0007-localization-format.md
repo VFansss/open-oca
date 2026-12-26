@@ -71,8 +71,8 @@ l'italiano come traduzione; i pack della community portano testi propri.
    file base prima della validazione (`translate.ts`); una chiave che non esiste
    nella base è un problema (`translation_unknown_key`). Si legge con
    `textIn(text, lingua, lingua_predefinita_del_pack)`.
-6. **Scelta della lingua:** `pickLanguage(salvata, browser, tabelle)`; `?lang=`
-   per i controlli.
+6. **Scelta della lingua:** `pickLanguage(salvata, browser, tabelle)`. Un
+   controllo nel browser la sceglie con la lingua del browser o con l'impostazione salvata.
 
 ### Key Interfaces
 ```ts

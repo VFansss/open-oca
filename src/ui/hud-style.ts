@@ -311,7 +311,7 @@ export const HUD_CSS = `
 }
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
 .lobby .options-col .theme, .lobby .options-col .ruleset, .lobby .options-col .mode { width: 100%; }
-.lobby .startrow, .results .startrow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
+.lobby .startrow, .results .startrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
 /* The sun/moon switch, top right of the main and pause menus (GDD 32 rule 8). */
 .panel { position: relative; }
 .uitoggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
@@ -343,7 +343,8 @@ export const HUD_CSS = `
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .creditspanel { text-align: left; width: min(820px, calc(var(--vw) - 32px)); }
-.creditspanel .creditcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: start; }
+.creditspanel a { overflow-wrap: anywhere; } /* a long address stays in its column (BUG-018) */
+.creditspanel .creditcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; }
 .creditspanel section { min-width: 0; }
 .creditspanel section h3 { margin: 4px 0 6px; font-size: 18px; color: var(--ink); }
 .creditspanel section.pack { border-left: 1px dashed var(--line2); padding-left: 24px; }
@@ -355,7 +356,7 @@ export const HUD_CSS = `
 .creditspanel section.soundtrack ul.music { columns: 2; column-gap: 32px; }
 .creditspanel section.soundtrack li { break-inside: avoid; margin-bottom: 3px; }
 @media (max-width: 700px) {
-  .creditspanel .creditcols { grid-template-columns: 1fr; }
+  .creditspanel .creditcols { grid-template-columns: minmax(0, 1fr); }
   .creditspanel section.soundtrack ul.music { columns: 1; }
   .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line2); padding-top: 10px; }
 }
@@ -366,7 +367,7 @@ export const HUD_CSS = `
 .creditspanel .back { display: block; margin: 14px auto 0; }
 .creditspanel .help { text-align: center; }
 .loadpackpanel { width: min(760px, calc(var(--vw) - 32px)); text-align: center; }
-.loadpackpanel .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
+.loadpackpanel .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; text-align: left; }
 .loadpackpanel section { border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
 .loadpackpanel h3 { margin: 0 0 6px; font-size: 16px; }
 .loadpackpanel .soon { font-size: 12px; font-weight: 600; color: var(--faint); white-space: nowrap; }
@@ -400,7 +401,7 @@ export const HUD_CSS = `
 .loadpackpanel .fromdisk.over { outline: 3px dashed var(--accent, #c9806a); outline-offset: 2px; }
 .loadpackpanel .fromdisk input[type=file] { display: none; }
 .loadpackpanel .opening { font-weight: 600; color: var(--ink); }
-@media (max-width: 600px) { .loadpackpanel .ways { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .loadpackpanel .ways { grid-template-columns: minmax(0, 1fr); } }
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }
 .lobby .help { margin-top: 8px; }
@@ -436,7 +437,7 @@ export const HUD_CSS = `
 .lobby .lookhint { margin: -2px 0 8px; font-size: 12px; color: var(--ink2); text-align: left; }
 .lobby .addrow { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
 .lobby .addrow .addseat { flex: 1; border-style: dashed; }
-.lobby .addrow .assign { flex: 1; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
+.lobby .addrow .assign { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack, .lobby .playlist, .lobby .clockkind { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
 .lobby .packrow { flex-wrap: wrap; gap: 8px; }
@@ -552,10 +553,10 @@ export const HUD_CSS = `
 .optionspanel { text-align: left; }
 .optionspanel h2 { text-align: center; }
 .optionspanel h3 { margin: 4px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-.optionspanel .vol { display: grid; grid-template-columns: 9.5em 1fr 3.5em; align-items: center; gap: 10px; min-height: 44px; }
 .optionspanel h3.lang { display: flex; align-items: center; gap: 6px; }
 .optionspanel h3.lang svg { flex: none; width: 18px; height: 18px; }
 .optionspanel .langpick { margin-bottom: 14px; }
+.optionspanel .vol { display: grid; grid-template-columns: 9.5em 1fr 3.5em; align-items: center; gap: 10px; min-height: 44px; }
 .optionspanel .vol input { width: 100%; accent-color: var(--accent-edge); pointer-events: auto; }
 .optionspanel .vol output { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
 .optionspanel .mute { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 14px; }

@@ -39,7 +39,9 @@ dopo. Chi gioca col gamepad dal divano non deve mai prendere il mouse.
 2. **Dimensione del testo** (`text_scale`): 100 %, 125 %, 150 % (scelte da
    `config.json` `accessibility.text_scales`). Ingrandisce ogni blocco
    dell'interfaccia (CSS `zoom` sui figli dell'HUD), non la scena 3D. Un pannello
-   più alto dello schermo scorre al suo interno.
+   più alto dello schermo scorre al suo interno. Nulla esce dai lati di un
+   pannello, fino a 307 px di larghezza: è un telefono vero con le dimensioni
+   dello schermo ingrandite nelle impostazioni del sistema (BUG-018).
 3. **Riduci il movimento** (`reduce_motion`): "Come il dispositivo" (`auto`,
    segue `prefers-reduced-motion`), "Sì", "No". Con il movimento ridotto: nessuna
    transizione né animazione CSS (timeline, banner, colori), il dado mostra
@@ -203,7 +205,7 @@ margine → 4,83 s a × 1, 9,67 s a × 2.
 - **AC-07** Ogni pulsante della regola 7 fa la sua azione, una volta per pressione; una direzione tenuta si ripete. *(unit `gamepad.test.ts`, e2e `gamepad.spec.ts`)*
 - **AC-08** La croce sposta il focus al controllo più vicino da quella parte, con l'anello visibile. *(unit `gamepad.test.ts`, e2e)*
 - **AC-09** Lo stesso seed dà lo stesso hash con qualunque impostazione di accessibilità (sono solo dello schermo). *(per costruzione: `readingScale` non entra nel regista; test del ritmo con turbo)*
-- **AC-10** Su un telefono da 360 px, col testo al 100 % e al 150 %, nessun pannello e nessuna carta escono dai lati dello schermo. *(e2e `accessibility.spec.ts`)*
+- **AC-10** In italiano, su un telefono da 360 px col testo al 100 % e al 150 % e su uno da 307 px, nessun pannello e nessuna carta escono dai lati dello schermo, e nulla esce dai lati di un pannello: menu, Opzioni, "Carica un pack", Crediti, scelta della modalità, lobby, pausa, carta, e online l'ingresso, le stanze pubbliche, la stanza e il conto alla rovescia. *(e2e `accessibility.spec.ts`, `online.spec.ts` "on a narrow phone in Italian…"; screenshot `online-entry-narrow-phone-2026-12-26.png`, `online-room-narrow-phone-2026-12-26.png`)*
 
 - **AC-11** Una partita intera di ogni modalità (Classica, Sprint, L'oca sapiente, Tutti contro la volpe, La tana della volpe) e una sfida si giocano col solo gamepad, dal menu ai risultati e ritorno. *(e2e `gamepad.spec.ts`)*
 - **AC-12** Col gamepad in uso nessun suggerimento mostra un tasto e tutti mostrano il pulsante della sua marca; al primo tasto o clic del mouse tornano i tasti, con un tocco no. *(e2e, screenshot `pad-*-2026-12-26.png`)*

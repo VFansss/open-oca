@@ -81,7 +81,7 @@ export const SETUP_CSS = `
 .countdown .hint { margin: 14px 0 0; font-size: 14px; color: var(--ink2); }
 .countdown .hint kbd { font: 700 13px ui-monospace, monospace; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; background: var(--field); }
 @media (max-width: 560px) {
-  .countdown .cols { grid-template-columns: 1fr; gap: 12px; }
+  .countdown .cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .countdown .num { font-size: 72px; }
 }
 .join .explain { margin: 0 0 8px; }
