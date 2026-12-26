@@ -256,6 +256,35 @@ test('the browser bars take the colour of the sky behind the table, light by day
   expect(lum(night)).toBeLessThan(lum(day) - 60);
 });
 
+// Bug of 2026-12-26: a table built on the canvas of the one before took over its additive blending,
+// left by the night's halos, and its first frame summed up to white.
+test('the first frame of a match in the dark interface is dark too, not a white flash', async ({ browser }) => {
+  const ctx = await browser.newContext({ colorScheme: 'dark', viewport: { width: 390, height: 844 } }), page = await ctx.newPage();
+  await open(page, 'manual=1&seed=7&scene=menu');
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .next').click();
+  await page.locator('.lobby .start').click();
+  await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
+  // The mean light of the screen, 0–255: the match's table is drawn once, by its first resize.
+  const light = async (): Promise<number> => page.evaluate(async png => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+    return sum / 1024;
+  }, (await page.screenshot()).toString('base64'));
+  const first = await light();
+  await page.evaluate(() => window.game!.step(1, true));
+  expect(Math.abs(first - await light())).toBeLessThan(25);
+  await ctx.close();
+});
+
 // Request of 2026-12-21: with a pack of figures the lobby took seconds on a phone, after a "Next"
 // that did nothing to show it. It says "Loading…" at once, then the lobby comes.
 test('"Next" in the Mode picker says "Loading…" as soon as it is pressed, then the lobby opens', async ({ page }) => {

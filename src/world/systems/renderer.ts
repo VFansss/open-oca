@@ -16,6 +16,9 @@ export interface RendererSetup {
  */
 export function createRenderer(canvas: HTMLCanvasElement, graphics: GameConfig['graphics'], cheap: boolean, perf?: GameConfig['performance']): RendererSetup {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cheap });
+  // The canvas keeps one WebGL context for every table drawn on it: the blending the last one left
+  // on (the night's halos) would sum the first frame of this one up to white.
+  renderer.resetState();
   renderer.setPixelRatio(cheap ? 0.5 : pixelRatio(graphics, perf));
   const shadows = graphics.shadows && !cheap;
   renderer.shadowMap.enabled = shadows;
