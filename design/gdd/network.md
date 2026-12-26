@@ -293,7 +293,9 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
     segnala inizio e fine delle partite e il percorso di ogni ospite (relay o
     diretto), solo per il monitoraggio. Dal 2026-12-26 tiene anche le sfide a
     distanza (GDD 33), con i nomi di chi le gioca, per 21 giorni; il monitor ha
-    le schede Stanze e Sfide (ADR-0015, decisioni 15 e 16).
+    le schede Stanze e Sfide (ADR-0015, decisioni 15 e 16) e può chiudere una
+    stanza (decisione 17): chi è dentro legge "Chi gestisce il server ha chiuso
+    questa stanza".
 
 ### Messaggi (protocollo 5)
 

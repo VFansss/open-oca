@@ -3,7 +3,7 @@
 // the report timing). Needs `bun` on the PATH.
 import { afterEach, describe, expect, it } from 'vitest';
 import { rawConfig, startBun, type BunProcess } from '../adapters/bun-process';
-import { ghostChallenge, ghostExpires, ghostRefuses, missingRoom, monitorGuarded, publicRoom, relayRoundTrip, TOKEN } from '../adapters/scenario';
+import { ghostChallenge, ghostExpires, ghostRefuses, missingRoom, monitorDeletes, monitorGuarded, publicRoom, relayRoundTrip, TOKEN } from '../adapters/scenario';
 import { CONFIG } from '../core/fixtures';
 
 let server: BunProcess | null = null;
@@ -28,6 +28,8 @@ describe('the Bun server', () => {
   it('keeps a ghost challenge, and shows it whole in the monitor', async () => ghostChallenge(await start()));
 
   it('refuses what is malformed or too big, and changes nothing', async () => ghostRefuses(await start()));
+
+  it('takes away a ghost, a challenge and a room from the monitor', async () => monitorDeletes(await start(), CONFIG.relayVersion));
 
   it('deletes an expired challenge by itself', async () => ghostExpires(await start({ config: { ...raw, ghosts: { ...raw.ghosts, days: 1 / 86_400 } } })));
 

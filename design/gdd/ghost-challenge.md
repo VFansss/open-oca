@@ -37,6 +37,8 @@ un giocatore.
 9. L'etichetta in lobby è "PvP asincrono".
 10. Il server si difende da abusi ed exploit, e il suo **monitor mostra tutto ciò che tiene**:
     sfide, ghost, stanze (ADR-0015, decisioni 15 e 16).
+11. Dal monitor chi gestisce il server **cancella** una sfida, un ghost o una stanza aperta
+    (ADR-0015, decisione 17). Chi perde il ghost così ha comunque usato il suo tentativo.
 
 ## Player Fantasy
 
@@ -209,6 +211,7 @@ quiz di prova con 12 domande: 100% e 0,99.
 - **AC-16** — **GIVEN** ogni attacco della tabella di ADR-0015 (decisione 15), **WHEN** arriva al server, **THEN** è rifiutato e non cambia niente di salvato, su Cloudflare e su Bun.
 - **AC-17** — **GIVEN** un nome come `<img src=x onerror=…>`, **WHEN** compare nel gioco o nel monitor, **THEN** si legge come testo e non esegue niente.
 - **AC-18** — **GIVEN** una sfida con tre giocatori, uno a metà, **WHEN** si apre il monitor con il token, **THEN** si vedono la sfida e i tre ghost con stato, risposte e tempi, senza GUID né IP; senza token, niente.
+- **AC-19** — **GIVEN** il monitor con il token, **WHEN** si cancella un ghost, una sfida o una stanza e si conferma, **THEN** il ghost sparisce dalla classifica e il suo giocatore non può rigiocare, il link della sfida dice che è scaduta, chi è nella stanza legge perché si è chiusa; senza token non si cancella niente, su Cloudflare e su Bun.
 
 ## Open Questions
 

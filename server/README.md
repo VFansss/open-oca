@@ -56,9 +56,11 @@ often rooms are checked).
 `GET /monitor` is the page (Live, Rooms, Challenges, Today, 7 days, 30 days, last events); it
 asks for the token once. Data: `/monitor/api/live`, `/monitor/api/rooms`, `/monitor/api/ghosts`
 (`/<code>` for one with all its ghosts), `/monitor/api/summary?range=day|7d|30d`,
-`/monitor/api/events?n=`, with `Authorization: Bearer <MONITOR_TOKEN>`. On Cloudflare the token
-is a secret: `npx wrangler secret put MONITOR_TOKEN`. Use a long random one (`openssl rand -hex 32`):
-it opens everything the server keeps.
+`/monitor/api/events?n=`, with `Authorization: Bearer <MONITOR_TOKEN>`. The page also takes away a
+challenge, one of its ghosts, or an open room (a second press confirms): `DELETE` on
+`/monitor/api/ghosts/<code>`, `/monitor/api/ghosts/<code>/runs/<id>`, `/monitor/api/rooms/<code>`.
+On Cloudflare the token is a secret: `npx wrangler secret put MONITOR_TOKEN`. Use a long random one
+(`openssl rand -hex 32`): it opens everything the server keeps, and deletes it.
 
 ## Cloudflare settings
 

@@ -13,7 +13,7 @@ import { Ghosts } from '../core/ghosts';
 import { Hub } from '../core/hub';
 import { Lobby } from '../core/lobby';
 import { Monitor, type Sql } from '../core/monitor';
-import { monitorRequest, type ApiAnswer } from '../core/monitor-api';
+import { monitorCall, type ApiAnswer } from '../core/monitor-api';
 import type { CloseReason } from '../core/protocol';
 import { Room, type RoomPort, type Socket } from '../core/room';
 
@@ -109,6 +109,12 @@ export function startServer(o: BunServerOptions): RunningServer {
     return respond(ghostAnswer(r === null ? { refused: 'not_found' } : 'refused' in r ? hub.ghosts.refuse(r.refused) : await hub.ghosts.handle(r, ip)));
   };
 
+  const closeRoom = async (code: string): Promise<boolean> => {
+    const room = rooms.get(code);
+    room?.remove();
+    return room !== undefined;
+  };
+
   const server = Bun.serve<Conn>({
     port: o.port ?? 8787,
     hostname: o.host ?? '127.0.0.1',
@@ -130,8 +136,8 @@ export function startServer(o: BunServerOptions): RunningServer {
         const data: Conn = { code, key: url.searchParams.get('key'), version: Number(url.searchParams.get('v')), ...(limited ? { refused: 'limit' as const } : {}) };
         return srv.upgrade(req, { data }) ? undefined : respond({ status: 400, type: 'text/plain', body: 'upgrade' });
       }
-      const answer = req.method === 'GET' ? monitorRequest(url.pathname, n => url.searchParams.get(n), req.headers.get('authorization'), () => hub, o.monitorToken) : null;
-      return respond(answer ?? { status: 404, type: 'application/json', body: '{"error":"not_found"}' });
+      return monitorCall(req.method, url.pathname, n => url.searchParams.get(n), req.headers.get('authorization'), () => hub, o.monitorToken, closeRoom)
+        .then(answer => respond(answer ?? { status: 404, type: 'application/json', body: '{"error":"not_found"}' }));
     },
     websocket: {
       // A little over the room's limit, so the room itself refuses with its reason.

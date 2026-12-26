@@ -65,3 +65,58 @@ test('AC-17, AC-18: the challenges and their ghosts, with a name that tries to r
   // Without the token, nothing.
   expect((await fetch(`${server.url}/monitor/api/ghosts`)).status).toBe(401);
 });
+
+test('AC-19: a ghost, a challenge and a room are taken away with a second press, on a phone', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const { code } = await (await post('/ghosts', {
+    guid: guid(11), name: 'Marta', figure: 'goose', game: '1.5', setup: 'openoca@1.0.0:quiz:quiz-challenge:openoca:p1~0a1b2c3d',
+    questions, check: '0123456789abcdef', moves: '01230', ms: [4200, 6100, 3300, 9800, 2500],
+  })).json() as { code: string };
+  await post(`/ghosts/${code}/start`, { guid: guid(12), name: 'Rude', figure: 'fox' });
+  await post(`/ghosts/${code}/start`, { guid: guid(13), name: 'Ugo', figure: 'fox' });
+  const room = await (await fetch(`${server.url}/rooms`, { method: 'POST' })).json() as { code: string; hostKey: string };
+  const host = new WebSocket(`${server.url.replace(/^http/, 'ws')}/rooms/${room.code}?key=${room.hostKey}&v=1`);
+  await new Promise(resolve => host.addEventListener('message', resolve, { once: true }));
+
+  await page.goto(`${server.url}/monitor`);
+  await page.getByPlaceholder('Monitor token').fill(TOKEN);
+  await page.getByRole('button', { name: 'Open' }).click();
+  await page.getByRole('button', { name: 'Challenges' }).click();
+  await page.getByRole('cell', { name: code }).click();
+  const row = (name: string) => page.locator('#view tr').filter({ hasText: name });
+  await expect(row('Marta').locator('.del')).toHaveCount(0); // the launcher's goes with the challenge
+
+  // The first press only asks, and asking for another thing forgets it.
+  const rude = row('Rude').locator('.del'), whole = page.getByRole('button', { name: 'Delete the challenge' });
+  await rude.click();
+  await expect(rude).toHaveText('Delete this ghost?');
+  await expect(rude).toBeInViewport({ ratio: 1 }); // with the name beside it, without scrolling the table
+  await expect(row('Rude').getByText('Rude')).toBeInViewport({ ratio: 0.95 });
+  await page.screenshot({ path: 'production/qa/evidence/monitor-delete-phone-2026-12-26.png' });
+  await whole.click();
+  await expect(rude).toHaveText('Delete');
+  await rude.click();
+  await rude.click();
+  await expect(row('Rude')).toHaveCount(0);
+  await expect(row('Ugo')).toHaveCount(1);
+  expect(await (await fetch(`${server.url}/ghosts/${code}`)).text()).not.toContain('Rude');
+
+  await whole.click();
+  await page.locator('#view .bar .del.sure').click();
+  await expect(page.getByText('Newest first; choose one to see its ghosts.')).toBeVisible();
+  await expect(row(code)).toHaveCount(0);
+  expect((await fetch(`${server.url}/ghosts/${code}`)).status).toBe(404);
+
+  await page.getByRole('button', { name: 'Rooms' }).click();
+  const close = row(room.code).locator('.del');
+  await close.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'production/qa/evidence/monitor-rooms-phone-2026-12-26.png' });
+  const told = new Promise<string>(resolve => host.addEventListener('message', e => resolve(String(e.data)), { once: true }));
+  await close.click();
+  await expect(close).toHaveText('Close it for everyone?');
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.click();
+  expect(JSON.parse(await told)).toEqual({ r: 'closed', reason: 'removed' });
+  await expect(row(room.code)).toHaveCount(0);
+  await page.context().close();
+});

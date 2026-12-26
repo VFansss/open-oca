@@ -1,5 +1,5 @@
 // The challenges the server keeps (GDD 33 AC-05, AC-06, AC-09, AC-12, AC-16; ADR-0015 decisions
-// 6–9 and 15), one test for each attack of the decision's table.
+// 6–9, 15 and 17), one test for each attack of the decision's table.
 import { describe, expect, it } from 'vitest';
 import type { GhostRow, GhostView } from '../../src/core/ghost-protocol';
 import type { GhostResult } from '../../src/core/ghosts';
@@ -233,6 +233,63 @@ describe('limits', () => {
     for (let i = 0; i < 3; i++) await s.read('ZZZZZZ');
     expect(s.monitor.summary('day').totals).toMatchObject({ ghost_new: 1, ghost_refused: 3, 'ghost_refused.not_found': 3 });
     expect(s.monitor.recent(100).map(e => e.kind)).toEqual(['ghost_new']);
+  });
+});
+
+describe('deleted from the monitor (decision 17, AC-19)', () => {
+  const ghostOf = (s: Awaited<ReturnType<typeof setup>>, name: string) => s.ghosts.detail(s.code)!.runs.find(r => r.name === name)!.id;
+  /** Every row the database still keeps for a challenge. */
+  const kept = (s: Awaited<ReturnType<typeof setup>>) => ['ghosts', 'ghost_runs', 'ghost_removed'].map(t => Number(s.sql.exec(`SELECT COUNT(*) AS n FROM ${t} WHERE code = ?`, s.code)[0].n));
+
+  it('a challenge goes with all its ghosts, and its link says it is not there', async () => {
+    const s = await setup();
+    await s.start(2); await s.start(3);
+    s.ghosts.removeRun(s.code, ghostOf(s, 'P3'));
+    expect(s.ghosts.remove(s.code)).toBe(true);
+    expect(kept(s)).toEqual([0, 0, 0]);
+    expect(await s.read()).toEqual({ refused: 'not_found' });
+    expect(await s.finish(2)).toEqual({ refused: 'not_found' });
+    expect(s.ghosts.remove(s.code)).toBe(false);
+  });
+
+  it('one ghost goes with its name and answers; the others stay, and its player has still used the attempt', async () => {
+    const s = await setup();
+    await s.start(2, 'Rude'); s.clock.advance(60_000); await s.finish(2);
+    await s.start(3);
+    expect(s.ghosts.removeRun(s.code, ghostOf(s, 'Rude'))).toBe('deleted');
+    expect(s.rows(await s.read()).map(r => r.name)).toEqual(['Anna', 'P3']);
+    expect(JSON.stringify(s.sql.exec('SELECT * FROM ghost_runs')) + JSON.stringify(s.monitor.recent(100))).not.toContain('Rude');
+    expect(await s.start(2)).toEqual({ refused: 'already_played' });
+    expect(s.rows(await s.board(2)).some(r => r.you || r.answers)).toBe(false);
+  });
+
+  it('a ghost deleted while it plays cannot finish', async () => {
+    const s = await setup();
+    await s.start(2);
+    s.ghosts.removeRun(s.code, ghostOf(s, 'P2'));
+    expect(await s.finish(2)).toEqual({ refused: 'not_started' });
+  });
+
+  it('the launcher\'s ghost goes only with the challenge; a ghost that is not there is said so', async () => {
+    const s = await setup();
+    await s.start(2);
+    const id = ghostOf(s, 'P2');
+    expect(s.ghosts.removeRun(s.code, ghostOf(s, 'Anna'))).toBe('launcher');
+    expect(s.ghosts.removeRun(s.code, id)).toBe('deleted');
+    s.clock.advance(1000);
+    await s.start(3); // takes the row number the deleted one had
+    expect(s.ghosts.removeRun(s.code, id)).toBe('not_found');
+    expect(s.rows(await s.read()).map(r => r.name)).toEqual(['Anna', 'P3']);
+  });
+
+  it('past its time nothing is left of who was deleted either (AC-12)', async () => {
+    const s = await setup();
+    await s.start(2);
+    s.ghosts.removeRun(s.code, ghostOf(s, 'P2'));
+    expect(kept(s)).toEqual([1, 1, 1]);
+    s.clock.advance(21 * DAY);
+    s.ghosts.sweep();
+    expect(kept(s)).toEqual([0, 0, 0]);
   });
 });
 

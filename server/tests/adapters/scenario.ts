@@ -52,8 +52,8 @@ export async function relayRoundTrip(http: string, version: number): Promise<voi
 }
 
 /** A room that does not exist: the guest is told why. */
-export async function missingRoom(http: string, version: number): Promise<void> {
-  const guest = await client(`${http.replace(/^http/, 'ws')}/rooms/ZZZZZZ?v=${version}`);
+export async function missingRoom(http: string, version: number, code = 'ZZZZZZ'): Promise<void> {
+  const guest = await client(`${http.replace(/^http/, 'ws')}/rooms/${code}?v=${version}`);
   expect(await guest.next('closed')).toEqual({ r: 'closed', reason: 'not_found' });
 }
 
@@ -161,4 +161,38 @@ export async function ghostExpires(http: string): Promise<void> {
   await expect.poll(async () => ((await monitor(http, 'summary?range=day')).totals as Record<string, number>).ghost_expired ?? 0, { timeout: 15_000, interval: 1000 }).toBeGreaterThan(0);
   expect((await fetch(`${http}/ghosts/${code}`)).status).toBe(404);
   expect((await fetch(`${http}/monitor/api/ghosts/${code}`, { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(404);
+}
+
+/** GDD 33 AC-19: from the monitor a ghost, a challenge and an open room are taken away; without the token nothing is. */
+export async function monitorDeletes(http: string, version: number): Promise<void> {
+  const del = async (path: string, token = TOKEN): Promise<number> => (await fetch(`${http}/monitor/api/${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status;
+  const { code } = await (await post(`${http}/ghosts`, newGhost({ guid: guid(6) }))).json() as { code: string };
+  const url = `${http}/ghosts/${code}`;
+  await post(`${url}/start`, { guid: guid(7), name: 'Rude', figure: 'fox' });
+  const runs = (await monitor(http, `ghosts/${code}`)).runs as { id: string; name: string }[];
+  const ghost = `ghosts/${code}/runs/${runs.find(r => r.name === 'Rude')!.id}`;
+  expect(await del(ghost, 'wrong')).toBe(401);
+  expect(await del(`ghosts/${code}`, 'wrong')).toBe(401);
+  expect(await (await fetch(url)).text()).toContain('Rude');
+  expect(await del(ghost)).toBe(200);
+  expect(await (await fetch(url)).text()).not.toContain('Rude');
+  expect((await post(`${url}/start`, { guid: guid(7), name: 'Rude', figure: 'fox' })).status).toBe(409);
+  expect(await del(`ghosts/${code}`)).toBe(200);
+  expect((await fetch(url)).status).toBe(404);
+  expect(await del(`ghosts/${code}`)).toBe(404);
+
+  const room = await (await fetch(`${http}/rooms`, { method: 'POST' })).json() as { code: string; hostKey: string };
+  const ws = `${http.replace(/^http/, 'ws')}/rooms/${room.code}`;
+  const host = await client(`${ws}?key=${room.hostKey}&v=${version}`);
+  await host.next('hello');
+  const guest = await client(`${ws}?v=${version}`);
+  await guest.next('hello');
+  host.send({ r: 'list', listing: { host: 'Rude', ruleset: 'classic', title: 'Classic', free: 2, players: 1, inMatch: false } });
+  await expect.poll(async () => JSON.stringify(await monitor(http, 'rooms')), { timeout: 5000 }).toContain('Rude');
+  expect(await del(`rooms/${room.code}`)).toBe(200);
+  for (const c of [host, guest]) expect(await c.next('closed')).toEqual({ r: 'closed', reason: 'removed' });
+  expect(await (await fetch(`${http}/lobbies`)).text()).not.toContain(room.code);
+  expect(JSON.stringify(await monitor(http, 'rooms'))).not.toContain(room.code);
+  await missingRoom(http, version, room.code);
+  expect(await del(`rooms/${room.code}`)).toBe(404);
 }

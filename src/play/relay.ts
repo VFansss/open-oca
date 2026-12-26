@@ -35,7 +35,7 @@ export type OpenSocket = (url: string) => SocketLike;
 
 /** Why the relay is not (or no longer) there, as a ui_strings key. */
 export const RELAY_ERRORS = [
-  'online_no_server', 'online_unreachable', 'online_busy', 'online_limit', 'online_version', 'online_expired', 'online_error',
+  'online_no_server', 'online_unreachable', 'online_busy', 'online_limit', 'online_version', 'online_expired', 'online_removed', 'online_error',
   'join_not_found', 'join_full', 'join_closed', 'join_lost',
 ] as const;
 export type RelayError = typeof RELAY_ERRORS[number];
@@ -47,6 +47,7 @@ export function relayError(reason: string, wasOpen: boolean): RelayError {
   switch (reason) {
     case 'host_left': return 'join_closed';
     case 'expired': case 'idle': return 'online_expired';
+    case 'removed': return 'online_removed';
     case 'full': return 'join_full';
     case 'not_found': return 'join_not_found';
     case 'limit': return 'online_limit';
