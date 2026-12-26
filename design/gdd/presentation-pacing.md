@@ -112,7 +112,9 @@ tempo di lettura: era il blocco di 10–28 secondi visto nella prova del
 
 **7. Pausa.** In una partita locale la pausa (GDD 22) ferma il controller: il
 tempo non scorre, l'IA non agisce, il regista non accetta azioni. In rete (VS)
-la pausa apre solo il menu e la partita continua.
+la pausa apre solo il menu e la partita continua. La **pausa per tutti** di chi ospita
+([room-roles.md](room-roles.md), GDD 28) ferma il controller di ogni schermo come in
+locale, e lo fa ripartire dopo 3 secondi da dov'era (`src/play/match-hold.ts`).
 
 **8. Lo stato mostrato.** HUD, timeline e pedine si aggiornano con gli eventi
 mostrati, non con lo stato del regista. Esempio: la casella di un giocatore
@@ -224,7 +226,7 @@ I tempi delle card sono nel GDD 9.
 **A monte:** 1 Regista, 5 Localizzazione, 25 Impostazioni (turbo).
 
 **A valle:** 12 IA, 17 Rendering, 18 Telecamera, 20 Timeline, 21 HUD, 22
-Schermate (pausa), 24 Accessibilità (VS).
+Schermate (pausa), 24 Accessibilità (VS), 28 Ruoli (la pausa per tutti).
 
 ## Visual/Audio Requirements
 

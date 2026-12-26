@@ -12,6 +12,7 @@ import { audioContext, clock, install, manual, params, patchPack, seedFrom } fro
 import { MatchController, type Hold, type NetHooks } from './play/match-controller';
 import { realWatch, type StartWatch } from './play/stopwatch';
 import { StallWatch } from './play/stall';
+import { MatchHold } from './play/match-hold';
 import { comebackToken } from './play/comeback';
 import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from './play/lobbies';
 import { standInAction } from './game/ai';
@@ -285,7 +286,8 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onSkip: () => controller?.skip(),
   onTurbo: () => toggleTurbo(),
   onPause: () => setPaused(true),
-  onResume: () => setPaused(false),
+  onResume: () => { if (holding()) pauseForAll(false); else setPaused(false); },
+  onPauseAll: () => pauseForAll(true),
   onOpenRoom: () => {
     setPaused(false);
     if (onlineGuest) { guestRoomOpen = true; showJoinScreen(); return; }
@@ -343,7 +345,7 @@ function openOptions(): void {
 function closeOptions(): void {
   if (hud.optionsFrom === 'pause') {
     hud.closeOptions();
-    showPause(true);
+    showPause();
   } else toMenu();
 }
 
@@ -965,17 +967,63 @@ const matchSeconds = (): number => matchSteps * STEP;
  */
 const pauseStopsMatch = (): boolean => !onlineHost && !onlineGuest;
 
-/** Draws the pause menu, or hides it; in a ghost challenge it says what leaving costs (GDD 33 rule 8). */
-function showPause(on: boolean): void {
-  hud.showPauseMenu(on, pauseStopsMatch(), matchSeconds(), onlineHost !== null || onlineGuest !== null,
-    race ? i18n.t(race.code ? 'ghost_quit_accept' : 'ghost_quit_launch') : null);
+/** The pause for everyone on this screen (GDD 28); null in a match that is not over the network. */
+let roomHold: MatchHold | null = null;
+/** True while the match is paused for everyone, or about to go on. */
+const holding = (): boolean => scene === 'play' && roomHold !== null && roomHold.state !== 'running';
+/** True while nothing on the table moves: a local pause, or everyone's. */
+const tableStill = (): boolean => (paused && pauseStopsMatch()) || holding();
+
+/**
+ * Draws the pause menu as it is now, or hides it: the player's own, or everyone's, which waits
+ * under an open room (GDD 28 rules 4 and 8). In a ghost challenge it says what leaving costs (GDD 33 rule 8).
+ */
+function showPause(): void {
+  const all = holding() && roomHold!.state === 'held';
+  const on = scene === 'play' && (all ? !roomInMatch && !hud.joinShown : paused && !holding());
+  if (!on) { hud.showPauseMenu(null); return; }
+  hud.showPauseMenu({
+    stopped: pauseStopsMatch(), seconds: matchSeconds(), room: onlineHost !== null || onlineGuest !== null,
+    challenge: race ? i18n.t(race.code ? 'ghost_quit_accept' : 'ghost_quit_launch') : null,
+    all: !all ? null : onlineHost ? 'host' : 'guest',
+    offerAll: !all && onlineHost !== null && director?.phase !== 'over',
+  });
+  hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
 }
 
-/** Opens or closes the pause menu, in a match only. */
+/** Opens or closes the player's own pause menu, in a match only. */
 function setPaused(on: boolean): void {
   paused = on && scene === 'play';
-  showPause(paused);
-  if (paused) hud.setMusicQuick(musicOn ? settings.value.music_volume : 0);
+  showPause();
+}
+
+/** Who hosts stops the match on every screen, or lets it go on (GDD 28 rules 2 and 7). */
+function pauseForAll(on: boolean): void {
+  const d = director;
+  if (!onlineHost || !d || scene !== 'play' || d.phase === 'over' || (d.phase === 'paused') === on) return;
+  d.act({ type: 'command', by: 'host', command: { kind: on ? 'pause' : 'resume' } });
+  onlineHost.flush();
+  paused = false;
+  showPause();
+}
+
+/** The pause for everyone began, is about to end, or is over: this screen says so (GDD 28 rules 4, 5, 7 and 8). */
+function showHold(): void {
+  if (holding()) {
+    hud.setNudge(null);
+    hud.closeMatchInfo();
+    if (hud.optionsFrom === 'pause') hud.closeOptions();
+  }
+  hud.setHeld(holding(), roomHold!.count, onlineHost !== null);
+  showPause();
+}
+
+/** Esc and P in a pause for everyone: they close what is open over it; then only who hosts goes on, or stops the countdown. */
+function holdKey(): void {
+  if (hud.optionsFrom === 'pause') closeOptions();
+  else if (roomInMatch) closeRoomInMatch();
+  else if (hud.joinShown) closeJoinInMatch();
+  else pauseForAll(roomHold!.state !== 'held');
 }
 
 const nameOf = (id: string): string => seats.find(s => s.id === id)?.name ?? id;
@@ -1308,6 +1356,9 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.updatePlayers(shownRows.rows, null);
   updateTimeline();
   scene = 'play';
+  roomHold = playingOnline() ? new MatchHold(config.network, d.phase === 'paused') : null;
+  hud.setHeld(false);
+  showPause();
   tone(523, 0.12);
 }
 
@@ -1705,8 +1756,16 @@ function showRoom(): void {
     onSeat: (guest, seat) => { h.session.seat(guest, seat); },
     onStandIn: (seat, on) => { h.session.standIn(seat, on); showRoom(); },
     onKick: seat => { if (h.session.kick(seat)) h.flush(); showRoom(); },
-    onBack: () => { roomInMatch = false; hud.hideScreen(); },
+    onBack: () => closeRoomInMatch(),
   });
+  if (holding()) showPause();
+}
+
+/** Closes the room the host has open over the match, back to the table or to everyone's pause. */
+function closeRoomInMatch(): void {
+  roomInMatch = false;
+  hud.hideScreen();
+  if (holding()) showPause();
 }
 
 /** Leaves any online room: the guests or the host are told, the links closed. */
@@ -1890,7 +1949,10 @@ function showJoinScreen(): void {
   const offer = st === 'playing' && g.session.seat === null && watchRoom && g.session.seats.some(s => s.open);
   if ((scene === 'play' || scene === 'results') && (error || st === 'room')) { scene = 'join'; offTable(); }
   const over = scene === 'play' && (offer || guestRoomOpen);
-  if (scene !== 'join' && !over) { if (scene === 'play' && !offer && hud.joinShown) hud.hideScreen(); return; }
+  if (scene !== 'join' && !over) {
+    if (scene === 'play' && !offer && hud.joinShown) { hud.hideScreen(); if (holding()) showPause(); }
+    return;
+  }
   const state = error ? 'error' : !g.started ? 'ask' : st === 'room' || st === 'playing' ? 'room' : 'connecting';
   const you = g.session.you;
   const mine = state === 'room' && you !== null ? g.session.seats.findIndex(s => s.guest === you) : -1;
@@ -1910,16 +1972,19 @@ function showJoinScreen(): void {
     onSit: seat => g.sit(seat),
     onStand: () => g.stand(),
     onBack: () => {
-      if (over) {
-        // From the pause menu the room only closes; offered for a seat, it is not offered again.
-        if (guestRoomOpen) guestRoomOpen = false; else watchRoom = false;
-        hud.hideScreen();
-        return;
-      }
+      if (over) { closeJoinInMatch(); return; }
       history.replaceState(null, '', location.href.split('#')[0]);
       toMenu();
     },
   });
+  if (holding()) showPause();
+}
+
+/** Closes the room a guest has open over the match: from the pause menu it only closes; offered for a seat, it is not offered again. */
+function closeJoinInMatch(): void {
+  if (guestRoomOpen) guestRoomOpen = false; else watchRoom = false;
+  hud.hideScreen();
+  if (holding()) showPause();
 }
 
 /** The number of a room seat (`p2` → 2), or `fallback`. */
@@ -2565,8 +2630,12 @@ function step(): void {
     if (pressed('Enter') && !buttonFocused() && !challenges.result) toLobby();
   } else if (scene === 'play') {
     const c = controller!, d = director!;
+    const wait = roomHold?.step(STEP, d.phase === 'paused');
+    if (wait?.changed) showHold();
+    if (wait?.alive) onlineHost?.session.roomChanged(); // the server closes a silent room (GDD 28 rule 10)
+    if (holding()) { if (pressed('Escape') || pressed('KeyP')) holdKey(); }
     // Esc over the options closes them, back to the pause menu (GDD 23 rule 6).
-    if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
+    else if (pressed('Escape') && hud.optionsFrom === 'pause') closeOptions();
     // Esc on a card's players goes back to its options (GDD 35 rule 13).
     else if (pressed('Escape') && !paused && hud.targetBack()) { /* back to the options */ }
     // Esc lowers the raised card (GDD 36 rule 9).
@@ -2581,7 +2650,16 @@ function step(): void {
     if (hud.matchInfoShown) hud.setMatchInfoTime(matchSeconds());
     if (paused && race) { c.tickPaused(); showRace(); } // the clock of an open question does not stop (GDD 33 rule 5)
     if (paused && pauseStopsMatch()) { hit.clear(); return; } // nothing moves: not the match, the pawns, the die or the messages
-    if (!paused && !roomInMatch) playInput(c, d);
+    // A pause for everyone (GDD 28 rules 3 and 6): the table stands still, the room goes on.
+    if (wait?.still) {
+      onlineHost?.flush();
+      hud.setSpectators(spectators());
+      hud.setHeld(true, roomHold!.count, onlineHost !== null);
+      hud.update(STEP);
+      hit.clear();
+      return;
+    }
+    if (!paused && !roomInMatch && !holding()) playInput(c, d);
     matchSteps++;
     tickDayClock(d);
     c.step(STEP);
@@ -2651,9 +2729,9 @@ function performanceOn(): void {
 function draw(dt = 0): void {
   judgeChallenges();
   if (!board) return;
-  if (scene === 'play' && !paused && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
+  if (scene === 'play' && !paused && !holding() && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
-  const idle = !board.busy && dieTimer <= 0 && dragX === null && touches.size < 2;
+  const idle = (tableStill() || (!board.busy && dieTimer <= 0)) && dragX === null && touches.size < 2;
   const due = drawDue(idle, sinceDraw, config.performance.idleFps);
   const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
   if (reading && settings.value.show_fps) hud.showFps(reading);
@@ -2734,6 +2812,8 @@ install({
       // GDD 33: the challenge being played, or its result and what the server said of it.
       race: race ? { code: race.code, ...raceAt, total: race.challenge.questions.length, ms: controller?.answeringMs ?? 0, ghosts: race.runs.length, order: race.challenge.questions } : null,
       get ghosts() { return board?.ghostLooks ?? null; },
+      // GDD 28: the pause for everyone on this screen.
+      roomHold: roomHold ? { state: roomHold.state, count: roomHold.count } : null,
       ghostResult: challenges.result ? { state: challenges.result.state, code: challenges.result.code, rows: challenges.result.board.length } : null,
       // GDD 35 rule 27b: the tiles' states on the table.
       tileLooks: board?.tileLooks ?? null,

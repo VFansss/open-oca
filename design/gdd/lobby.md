@@ -277,8 +277,8 @@ posti → 5 IA.
 Ruleset (Modalità, Regolamento, limiti dei giocatori, "· N eventi" accanto al
 tema: [modes-rulesets.md](modes-rulesets.md) regola 28), 25 Impostazioni, 32 Temi.
 
-**A valle:** 1 Regista (i giocatori), 22 Schermate, 6 Rete e 28 Ruoli (VS,
-Alpha).
+**A valle:** 1 Regista (i giocatori), 22 Schermate, 6 Rete (VS) e 28 Ruoli
+([room-roles.md](room-roles.md), Alpha).
 
 **Rete (6), 2026-12-13:** un posto può essere **Online** (un amico su un
 altro dispositivo), quando un ospite lo prende. Dal 2026-12-20 la sua pillola dice

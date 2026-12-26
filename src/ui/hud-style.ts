@@ -71,11 +71,19 @@ export const HUD_CSS = `
 .menu .panel, .sheet .panel { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .menu .panel h2, .sheet .panel h2 { margin: 0; }
 /* "Pause" at the top left, on the line of the corner's buttons: centred, it went under them on a phone (2026-12-25). */
-.menu .panel h2 { align-self: flex-start; line-height: 44px; margin: -14px 0 0 -12px; }
+.menu .panel h2 { display: flex; flex-wrap: wrap-reverse; white-space: nowrap; line-height: 44px; margin: -14px 0 0 -12px; }
+/* The room of the corner's three buttons: a title too long for what is left goes on the line below them. */
+.menu .panel h2::after { content: ''; margin-left: auto; width: 136px; height: 40px; }
 .menu .panel .sub { margin: 0 0 4px; }
-.menu .quit, .menu .options, .menu .openroom { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
+.menu .quit, .menu .options, .menu .openroom, .menu .pauseall, .resuming .pauseall { border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink2); font-size: 17px; font-weight: 600; padding: 10px 20px; }
 .nudge { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; pointer-events: auto; background: var(--panel); border: 2px solid var(--line2); border-radius: 16px; box-shadow: 0 10px 30px rgba(70,55,60,.3); padding: 12px 16px; display: flex; align-items: center; gap: 14px; max-width: calc(var(--vw) - 24px); }
 .nudge p { margin: 0; font-weight: 600; }
+/* The match paused for everyone (GDD 28 rules 5 and 7): the question is not there to think about, nor in the log. */
+[data-held] :is(.card, .detail, .actions, .hand, .played, .eventlog, .focus, .nudge) { visibility: hidden; }
+.resuming { z-index: 50; }
+.resuming .panel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.resuming small { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.resuming .num { font: 800 96px/1 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
 .nudge .primary { white-space: nowrap; font-size: 15px; padding: 8px 16px; }
 @media (max-width: 560px) { .nudge { flex-direction: column; gap: 8px; bottom: 150px; text-align: center; } }
 .card .who.waiting { font-style: italic; }

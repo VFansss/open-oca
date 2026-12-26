@@ -26,10 +26,10 @@ rinforzare, non ripartire da zero.
 Audio 1, Meta 3. Priorità: MVP 24, Vertical Slice 6 (con quiz e coop), Alpha 4,
 Full Vision 2.
 
-**Stato al 2026-12-25:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
+**Stato al 2026-12-26:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
 2026-12-25 (`production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`).
-Per l'Alpha restano 33 Ghost (progettato) e 28 Ruoli (da progettare); per la Full
-Vision 15 Endless e 29 Lancio dell'oca master.
+Per l'Alpha 33 Ghost e 28 Ruoli sono progettati e costruiti (2026-12-26); per la Full
+Vision restano 15 Endless e 29 Lancio dell'oca master.
 
 ### I sistemi in breve
 
@@ -166,7 +166,7 @@ Vision 15 Endless e 29 Lancio dell'oca master.
 | 25 | Impostazioni e profilo locale (inferred) | Persistence | MVP | Designed | [settings.md](settings.md) | — |
 | 26 | Pipeline degli asset e licenze | Meta | MVP | Designed | [asset-pipeline.md](asset-pipeline.md) | 2 |
 | 27 | Prestazioni e budget mobile (inferred) | Meta | MVP | Designed | [performance.md](performance.md) | 25, 26 |
-| 28 | Ruoli e amministrazione della stanza | Gameplay | Alpha | Not Started | — | 6, 13 |
+| 28 | Ruoli e amministrazione della stanza | Gameplay | Alpha | Designed | [room-roles.md](room-roles.md) | 6, 13 |
 | 29 | Lancio di eventi dell'oca master | Gameplay | Full Vision | Not Started | — | 1, 10, 28 |
 | 30 | Ritmo di presentazione | UI | MVP | Designed | [presentation-pacing.md](presentation-pacing.md) | 1, 5, 25 |
 | 31 | Lobby e configurazione partita | UI | MVP | Designed | [lobby.md](lobby.md) | 3, 5, 13, 25 |

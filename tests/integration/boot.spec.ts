@@ -773,6 +773,7 @@ test('the pause button stops the whole match until Resume, and Esc does the same
   // Act: open the menu in the middle of the roll, then let a lot of time pass.
   await pause.click();
   await expect(page.locator('.menu .resume')).toHaveText('Resume');
+  await expect(page.locator('.menu .pauseall')).toBeHidden(); // only online (GDD 28 AC-09)
   await expect(page.locator('.menu .quit')).toHaveText('Back to the main menu');
   const snap = (): Promise<string> => page.evaluate(() => {
     const s = window.game!.state as { hold: unknown; match: { players: unknown } };

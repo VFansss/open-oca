@@ -215,6 +215,61 @@ describe('HostSession and GuestSession', () => {
     expect(watcher.match!.hash).toBe(started.director.hash);
   });
 
+  describe('the pause for everyone (GDD 28)', () => {
+    const command = (d: Director, kind: 'pause' | 'resume'): boolean => d.act({ type: 'command', by: 'host', command: { kind } });
+
+    it('reaches every guest, and the match ends on one hash once it goes on (rules 3 and 9)', () => {
+      const r = startedRoom();
+      expect(command(r.director, 'pause')).toBe(true);
+      r.host.flush(); r.deliver();
+      expect([...r.guests.values()].map(g => [g.match!.phase, g.match!.actor])).toEqual([['paused', null], ['paused', null]]);
+      expect(command(r.director, 'resume')).toBe(true);
+      r.host.flush(); r.deliver();
+      playOut(r);
+      expect(r.director.phase).toBe('over');
+      expect([...r.guests.values()].map(g => g.match!.hash)).toEqual([r.director.hash, r.director.hash]);
+    });
+
+    it('refuses the move a guest sent while the pause was on its way, and lets it make it again (AC-07)', () => {
+      const r = startedRoom();
+      for (let i = 0; i < 100 && r.director.actor?.id !== 'b'; i++) playOut(r, 1);
+      const bea = on(r, 'b'), move = standInAction(bea.match!, AI)!;
+      expect(bea.act(move)).toBe(true); // sent, not arrived yet
+      command(r.director, 'pause');
+      const paused = r.director.log.length;
+      r.host.flush(); r.deliver();
+      expect(r.director.log.length).toBe(paused);
+      expect(bea.act(move)).toBe(false); // the match is paused here too
+      command(r.director, 'resume');
+      r.host.flush(); r.deliver();
+      expect(bea.act(move)).toBe(true);
+      r.deliver(); r.host.flush(); r.deliver();
+      expect(r.director.log.length).toBeGreaterThan(paused + 1);
+      expect(bea.match!.hash).toBe(r.director.hash);
+    });
+
+    it('is there for who comes in meanwhile, who sits and goes on with the others (AC-06)', () => {
+      const r = room(['g1', 'g2']);
+      r.guests.get('g1')!.hello('Bea'); r.deliver();
+      r.guests.get('g1')!.sit('b'); r.deliver();
+      const started: Room = { ...r, director: r.start() };
+      command(started.director, 'pause');
+      r.host.flush(); r.deliver();
+      const late = r.guests.get('g2')!;
+      late.hello('Carlo'); r.deliver();
+      expect(late.match!.phase).toBe('paused');
+      expect(late.match!.hash).toBe(started.director.hash);
+      late.sit('c'); r.host.flush(); r.deliver();
+      expect(late.seat).toBe('c');
+      expect(late.match!.phase).toBe('paused');
+      command(started.director, 'resume');
+      r.host.flush(); r.deliver();
+      playOut(started);
+      expect(started.director.phase).toBe('over');
+      expect(late.match!.hash).toBe(started.director.hash);
+    });
+  });
+
   it('refuses an action a guest signs for another seat, and the match does not change', () => {
     const r = startedRoom();
     const before = r.director.log.length;

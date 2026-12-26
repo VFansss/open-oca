@@ -871,6 +871,215 @@ test('the wise goose online: the same questions on both screens, the guest\'s co
   await guest.context().close();
 });
 
+// The pause for everyone (design/gdd/room-roles.md, GDD 28): who hosts stops the match in the
+// middle of a question, on every screen; a friend comes in meanwhile; the match goes on from the
+// same second, and every screen ends on one hash.
+interface Held { roomHold: { state: string; count: number | null } | null; paused: boolean }
+const held = async (p: Page): Promise<Held['roomHold']> => (await state(p) as State & Held).roomHold;
+const steps = (p: Page, n: number): Promise<void> => p.evaluate(k => window.game!.step(k, true), n);
+const key = (p: Page, code: string): Promise<void> => p.evaluate(c => { window.game!.press(c); window.game!.step(1, true); }, code);
+const PAUSE_SHOT = (name: string): string => `production/qa/evidence/online-pause-${name}-2026-12-26.png`;
+
+/** The host opens its menu and pauses the match for everyone; `guests` have heard of it. */
+async function pauseAll(host: Page, guests: Page[]): Promise<void> {
+  await host.locator('.menu .pauseall').click();
+  await steps(host, 1);
+  for (const g of guests) {
+    await expect.poll(async () => (await state(g)).match?.phase, { timeout: 10_000 }).toBe('paused');
+    await steps(g, 1);
+  }
+}
+
+test('the host pauses a quiz for everyone in the middle of a question, a friend comes in, and it goes on from the same second (GDD 28)', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const host = await hostCtx.newPage();
+  const hostErrors = errorsOf(host);
+  let sent = 0;
+  host.on('websocket', ws => ws.on('framesent', () => { sent++; }));
+  await host.goto(build('scene=online-lobby&manual=1&ai=1&seed=11&lang=en'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  const link = await roomLink(host, '.lobby');
+  await host.locator('.lobby .change').click();
+  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .next').click();
+  const guest = await joinRoom(browser, link, 'Bea');
+  const guestErrors = errorsOf(guest);
+  await guest.locator('.join .sit[data-seat="p2"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p2'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+
+  // The guest's question is open, its countdown under way.
+  const question = guest.locator('.card.question:not(.hidden) .opts button:not([disabled])');
+  for (let i = 0; i < 600 && await question.count() === 0; i++) await Promise.all([play(host), play(guest)]);
+  await expect(question.first()).toBeVisible();
+  await steps(guest, 60);
+  const secs = await guest.locator('.card.question .secs').textContent();
+  expect(Number(secs)).toBeGreaterThan(1);
+
+  // AC-02: only who hosts is offered the pause.
+  await key(guest, 'Escape');
+  await expect(guest.locator('.menu h2')).toHaveText('Pause');
+  await expect(guest.locator('.menu .pauseall')).toBeHidden();
+  await key(host, 'Escape');
+  await expect(host.locator('.menu .pauseall')).toBeVisible();
+  await host.screenshot({ path: PAUSE_SHOT('menu-host') });
+
+  // AC-01, AC-03: both read it, nothing moves for a minute, the question is off the screen.
+  await pauseAll(host, [guest]);
+  for (const p of [host, guest]) {
+    await expect(p.locator('.menu h2')).toHaveText('Match paused');
+    await expect(p.locator('.menu .pauseall')).toBeHidden();
+    await expect(p.locator('.card.question')).toBeHidden();
+  }
+  await expect(host.locator('.menu .resume')).toHaveText('Resume for everyone');
+  await expect(host.locator('.menu .resume')).toBeFocused();
+  await expect(guest.locator('.menu .resume')).toBeHidden();
+  await expect(guest.locator('.menu .options')).toBeFocused();
+  const still = async (p: Page): Promise<string> => { const s = await state(p) as State & { seconds: number }; return JSON.stringify([s.shown, s.logLength, s.hash, s.seconds]); };
+  const before = [await still(host), await still(guest)];
+  await Promise.all([steps(host, 3600), steps(guest, 3600)]);
+  expect([await still(host), await still(guest)]).toEqual(before);
+  await host.screenshot({ path: PAUSE_SHOT('host') });
+  await guest.screenshot({ path: PAUSE_SHOT('guest') });
+  // The guest's keys do nothing, but its options open, and Esc comes back to the pause.
+  await key(guest, 'Escape');
+  await expect(guest.locator('.menu h2')).toHaveText('Match paused');
+  await guest.locator('.menu .options').click();
+  await expect(guest.locator('.menu')).toBeHidden();
+  await key(guest, 'Escape');
+  await expect(guest.locator('.menu h2')).toHaveText('Match paused');
+
+  // AC-06: a friend comes in: the room to sit down, and the pause under it.
+  const late = await joinRoom(browser, link, 'Carlo');
+  await expect.poll(async () => (await state(late)).scene, { timeout: 20_000 }).toBe('play');
+  await steps(late, 90);
+  expect(await held(late)).toEqual({ state: 'held', count: null });
+  await late.locator('.join .back').click();
+  await expect(late.locator('.menu h2')).toHaveText('Match paused');
+  await late.screenshot({ path: PAUSE_SHOT('newcomer') });
+  expect((await state(late)).hash).toBe((await state(host)).hash);
+
+  // AC-08: the room is heard of while everyone waits (every 10 minutes; the server closes a silent one after 30).
+  await steps(host, 1);
+  const heard = sent;
+  await host.evaluate(() => window.game!.step(60 * 60 * 10 + 60, false));
+  await expect.poll(() => sent).toBeGreaterThan(heard);
+
+  // AC-04, AC-05: three, two, one; paused again halfway; then for good.
+  const all = [host, guest, late];
+  const goesOn = async (): Promise<void> => {
+    await host.locator('.menu .resume').click();
+    for (const p of [guest, late]) await expect.poll(async () => (await state(p)).match?.phase, { timeout: 10_000 }).not.toBe('paused');
+    for (const p of all) await steps(p, 1);
+  };
+  await goesOn();
+  for (const p of all) {
+    await expect(p.locator('.resuming .num')).toHaveText('3');
+    await expect(p.locator('.menu')).toBeHidden();
+    await expect(p.locator('.card.question')).toBeHidden();
+  }
+  await expect(guest.locator('.resuming .pauseall')).toBeHidden();
+  await host.screenshot({ path: PAUSE_SHOT('resume') });
+  for (const p of all) await steps(p, 60);
+  await expect(guest.locator('.resuming .num')).toHaveText('2');
+  await host.locator('.resuming .pauseall').click();
+  await steps(host, 1);
+  for (const p of [guest, late]) { await expect.poll(async () => (await state(p)).match?.phase, { timeout: 10_000 }).toBe('paused'); await steps(p, 1); }
+  for (const p of all) {
+    await expect(p.locator('.resuming')).toBeHidden();
+    await expect(p.locator('.menu h2')).toHaveText('Match paused');
+  }
+  await goesOn();
+  for (const p of all) await steps(p, 60 * 3);
+  for (const p of all) expect(await held(p)).toEqual({ state: 'running', count: null });
+  await expect(host.locator('.menu')).toBeHidden();
+  // Rule 8: the guest's own menu, open when the pause came, is there again; the question has its second.
+  await expect(guest.locator('.menu h2')).toHaveText('Pause');
+  await key(guest, 'Escape');
+  await expect(guest.locator('.menu')).toBeHidden();
+  await expect(guest.locator('.card.question .secs')).toHaveText(secs!);
+  await guest.screenshot({ path: PAUSE_SHOT('question-back') });
+
+  await playOut(host, guest);
+  await expect.poll(async () => (await state(late)).hash, { timeout: 20_000 }).toBe((await state(host)).hash);
+  expect(hostErrors).toEqual([]);
+  expect(guestErrors).toEqual([]);
+  await hostCtx.close();
+  await guest.context().close();
+  await late.context().close();
+});
+
+// GDD 28 AC-10: two phones in portrait, in Italian. A guest who drops out meanwhile opens the room to the host (edge case).
+test('on two phones in Italian the pause for everyone fits the screen, and a guest who drops out opens the room over it', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const phone = async (width: number, height: number): Promise<Page> =>
+    (await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, locale: 'it-IT' })).newPage();
+  const host = await phone(390, 664), guest = await phone(360, 640);
+  await host.goto(build('scene=online-lobby&manual=1&ai=2&seed=4&lang=it'));
+  await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
+  await guest.goto(await roomLink(host, '.lobby'));
+  await expect.poll(() => guest.evaluate(() => typeof window.game?.step)).toBe('function');
+  await guest.locator('.join .name').fill('Bea');
+  await guest.locator('.join .go').click();
+  await guest.locator('.join .sit[data-seat="p3"]').click();
+  await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
+  await hostStarts(host);
+  await expect.poll(async () => (await state(guest)).scene, { timeout: 20_000 }).toBe('play');
+  for (let i = 0; i < 40; i++) await Promise.all([play(host), play(guest)]);
+
+  /** Everything shown inside `panel` is inside the screen, side to side, and the panel scrolls nowhere. */
+  const fits = async (p: Page, panel: string): Promise<void> => {
+    const out = await p.locator(panel).evaluate(e => [e, ...e.querySelectorAll('*')].map(x => ({ x: `${x.tagName}.${x.className}`, b: x.getBoundingClientRect() }))
+      .filter(({ b }) => b.width > 0 && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight))
+      .map(({ x, b }) => `${x} ${[b.left, b.top, b.right, b.bottom].map(Math.round).join(' ')} of ${innerWidth}x${innerHeight}`));
+    expect(out).toEqual([]);
+  };
+  /** The menu's title keeps clear of the corner's buttons, which are not its neighbours on the page. */
+  const titleClear = async (p: Page): Promise<void> => {
+    const hit = await p.locator('.menu .panel').evaluate(e => {
+      const words = document.createRange();
+      words.selectNodeContents(e.querySelector('h2')!);
+      const t = words.getBoundingClientRect();
+      return [...e.querySelectorAll('.musicbtn, .uitoggle, .fsbtn')].map(b => b.getBoundingClientRect())
+        .filter(b => b.width > 0 && b.left < t.right && b.right > t.left && b.top + 4 < t.bottom && b.bottom - 4 > t.top).length;
+    });
+    expect(hit).toBe(0);
+  };
+  await key(host, 'Escape');
+  await expect(host.locator('.menu .pauseall')).toHaveText('Pausa per tutti');
+  await fits(host, '.menu .panel');
+  await host.screenshot({ path: PAUSE_SHOT('phone-menu-390') });
+  await pauseAll(host, [guest]);
+  for (const p of [host, guest]) { await expect(p.locator('.menu h2')).toHaveText('Partita in pausa'); await fits(p, '.menu .panel'); await titleClear(p); }
+  await host.screenshot({ path: PAUSE_SHOT('phone-host-390') });
+  await guest.screenshot({ path: PAUSE_SHOT('phone-guest-360') });
+  // The largest text (GDD 24), chosen from the pause: the title goes under the buttons.
+  await guest.locator('.menu .options').click();
+  await guest.locator('select[data-kind="text_scale"]').selectOption('1.5');
+  await key(guest, 'Escape');
+  await expect(guest.locator('.menu h2')).toHaveText('Partita in pausa');
+  await titleClear(guest);
+  await guest.screenshot({ path: PAUSE_SHOT('phone-guest-large-360') });
+  await host.locator('.menu .resume').click();
+  await steps(host, 1);
+  await expect.poll(async () => (await state(guest)).match?.phase, { timeout: 10_000 }).not.toBe('paused');
+  await steps(guest, 1);
+  for (const p of [host, guest]) await fits(p, '.resuming .panel');
+  await host.screenshot({ path: PAUSE_SHOT('phone-resume-390') });
+
+  // Paused again, the guest's phone goes: the room opens over the pause, "back" leads to the pause.
+  await host.locator('.resuming .pauseall').click();
+  await steps(host, 1);
+  await guest.context().close();
+  await expect(host.locator('.room')).toBeVisible({ timeout: 30_000 });
+  await expect(host.locator('.menu')).toBeHidden();
+  await host.locator('.room .back').click();
+  await expect(host.locator('.menu h2')).toHaveText('Partita in pausa');
+  await host.context().close();
+});
+
 test('everyone against the fox online: a guest gives a push to a teammate, both screens end on one hash and the same tiles (GDD 35 AC-13)', async ({ browser }) => {
   test.setTimeout(600_000);
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });

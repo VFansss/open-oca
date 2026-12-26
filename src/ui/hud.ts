@@ -54,6 +54,22 @@ export interface SeatInfo {
 /** A player's row in the panel. */
 export interface PlayerRow { id: string; pos: number; skip: number; trapped: number | null; finishedRank: number | null; attrs: Record<string, number> }
 
+/** The pause menu as it is now (GDD 22 rule 7, GDD 28 rules 2 and 4). */
+export interface PauseView {
+  /** The match stands still behind the menu (every player on this device); over the network it goes on. */
+  readonly stopped: boolean;
+  /** How long the match has lasted. */
+  readonly seconds: number;
+  /** An online room to go back to. */
+  readonly room: boolean;
+  /** In a ghost challenge, what leaving costs: the menu says it before it lets go. */
+  readonly challenge: string | null;
+  /** The match is paused for everyone, seen by who hosts or by a guest; null when it is not. */
+  readonly all: 'host' | 'guest' | null;
+  /** Who hosts may pause the match for everyone. */
+  readonly offerAll: boolean;
+}
+
 /** What the player asked for. */
 export interface HudCallbacks {
   onRoll(): void;
@@ -104,8 +120,10 @@ export interface HudCallbacks {
   onTurbo(): void;
   /** Opens the pause menu (the pause button, top left). */
   onPause(): void;
-  /** Pause menu: back to the match. */
+  /** Pause menu: back to the match; in a pause for everyone, everyone back to it (the host only). */
   onResume(): void;
+  /** Pause menu of the host of an online match: stops it on every screen (GDD 28 rule 2). */
+  onPauseAll(): void;
   /** The lobby's Back: the first step in a local lobby; out of the room in an online one. */
   onLobbyBack(): void;
   /** The room over the match, from the pause menu: the host's, or a guest's own view of it (GDD 6 rule 8). */
@@ -360,6 +378,8 @@ export class Hud {
   private readonly nowMark: HTMLElement;
   /** The online start countdown, over everything (GDD 6 rule 5b); made when first shown. */
   private countdownEl: HTMLElement | null = null;
+  /** The 3, 2, 1 before a match paused for everyone goes on (GDD 28 rule 7); made when first shown. */
+  private resumeEl: HTMLElement | null = null;
   /** The host's popup when a seat on another device keeps the match waiting (GDD 6 rule 8c). */
   private readonly nudge: HTMLElement;
   private clockShown = false;
@@ -519,10 +539,12 @@ export class Hud {
     this.menu = el('div', 'screen menu hidden', this.root);
     this.menu.setAttribute('role', 'dialog');
     this.menu.setAttribute('aria-modal', 'true');
-    setHtml(this.menu, html`<div class="panel"><h2>${tr.t('pause_title')}</h2>
+    this.menu.setAttribute('aria-labelledby', 'pausetitle');
+    setHtml(this.menu, html`<div class="panel"><h2 id="pausetitle"></h2>
       <p class="sub"></p>
       <p class="duration"></p>
-      <button class="primary resume">${tr.t('resume')}</button>
+      <button class="primary resume"></button>
+      <button class="pauseall hidden">${tr.t('pause_all')}</button>
       <button class="options">${tr.t('pause_options')}</button>
       <button class="openroom hidden">${tr.t('pause_room')}</button>
       <p class="quitwarning" role="alert" hidden></p>
@@ -531,6 +553,7 @@ export class Hud {
     this.bindUiToggle(this.menu);
     this.bindMusicQuick(this.menu);
     this.menu.querySelector('.resume')!.addEventListener('click', () => this.cb.onResume());
+    this.menu.querySelector('.pauseall')!.addEventListener('click', () => this.cb.onPauseAll());
     this.menu.querySelector('.options')!.addEventListener('click', () => this.cb.onOptions());
     this.menu.querySelector('.openroom')!.addEventListener('click', () => this.cb.onOpenRoom());
     this.menu.querySelector('.quit')!.addEventListener('click', () => {
@@ -706,23 +729,49 @@ export class Hud {
     this.hideScreen();
   }
 
+  /** Shows the pause menu, or hides it with null. The focus moves only when it has to. */
+  showPauseMenu(view: PauseView | null): void {
+    const t = this.tr.t.bind(this.tr), find = (s: string): HTMLElement => this.menu.querySelector<HTMLElement>(s)!;
+    const fresh = !this.pauseMenuShown;
+    this.menu.classList.toggle('hidden', !view);
+    this.quitWarning = view?.challenge ?? null;
+    find('.quitwarning').hidden = true;
+    find('.quit').textContent = t('quit_to_menu');
+    find('.musicpop').classList.add('hidden');
+    find('.musicbtn').setAttribute('aria-expanded', 'false');
+    if (!view) { if (this.options === 'pause') this.closeOptions(); return; }
+    const { all } = view;
+    find('h2').textContent = t(all ? 'pause_all_title' : 'pause_title');
+    find('.sub').textContent = t(all ? `pause_all_${all}` : view.challenge !== null ? 'pause_challenge' : view.stopped ? 'pause_stopped' : 'pause_running');
+    find('.duration').textContent = t('match_duration', { time: formatDuration(view.seconds) });
+    find('.resume').textContent = t(all ? 'resume_all' : 'resume');
+    // Only the host takes a match paused for everyone up again (GDD 28 rule 4).
+    find('.resume').classList.toggle('hidden', all === 'guest');
+    find('.help').classList.toggle('hidden', all === 'guest');
+    find('.pauseall').classList.toggle('hidden', !view.offerAll);
+    find('.openroom').classList.toggle('hidden', !view.room);
+    const at = document.activeElement;
+    if (fresh || !at || !this.menu.contains(at) || at.classList.contains('hidden')) find(all === 'guest' ? '.options' : '.resume').focus();
+  }
+
   /**
-   * Shows or hides the pause menu. `stopped` says whether the match stands still
-   * behind it (every player on this device) or goes on (a match over the network).
-   * `challenge`, in a ghost challenge, is what leaving costs: the menu says it first.
+   * The match paused for everyone, or about to go on (GDD 28 rules 5 and 7): the cards, the
+   * answers and the log, which tells the question too, are off the screen; `count` is the
+   * countdown's number, null while there is none; with `host` the countdown can be stopped.
    */
-  showPauseMenu(on: boolean, stopped = true, seconds = 0, room = false, challenge: string | null = null): void {
-    this.menu.classList.toggle('hidden', !on);
-    this.quitWarning = challenge;
-    this.menu.querySelector<HTMLElement>('.quitwarning')!.hidden = true;
-    this.menu.querySelector('.quit')!.textContent = this.tr.t('quit_to_menu');
-    this.menu.querySelector('.openroom')!.classList.toggle('hidden', !room);
-    this.menu.querySelector('.musicpop')!.classList.add('hidden');
-    this.menu.querySelector('.musicbtn')!.setAttribute('aria-expanded', 'false');
-    if (!on && this.options === 'pause') this.closeOptions();
-    this.menu.querySelector('.sub')!.textContent = on ? this.tr.t(challenge !== null ? 'pause_challenge' : stopped ? 'pause_stopped' : 'pause_running') : '';
-    this.menu.querySelector('.duration')!.textContent = on ? this.tr.t('match_duration', { time: formatDuration(seconds) }) : '';
-    if (on) this.menu.querySelector<HTMLButtonElement>('.resume')!.focus();
+  setHeld(on: boolean, count: number | null = null, host = false): void {
+    this.root.toggleAttribute('data-held', on);
+    if (count === null) { this.resumeEl?.classList.add('hidden'); return; }
+    if (!this.resumeEl) {
+      this.resumeEl = el('div', 'screen resuming', this.root);
+      setHtml(this.resumeEl, html`<div class="panel"><small>${this.tr.t('resume_in')}</small><span class="num" role="timer" aria-live="polite"></span>
+        <button class="pauseall">${this.tr.t('pause_all')}</button></div>`);
+      this.resumeEl.querySelector('.pauseall')!.addEventListener('click', () => this.cb.onPauseAll());
+    }
+    this.resumeEl.querySelector('.pauseall')!.classList.toggle('hidden', !host);
+    this.resumeEl.classList.remove('hidden');
+    const num = this.resumeEl.querySelector('.num')!, text = String(count);
+    if (num.textContent !== text) num.textContent = text;
   }
 
   /** True while the pause menu is open. */
@@ -759,7 +808,7 @@ export class Hud {
     this.clockChip.classList.toggle('hidden', !on || !this.clockShown);
     this.teamChip.classList.toggle('hidden', !on || !this.teamShown);
     this.raceChip.classList.toggle('hidden', !on || !this.raceShown);
-    if (!on) this.showPauseMenu(false);
+    if (!on) { this.showPauseMenu(null); this.setHeld(false); }
     if (!on) { this.roll.classList.add('hidden'); this.focusBtn.classList.add('hidden'); this.die.classList.add('hidden'); this.clearAnswers(); this.cards.hide(); this.cards.clear(); this.cards.setEnemy(null); }
   }
 

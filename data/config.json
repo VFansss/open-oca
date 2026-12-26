@@ -10,7 +10,9 @@
     "stall_seconds": { "value": 10, "min": 5, "max": 60, "step": 1 },
     "lobby_cache_seconds": { "value": 30, "min": 5, "max": 300, "step": 5 },
     "card_seconds_online": { "value": 7, "min": 0, "max": 30, "step": 1 },
-    "start_countdown_seconds": { "value": 7, "min": 0, "max": 30, "step": 1 }
+    "start_countdown_seconds": { "value": 7, "min": 0, "max": 30, "step": 1 },
+    "resume_seconds": { "value": 3, "min": 0, "max": 10, "step": 1, "note": "GDD 28 rule 7: the countdown on every screen before a paused match goes on." },
+    "pause_alive_minutes": { "value": 10, "min": 1, "max": 25, "step": 1, "note": "GDD 28 rule 10: how often a paused room lets the server hear of it; under the server's room_idle_minutes." }
   },
   "debug": {
     "taps": { "value": 7, "min": 3, "max": 15, "step": 1 },

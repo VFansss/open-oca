@@ -87,6 +87,10 @@ export interface NetworkTuning {
   cardSecondsOnline: number;
   /** Online, the countdown between the host's "Start" and the match, on every screen (0: none). */
   startCountdownSeconds: number;
+  /** The countdown on every screen before a match paused for everyone goes on (GDD 28 rule 7; 0: none). */
+  resumeSeconds: number;
+  /** How often the host of a paused room lets the server hear of it, or it would close it as silent (GDD 28 rule 10). */
+  pauseAliveSeconds: number;
 }
 
 /** The time of day (GDD 19): the periods, the night curve, and the lobby's starting values. */
@@ -170,7 +174,8 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
     sourceUrl: r.source_url,
     pack: r.pack,
     network: { relayUrl: r.network.relay_url, iceServers: r.network.ice_servers, gatherSeconds: r.network.gather_seconds.value, stallSeconds: r.network.stall_seconds.value, lobbyCacheSeconds: r.network.lobby_cache_seconds.value,
-      cardSecondsOnline: r.network.card_seconds_online.value, startCountdownSeconds: r.network.start_countdown_seconds.value },
+      cardSecondsOnline: r.network.card_seconds_online.value, startCountdownSeconds: r.network.start_countdown_seconds.value,
+      resumeSeconds: r.network.resume_seconds.value, pauseAliveSeconds: r.network.pause_alive_minutes.value * 60 },
     debug: { taps: r.debug.taps.value, tapWindowSeconds: r.debug.tap_window_seconds.value },
     timeOfDay: {
       periods: r.time_of_day.periods.map(([from, id]) => ({ from: toMinute(from), id })),

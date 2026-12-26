@@ -169,6 +169,12 @@ tre pulsanti:
 Partita locale: "La partita è ferma." e tutto si ferma (GDD 30, regola 7). In
 rete (VS): "La partita continua per gli altri." e il gioco va avanti dietro.
 
+**In rete, la pausa per tutti** (GDD 28, 2026-12-26). Chi ospita ha in più "Pausa per
+tutti". Quando c'è, ogni schermo mostra lo stesso pannello col titolo **"Partita in
+pausa"**: chi ospita ha "Riprendi per tutti", gli altri non hanno "Riprendi". Carte,
+risposte e registro non si vedono. Alla ripresa un pannello conta 3, 2, 1. Un titolo
+troppo lungo per stare accanto ai pulsanti rotondi va sulla riga sotto.
+
 **8. Classifica.** GDD 11, regola 10, con la durata della partita sopra
 l'elenco e due pulsanti (richiesta dell'utente 2026-12-07):
 - **Nuova partita** (pulsante principale): una nuova partita subito, con la
@@ -202,6 +208,7 @@ principale.
 | `lobby` | Avanti dal primo passo, "Torna alla lobby" dalla classifica | Gioca → `play`; Cambia → `pick`; Indietro/`Esc` → `pick` (in una stanza online: esce dalla stanza → `online`) |
 | `credits` | Crediti & Readme | Indietro/`Esc`/Invio → `menu` |
 | `play` | Gioca | fine → `results`; Torna al menu principale → `menu` |
+| `play` + pausa per tutti | `Esc`/`P` di chi ospita; il comando di chi ospita sugli altri schermi | "Riprendi per tutti" → 3, 2, 1 → `play` (GDD 28) |
 | `play` + pausa | `Esc`/`P`/⏸ | Riprendi → `play`; Opzioni → opzioni sopra la pausa, Indietro/`Esc` → pausa |
 | `results` | `matchOver` mostrato | Nuova partita → `play`; Invio / Torna alla lobby → `lobby` |
 | `join` | link di invito, Entra in una stanza; per un ospite "Torna alla lobby" o chi ospita che torna alla lobby | la stanza dell'ospite (GDD 6 regola 4b); un benvenuto → `play`; Indietro/`Esc` → `menu` |
@@ -249,7 +256,7 @@ GDD 30 (`end_seconds` prima della classifica).
 **A monte:** 2 Formato, 3 Caricamento, 5 Localizzazione, 11 Vittoria, 21 HUD,
 25 Impostazioni, 30 Ritmo, 31 Lobby.
 
-**A valle:** 24 Accessibilità (VS), 6 Rete (VS).
+**A valle:** 24 Accessibilità (VS), 6 Rete (VS), 28 Ruoli e pausa ([room-roles.md](room-roles.md)).
 
 ## Visual/Audio Requirements
 
