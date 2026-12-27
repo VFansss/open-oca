@@ -39,7 +39,7 @@ export function bundledPackFiles(id: string): Map<string, Uint8Array> {
 }
 
 /** The bytes of a base64 data URL. */
-function dataUrlBytes(url: string): Uint8Array {
+export function dataUrlBytes(url: string): Uint8Array {
   const text = atob(url.slice(url.indexOf(',') + 1));
   const out = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);

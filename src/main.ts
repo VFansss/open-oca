@@ -36,6 +36,8 @@ import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { MusicPlayer, type PlayableTrack } from './play/music';
+import { SoundPlayer } from './play/sounds';
+import { soundBytes } from './play/bundled-sounds';
 import { ShownRows } from './ui/shown-rows';
 import { inEveryLanguage, languageName, LANGUAGES, makeTranslator, pickLanguage, stringsOf } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
@@ -173,7 +175,7 @@ addEventListener('click', () => startAudio());
 addEventListener('touchend', () => startAudio());
 
 
-// ---- Sound: short tones and the soundtrack, started on the first gesture (GDD 23) ----------
+// ---- Sound: the effects and the soundtrack, started on the first gesture (GDD 23) ----------
 // out: the general volume (0 when muted); under it the effects' gain and the music's.
 let audio: { ac: AudioContext; out: GainNode; sfx: GainNode } | null = null, muted = settings.value.muted;
 /** The output gain: the saved volume, or 0 when muted. */
@@ -188,6 +190,10 @@ const music = new MusicPlayer({
   rng: makeRng(crypto.getRandomValues(new Uint32Array(1))[0]),
   onTrack: info => hud.showTrack(info),
 });
+/** The sound effects (GDD 23 rule 10): the pick among a moment's files is the device's, not the match's. */
+const sounds = new SoundPlayer({ tuning: config.sounds, bytes: soundBytes, rng: makeRng(crypto.getRandomValues(new Uint32Array(1))[0]) });
+// Any button pressed, by a pointer, the keyboard or a gamepad, makes the same small click.
+addEventListener('click', e => { if (e.target instanceof Element && e.target.closest('button')) sounds.play('button'); }, true);
 function startAudio(): void {
   if (!audio) {
     const ac = audioContext();
@@ -195,6 +201,7 @@ function startAudio(): void {
     out.connect(ac.destination); sfx.connect(out);
     audio = { ac, out, sfx };
     applyVolumes();
+    void sounds.connect(ac, sfx);
     if (musicOn) music.connect(ac, out);
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
@@ -234,13 +241,6 @@ function musicCredits(): TrackCredit[] {
     out.push({ title: t.title, artist: t.artist, album: t.album, license: t.license, source: t.source });
   }
   return out;
-}
-function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.25): void {
-  if (!audio || muted) return;
-  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.sfx); o.start(t); o.stop(t + dur);
 }
 
 // ---- The match ---------------------------------------------------------------------------
@@ -1404,7 +1404,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   roomHold = playingOnline() ? new MatchHold(config.network, d.phase === 'paused') : null;
   hud.setHeld(false);
   showPause();
-  tone(523, 0.12);
+  sounds.play('start');
 }
 
 // ---- The ghost challenge (GDD 33, ADR-0015) ------------------------------------------------
@@ -2130,7 +2130,7 @@ function paintBrowserBar(hex: string): void {
 function makeBoard(table: Pack = pack): BoardScene | null {
   try {
     const b = new BoardScene(canvas, config, table, seats.map(seatView), {
-      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar,
+      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar, onStep: () => sounds.play('step'),
     });
     b.setNight(uiDark(), true);
     b.setStill(still());
@@ -2396,7 +2396,7 @@ function show(e: GameEvent): void {
       dieFace = e.dice[0];
       dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
       hud.showDie(dieFace, true, dieEdge);
-      tone(220, 0.08, 'square', 0.15);
+      sounds.play('roll');
       break;
     case 'moved':
       // The pawn hops as fast as the screen goes on, so it lands before the next event.
@@ -2406,7 +2406,7 @@ function show(e: GameEvent): void {
       if (e.loopId === statueLoop) { b.statueLeap(e.playerId); statueLoop = null; }
       break;
     case 'landed':
-      if (e.tileType) { b.pulseTile(e.index); tone(660, 0.1); }
+      if (e.tileType) { b.pulseTile(e.index); sounds.play('land'); }
       break;
     case 'eventShown': {
       const ev = d.eventOf(e.loopId);
@@ -2417,7 +2417,7 @@ function show(e: GameEvent): void {
         // GDD 36 rules 9–10: the fan for the player here, a card face down for anybody else.
         const s = seats.find(x => x.id === e.targets[0]);
         if (forHuman) openHand(d); else if (s) { hud.hideCard(); write(() => hud.cards.tableShown, () => hud.cards.play(s, null)); }
-        tone(392, 0.1);
+        sounds.play('card');
         break;
       }
       const all = ev.target === 'all';
@@ -2446,7 +2446,7 @@ function show(e: GameEvent): void {
           : forHuman ? { kind: 'answer', targets } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
         hud.showCard(ev, mode, color, warnings, subject, qColor !== null, heldNote(d, e.loopId), outcomeOf(e));
       });
-      tone(392, 0.15);
+      sounds.play(d.questionOf(e.loopId) ? 'ask' : 'card');
       break;
     }
     case 'answered': {
@@ -2455,7 +2455,7 @@ function show(e: GameEvent): void {
       if (!q || noCard) break;
       if (e.correct) raceAt.right++;
       write(() => hud.cardShown, () => hud.revealAnswer(q.right, e.index, said() ?? ''));
-      tone(e.correct ? 784 : 196, e.correct ? 0.25 : 0.3, e.correct ? 'sine' : 'square', e.correct ? 0.3 : 0.12);
+      sounds.play(e.correct ? 'right' : 'wrong');
       break;
     }
     case 'joined': {
@@ -2463,7 +2463,7 @@ function show(e: GameEvent): void {
       lateSeats(d);
       const s = seats.find(x => x.id === e.playerId)!;
       b.joinPawn(seatView(s));
-      tone(587, 0.15);
+      sounds.play('join');
       break;
     }
     case 'chose': {
@@ -2475,7 +2475,7 @@ function show(e: GameEvent): void {
         hud.cards.hide();
         handSent = 0;
         if (s && label) write(() => hud.cards.tableShown, () => hud.cards.play(s, { name: read(label), art: ev.options![e.option].art ?? null }));
-        tone(330, 0.09, 'triangle', 0.25);
+        sounds.play('play');
         break;
       }
       write(() => hud.cardShown, () => {
@@ -2491,7 +2491,7 @@ function show(e: GameEvent): void {
       hud.cards.hit();
       b.statueHit(e.damage, e.fury);
       if (e.damage >= enemyLife) b.statueFall(); // the blow that takes the last of its life
-      tone(e.fury ? 82 : 110, e.fury ? 0.4 : 0.22, 'sawtooth', e.fury ? 0.3 : 0.18);
+      sounds.play(e.fury ? 'fury' : 'hit');
       break;
     }
     case 'teamResult':
@@ -2502,14 +2502,18 @@ function show(e: GameEvent): void {
       const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
-      if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+      if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) {
+        b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+        // Turbo 2 rushes the others' turns: only what happens to a player here sounds.
+        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied > 0 ? 'gain' : 'lose');
+      }
       break;
     }
     case 'kicked':
       b.removePawn(e.playerId);
       break;
     case 'finished':
-      tone(784, 0.3);
+      sounds.play('arrive');
       break;
     case 'tileState':
       // GDD 35 rules 27b-27e: the tile's global look, at once, also when the log replays quietly.
@@ -2810,7 +2814,7 @@ function step(): void {
       flushRoll();
       if (race) { const r = race; race = null; challenges.finish(r, d.log, c.answerTimes); }
       else hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamWhy(d), damageDone(d));
-      tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
+      sounds.play(d.teamWon === false ? 'defeat' : 'win');
     }
   }
   hud.update(STEP);
@@ -2938,7 +2942,7 @@ install({
       lookAngle: hud.lookOpen ? lookPreview?.angle ?? null : null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
-      music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
+      sounds: sounds.heard, music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },

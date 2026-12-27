@@ -40,6 +40,8 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 ### Contenuti
 - [x] Mappe e imprevisti: bastano così, cinque tabelloni e nove temi (utente, 2026-12-27)
 - [x] Quiz: va bene così (utente, 2026-12-27)
+- [x] **(Claude)** Effetti sonori: i suoni scelti dall'utente dai pacchetti gratuiti di Kenney (CC0), più alcuni creati via codice; ringraziamenti nei Crediti, nel README e in `CREDITS.md` (2026-12-27)
+- [ ] **(tu)** I suoni convincono in partita, su telefono
 
 ### Codice
 - [x] **(Claude)** Il regista diviso in parti (QQ-09), senza cambiare una partita: 792 partite di confronto identiche prima e dopo (2026-12-27)
@@ -53,7 +55,6 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [ ] **(tu)** Il sì finale
 
 ### Da decidere (tu)
-- [ ] Suoni: effetti CC0 pronti, suoni generati via codice, o come oggi?
 - [ ] Test del server e del browser nella CI: oggi a ogni pull request girano solo test unitari e build
 - [ ] Stacchi di camera nei momenti forti: dentro, o nei "Nice to have"?
 

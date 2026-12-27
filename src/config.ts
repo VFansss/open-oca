@@ -1,16 +1,18 @@
-// The one place data/config.json and data/config_timing.json (every time in the game,
-// in one file) are read. The file's keys are snake_case and each
+// The one place data/config.json, data/config_timing.json (every time in the game, in one
+// file) and data/config_sounds.json (the sound effects) are read. The file's keys are snake_case and each
 // tuning value is { value, min, max, step } (.claude/rules/data-files.md); this module
 // maps them once into the camelCase types the code uses. A wire-format boundary.
 
 import raw from '../data/config.json';
 import rawTiming from '../data/config_timing.json';
+import rawSounds from '../data/config_sounds.json';
 import type { AiTuning } from './game/ai';
 import type { GhostLimits } from './game/ghost';
 import type { CoreGroupLooks } from './ui/group-look';
 import type { Timing } from './play/match-controller';
 import { toMinute, type TimeOfDayTuning } from './play/clock';
 import type { PadTuning } from './play/gamepad';
+import type { SoundMoment, SoundTuning } from './play/sounds';
 import type { ClockSetting } from './game/pack';
 import type { SpiralTuning } from './world/world';
 
@@ -151,6 +153,8 @@ export interface GameConfig {
   accessibility: AccessibilityConfig;
   /** How a gamepad feels (GDD 24 rule 7). */
   gamepad: PadTuning;
+  /** The sound effects: each moment's files and volume (GDD 23 rule 10). */
+  sounds: SoundTuning;
 }
 
 /** The accessibility options (GDD 24): the choices offered and the colour-blind palette. */
@@ -167,9 +171,10 @@ export interface AccessibilityConfig {
 
 type Raw = typeof raw;
 type RawTiming = typeof rawTiming;
+type RawSounds = typeof rawSounds;
 
 /** Maps the raw file into a GameConfig. Exported so tests can map a modified copy. */
-export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
+export function mapConfig(r: Raw, rt: RawTiming = rawTiming, rs: RawSounds = rawSounds): GameConfig {
   const t = rt.match, sc = rt.screen, c = r.camera;
   return {
     seed: r.seed,
@@ -188,6 +193,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       minutes: r.time_of_day.minutes,
     },
     volume: r.volume.value,
+    sounds: {
+      minGapSeconds: rs.min_gap_seconds.value,
+      moments: Object.fromEntries(Object.entries(rs.moments).map(([m, s]) => [m, { files: s.files, volume: s.volume.value }])) as Record<SoundMoment, { files: string[]; volume: number }>,
+    },
     musicVolume: r.music_volume.value,
     sfxVolume: r.sfx_volume.value,
     aiCount: r.ai_count,

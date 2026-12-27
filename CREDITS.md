@@ -52,6 +52,24 @@ Note degli autori:
 - **MintoDog**: CC0, "This music is loopable".
 - **tcarisland**: "Use it for whatever you like"; licenza CC BY 4.0, quindi lo citiamo.
 
+## Effetti sonori
+
+Grazie a **Kenney** ([kenney.nl](https://kenney.nl)): dadi, gettoni, carte, monete, pulsanti e suoni
+del quiz vengono da due delle sue raccolte, che regala in pubblico dominio
+([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Non chiede di essere citato: lo
+facciamo volentieri. Chi vuole sostenerlo trova le raccolte complete su
+[itch.io](https://kenney.itch.io/kenney-game-assets) e
+[Steam](https://store.steampowered.com/app/4059160/Kenney_Game_Assets_Allin1/).
+
+| Raccolta | Suoni usati nel gioco | Pagina | Download originale |
+|---|---|---|---|
+| Casino Audio 1.1 | dado (3), passo della pedina (3), imprevisto, guadagno, carta giocata (2) | [opengameart.org/content/54-casino-sound-effects-cards-dice-chips](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) | [kenney_casino-audio.zip](https://opengameart.org/sites/default/files/kenney_casino-audio.zip) |
+| Interface Sounds 1.0 | casella speciale, perdita, domanda, risposta giusta e sbagliata, pulsanti, chi entra | [opengameart.org/content/interface-sounds](https://opengameart.org/content/interface-sounds) | [kenney_interfaceSounds.zip](https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip) |
+
+I file sono convertiti in mono e portati allo stesso volume (`tools/sounds.mjs`). Lo squillo
+d'inizio, i colpi al boss, l'arrivo al traguardo, la fanfara e la musichetta della sconfitta sono
+nostri, creati via codice dallo stesso script (CC0 1.0).
+
 ## Software
 
 Fatto con [three.js](https://threejs.org) (MIT) e [Vite](https://vite.dev) (MIT).

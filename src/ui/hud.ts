@@ -1036,7 +1036,7 @@ export class Hud {
           <section class="game"><h3>Open Oca</h3>
             <p class="readme">${t('credits_readme')}</p>
             <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-            <p class="sub">${t('credits_made')}</p>
+            <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span></p>
             <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
           </section>
           <section class="pack"><h3>${t('credits_pack_title')}</h3>

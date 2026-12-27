@@ -74,6 +74,8 @@ export interface SceneOptions {
   figures?: ReadonlyMap<string, THREE.Object3D | null>;
   /** Told the sky's colour (`#rrggbb`) when it is set and each time day and night move it. */
   onSky?: (hex: string) => void;
+  /** Told each time a pawn comes down on a tile: the sound of its step (GDD 23 rule 10). */
+  onStep?: () => void;
 }
 
 /** The 3D view of a match. */
@@ -81,6 +83,7 @@ export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly onSky?: (hex: string) => void;
+  private readonly onStep?: () => void;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly spots: TileSpot[];
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
@@ -151,6 +154,7 @@ export class BoardScene {
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
     this.onSky = opts.onSky;
+    this.onStep = opts.onStep;
     this.onSky?.(`#${this.scene.background.getHexString()}`);
 
     // A board that wraps has one more spot after the last tile: the arrow back to the start (GDD 34 rule 5).
@@ -896,6 +900,7 @@ export class BoardScene {
     if (dir.lengthSq() > 1e-6) p.group.rotation.y = Math.atan2(dir.x, dir.z);
     if (k >= 1) {
       p.hops.shift();
+      this.onStep?.();
       if (!p.hops.length) this.restAll();
     }
   }

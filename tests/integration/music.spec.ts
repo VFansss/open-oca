@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { NARROW_PHONE, stickingOut } from '../shared/overflow';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
@@ -235,4 +236,40 @@ test('the credits name every track with its author, licence and page (GDD 23 rul
   for (const text of await cc0.allTextContents()) expect(text).toContain('CC0 1.0');
   await expect(items.locator('a')).toHaveCount(9);
   await page.screenshot({ path: 'production/qa/evidence/credits-music-2026-12-07.png' });
+});
+
+test('a whole match sounds: its start, the die, the steps, the cards and the end; none before the first gesture (GDD 23 rule 10; AC-11)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await open(page, 'scene=lobby');
+  const heard = (): Promise<{ files: number; moments: Record<string, number> }> => page.evaluate(() => (window.game!.state as unknown as { sounds: { files: number; moments: Record<string, number> } }).sounds);
+  expect(await heard()).toEqual({ files: 0, moments: {} });
+  await gesture(page);
+  await expect.poll(async () => (await heard()).files).toBe(23); // every file of config_sounds.json opens in a browser
+  await page.locator('.lobby .start').click();
+  await expect.poll(async () => (await heard()).moments.button).toBe(1);
+  // Real time between the steps: a moment does not sound twice within its gap.
+  await expect.poll(async () => {
+    await page.evaluate(() => { const g = window.game!; if (document.querySelector('.card:not(.hidden) .opts button.opt')) document.querySelector<HTMLButtonElement>('.card:not(.hidden) .opts button.opt')!.click(); g.press('Space'); g.press('Enter'); g.step(30, false); });
+    return (await state(page)).scene;
+  }, { timeout: 90_000, intervals: [15] }).toBe('results');
+  const { moments } = await heard();
+  for (const m of ['start', 'roll', 'step', 'land', 'card', 'arrive', 'win']) expect(moments[m], m).toBeGreaterThan(0);
+  expect(moments.win).toBe(1);
+  expect(moments.defeat).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('the credits thank Kenney for the sounds, with a link; Back stays on the screen, also on a narrow phone in Italian (GDD 23 rule 10; AC-11)', async ({ browser }) => {
+  for (const [width, height, locale, line] of [[1280, 720, 'en-GB', 'Sound effects by Kenney'], [NARROW_PHONE, 664, 'it-IT', 'Effetti sonori di Kenney']] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, locale }), page = await context.newPage();
+    await open(page, 'scene=menu');
+    await page.locator('.mainmenu .tocredits').click();
+    const thanks = page.locator('.creditspanel .sounds');
+    await expect(thanks).toContainText(line);
+    await expect(thanks.locator('a')).toHaveAttribute('href', 'https://kenney.nl');
+    if (width === 1280) { const back = (await page.locator('.creditspanel .back').boundingBox())!; expect(back.y + back.height).toBeLessThanOrEqual(720); }
+    expect(await stickingOut(page, 'credits')).toEqual([]);
+    await page.screenshot({ path: `production/qa/evidence/credits-sounds${width === 1280 ? '' : '-phone'}-2026-12-27.png` });
+    await context.close();
+  }
 });
