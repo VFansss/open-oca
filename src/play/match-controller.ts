@@ -430,7 +430,8 @@ export class MatchController {
         // An AI's answer to a question comes after ai_answer_seconds, so the others read it (GDD 34 rule 26).
         if (this.aiChoice(e) && this.director.questionOf(e.loopId)) return t.aiAnswerSeconds;
         // An AI's choice: the card stays a short moment, then the AI picks and the countdown starts on 'chose'.
-        if (this.aiChoice(e)) return ev.cards ? t.handSeconds : t.aiChoiceSeconds;
+        // The card of every turn is known by heart, as a hand is.
+        if (this.aiChoice(e)) return ev.cards || this.director.opensEveryTurn(ev) ? t.handSeconds : t.aiChoiceSeconds;
         // Online, a card to OK holds every screen alike, then closes by itself.
         if (this.timedCard(e)) return this.net.cardSeconds!;
         // A card a human must answer waits for the answer, not for a countdown: the buttons work at once.
@@ -447,6 +448,8 @@ export class MatchController {
         // A hand is the same every turn: the card played shows, nobody reads it again (GDD 36 rule 10).
         if (ev?.cards) return t.cardPlaySeconds;
         if (!ev || !(this.playsAi(e.playerId) || this.remoteHuman(e.playerId))) return t.eventSeconds;
+        // The card of every turn: only the option picked is news (GDD 30 rule 2, GDD 35 rule 20).
+        if (this.director.opensEveryTurn(ev)) return Math.max(t.cardPlaySeconds, this.messageSeconds([ev.options?.[e.option]?.label ?? '']));
         return Math.max(t.cardSeconds, readingSeconds(ev, t, this.read) * this.readingScale);
       }
       case 'action': {

@@ -232,6 +232,16 @@ export class Director {
     return run?.event;
   }
 
+  /**
+   * True for the one card that opens every turn (a `loop_start` rule on the turn with no condition
+   * but its subject, a group of one event: GDD 35 rule 20): the table soon knows it by heart. For the screen's pace.
+   */
+  opensEveryTurn(ev: EventDef): boolean {
+    return this.pack.rules.triggers.some(t => t.at === 'loop_start' && (t.loop ?? 'turn') === 'turn' && (t.chance ?? 1) === 1
+      && !t.round && !t.time_of_day && t.cooldown_rounds === undefined
+      && this.groupEvents(t.group).length === 1 && this.groupEvents(t.group)[0].id === ev.id);
+  }
+
   /** Player ids from first to last once the match is over; null before. */
   get ranking(): string[] | null { return this.rankingValue; }
 

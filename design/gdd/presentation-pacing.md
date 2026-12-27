@@ -47,6 +47,7 @@ durata (regola 2). Gli eventi con durata 0 passano nello stesso passo.
 | `eventShown` (card con scelte di un'IA) | `ai_choice_seconds` |
 | `eventShown` (card a cui risponde un umano) | 0: aspetta la risposta |
 | `chose` di un'IA | `max(card_seconds, lettura)` |
+| card che apre **ogni** turno, scelta di un'IA o di un altro schermo | `eventShown` di un'IA `hand_seconds`; `chose` = tempo del messaggio dell'opzione scelta, almeno `card_play_seconds` |
 | `chose` di un umano | `event_seconds` |
 | `landed` su casella speciale | `max(event_seconds, min(tile_max_seconds, parole / tile_words_per_second))` |
 | `landed` su casella semplice | `event_seconds` |
@@ -55,6 +56,12 @@ durata (regola 2). Gli eventi con durata 0 passano nello stesso passo.
 | `skipped`, `stuck`, `trapped`, `released`, `trapReleased`, `trapEscaped`, `finished`, `reroll`, `skipNext`, `chainStopped`, `kicked` | `event_seconds` |
 | `matchOver` | `end_seconds` |
 | altri | 0 |
+
+**2b. La card di ogni turno** (utente, 2026-12-27). Una card che un innesco lancia
+all'inizio di ogni turno, sempre la stessa, dopo il primo giro si sa a memoria: di quella
+degli altri conta solo che cosa hanno scelto. Prima teneva lo schermo 27 secondi a turno;
+misurato in 4 (un umano e 3 IA), "Tutti per oca" passa da 24–31 a 10–15 minuti e "Oca per
+tutti" da 11–15 a 4–7. Il turno di un umano di questo schermo non cambia.
 
 **3. Stati.** `playing` (un evento è a schermo o il log ha eventi non mostrati),
 `caughtUp` (tutto mostrato, il regista aspetta qualcuno), `done` (partita finita
@@ -290,6 +297,11 @@ Pulsante turbo (`T`), "Avanti" su una card da leggere (Spazio/Invio), pausa
 - **AC-10** — **GIVEN** il ciclo giorno e notte più veloce, **WHEN** si gioca una
   partita intera in Normale, **THEN** la partita non aspetta mai il tempo di una card
   che non è a schermo (e2e `time-of-day.spec.ts`, regola 6b).
+
+- **AC-11** — **GIVEN** la card "Il tuo turno" della coop (GDD 35 regola 20), **WHEN**
+  sceglie un'IA o un altro schermo, **THEN** resta solo il tempo di leggere l'opzione
+  scelta; una card che esce solo in certi turni, o non è sempre la stessa, tiene il suo
+  tempo di lettura (`tests/unit/play/match-controller.test.ts`).
 
 ## Open Questions
 
