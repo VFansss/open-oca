@@ -143,4 +143,15 @@ describe('Statue', () => {
     s.update(0.016, true);
     expect(s.down).toBe(true);
   });
+
+  it('is over no tile while it stands, and over the table beside it once it lies there', () => {
+    const s = new Statue(2, 0.8, TUNING);
+    expect(s.lyingOver).toEqual([]);
+    s.fall();
+    s.update(TUNING.fallSeconds, false);
+    const [middle, head] = s.lyingOver;
+    expect(Math.hypot(head.x, head.z)).toBeGreaterThan(Math.hypot(middle.x, middle.z));
+    expect(Math.hypot(head.x, head.z)).toBeGreaterThan(0.8);
+    expect(head.y).toBeLessThan(1.2);
+  });
 });

@@ -22,6 +22,8 @@ vuole, pack della community da caricare con un link.
 - [ ] **(tu)** Scelta della direzione, a partire dalla diagnosi e dall'art bible
 - [ ] **(Claude)** Direzione applicata alle parti comuni (caratteri, spazi, pulsanti, pannelli, carte), sui nove temi, di giorno e di notte
 - [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
+- [x] **(Claude)** Stacchi di camera al rallentatore nei momenti forti, con l'opzione Mai / Raramente / Spesso, di partenza "Raramente" (GDD 18 regola 10; decisione dell'utente 2026-12-27)
+- [ ] **(tu)** Le inquadrature convincono in partita, su telefono
 
 ### Modelli 3D ad alta qualità
 Un'opzione della Grafica, da accendere e spegnere: accesa, i modelli fatti con Meshy prendono il
@@ -56,7 +58,6 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 
 ### Da decidere (tu)
 - [ ] Test del server e del browser nella CI: oggi a ogni pull request girano solo test unitari e build
-- [ ] Stacchi di camera nei momenti forti: dentro, o nei "Nice to have"?
 
 ### Tolti (decisioni dell'utente)
 - [-] La serata con gli amici come condizione o fonte di feedback: non ci sarà a breve (2026-12-27)

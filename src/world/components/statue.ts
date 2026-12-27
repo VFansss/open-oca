@@ -250,6 +250,13 @@ export class Statue {
   /** True once the fox is down (for the checks). */
   get down(): boolean { return this.fallen >= this.tuning.fallSeconds; }
 
+  /** Once it topples, the points of the table its middle and its head are over; none while it stands. */
+  get lyingOver(): THREE.Vector3[] {
+    if (this.fallen < 0) return [];
+    this.object.updateMatrixWorld(true);
+    return [0.55, 0.9].map(share => this.fox.localToWorld(new THREE.Vector3(0, (this.figureHeight - PEDESTAL_TOP) * share, 0)));
+  }
+
   /** Whether both parts cast and take shadows. */
   setShadows(on: boolean): void { for (const m of [this.pedestal, this.fox]) m.castShadow = m.receiveShadow = on; }
 

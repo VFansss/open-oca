@@ -14,7 +14,8 @@ import { toMinute, type TimeOfDayTuning } from './play/clock';
 import type { PadTuning } from './play/gamepad';
 import type { SoundMoment, SoundTuning } from './play/sounds';
 import type { ClockSetting } from './game/pack';
-import type { SpiralTuning } from './world/world';
+import type { ShotFrequency, ShotKind, ShotRarity } from './play/camera-shots';
+import type { ShotBounds, ShotShape, SpiralTuning } from './world/world';
 
 /** A tuning value as stored in config.json. */
 export interface Tunable { value: number; min: number; max: number; step: number }
@@ -141,6 +142,8 @@ export interface GameConfig {
   screenTiming: ScreenTiming;
   layout: SpiralTuning;
   camera: CameraTuning;
+  /** The camera's close looks in slow motion (GDD 18 rule 10). */
+  cameraShots: CameraShotsConfig;
   feedback: FeedbackTuning;
   statue: StatueTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
@@ -167,6 +170,17 @@ export interface AccessibilityConfig {
   colorblindPlayers: readonly string[];
   /** The ink the dark variants of those colours are mixed with. */
   colorblindVariantInk: string;
+}
+
+/** The camera's shots: how rare, within what bounds, and the shape of each (GDD 18 rule 10). */
+export interface CameraShotsConfig {
+  rarity: Record<Exclude<ShotFrequency, 'off'>, ShotRarity>;
+  bounds: ShotBounds;
+  /** A jump back of at least this share of the board is a setback. */
+  setbackShare: number;
+  /** The hops at the end of the winning walk that the shot shows. */
+  finishHops: number;
+  kinds: Record<ShotKind, ShotShape>;
 }
 
 type Raw = typeof raw;
@@ -233,6 +247,13 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming, rs: RawSounds = raw
       trackBannerSlideSeconds: sc.track_banner_slide_seconds.value, trackBannerHoldSeconds: sc.track_banner_hold_seconds.value,
     },
     layout: { spacing: r.layout.spacing.value, ringGap: r.layout.ring_gap.value, innerRadius: r.layout.inner_radius.value },
+    cameraShots: {
+      rarity: { rare: { chance: r.camera_shots.rare.chance.value, gapSeconds: r.camera_shots.rare.gap_seconds.value }, often: { chance: r.camera_shots.often.chance.value, gapSeconds: r.camera_shots.often.gap_seconds.value } },
+      bounds: { inSeconds: r.camera_shots.in_seconds.value, outSeconds: r.camera_shots.out_seconds.value, edge: r.camera_shots.edge.value, viewReach: r.camera_shots.view_reach.value },
+      setbackShare: r.camera_shots.setback_share.value,
+      finishHops: r.camera_shots.finish_hops.value,
+      kinds: Object.fromEntries(Object.entries(r.camera_shots.kinds).map(([k, s]) => [k, { seconds: s.seconds.value, slow: s.slow.value, distance: s.distance.value, height: s.height.value, turn: s.turn.value }])) as Record<ShotKind, ShotShape>,
+    },
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,

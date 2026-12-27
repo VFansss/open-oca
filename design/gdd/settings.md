@@ -49,6 +49,7 @@ la chiave `open-oca.settings`, con un campo `version` (oggi `1`).
 | `ui_theme` | `auto` · `light` · `dark` | `auto` ("segue l'ora", art bible §2) | 32 Temi, 19 Illuminazione |
 | `wait_for_me` | sì/no | no | 30 Ritmo: spegne l'avanzamento automatico delle card |
 | `performance` | sì/no | no | 17 Rendering, 27 Prestazioni: solo ombre del sole e ombra di contatto finta (Opzioni, "Grafica") |
+| `camera_shots` | `off`, `rare`, `often` | `rare` | 18 Telecamera, regola 10: quante inquadrature al rallentatore (Opzioni, "Grafica") |
 | `show_fps` | sì/no | no | 27 Prestazioni, regola 12: l'etichetta degli FPS (Opzioni, "Grafica") |
 | `text_scale` | 1 · 1,25 · 1,5 (passo 0,25, limitato a 1–1,5) | 1 | 24 Accessibilità, regola 2 (Opzioni, "Accessibilità") |
 | `reduce_motion` | `auto` · `on` · `off` | `auto` (segue il dispositivo) | 24 Accessibilità, regola 3 |
@@ -113,6 +114,7 @@ del suo posto.
 | 31 Lobby | `name`, `turbo`, `lobby` | la lobby a ogni modifica |
 | 32 Temi, 19 Illuminazione | `ui_theme` | — |
 | 17 Rendering, 27 Prestazioni | `performance`, `show_fps` | — |
+| 18 Telecamera | `camera_shots` | — |
 | 21 HUD di partita | `event_log`, `event_log_size`, `event_log_top`, `event_log_short` | il pulsantino, il tasto `L`, l'angolo e la maniglia trascinati, il pulsantino delle righe corte |
 | 24 Accessibilità | `text_scale`, `reduce_motion`, `colorblind`, `reading_scale`, `high_contrast` | — |
 | 22 Schermate e menu | tutti i campi, per mostrarli | i cambiamenti del giocatore |

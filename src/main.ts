@@ -35,6 +35,7 @@ import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { ShotPicker, shotFor } from './play/camera-shots';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { SoundPlayer } from './play/sounds';
 import { soundBytes } from './play/bundled-sounds';
@@ -243,6 +244,25 @@ function musicCredits(): TrackCredit[] {
   return out;
 }
 
+// ---- The camera's close looks (GDD 18 rule 10) ----------------------------------------------
+/** A manual check has none unless it asks with ?shots=1: its steps and its pictures stay as they were. */
+const shotsOn = !manual || params.get('shots') === '1';
+const shotPicker = new ShotPicker(config.cameraShots.rarity, makeRng(crypto.getRandomValues(new Uint32Array(1))[0]));
+/**
+ * Gives an event its shot, if it deserves one and the player wants it. Never at speed, with reduced
+ * motion, nor against the ghosts of a challenge, where time counts. Only this screen slows down.
+ */
+function lookClose(e: GameEvent, d: Director, b: BoardScene): void {
+  if (!shotsOn || race || still() || speed() !== 'off') return;
+  const rules = (played ?? pack).rules, table = (played ?? pack).board, c = config.cameraShots, log = d.log;
+  const cue = shotFor(log, log.indexOf(e), {
+    length: table.length, wrap: table.wrap === true, beaten: e.type === 'strike' && e.damage >= enemyLife,
+    statueFalls: rules.win.type === 'defeat', setbackShare: c.setbackShare, finishHops: c.finishHops,
+  });
+  if (!cue || !shotPicker.wants(cue, settings.value.camera_shots, matchSeconds())) return;
+  if (b.lookClose(cue, e.type === 'moved' ? e.to : null)) shotPicker.shown(matchSeconds());
+}
+
 // ---- The match ---------------------------------------------------------------------------
 /** The screen on show (GDD 22): the main menu, the lobby, the credits, the ways to load a pack, a match, its results, or an error. */
 let scene: 'menu' | 'ghost' | 'ghosts' | 'pick' | 'online' | 'publicrooms' | 'lobby' | 'credits' | 'loadpack' | 'options' | 'room' | 'join' | 'play' | 'results' | 'error' = 'menu';
@@ -348,6 +368,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
     else hud.showFps(on ? fpsMeter.reading : null);
   },
+  onShots: frequency => settings.set({ camera_shots: frequency }),
   onAccess: patch => changeAccess(patch),
   onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
   onLanguage: id => changeLanguage(id),
@@ -374,7 +395,7 @@ function openOptions(): void {
       browser: languageName(pickLanguage(null, navigator.language, LANGUAGES)),
       all: LANGUAGES.map(id => ({ id, name: languageName(id) })),
     },
-    volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps,
+    volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps, camera_shots: s.camera_shots,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
     pad: { style: s.pad_style, seen: pads.seen() },
@@ -1395,6 +1416,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
+  shotPicker.restart();
   shownPeriod = d.timePeriod ?? null;
   showDayClock(true);
   roomInMatch = false;
@@ -2381,6 +2403,8 @@ function show(e: GameEvent): void {
   // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
   // The clock's hour is no part of the turn: the card stays (rule 6b, playtest of 2026-12-25).
   if (closesCard(e.type) || noCard) hud.hideCard();
+  if (e.type === 'eventShown') b.endLook(); // a card to read: nothing moves behind it
+  lookClose(e, d, b);
   switch (e.type) {
     case 'loopStarted':
       written = [];
@@ -2739,6 +2763,7 @@ function step(): void {
   } else if (scene === 'results') {
     // The results of a challenge do not close by mistake (GDD 33 rule 11).
     if (goOn() && !challenges.result) toLobby();
+    else if (board?.closeLook) board.update(STEP); // the winner's shot goes on behind the results (GDD 18 rule 10)
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     const wait = roomHold?.step(STEP, d.phase === 'paused');
@@ -2774,7 +2799,8 @@ function step(): void {
     if (!paused && !roomInMatch && !holding()) playInput(c, d);
     matchSteps++;
     tickDayClock(d);
-    c.step(STEP);
+    c.step(STEP * board!.timeScale);
+    if (c.humanTurn) board!.endLook(); // somebody here must play: the camera is theirs
     onlineHost?.flush();
     hud.setSpectators(spectators());
     nudgeHost(c, d);
@@ -2942,7 +2968,7 @@ install({
       lookAngle: hud.lookOpen ? lookPreview?.angle ?? null : null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
-      sounds: sounds.heard, music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
+      closeLook: board?.closeLook ?? null, sounds: sounds.heard, music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },

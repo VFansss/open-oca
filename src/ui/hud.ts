@@ -4,6 +4,7 @@
 // Implements design/game-brief.md: timeline at the bottom (on the left on a phone),
 // one colour and icon per loop, a card when a loop is highlighted.
 
+import { SHOT_FREQUENCIES, type ShotFrequency } from '../play/camera-shots';
 import type { UiTheme } from '../play/settings';
 import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
@@ -161,6 +162,8 @@ export interface HudCallbacks {
   onMute(on: boolean): void;
   /** Options, "Grafica": the performance mode or the frame-rate display, on or off (GDD 27). */
   onGraphics(kind: GraphicsKind, on: boolean): void;
+  /** Options, "Graphics": how often the camera takes a close look (GDD 18 rule 10). */
+  onShots(frequency: ShotFrequency): void;
   /** Options, "Accessibility": one setting changed (GDD 24). */
   onAccess(patch: AccessPatch): void;
   /** Options, "Gamepad": whose symbols its buttons show (GDD 24 rule 7e). */
@@ -195,6 +198,7 @@ export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
 
 /** What the options screen shows: the saved volumes and the mute. */
 export interface OptionsView {
+  readonly camera_shots: ShotFrequency;
   readonly language: LanguageView;
   readonly volume: number;
   readonly music_volume: number;
@@ -732,6 +736,8 @@ export class Hud {
         <h3>${t('options_graphics')}</h3>
         ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
+        <label class="shotpick pick"><span>${t('options_shots')}<small>${t('options_shots_hint')}</small></span><select>${SHOT_FREQUENCIES.map(f =>
+          html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label>
         <h3>${t('options_access')}</h3>
         ${this.accessRows(view)}
         <h3>${t('options_pad')}</h3>
@@ -758,6 +764,7 @@ export class Hud {
     this.screen.querySelectorAll<HTMLInputElement>('.access input').forEach(input => input.addEventListener('change', () => {
       this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
+    this.screen.querySelector<HTMLSelectElement>('.shotpick select')!.addEventListener('change', e => this.cb.onShots((e.target as HTMLSelectElement).value as ShotFrequency));
     this.screen.querySelector<HTMLSelectElement>('.padpick select')!.addEventListener('change', e => this.cb.onPadStyle((e.target as HTMLSelectElement).value as PadChoice));
     this.screen.querySelector<HTMLSelectElement>('.langpick select')!.addEventListener('change', e => this.cb.onLanguage((e.target as HTMLSelectElement).value || null));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());

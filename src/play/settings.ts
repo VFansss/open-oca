@@ -2,6 +2,7 @@
 // start and written whole on every change. Only this module touches the browser's
 // storage, and it gets it injected, so the tests run without a page (rule 5, ADR-0003).
 
+import { SHOT_FREQUENCIES, type ShotFrequency } from './camera-shots';
 import { PAD_STYLES, type PadChoice, type PadStyle } from './gamepad';
 import { SPEEDS, type Speed } from './match-setup';
 
@@ -38,6 +39,8 @@ export interface Settings {
   readonly performance: boolean;
   /** The frame-rate display in a corner of the screen (GDD 27 rule 12). */
   readonly show_fps: boolean;
+  /** How often the camera takes a close look in slow motion (GDD 18 rule 10). */
+  readonly camera_shots: ShotFrequency;
   /** The interface's text size, 1 to 1.5 (GDD 24 rule 2). */
   readonly text_scale: number;
   /** Fewer moving things: no transitions, no die tumble, no fades (GDD 24 rule 3). */
@@ -145,6 +148,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     wait_for_me: bool(raw.wait_for_me),
     performance: bool(raw.performance),
     show_fps: bool(raw.show_fps),
+    camera_shots: SHOT_FREQUENCIES.includes(raw.camera_shots as ShotFrequency) ? raw.camera_shots as ShotFrequency : 'rare',
     text_scale: scale(raw.text_scale, 1.5),
     reduce_motion: REDUCE_MOTION.includes(raw.reduce_motion as ReduceMotion) ? raw.reduce_motion as ReduceMotion : 'auto',
     colorblind: bool(raw.colorblind),

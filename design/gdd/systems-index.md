@@ -81,8 +81,8 @@ Endless, è un "nice to have" a lungo termine (decisione dell'utente 2026-12-27)
 17. **Rendering 3D e scenografia** — Tabellone, pedine, marcatori delle caselle,
     scenografia, testi fluttuanti con l'icona dell'attributo cambiato.
 18. **Telecamera** — Segue la pedina attiva; trascinando compare "Torna al
-    focus"; inquadratura per telefono in verticale; stacchi di intermezzo (Full
-    Vision).
+    focus"; inquadratura per telefono in verticale; inquadrature al
+    rallentatore nei momenti forti (Full Vision).
 19. **Illuminazione e ciclo giorno/notte** — Sole, luci della scena, aura dei
     giocatori, modificatori notturni. Con il tema scuro forzato la luce di giorno
     si attenua.
