@@ -161,7 +161,7 @@ test('the same seed plays the same match', async ({ page }) => {
 test('a real match gets a fresh random seed, a manual check the fixed one (GDD 31, rule 10)', async ({ page }) => {
   const seedOfNewMatch = async (query: string): Promise<number> => {
     await open(page, query);
-    await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
+    await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); window.game!.step(60 * 6, false); }); // past the countdown of a real match (GDD 22 rule 5g)
     await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
     return page.evaluate(() => (window.game!.state as { seed: number }).seed);
   };

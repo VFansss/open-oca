@@ -1,6 +1,6 @@
 // What a match is, explained: its playlist, its Mode and its Ruleset, each with the pack's
-// description. The guest's room shows it live (GDD 6 rule 4c), the online start countdown
-// beside its number (rule 5b), and the "i" during the match (GDD 22 rule 8c).
+// description. The guest's room shows it live (GDD 6 rule 4c), the start countdown beside its
+// number with the rules first (GDD 22 rule 5g), and the "i" during the match (GDD 22 rule 8c).
 
 import type { Translator } from '../game/i18n';
 import { html, type SafeHtml } from './safe-html';
@@ -38,13 +38,22 @@ export function howToPlayList(items: readonly HowToPlayItem[]): SafeHtml {
   return html`<div class="howto">${items.map(i => html`<section><h3>${i.title}</h3><p>${i.text}</p></section>`)}</div>`;
 }
 
+/** A Mode or a Ruleset under its label, with its description. */
+const part = (label: string, x: Explained, cls: string): SafeHtml =>
+  html`<div class="part ${cls}"><small>${label}</small><b>${x.name}</b>${x.text ? html`<p>${x.text}</p>` : ''}</div>`;
+
+/** What to read before a match: how to play its Mode, then its Ruleset; without a "How to play", the Mode's description. */
+export function startRules(info: SetupInfo, t: Translator['t']): SafeHtml {
+  if (!info.how.length) return setupExplain(info, t);
+  return html`<h2>${t('howto_title', { mode: info.mode.name })}</h2>${howToPlayList(info.how)}
+    <div class="explain">${info.playlist ? html`<div class="part playlist"><small>${t('pick_playlist')}</small><b>${info.playlist}</b></div>` : ''}${part(t('lobby_ruleset'), info.ruleset, 'ruleset')}</div>`;
+}
+
 /**
  * The playlist (if any), the Mode and the Ruleset, each under its label with its description;
  * with `how`, the Mode's "How to play" under them, folded until opened (GDD 6 rule 4c).
  */
 export function setupExplain(info: SetupInfo, t: Translator['t'], how = false): SafeHtml {
-  const part = (label: string, x: Explained, cls: string): SafeHtml =>
-    html`<div class="part ${cls}"><small>${label}</small><b>${x.name}</b>${x.text ? html`<p>${x.text}</p>` : ''}</div>`;
   return html`<div class="explain">
     ${info.playlist ? html`<div class="part playlist"><small>${t('pick_playlist')}</small><b>${info.playlist}</b></div>` : ''}
     ${part(t('lobby_mode'), info.mode, 'mode')}
@@ -71,18 +80,34 @@ export const SETUP_CSS = `
 .howto h3 { margin: 0; font-size: 16px; color: var(--ink); }
 .howto p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink2); }
 .howtopanel { max-height: calc(100dvh - 32px); overflow-y: auto; }
-.countdown .panel { width: min(720px, calc(var(--vw) - 32px)); }
-.countdown .cols { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr; gap: 18px; align-items: center; }
-.countdown .count { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.countdown .num { font: 800 96px/1 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
-.countdown .count small { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.countdown { overflow: hidden; }
+.countdown .panel { width: min(860px, calc(var(--vw) - 32px)); max-height: calc(100dvh / var(--text-scale, 1) - 24px); box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) auto / minmax(150px, 1fr) 3fr; gap: 14px 28px; }
+.countdown .count { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.countdown .num { font: 800 120px/1 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
+.countdown .count small { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .countdown .bar { width: 100%; height: 10px; border-radius: 999px; background: var(--field); border: 1px solid var(--line2); overflow: hidden; }
 .countdown .bar span { display: block; height: 100%; width: 0; background: var(--accent-edge); }
-.countdown .hint { margin: 14px 0 0; font-size: 14px; color: var(--ink2); }
+.countdown .rules { padding-bottom: 14px; -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; text-align: left; outline: none; }
+.countdown .rules > * { flex: none; }
+.countdown .rules h2 { margin: 0; }
+.countdown .hint { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--ink2); }
 .countdown .hint kbd { font: 700 13px ui-monospace, monospace; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; background: var(--field); }
-@media (max-width: 560px) {
-  .countdown .cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .countdown .num { font-size: 72px; }
+/* A phone upright: the count is one line at the top, the rules take the rest. */
+@media (max-width: 700px) {
+  .countdown .panel { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 12px; padding: 14px 16px; }
+  .countdown .count { flex-direction: row; gap: 10px; }
+  .countdown .count small { font-size: 12px; white-space: nowrap; }
+  .countdown .bar { order: 1; flex: 1; width: auto; min-width: 0; }
+  .countdown .num { order: 2; font-size: 34px; min-width: 1ch; }
+  .countdown .rules h2 { font-size: 20px; }
+  .countdown .hint { font-size: 12px; }
+}
+/* A short wide screen (a handheld, a phone on its side): the rules have the height. */
+@media (min-width: 701px) and (max-height: 480px) {
+  .countdown .panel { padding: 12px 18px; gap: 8px 20px; }
+  .countdown .num { font-size: 84px; }
+  .countdown .rules h2 { font-size: 20px; }
+  .countdown .hint { font-size: 12px; }
 }
 .join .explain { margin: 0 0 8px; }
 .join .waithost { color: var(--ink); font-weight: 700; }

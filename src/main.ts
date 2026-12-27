@@ -770,24 +770,46 @@ function restart(): void {
   requestStart();
 }
 
-// ---- The online start countdown (GDD 6 rule 5b) -----------------------------------------------
-/** Online, the countdown before a match: the seconds left and its length; null when none runs. */
-let countdown: { left: number; total: number } | null = null;
+// ---- The start countdown (GDD 22 rule 5g, GDD 6 rule 5b) ---------------------------------------
+/** The countdown before a match: the seconds left, its length and what it starts (null on a guest: the host does); null when none runs. */
+let countdown: { left: number; total: number; go: (() => void) | null } | null = null;
+/** Offline a manual check starts at once unless it asks with ?countdown=1. */
+const countsDown = !manual || params.get('countdown') === '1';
 
-/**
- * "Play" in the lobby, or a new match from the results: online the host counts down first, on
- * every screen, with the match explained (GDD 6 rule 5b); offline the match starts at once.
- */
+/** Counts down with the rules of `info` on screen, then runs `go`: at once when there is no countdown. */
+function countDownTo(info: SetupInfo, go: () => void): void {
+  const total = config.network.startCountdownSeconds;
+  if (countdown) return;
+  if (total <= 0 || (!onlineHost && !countsDown)) { go(); return; }
+  countdown = { left: total, total, go };
+  onlineHost?.session.countdown(total);
+  hud.showCountdown(info);
+  hud.setCountdown(total, 0);
+}
+
+/** Ends the countdown without a match. */
+function stopCountdown(): void {
+  if (!countdown) return;
+  countdown = null;
+  hud.hideCountdown();
+  onlineHost?.session.countdown(null);
+}
+
+/** "Play" in the lobby, or a new match from the results: the countdown with the rules, on every screen of a room, then the match. */
 function requestStart(): void {
   // The others see who launched a challenge: "You" is no name for them (GDD 33 rule 1).
   if (scene === 'lobby' && atTable() !== setup && ownName() === '') { hud.askName(); return; }
-  const total = config.network.startCountdownSeconds;
-  if (!onlineHost || total <= 0 || !canStart(setup, limits)) { startMatch(); return; }
   if (countdown) return;
-  countdown = { left: total, total };
-  onlineHost.session.countdown(total);
-  hud.showCountdown(setupInfo(pack, setup.ruleset, setup.playlist));
-  hud.setCountdown(total, 0);
+  if (!canStart(atTable(), limits)) { startMatch(); return; }
+  enterPlaylist(); // its first match is drawn now: the rules on screen are that match's
+  countDownTo(setupInfo(pack, setup.ruleset, setup.playlist), startMatch);
+}
+
+/** GDD 14 rule 30: the lobby's Play starts the playlist at its first match; a single match leaves it. */
+function enterPlaylist(): void {
+  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
+  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(list, playlistRng); usePlaylistMatch(); }
+  if (!list) playlistRun = null;
 }
 
 /** The host's choice as a guest knows it from the room (GDD 6 rule 4c), or null. */
@@ -799,15 +821,15 @@ function guestSetupInfo(): SetupInfo | null {
 }
 
 /**
- * One step of the countdown, on the host or on a guest. True while it holds the screen: nothing
- * under it can be pressed. The host starts the match at 0; a guest waits there for its welcome.
+ * One step of the countdown. True while it holds the screen: nothing under it can be pressed. At 0
+ * the match starts; a guest waits there for its welcome.
  */
 function tickCountdown(): boolean {
   const g = onlineGuest?.session;
   if (g) {
     const told = (g.state === 'room' || g.state === 'playing') && g.starting !== null && scene !== 'play';
     if (!countdown && told) {
-      countdown = { left: g.starting!, total: Math.max(g.starting!, config.network.startCountdownSeconds) };
+      countdown = { left: g.starting!, total: Math.max(g.starting!, config.network.startCountdownSeconds), go: null };
       hud.showCountdown(guestSetupInfo());
     } else if (countdown && !told) {
       // The host stopped it (a seat emptied), or the link is gone: back to the room.
@@ -818,10 +840,11 @@ function tickCountdown(): boolean {
   if (!countdown) return false;
   countdown.left = Math.max(0, countdown.left - STEP);
   hud.setCountdown(countdown.left, 1 - countdown.left / countdown.total);
-  if (onlineHost && countdown.left === 0) {
+  if (countdown.go && countdown.left === 0) {
+    const { go } = countdown;
     countdown = null;
     hud.hideCountdown();
-    startMatch();
+    go();
     // A seat emptied meanwhile and the match cannot start: the guests stop counting too.
     if (!onlineHost?.session.match || onlineHost.session.match.phase === 'over') onlineHost?.session.countdown(null);
   }
@@ -1358,10 +1381,7 @@ function startMatch(): void {
   if (onlineHost?.session.match) { onlineHost.session.endMatch(); onlineHost.note('match_end'); }
   if (!canStart(atTable(), limits)) { toLobby(); return; }
   if (atTable() !== setup) { launchChallenge(); return; }
-  // GDD 14 rule 30: the lobby's Play starts the playlist at its first match.
-  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(list, playlistRng); usePlaylistMatch(); }
-  if (!list) playlistRun = null;
+  enterPlaylist();
   seats = makeSeats();
   // Online, each guest's seat has the name its guest gave (GDD 6, rule 4).
   const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => ({ ...p, name: seats.find(s => s.id === p.id)!.name }));
@@ -1540,7 +1560,7 @@ function showGhostScreen(): void {
   const o = challenges.open;
   if (!o) return;
   const on = {
-    onPlay: (name: string) => void acceptChallenge(name),
+    onPlay: (name: string) => acceptChallenge(name),
     onRetry: () => void challenges.read(o.code),
     onLoadPack: () => { challenges.closeOpen(); ghostWaiting = o.code; scene = 'loadpack'; hud.showLoadPack(); },
     onBack: () => leaveGhost(),
@@ -1569,16 +1589,18 @@ function dropHash(): void {
   if (/^#ghost=/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
 }
 
-/** GDD 33 rule 8: "Play" on a challenge received: the server is told first, then the match starts. */
-async function acceptChallenge(name: string): Promise<void> {
+/**
+ * GDD 33 rule 8: "Play" on a challenge received: the countdown with the rules, then the server is
+ * told, then the match starts. Who leaves while counting has not used the only attempt.
+ */
+function acceptChallenge(name: string): void {
   const c = challenges.open?.view ? challengeOf(challenges.open.view.setup) : null, p = c ? packs.get(c.pack.id) : undefined;
   if (!c || !p) return;
   keepName(name);
   if (p !== pack) usePack(p);
   changeSetup({ ...renameSeat(setup, limits, 0, ownName()), ruleset: c.ruleset, playlist: null });
   seed = matchSeed(null, manual, config.seed, () => crypto.getRandomValues(new Uint32Array(1))[0]);
-  const r = await challenges.accept(p, ghostSelf(ownName()));
-  if (r) runRace(r);
+  countDownTo(setupInfo(p, c.ruleset, null), () => void challenges.accept(p, ghostSelf(ownName())).then(r => { if (r) runRace(r); }));
 }
 
 /** GDD 33 rules 10–11: the results of a challenge, again whenever the server says something. */
@@ -2735,7 +2757,7 @@ function step(): void {
     if (hud.optionsFrom) openOptions();
   }
   if (tickCountdown()) {
-    // The online start countdown holds every screen: nothing under it moves (GDD 6 rule 5b).
+    // The start countdown holds the screen: nothing under it moves (GDD 22 rule 5g).
   } else if (scene === 'menu') {
     if (goOn()) toPicker(false);
   } else if (scene === 'pick') {
@@ -3012,7 +3034,7 @@ if (!checked.ok) {
 if (manual) draw();
 else loop.start();
 // A challenge opened from its link while the page is already open changes the address only.
-addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') toGhost(code); });
+addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
 // What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
 if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
 if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();

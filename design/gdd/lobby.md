@@ -228,7 +228,7 @@ finché resta. Si azzera tornando al menu principale o aprendo una nuova stanza.
 | Stato | Entra | Esce |
 |---|---|---|
 | Lobby (non avviabile) | troppo pochi giocatori o nessun umano | un cambio la rende avviabile |
-| Lobby (avviabile) | configurazione valida | "Gioca" → partita |
+| Lobby (avviabile) | configurazione valida | "Gioca" → conto alla rovescia con le regole (GDD 22 regola 5g) → partita |
 | Partita | "Gioca" | fine o "Torna al menu principale" → lobby |
 
 ### Interactions with Other Systems

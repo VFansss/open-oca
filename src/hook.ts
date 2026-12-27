@@ -11,6 +11,7 @@
 //   ?scene=lobby        start in the lobby instead of the main menu
 //   ?seed=<n>           the match seed; without it a manual check uses data/config.json's, a real match a random one
 //   ?shots=1            the camera's slow-motion shots on in a manual check (off by default there)
+//   ?countdown=1        the countdown before an offline match on in a manual check (off by default there)
 //   ?music=1 / ?music=0 the soundtrack on in a manual check (off by default there) / off anywhere
 //
 // Players never see any of it. window.game is set once the game can be driven; a library that

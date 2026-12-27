@@ -72,7 +72,7 @@ domanda, con il fantasma di un amico già all'arrivo e una risposta di vantaggio
    tempo), giorni rimasti, il campo del nome e "Gioca". Sotto: "Hai un solo tentativo: se
    chiudi la pagina è perso." Lo stesso fa **scrivere il codice** nel campo "Hai un codice?",
    nella lobby della sfida e in "Le tue sfide": vale il codice o tutto il link, anche minuscolo.
-8. **"Gioca" dice subito al server "X ha iniziato la sfida"**: da lì il tentativo è usato.
+8. **Finito il conto alla rovescia di "Gioca" (GDD 22 regola 5g), il gioco dice al server "X ha iniziato la sfida"**: da lì il tentativo è usato.
    Chi chiude, ricarica o esce **non riprende** e non rigioca: in classifica resta in fondo
    come "Non finita", senza punti e senza fantasma. "Esci" dal menu di pausa chiede conferma
    e lo dice; chiudendo la pagina avvisa il browser, dove lo permette (utente, 2026-12-26).

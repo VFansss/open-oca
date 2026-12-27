@@ -176,15 +176,13 @@ segnato "(tu)", e tocca a lui solo quando è il suo turno.
    sul tavolo.
 5b. **Il conto alla rovescia** *(playtest del 2026-12-14: "tutto troppo
    veloce")*. Online "Gioca" (o "Nuova partita" dai risultati) non avvia subito:
-   su **tutti** gli schermi compare per `start_countdown_seconds` (7) un
-   riquadro con, a sinistra, i secondi che mancano e una barra che si riempie e,
-   a destra, la Modalità e il Ruleset spiegati; sotto, "Durante la partita premi
-   il tasto I, o tocca la ⓘ in alto, per rivedere queste informazioni." Sotto
-   il riquadro non si può fare niente. Chi ospita lo annuncia con `room`
+   su **tutti** gli schermi compare per `start_countdown_seconds` (5; era 7 fino
+   al 2026-12-27) il riquadro del conto alla rovescia con le regole (GDD 22
+   regola 5g). Sotto il riquadro non si può fare niente. Chi ospita lo annuncia con `room`
    (`starting`: i secondi); a 0 avvia la partita e i benvenuti chiudono il
    riquadro degli ospiti. Se nel frattempo un posto si è vuotato e la partita
-   non può partire, `starting` torna a nessuno e il riquadro sparisce. Solo
-   online: in locale la partita parte subito. 0 lo spegne.
+   non può partire, `starting` torna a nessuno e il riquadro sparisce. Dal
+   2026-12-27 lo stesso conto c'è anche in locale. 0 lo spegne.
 6. **Lockstep.** Dopo ogni passo della partita (e subito dopo ogni messaggio di un
    ospite) chi ospita manda agli ospiti collegati le azioni accettate dall'ultimo
    invio, ciascuna con il seq a cui è stata registrata, e l'hash di catena dopo
@@ -431,7 +429,7 @@ In `data/config.json`, blocco `network`:
 | `lobby.max_rooms` (server) | 50 | 10–200 | quante stanze pubbliche dà al massimo `GET /lobbies`, le più recenti |
 | `lobby.list_min_seconds` (server) | 2 | 1–30 | ogni quanto al massimo una stanza passa il suo riepilogo all'hub |
 | `stall_seconds` | 10 | 5–60 | quanto un posto di un altro dispositivo può tenere ferma la partita prima che chi ospita possa andare avanti al posto suo (regola 8c) |
-| `start_countdown_seconds` | 7 | 0–30 | il conto alla rovescia online prima di una partita (regola 5b); 0 = parte subito |
+| `start_countdown_seconds` | 5 | 0–30 | il conto alla rovescia prima di una partita, in locale e online (regola 5b, GDD 22 regola 5g); 0 = parte subito |
 | `card_seconds_online` | 7 | 0–30 | quanto una carta da confermare resta su tutti gli schermi prima di chiudersi da sola (regola 8e); 0 = spento, la carta aspetta l'OK; deve restare sotto `stall_seconds` |
 
 Per i test, `?ice=none` usa una lista vuota.
@@ -482,7 +480,7 @@ In `server/config.json` (ADR-0013 decisione 4), i limiti del server:
 | AC-27 | Una stanza è privata finché chi ospita non spunta "Pubblica"; allora "Gioca online" di un altro dice che i servizi sono attivi e quante stanze pubbliche ci sono, "Stanze pubbliche" la mostra senza un'altra lettura, "Aggiorna" rilegge, "Entra" porta nella stanza; tolta la spunta, dopo un aggiornamento non c'è più | `lobby.test.ts`, `room.test.ts`, `hub.test.ts` (server), `lobbies.test.ts` ✅; e2e `online.spec.ts`, server Bun e Cloudflare ✅; `online-entry-status-2026-12-13.png`, `online-public-rooms-2026-12-13.png`, `online-host-public-2026-12-13.png` |
 | AC-28 | Senza server "Gioca online" dice "I servizi online non rispondono, per ora." e "Stanze pubbliche" dice perché, con "Aggiorna" | e2e `online.spec.ts`, `lobby-flow.spec.ts` ✅; `online-entry-down-2026-12-13.png` |
 | AC-29 | Online una carta da confermare resta `card_seconds_online` secondi su tutti gli schermi con la barra e senza pulsanti, poi si chiude da sola; il dispositivo di chi la riceve manda un solo OK; a mano non si conferma. Una scelta fatta su un altro dispositivo tiene la carta e la scelta per il loro tempo di lettura (BUG-008) | `match-controller.test.ts` ("a card a human answers, online") ✅; e2e `online.spec.ts` ✅ (le partite finiscono sullo stesso hash) |
-| AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 7 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
+| AC-30 | Ogni cambio di Modalità o Ruleset di chi ospita compare sulla stanza dell'ospite con le descrizioni; "Gioca" mostra a tutti 5 secondi di conto alla rovescia con la partita spiegata, poi la partita; un ospite tornato prima di chi ospita aspetta senza pulsanti dei posti (BUG-009, BUG-010) | `session.test.ts` (protocollo 4) ✅; e2e `online.spec.ts` "a guest sees the host choice live…" ✅; `online-guest-room-setup-2026-12-14.png`, `online-start-countdown-host-2026-12-14.png`, `online-start-countdown-guest-2026-12-14.png`, `online-guest-waits-host-2026-12-14.png` |
 | AC-31 | La card "Fai partecipare i tuoi amici con…" mostra Pubblica, Codice della stanza e Link diretto affiancati su 1280×800 e come tre pill su una riga, tutte in vista e alte una riga, su 390×664; "Nella stanza" sta sopra la lista dei giocatori; il codice e il link si copiano con un'icona, che mostra una spunta, e una nota in alto lo dice; "Condividi" passa al menu del telefono titolo, testo con il codice e link | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-32 | Nella stanza online, di chi ospita e dell'ospite, ci sono musica, sole/luna e schermo intero come nel menu principale; sole/luna cambia l'aspetto e lo rimette, la musica apre il suo riquadro; sul telefono il titolo sta sotto i tre pulsanti | e2e `online.spec.ts` ("a guest sees the host choice live…", "on a phone the room over the match fits…") ✅; `online-host-share-slots-2026-12-15.png`, `online-share-slots-phone-2026-12-15.png` |
 | AC-33 | Chi ospita gioca un pack caricato da file; un ospite che non ce l'ha vede "Questa stanza gioca con «Nome» 1.0.0…" e non entra; carica lo zip da "Carica un pack" e rientra da solo; la partita finisce sullo stesso hash, con le stesse figure sui due schermi. Un ospite con lo stesso id e la stessa versione ma un altro contenuto vede la frase "è diverso". In "Stanze pubbliche" il filtro "Solo il mio pack", acceso di default, nasconde la stanza a chi non ha il pack; spento la mostra con nome e versione del pack (regole 3c e 3d, 2026-12-19) | `session.test.ts` (protocollo 5) ✅; `lobbies.test.ts` (`roomsFor`) ✅; `server/tests/core/protocol.test.ts` (il pack del riepilogo) ✅; e2e `online.spec.ts` "a guest without the room pack loads it…" con la figura di prova del repo (GDD 26, regola 12) ✅; `online-pack-missing-2026-12-20.png`, `online-public-all-packs-2026-12-20.png` |

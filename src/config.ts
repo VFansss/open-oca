@@ -89,7 +89,7 @@ export interface NetworkTuning {
    * 2026-12-14); 0 turns it off: the card waits for the OK as offline.
    */
   cardSecondsOnline: number;
-  /** Online, the countdown between the host's "Start" and the match, on every screen (0: none). */
+  /** The countdown with the rules between "Play" and the match, offline and on every screen of a room (0: none). */
   startCountdownSeconds: number;
   /** The countdown on every screen before a match paused for everyone goes on (GDD 28 rule 7; 0: none). */
   resumeSeconds: number;

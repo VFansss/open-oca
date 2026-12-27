@@ -34,7 +34,7 @@ import type { PadChoice } from '../play/gamepad';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
 import type { OutcomeLine } from '../play/card-outcome';
-import { SETUP_CSS, howToPlayList, setupExplain, type HowToPlayView, type SetupInfo } from './setup-explain';
+import { SETUP_CSS, howToPlayList, setupExplain, startRules, type HowToPlayView, type SetupInfo } from './setup-explain';
 import { EventLogView, LOG_CSS, type LogViewHandlers, type ToldLine } from './event-log-view';
 import { copyText, pageCopyWays } from './clipboard';
 import type { Segment } from './event-log';
@@ -404,7 +404,7 @@ export class Hud {
   private readonly info: HTMLElement;
   private readonly youMark: HTMLElement;
   private readonly nowMark: HTMLElement;
-  /** The online start countdown, over everything (GDD 6 rule 5b); made when first shown. */
+  /** The start countdown, over everything (GDD 22 rule 5g); made when first shown. */
   private countdownEl: HTMLElement | null = null;
   /** The 3, 2, 1 before a match paused for everyone goes on (GDD 28 rule 7); made when first shown. */
   private resumeEl: HTMLElement | null = null;
@@ -1526,9 +1526,9 @@ export class Hud {
   }
 
   /**
-   * The online start countdown (GDD 6 rule 5b), over every screen: the seconds left with a bar on
-   * the left, the match explained on the right, and how to see it again during the match. Nothing
-   * under it can be pressed. Call `setCountdown` on every step; `hideCountdown` ends it.
+   * The start countdown (GDD 22 rule 5g), over every screen: the seconds left with a bar on the
+   * left (in one line at the top of a phone), how to play on the right, and how to see it again
+   * during the match. Nothing under it can be pressed. Call `setCountdown` on every step; `hideCountdown` ends it.
    */
   showCountdown(info: SetupInfo | null): void {
     const t = this.tr.t.bind(this.tr);
@@ -1537,12 +1537,15 @@ export class Hud {
       this.countdownEl.setAttribute('role', 'dialog');
       this.countdownEl.setAttribute('aria-modal', 'true');
       this.countdownEl.style.zIndex = '50';
+      this.countdownEl.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); }); // the focus stays on the rules
     }
-    setHtml(this.countdownEl, html`<div class="panel"><h2>${t('countdown_title')}</h2>
-      <div class="cols"><div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
-      ${info ? setupExplain(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
+    this.countdownEl.setAttribute('aria-label', t('countdown_title'));
+    setHtml(this.countdownEl, html`<div class="panel">
+      <div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
+      <div class="rules" tabindex="0">${info ? startRules(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
       <p class="hint">${keyText(t('countdown_hint'), t('countdown_hint_pad'))}</p></div>`);
     this.countdownEl.classList.remove('hidden');
+    this.countdownEl.querySelector<HTMLElement>('.rules')!.focus({ preventScroll: true }); // off the button that started it; the arrows scroll
   }
 
   /** The countdown's seconds left (shown rounded up) and how much of it has passed, 0 to 1. */

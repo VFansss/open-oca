@@ -24,6 +24,7 @@ vuole, pack della community da caricare con un link.
 - [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
 - [x] **(Claude)** Stacchi di camera al rallentatore nei momenti forti, con l'opzione Mai / Raramente / Spesso, di partenza "Raramente" (GDD 18 regola 10; decisione dell'utente 2026-12-27)
 - [ ] **(tu)** Le inquadrature convincono in partita, su telefono
+- [x] **(Claude)** Conto alla rovescia di 5 secondi con le regole prima di ogni partita, anche in locale (GDD 22 regola 5g; richiesta dell'utente 2026-12-27)
 
 ### Modelli 3D ad alta qualità
 Un'opzione della Grafica, da accendere e spegnere: accesa, i modelli fatti con Meshy prendono il
