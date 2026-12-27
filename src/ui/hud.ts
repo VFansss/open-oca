@@ -23,7 +23,7 @@ import { HUD_CSS } from './hud-style';
 import { MAIN_MENU_CSS, titleLength } from './main-menu-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, backButton, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -1137,7 +1137,7 @@ export class Hud {
     const controls = view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls';
     const draw = (): void => setHtml(this.screen, html`
       <div class="panel lobby">
-        <h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
+        <header class="topbar pinned">${backButton(t('back'))}<h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1></header>
         ${view.room ? roomBar(view.room.bar, t) : ''}
         <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}${view.challenge ? html` <span class="kindtag async">${t('mode_kind_async')}</span>` : ''}</div>
           <div class="chosenbtns"><button class="entry change">${t('lobby_change')}</button>${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}</div></div>
@@ -1160,16 +1160,15 @@ export class Hud {
           </section>
           ${view.howToPlay ? html`<section class="col howto-col"><h2>${t('howto_open')}</h2><div class="howtobox" tabindex="0">${howToPlayList(view.howToPlay.items)}</div></section>` : ''}
         </div>
-        <div class="startrow">
-          <button class="entry back">${t('back')}</button>
-          <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
-        </div>
         ${view.challenge ? html`<p class="help privacy">${t('ghost_privacy', { days: view.challenge.days })}</p>` : ''}
-        <p class="help">${view.canStart ? keyText(t(controls), t(`${controls}_pad`)) : t('lobby_need', { n: view.minPlayers })}</p>
+        <footer class="startrow pinned">
+          <p class="help${view.canStart ? '' : ' need'}">${view.canStart ? keyText(t(controls), t(`${controls}_pad`)) : t('lobby_need', { n: view.minPlayers })}</p>
+          <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
+        </footer>
       </div>`);
     if (wasLobby) keepPlace(this.screen, draw); else draw();
     // The online room has the menu's corner: music, sun/moon, full screen (playtest of 2026-12-15).
-    if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.lobby')!);
+    if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.lobby > .topbar')!);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
     each<HTMLButtonElement>('.seat button.kind', 'click', (_, i) => this.cb.onSeatKind(i));

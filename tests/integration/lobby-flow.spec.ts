@@ -253,3 +253,43 @@ test('a name just typed does not swallow the click on Play: one click starts the
   await expect(page.locator('.players .player').first()).toContainText('Ada');
   expect(errors).toEqual([]);
 });
+
+for (const [name, width, height] of [['phone', 307, 664], ['handheld', 854, 480], ['desktop', 1280, 720]] as const) test(`"Back" stays at the top left and "Next" or "Play" at the bottom right, from the top of the list to its end (${name}, GDD 31 AC-33)`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await page.addInitScript(() => localStorage.setItem('open-oca.settings', JSON.stringify({ language: 'it' })));
+  const errors = await open(page, 'manual=1&cheap=1&scene=menu&seed=5&ai=3');
+  await page.locator('.mainmenu .newlocal').click();
+  for (const [screen, go] of [['picker', 'next'], ['lobby', 'start']] as const) {
+    const panel = page.locator('.panel.lobby'), back = panel.locator('.back'), on = panel.locator(`.${go}`);
+    await expect(on).toBeEnabled();
+    for (const end of [false, true]) {
+      await panel.evaluate((e, last) => { e.scrollTop = last ? e.scrollHeight : 0; }, end);
+      const [box, b, n] = [(await panel.boundingBox())!, (await back.boundingBox())!, (await on.boundingBox())!];
+      await expect(back).toBeInViewport({ ratio: 1 });
+      await expect(on).toBeInViewport({ ratio: 1 });
+      expect(b.x - box.x).toBeLessThan(40);
+      expect(b.y - box.y).toBeLessThan(40);
+      expect(box.x + box.width - n.x - n.width).toBeLessThan(40);
+      expect(box.y + box.height - n.y - n.height).toBeLessThan(40);
+      // Nothing lies over them: a press reaches the button.
+      for (const r of [b, n]) expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button') !== null, [r.x + r.width / 2, r.y + r.height / 2])).toBe(true);
+      if (!end) await page.screenshot({ path: `production/qa/evidence/back-next-${screen}-${name}-2026-12-27.png` });
+    }
+    // Down from the top goes through the whole list before the bar at the bottom, and is never under it.
+    // (In the lobby the names and the lists take the arrows; gamepad.spec.ts goes through it with the pad.)
+    if (screen === 'lobby') break;
+    await panel.evaluate(e => { e.scrollTop = 0; });
+    await back.focus();
+    for (let i = 0; i < 60 && !(await on.evaluate(e => e === document.activeElement)); i++) {
+      await page.keyboard.press('ArrowDown');
+      const hidden = await page.evaluate(() => {
+        const a = document.activeElement!, r = a.getBoundingClientRect(), foot = document.querySelector('.startrow.pinned')!.getBoundingClientRect();
+        return !a.closest('.pinned') && r.bottom > foot.top + 1 ? a.outerHTML.slice(0, 80) : '';
+      });
+      expect(hidden).toBe('');
+    }
+    expect(await on.evaluate(e => e === document.activeElement)).toBe(true);
+    await on.click();
+  }
+  expect(errors).toEqual([]);
+});

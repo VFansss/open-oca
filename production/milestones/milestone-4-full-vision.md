@@ -21,7 +21,8 @@ vuole, pack della community da caricare con un link.
 - [x] **(Claude)** Diagnosi dell'interfaccia con Impeccable: elenco dei problemi in ordine d'importanza, senza toccare il codice
 - [x] **(tu)** Scelta della direzione: menu classico con gli stessi pulsanti, vestito da scatola di gioco da tavolo (2026-12-27)
 - [x] **(Claude)** Menu principale come scatola, con la foto del tavolo fatta dal gioco (GDD 22 regola 5)
-- [ ] **(tu)** Il menu convince, su telefono, Retroid e computer
+- [x] **(tu)** Il menu convince: resta la scatola, scelta tra quattro versioni provate sul telefono (2026-12-27)
+- [x] **(Claude)** "Indietro" in alto a sinistra e "Avanti"/"Gioca" in basso a destra, sempre in vista, in scelta modalità e lobby (GDD 31 AC-33)
 - [ ] **(Claude)** Direzione applicata alle parti comuni (caratteri, spazi, pulsanti, pannelli, carte), sui nove temi, di giorno e di notte
 - [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
 - [x] **(Claude)** Stacchi di camera al rallentatore nei momenti forti, con l'opzione Mai / Raramente / Spesso, di partenza "Raramente" (GDD 18 regola 10; decisione dell'utente 2026-12-27)

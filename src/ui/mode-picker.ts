@@ -5,6 +5,7 @@
 // box; once one is chosen, its box stays on the choice. Display only: main.ts keeps the choice.
 
 import type { Translator } from '../game/i18n';
+import { backButton } from './icons';
 import { keyText } from './pad-glyphs';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
@@ -62,7 +63,7 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
   const ready = view.playlist !== null || view.mode !== null;
   setHtml(screen, html`
     <div class="panel lobby picker">
-      <h1>${t(view.online ? 'pick_title_online' : 'pick_title')}</h1>
+      <header class="topbar pinned">${backButton(t('back'))}<h1>${t(view.online ? 'pick_title_online' : 'pick_title')}</h1></header>
       <div class="cols">
         <section class="col pick-col" aria-label="${t('pick_choose')}">
           <ul class="tree">${modes}${lists}</ul>
@@ -72,11 +73,10 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
           <div class="about about-ruleset"></div>
         </section>
       </div>
-      <div class="startrow">
-        <button class="entry back">${t('back')}</button>
+      <footer class="startrow pinned">
+        <p class="help">${keyText(t('pick_help'), t('pick_help_pad'))}</p>
         <button class="primary next"${ready ? '' : ' disabled'}>${t('pick_next')}</button>
-      </div>
-      <p class="help">${keyText(t('pick_help'), t('pick_help_pad'))}</p>
+      </footer>
     </div>`);
 
   const modeOf = (id: string) => view.modes.find(m => m.id === id);

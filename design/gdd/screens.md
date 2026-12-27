@@ -169,7 +169,8 @@ stesso conto è su tutti gli schermi (GDD 6 regola 5b).
 
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
-sua in fondo con "Indietro". Tasti: Invio = Gioca (se avviabile), `Esc` =
+sua in fondo, a destra, e "Indietro" in alto a sinistra: restano in vista mentre il
+resto scorre, anche nel primo passo. Tasti: Invio = Gioca (se avviabile), `Esc` =
 menu principale.
 
 **5c. Crediti & Readme.** Due colonne (playtest del 2026-12-14; una sotto

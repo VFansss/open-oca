@@ -101,14 +101,18 @@ for (const [name, size, sideBySide] of [['desktop', { width: 1280, height: 720 }
     await open(page, 'manual=1&cheap=1');
     const players = (await page.locator('.lobby .players-col').boundingBox())!;
     const options = (await page.locator('.lobby .options-col').boundingBox())!;
-    const start = (await page.locator('.lobby .startrow').boundingBox())!;
     if (sideBySide) {
       expect(options.x).toBeGreaterThanOrEqual(players.x + players.width);
       expect(Math.abs(options.y - players.y)).toBeLessThan(4);
     } else {
       expect(options.y).toBeGreaterThanOrEqual(players.y + players.height);
     }
-    expect(start.y).toBeGreaterThanOrEqual(Math.max(players.y + players.height, options.y + options.height));
+    // "Play" is in view at once; at the end of the list nothing is under its bar (GDD 31 AC-33).
+    await expect(page.locator('.lobby .start')).toBeInViewport({ ratio: 1 });
+    await page.locator('.lobby').evaluate(e => { e.scrollTop = e.scrollHeight; });
+    const start = (await page.locator('.lobby .startrow').boundingBox())!;
+    const ends = await page.locator('.lobby .cols > .col:visible').evaluateAll(cs => cs.map(c => c.getBoundingClientRect().bottom));
+    expect(start.y + 1).toBeGreaterThanOrEqual(Math.max(...ends));
     await page.locator('.lobby').evaluate(e => { e.scrollTop = 0; });
     await page.screenshot({ path: `production/qa/evidence/lobby-${name}-2026-12-06.png` });
   });

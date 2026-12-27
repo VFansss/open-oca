@@ -309,6 +309,43 @@ export const HUD_CSS = `
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
 .lobby .options-col .theme, .lobby .options-col .ruleset, .lobby .options-col .mode { width: 100%; }
 .lobby .startrow, .results .startrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
+/* The first step and the lobby (GDD 31 rule 1c): "Back" at the top left and "Next" or "Play" at the bottom
+   right, in two bars that stay while the middle scrolls. A control the focus reaches stops clear of them. */
+.lobby:has(> .pinned) { padding-top: 0; padding-bottom: 0; scroll-padding: 72px 0 84px; }
+.lobby > .pinned { position: sticky; z-index: 2; display: flex; align-items: center; margin: 0 -24px; padding: 10px 24px; background: var(--panel); }
+.lobby > .topbar { top: 0; gap: 8px 14px; margin-bottom: 4px; }
+.lobby > .topbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.15; text-align: left; text-wrap: balance; }
+.lobby > .startrow.pinned { bottom: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 18px; margin-top: 10px; }
+.lobby > .startrow.pinned .help { flex: 1; margin: 0; text-align: left; }
+.lobby > .startrow.pinned .need { color: var(--ink); font-weight: 600; }
+.lobby > .startrow.pinned .primary { flex: none; min-width: 150px; min-height: 48px; font-size: 20px; font-weight: 700; }
+.backbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 10px; }
+.topbar .backbtn { font-size: 16px; font-weight: 700; }
+.backbtn svg { width: 22px; height: 22px; display: block; flex: none; }
+/* The online room's corner lies in the bar, right of the title. */
+.topbar > :is(.uitoggle, .fsbtn.corner, .musicbtn) { position: static; flex: none; }
+.topbar > .musicbtn { order: 1; } .topbar > .uitoggle { order: 2; } .topbar > .fsbtn { order: 3; }
+@media (max-width: 640px) {
+  .lobby > .pinned { margin: 0 -16px; padding: 8px 16px; }
+  .lobby:has(> .pinned) { padding-left: 16px; padding-right: 16px; }
+  .lobby > .topbar h1 { font-size: 21px; }
+  /* A round arrow, as the corner's buttons; its word stays for a screen reader. */
+  .topbar .backbtn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .topbar .backbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lobby > .topbar:has(> .uitoggle) { flex-wrap: wrap; }
+  .topbar:has(> .uitoggle) > .musicbtn { margin-left: auto; }
+  .topbar:has(> .uitoggle) > h1 { order: 4; flex-basis: 100%; }
+  /* The keys' line would take the room of the button: only a controller's shows, over it. */
+  .hud:not([data-pad]) .startrow.pinned .help:not(.need) { display: none; }
+  .hud[data-pad] .lobby > .startrow.pinned:has(.help:not(.need)) { flex-direction: column; align-items: stretch; gap: 6px; }
+  .lobby > .startrow.pinned .primary { align-self: flex-end; }
+}
+@media (hover: none) and (pointer: coarse) { .hud:not([data-pad]) .startrow.pinned .help:not(.need) { display: none; } }
+@media (max-height: 480px) and (orientation: landscape) {
+  .lobby > .pinned { margin: 0 -22px; padding: 6px 22px; }
+  .lobby:has(> .pinned) { padding-left: 22px; padding-right: 22px; scroll-padding: 60px 0 66px; }
+  .lobby > .topbar h1 { font-size: 22px; }
+}
 /* The sun/moon switch, top right of the main and pause menus (GDD 32 rule 8). */
 .panel { position: relative; }
 .uitoggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
