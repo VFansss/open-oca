@@ -1359,7 +1359,7 @@ export class Hud {
     this.screen.querySelectorAll<HTMLButtonElement>('.join .seat .look').forEach(b => b.addEventListener('click', () => this.openLook(Number(b.dataset.i))));
     if (open !== null && open === mine) this.openLook(open);
     // The room before the match has the menu's corner too; over the match the pause menu has it.
-    if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.join')!);
+    if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.join > .topbar')!);
   }
 
   /** The corner of the main menu (music, sun/moon, full screen), added to `panel` and wired. */

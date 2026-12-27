@@ -7,7 +7,7 @@ import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
 import type { LookPickerView } from './hud';
 import { copyText, pageCopyWays } from './clipboard';
-import { pawnIcon } from './icons';
+import { backButton, pawnIcon } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { setupExplain, type SetupInfo } from './setup-explain';
 
@@ -370,13 +370,12 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
   });
   setHtml(screen, html`
     <div class="panel lobby room overmatch">
-      <h1>${t('room_title')}</h1>
+      <header class="topbar pinned">${backButton(t('room_to_match'))}<h1>${t('room_title')}</h1></header>
       ${roomBar(bar, t)}
       ${chosenRow(chosen, t)}
       <p class="sub">${t('room_in_match')}</p>
       ${presentRow(bar.present, t, null, true)}
       <ul class="seats">${rows}</ul>
-      <div class="startrow"><button class="entry back">${t('room_to_match')}</button></div>
     </div>`);
   wireRoomBar(screen, on);
   screen.querySelectorAll<HTMLSelectElement>('.room .giveseat').forEach(sel => sel.addEventListener('change', () => {
@@ -437,10 +436,9 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
   }
   setHtml(screen, html`
     <div class="panel lobby join${view.inMatch ? ' overmatch' : ''}">
-      <h1>${t(view.state === 'room' ? 'room_title' : 'join_title')}</h1>
+      <header class="topbar pinned">${backButton(t(view.inMatch ? 'room_to_match' : 'back'))}<h1>${t(view.state === 'room' ? 'room_title' : 'join_title')}</h1></header>
       ${body}
       ${netLog(view.log, t)}
-      <div class="startrow"><button class="entry back">${t(view.inMatch ? 'room_to_match' : 'back')}</button></div>
     </div>`);
   wireRoomBar(screen, { onRetry: () => {} });
   const name = screen.querySelector<HTMLInputElement>('.join .name');
@@ -538,11 +536,9 @@ export const ONLINE_CSS = `
 .roombar .link, .join .name { flex: 1; min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--field); pointer-events: auto; }
 .room .bad, .join .bad, .roombar .bad { color: #b23a48; font-weight: 700; margin: 4px 0 0; }
 .join .go { margin-top: 10px; }
-.join .name { font: 600 16px system-ui, sans-serif; }
+.join .name { font: 600 16px var(--font); }
 .join .seats, .room .seats { list-style: none; padding: 0; }
 .join .seat.mine { outline: 3px solid var(--accent-edge); outline-offset: -3px; border-radius: 10px; }
-.room .startrow, .join .startrow { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
-.room .startrow { margin-bottom: 12px; }
 .late { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink2); background: var(--field); border: 1px solid var(--line2); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
 .netlog { text-align: left; margin-top: 8px; font-size: 13px; }
 .netlog summary { font-weight: 700; color: var(--muted); cursor: pointer; }

@@ -14,7 +14,7 @@ export const HUD_CSS = `
   --line: #5e5169; --line2: #4f4459; }
 .hud[data-ui="dark"] .turbo.on { border-color: var(--ink); }
 .hud[data-ui="dark"] .creditspanel a.source { color: #c3adf0; }
-.hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
+.hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat, .hud .lobby > .pinned { transition: background-color .4s, color .4s; }
 
 /* The online room over the match: no pause button or clock behind it (no pause → room → pause loop). */
 .hud:has(> .screen:not(.hidden) .panel.overmatch) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.overmatch) .topinfo { display: none; }
@@ -312,6 +312,8 @@ export const HUD_CSS = `
 /* The first step and the lobby (GDD 31 rule 1c): "Back" at the top left and "Next" or "Play" at the bottom
    right, in two bars that stay while the middle scrolls. A control the focus reaches stops clear of them. */
 .lobby:has(> .pinned) { padding-top: 0; padding-bottom: 0; scroll-padding: 72px 0 84px; }
+/* With no bar at the bottom (the online room, for a guest or over the match) the panel keeps its foot. */
+.lobby:has(> .pinned):not(:has(> .startrow.pinned)) { padding-bottom: 20px; scroll-padding-bottom: 12px; }
 .lobby > .pinned { position: sticky; z-index: 2; display: flex; align-items: center; margin: 0 -24px; padding: 10px 24px; background: var(--panel); }
 .lobby > .topbar { top: 0; gap: 8px 14px; margin-bottom: 4px; }
 .lobby > .topbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.15; text-align: left; text-wrap: balance; }
@@ -356,8 +358,6 @@ export const HUD_CSS = `
 .fsbtn svg { width: 100%; height: 100%; display: block; }
 .panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
 .panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
-/* The online room's title clears the corner's buttons on a narrow screen (playtest of 2026-12-15). */
-@media (max-width: 640px) { .panel.lobby:has(> .uitoggle) > h1 { margin-top: 46px; } }
 /* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
 @media (max-width: 520px) { .panel { box-sizing: border-box; } }
 .fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }

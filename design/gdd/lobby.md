@@ -301,7 +301,9 @@ giocatore": va sul primo posto vuoto ([network.md](network.md) regola 4b).
   stanno una sotto l'altra. "Gioca" sta in una **riga sua in fondo**, sotto le
   colonne (richiesta dell'utente 2026-12-06), a destra; "Indietro" è in alto a
   sinistra, accanto al titolo (richiesta dell'utente 2026-12-27). Le due barre
-  restano ferme mentre il resto scorre, qui e nel primo passo. Su uno schermo
+  restano ferme mentre il resto scorre, qui e nel primo passo. La stanza online
+  dell'ospite, e quella di chi ospita sopra la partita ("Torna alla partita"),
+  hanno la stessa barra in alto e nessuna in basso (2026-12-28). Su uno schermo
   stretto (≤ 640 px) "Indietro" è una freccia tonda. A sinistra di "Gioca" c'è la
   riga dei tasti, che col dito non si mostra; quando mancano giocatori c'è sempre
   il motivo.
@@ -413,7 +415,9 @@ scorre dentro il pannello (GDD 22).
   da 307 px, un Retroid (854×480) o un computer, **WHEN** si scorre dall'inizio
   alla fine, **THEN** "Indietro" resta in alto a sinistra e "Avanti" o "Gioca" in
   basso a destra, interi; le frecce (e la croce del gamepad) passano dai controlli
-  che scorrono prima di arrivare a quei due (`lobby-flow.spec.ts`).
+  che scorrono prima di arrivare a quei due (`lobby-flow.spec.ts`). Anche nella
+  stanza online dell'ospite e in quella sopra la partita "Indietro" resta in alto
+  a sinistra (2026-12-28, `online.spec.ts`).
 - **AC-34** *(2026-12-27)* — **GIVEN** il primo passo, **THEN** ogni Mode riceve la
   foto del suo tavolo, tutte diverse, e la riga Playlist quattro insieme; la lobby
   mostra quella scelta, e un altro tema porta un'altra foto (`lobby-flow.spec.ts`).

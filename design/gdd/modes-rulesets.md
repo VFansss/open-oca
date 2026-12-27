@@ -359,8 +359,9 @@ mette in fila più partite. File `playlists/<id>.json`:
 **openoca** ha la seconda mappa: il Mode **`sprint`** (`boards/sprint-40.json`,
 40 caselle, `exact_finish: false`, una regola che di notte, a round alterni, può
 svegliare il regista) con i Ruleset **`sprint`** e **`night-run`** ("Corsa
-notturna": `extends: sprint` con l'orologio dalle 19:00 alle 23:30 in 4 minuti,
-GDD 19; erano 12, troppi per una corsa breve: prova dell'utente del 2026-12-28).
+notturna": `extends: sprint` con l'orologio dalle 17:00 alle 23:30 in 4 minuti,
+GDD 19: comincia di giorno e finisce di notte. Erano 12 minuti dalle 19:00, troppi
+per una corsa breve: prova dell'utente del 2026-12-28).
 
 Le **quattro playlist** di openoca (utente, 2026-12-27), tutte con temi a caso:
 

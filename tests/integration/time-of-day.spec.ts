@@ -104,14 +104,14 @@ test('a Ruleset that fixes the clock shows it in the lobby and keeps it in the m
   await page.locator('.lobby .change').click();
   await page.locator('.picker .pick-mode', { hasText: 'Sprint' }).click();
   await page.locator('.picker .pick-ruleset', { hasText: 'Night run' }).click();
-  await expect(page.locator('.picker .pick-ruleset.chosen')).toContainText('19:00 to 23:30 in 4 minutes');
+  await expect(page.locator('.picker .pick-ruleset.chosen')).toContainText('17:00 to 23:30 in 4 minutes');
   await page.locator('.picker .next').click();
   await expect(page.locator('.lobby .clockfixed')).toHaveCount(0);
   await expect(page.locator('.lobby .clockkind')).toHaveCount(0);
   await page.screenshot({ path: 'production/qa/evidence/lobby-clock-fixed-2026-12-13.png' });
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(4, true); });
-  expect(await time(page)).toMatchObject({ minute: 1140, period: 'dusk' });
-  await expect(page.locator('.clockchip')).toContainText('19:00');
+  expect(await time(page)).toMatchObject({ minute: 1020, period: 'day' });
+  await expect(page.locator('.clockchip')).toContainText('17:00');
   expect(errors).toEqual([]);
 });
 

@@ -47,7 +47,7 @@ test('"Local match" opens the first step: a row for each Mode, the chosen one op
   await expect(picker.locator('.pick-ruleset', { hasText: 'The challenge' }).locator('.kindtag')).toHaveText('Async PvP'); // GDD 33 rule 1
   await open_('Everyone against the fox', ['All for goose', 'Goose for all']);
   await open_('Sprint', ['Sprint', 'Night run']);
-  await expect(picker.locator('.pick-ruleset', { hasText: 'Night run' })).toContainText('19:00');
+  await expect(picker.locator('.pick-ruleset', { hasText: 'Night run' })).toContainText('17:00');
   await picker.locator('.pick-ruleset', { hasText: 'Night run' }).click();
   await expect(picker.locator('.pick-ruleset[aria-checked="true"] b')).toHaveText('Night run');
   // Pressing the open Mode again keeps its Ruleset.
