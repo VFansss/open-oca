@@ -141,7 +141,8 @@ catalogo del motore (`meadow` prato, `city` città al neon, `deadwood` bosco
 morto, `sakura` ciliegi e lanterne, `asteroids` campo di asteroidi con stelle e
 pianeta, `christmas` abeti innevati con le lucine e la stella in cima, regali e
 pupazzi di neve, 2026-12-12; dal 2026-12-21 `marina` il mare con pontili, barche a vela e
-yacht, salvagenti, boe e un faro, `downtown` una città d'affari con la circonvallazione,
+yacht, salvagenti, boe e un faro (barche all'ancora e boe solo sull'acqua libera, mai
+sopra un pontile o un'altra barca, 2026-12-28), `downtown` una città d'affari con la circonvallazione,
 semafori, lampioni, parcheggi con le auto (mai una dentro l'altra o dentro un palazzo) e grattacieli sempre più alti verso l'esterno,
 `mountains` una città d'inverno senza neve, con palazzi signorili di pietra e tetti di
 coppi, la strada con le rotonde, pini e alberi spogli e le montagne che chiudono
