@@ -21,9 +21,9 @@ import { HAND_CSS, HandView } from './hand-view';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
 import { MAIN_MENU_CSS, titleLength } from './main-menu-style';
-import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
+import { PICKER_CSS, setNetStatus, setTablePhotos, showOnlineEntry, showPicker, kindTag, tablePicture, type ModeKind, type NetStatusView, type OnlineEntryHandlers, type PhotoOf, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, backButton, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, backButton, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pencilSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -243,10 +243,20 @@ export interface TrackCredit extends TrackInfo {
   readonly source?: string;
 }
 
+/** What is about to be played: its words, how it is played (null for a playlist) and the Rulesets whose tables are its picture. */
+export interface ChosenView {
+  readonly title: string;
+  readonly detail: string;
+  readonly kind: ModeKind | 'async' | null;
+  readonly tables: readonly string[];
+}
+
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
 export interface LobbyView {
   /** What the first step chose (GDD 31 rule 1b): "Classic · With the director", or the playlist's name. */
-  readonly chosen: { readonly title: string; readonly detail: string };
+  readonly chosen: ChosenView;
+  /** The photo of a Ruleset's table, if it is ready. */
+  readonly photo: PhotoOf;
   /** The chosen Mode's "How to play", behind a button beside "Change" (GDD 31 rule 1c); null hides it. */
   readonly howToPlay: HowToPlayView | null;
   /** In an online room, the guests without a seat: they will watch (GDD 6 rule 4b). 0 hides the line. */
@@ -1103,7 +1113,7 @@ export class Hud {
         : html`<button class="clear${x.kind === 'online' ? ' free' : ''}" data-i="${i}" aria-label="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}" title="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}">✕</button>`;
       // GDD 31 rule 6b: the pawn opens the look panel of its seat; a guest's seat is the guest's to choose.
       const pawn = view.lookPicker && x.kind !== 'online'
-        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}${pencilSvg()}</button>`
         : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
       // A ghost challenge has one seat, a player's (GDD 33 rule 1): the pawn and the name alone, nothing to switch or to empty.
       return [html`<li class="seat k-${x.kind}${view.challenge ? ' solo' : ''}" style="--c:${c.color}">
@@ -1133,13 +1143,14 @@ export class Hud {
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
     // Redrawn after each change: it stays where the player was working, not back at the top.
-    const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby') !== null;
+    const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby:not(.picker)') !== null;
     const controls = view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls';
     const draw = (): void => setHtml(this.screen, html`
       <div class="panel lobby">
         <header class="topbar pinned">${backButton(t('back'))}<h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1></header>
         ${view.room ? roomBar(view.room.bar, t) : ''}
-        <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}${view.challenge ? html` <span class="kindtag async">${t('mode_kind_async')}</span>` : ''}</div>
+        <div class="chosenrow">${tablePicture(view.chosen.tables, view.photo)}<div class="chosenwords"><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''} ${view.chosen.kind ? kindTag(view.chosen.kind, t) : html`<span class="kindtag">${t('pick_playlist')}</span>`}
+            <p class="packrow"><span>${t('lobby_pack')}</span> <b>${view.packName}</b></p></div>
           <div class="chosenbtns"><button class="entry change">${t('lobby_change')}</button>${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}</div></div>
         <div class="cols${view.howToPlay ? ' withhow' : ''}">
           <section class="col players-col">
@@ -1153,7 +1164,6 @@ export class Hud {
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
-            <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
             ${view.online || view.challenge ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}<small class="speedhint">${t(`speed_hint_${setup.turbo}`)}</small></div>`}
             ${rotation}${themeRow}
             ${view.clock.fixed ? '' : clockRows(view.clock, t)}
@@ -1306,6 +1316,9 @@ export class Hud {
     this.options = null;
     showPicker(this.screen, this.tr, view, on);
   }
+
+  /** The photos of the tables that are ready now, in the first step or in the lobby on screen (GDD 31 rule 1b). */
+  setTablePhotos(photo: PhotoOf): void { setTablePhotos(this.screen, photo); }
 
   /** "Play online": the player's name, then create a room or join one (GDD 6 rule 3b). */
   showOnlineEntry(name: string, on: OnlineEntryHandlers): void {

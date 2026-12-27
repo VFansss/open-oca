@@ -52,8 +52,8 @@ async function open(page: Page, query: string, settings: Record<string, unknown>
 /** From the main menu to a coop match: Local match, the Mode, its Ruleset, Next, the theme, Start. */
 async function startCoop(page: Page, ruleset = 'All for goose', theme?: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
-  await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   if (theme) await page.locator('.lobby select.theme').selectOption(theme);
   await page.locator('.lobby .start').click();
@@ -95,11 +95,11 @@ function playUntil(page: Page, want: 'states' | 'risk' | 'target' | 'over'): Pro
 test('the first step marks each Mode PvP or Coop (GDD 35 AC-10)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
   await page.locator('.mainmenu .newlocal').click();
-  const coop = page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' });
+  const coop = page.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' });
   await expect(coop.locator('.kindtag.coop')).toHaveText('Coop');
-  await expect(page.locator('.picker .pill.mode', { hasText: 'Classic' }).locator('.kindtag.pvp')).toHaveText('PvP');
+  await expect(page.locator('.picker .pick-mode', { hasText: 'Classic' }).locator('.kindtag.pvp')).toHaveText('PvP');
   await coop.click();
-  await expect(page.locator('.picker .group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await expect(page.locator('.picker .pick-ruleset b')).toHaveText(['All for goose', 'Goose for all']);
   await shot(page, 'pick-mode');
   expect(errors).toEqual([]);
 });
@@ -107,8 +107,8 @@ test('the first step marks each Mode PvP or Coop (GDD 35 AC-10)', async ({ page 
 test('a coop match may be played alone (GDD 35 AC-10)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&ai=0', { lobby: { seats: [{ kind: 'human' }] } });
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
-  await page.locator('.picker .pill.ruleset', { hasText: 'All for goose' }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: 'All for goose' }).click();
   await page.locator('.picker .next').click();
   // Down to one seat: Start stays offered.
   await expect(page.locator('.lobby .seat').first()).toBeVisible();

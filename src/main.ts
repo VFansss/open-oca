@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, tableOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -34,7 +34,7 @@ import { logFits, type ToldLine } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
-import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type ChosenView, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { ShotPicker, shotFor } from './play/camera-shots';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { SoundPlayer } from './play/sounds';
@@ -64,6 +64,7 @@ import type { EnemyView } from './ui/hand-view';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
+import { TablePhotos, type TableShot } from './world/components/table-photos';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -247,6 +248,8 @@ function musicCredits(): TrackCredit[] {
 // ---- The camera's close looks (GDD 18 rule 10) ----------------------------------------------
 /** A manual check has none unless it asks with ?shots=1: its steps and its pictures stay as they were. */
 const shotsOn = !manual || params.get('shots') === '1';
+/** The photos of the Modes' tables (GDD 31 rule 1b); a manual check has them only with ?photos=1. */
+const tablePhotos = !manual || params.get('photos') === '1' ? new TablePhotos(config, cheap, () => hud.setTablePhotos(tablePhoto)) : null;
 const shotPicker = new ShotPicker(config.cameraShots.rarity, makeRng(crypto.getRandomValues(new Uint32Array(1))[0]));
 /**
  * Gives an event its shot, if it deserves one and the player wants it. Never at speed, with reduced
@@ -614,10 +617,42 @@ function menuNotesNow(): string[] {
 
 
 /** The first step's choice as the lobby and the room show it: the playlist, or Mode · Ruleset (GDD 31 rule 1b). */
-function chosenView(): { title: string; detail: string } {
+function chosenView(): ChosenView {
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  return list ? { title: read(list.name), detail: '' }
-    : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
+  if (list) return { title: read(list.name), detail: '', kind: null, tables: playlistTables(list) };
+  const ruleset = rulesetOf(pack, setup.ruleset), mode = pack.modes.get(ruleset.mode)!;
+  return { title: read(mode.name), detail: `· ${read(ruleset.name)}`, kind: isChallenge(pack, setup.ruleset) ? 'async' : mode.kind ?? 'pvp', tables: [ruleset.id] };
+}
+
+/** One Ruleset for each Mode the playlist goes to: the tables of its picture. */
+function playlistTables(p: PackPlaylist): string[] {
+  const byMode = new Map(p.entries.map(e => [rulesetOf(pack, e.ruleset).mode, e.ruleset] as const).reverse());
+  return [...new Set(p.entries.map(e => rulesetOf(pack, e.ruleset).mode))].map(m => byMode.get(m)!);
+}
+
+/** A Ruleset's table as it is photographed: in the theme on the table where the Ruleset allows it, by the interface's hour. */
+function tableShot(ruleset: string): TableShot {
+  const allowed = themesOf(pack, ruleset), themeId = allowed.includes(tableTheme) ? tableTheme : allowed[0];
+  return { table: tableOf(pack, ruleset), theme: pack.themes.get(themeId)!, themeId, night: uiDark() };
+}
+
+/** The photo of a Ruleset's table, if it has been taken. */
+const tablePhoto = (ruleset: string): string | undefined => tablePhotos?.photo(tableShot(ruleset));
+
+/** The tables the screen shows, and the hour of their photos. */
+let tablesShown: readonly string[] = [], photosNight: boolean | null = null;
+/** Asks for the photos of these tables, the first ones first; the ones ready go on screen by themselves. */
+function wantTables(rulesets: readonly string[]): void {
+  tablesShown = rulesets;
+  tablePhotos?.request(rulesets.map(tableShot));
+}
+/** Day or night came to the interface: the pictures on screen follow. */
+function photosAtHour(night: boolean): void {
+  if (photosNight === night) return;
+  photosNight = night;
+  if (scene !== 'pick' && scene !== 'lobby') return;
+  hud.setTablePhotos(tablePhoto);
+  wantTables(tablesShown);
 }
 
 /**
@@ -707,10 +742,11 @@ function showLobby(): void {
 }
 function drawLobby(): void {
   setup = settleSeats(setup); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
-  const table = atTable();
+  const table = atTable(), chosen = chosenView();
+  wantTables(chosen.tables);
   hud.showLobby(table, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
-    chosen: chosenView(),
+    chosen, photo: tablePhoto,
     howToPlay: lobbyHowToPlay(),
     spectators: lobbyOnline ? spectators() : 0,
     online: lobbyOnline,
@@ -934,6 +970,7 @@ const lightAtOnce = (): boolean => scene !== 'play' || still();
  */
 function applyUiTheme(): void {
   hud.setDark(uiDark());
+  photosAtHour(uiDark());
   if (dayClock && scene === 'play') return;
   board?.setNight(uiDark(), lightAtOnce());
   if (scene === 'play' && director && !onlineGuest && director.phase !== 'over') {
@@ -948,6 +985,7 @@ applyAccess();
 /** Plays `p` from now on: its themes and colours in the lobby, its board behind it (GDD 3, GDD 31). */
 function usePack(p: Pack): void {
   pack = p;
+  tablePhotos?.clear();
   hud.setPack(p);
   watchFigures(p);
   ghostFit.watch(p);
@@ -1415,6 +1453,7 @@ function startMatch(): void {
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. `run` is the ghost challenge it is, if it is one. */
 function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}, run: Race | null = null): void {
+  tablePhotos?.stop();
   race = run;
   raceAt = { n: 0, right: 0 };
   raceGhosts = run ? ghostsOnBoard(run.runs, config.ghost.maxOnBoard) : [];
@@ -2261,12 +2300,15 @@ function toPicker(online: boolean): void {
 /** Draws the picker with the pack's Modes, their Rulesets in lobby order, and the playlists. */
 function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
+  const modes = [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0);
+  const playlists = [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p), tables: playlistTables(p) }));
+  // The choice's own table first: it is the big picture.
+  wantTables([...(pick.ruleset ? [pick.ruleset] : playlists.find(p => p.id === pick.playlist)?.tables ?? []), ...modes.map(m => m.rulesets[0].id)]);
   hud.showPicker({
-    modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0),
-    playlists: [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p) })),
-    ...pick, online: lobbyOnline,
+    modes, playlists, ...pick, online: lobbyOnline, photo: tablePhoto,
   }, {
-    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : null, playlist: null }; showPicker(); },
+    // A Mode comes with its first Ruleset: one is always chosen.
+    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : rulesetIds(pack, id, lobbyOnline)[0], playlist: null }; showPicker(); },
     onRuleset: id => { pick = { mode: rulesetOf(pack, id).mode, ruleset: id, playlist: null }; showPicker(); },
     onPlaylist: id => { pick = { mode: null, ruleset: null, playlist: id }; showPicker(); },
     onNext: () => pickNext(),

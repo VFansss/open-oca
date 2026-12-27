@@ -21,8 +21,8 @@ async function open(page: Page, query: string): Promise<string[]> {
 /** From the main menu to a quiz match: Local match, the Mode, Next, the theme, then Start in the lobby. */
 async function startQuiz(page: Page, theme?: string, ruleset?: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
-  if (ruleset) await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
+  if (ruleset) await page.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   if (theme) await page.locator('.lobby select.theme').selectOption(theme);
   await page.locator('.lobby .start').click();
@@ -47,9 +47,9 @@ function untilOwnQuestion(page: Page): Promise<boolean> {
 test('the wise goose is a Mode of the first step, under the classic (GDD 34 AC-01)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
   await page.locator('.mainmenu .newlocal').click();
-  await expect(page.locator('.picker .pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
-  await expect(page.locator('.picker .about-mode h3')).toContainText('The wise goose');
+  await expect(page.locator('.picker .pick-mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await page.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
+  await expect(page.locator('.picker .pick-row.chosen b')).toHaveText('The wise goose');
   await shot(page, 'pick-mode');
   expect(errors).toEqual([]);
 });

@@ -233,8 +233,8 @@ test('a guest sees the host choice live, the start countdown explains the match,
 
   // The host picks another Mode and Ruleset: the guest's room shows them with their descriptions.
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'Sprint' }).click();
-  await host.locator('.picker .pill.ruleset', { hasText: 'Night run' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'Sprint' }).click();
+  await host.locator('.picker .pick-ruleset', { hasText: 'Night run' }).click();
   await host.locator('.picker .next').click();
   await expect(guest.locator('.join .explain .mode b')).toHaveText('Sprint');
   await expect(guest.locator('.join .explain .ruleset b')).toHaveText('Night run');
@@ -947,7 +947,7 @@ test('the wise goose online: the same questions on both screens, the guest\'s co
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
   await host.locator('.picker .next').click();
   await expect(host.locator('.lobby .chosenrow')).toContainText('The wise goose');
 
@@ -1030,7 +1030,7 @@ test('the host pauses a quiz for everyone in the middle of a question, a friend 
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
   await host.locator('.picker .next').click();
   const guest = await joinRoom(browser, link, 'Bea');
   const guestErrors = errorsOf(guest);
@@ -1218,8 +1218,8 @@ test('everyone against the fox online: a guest gives a push to a teammate, both 
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
-  await host.locator('.picker .pill.ruleset', { hasText: 'Goose for all' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' }).click();
+  await host.locator('.picker .pick-ruleset', { hasText: 'Goose for all' }).click();
   await host.locator('.picker .next').click();
   await expect(host.locator('.lobby .chosenrow')).toContainText('Everyone against the fox');
 
@@ -1280,8 +1280,8 @@ test("the fox's den online: the guest plays its cards, their dice roll by themse
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: "The fox's den" }).click();
-  await host.locator('.picker .pill.ruleset', { hasText: 'Open hand' }).click();
+  await host.locator('.picker .pick-mode', { hasText: "The fox's den" }).click();
+  await host.locator('.picker .pick-ruleset', { hasText: 'Open hand' }).click();
   await host.locator('.picker .next').click();
   await expect(host.locator('.lobby .chosenrow')).toContainText("The fox's den");
 

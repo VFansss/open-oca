@@ -47,8 +47,8 @@ async function open(page: Page, o: Changes = {}, settings: Record<string, unknow
 /** From the main menu to the den: Local match, the Mode, its Ruleset, Next, Start. */
 async function startDen(page: Page, ruleset = 'Open hand'): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: "The fox's den" }).click();
-  await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .pick-mode', { hasText: "The fox's den" }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, false));
@@ -165,7 +165,7 @@ test('at 3 Rage the pawn burns and the blow counts double (GDD 36 rule 7)', asyn
 test('on a phone the played card and what it did stay on the screen, in Italian too (GDD 36 rule 10)', async ({ page }) => {
   const errors = await open(page, { rage: 3 }, { language: 'it', lobby: { seats: [{ kind: 'human' }] } }, 'ai=0');
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'La tana della volpe' }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'La tana della volpe' }).click();
   await page.locator('.picker .next').click();
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, false));

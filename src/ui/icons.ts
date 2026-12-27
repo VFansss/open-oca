@@ -187,5 +187,10 @@ export function speakerSvg(off: boolean): SafeHtml {
     : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
 }
 
-/** "Back" at the top left of a screen: an arrow and its word (the word is for a screen reader alone on a phone). */
-export const backButton = (label: string): SafeHtml => html`<button class="entry back backbtn" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg><span>${label}</span></button>`;
+/** A pencil in a disc: what it lies on can be changed (the lobby's pawns, GDD 31 rule 6b). */
+export function pencilSvg(): SafeHtml {
+  return html`<svg class="pencil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--ink)"/><path d="M6.6 17.4l.9-3.7 7-7a1.6 1.6 0 0 1 2.3 0l.5.5a1.6 1.6 0 0 1 0 2.3l-7 7z" fill="var(--panel)"/></svg>`;
+}
+
+/** "Back" at the top left of a screen: an arrow and its word (on a phone the arrow alone). */
+export const backButton = (label: string): SafeHtml => html`<button class="entry back backbtn" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg><span>${label}</span></button>`;

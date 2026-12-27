@@ -23,6 +23,9 @@ vuole, pack della community da caricare con un link.
 - [x] **(Claude)** Menu principale come scatola, con la foto del tavolo fatta dal gioco (GDD 22 regola 5)
 - [x] **(tu)** Il menu convince: resta la scatola, scelta tra quattro versioni provate sul telefono (2026-12-27)
 - [x] **(Claude)** "Indietro" in alto a sinistra e "Avanti"/"Gioca" in basso a destra, sempre in vista, in scelta modalità e lobby (GDD 31 AC-33)
+- [x] **(tu)** Aspetto della scelta modalità: l'elenco che si apre, tra quattro prove (2026-12-27)
+- [x] **(Claude)** Scelta modalità come elenco che si apre, con le foto dei tavoli scattate dal gioco, e lobby rinnovata nello stesso stile (GDD 31 regola 1b, AC-20–22, AC-34)
+- [ ] **(tu)** Scelta modalità e lobby nuove provate sul telefono
 - [ ] **(Claude)** Direzione applicata alle parti comuni (caratteri, spazi, pulsanti, pannelli, carte), sui nove temi, di giorno e di notte
 - [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
 - [x] **(Claude)** Stacchi di camera al rallentatore nei momenti forti, con l'opzione Mai / Raramente / Spesso, di partenza "Raramente" (GDD 18 regola 10; decisione dell'utente 2026-12-27)

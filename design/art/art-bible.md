@@ -807,10 +807,14 @@ sono solo:
 
 **Tipografia.** Una sola famiglia arrotondata e amichevole, con numeri molto
 chiari: **Nunito** (licenza OFL), ospitata dentro il gioco (nessuna chiamata a
-servizi esterni, Pilastro 1), pesi 400, 700 e 800. Dal 2026-12-27 la usa il
+servizi esterni, Pilastro 1), pesi 400, 700 e 800. Dal 2026-12-27 la usano la
+scelta modalità, la lobby e il
 menu principale (titolo sul coperchio a 900, eccezione: è una scritta da scatola; la scatola è
 spessa 5 px, i pulsanti principali 4, e un pulsante premuto scende del proprio spessore); un tema con un carattere suo tiene il
 suo. Il resto dell'interfaccia passa a Nunito dopo il sì dell'utente.
+
+**Foto dei tavoli.** Le immagini delle modalità non si disegnano: le scatta il gioco
+sul tavolo vero, col tema e l'ora del momento (GDD 31 regola 1b).
 
 | Uso | Dimensione | Peso |
 |---|---|---|

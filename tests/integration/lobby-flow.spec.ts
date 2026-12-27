@@ -19,7 +19,7 @@ async function open(page: Page, query: string): Promise<string[]> {
   return errors;
 }
 
-test('"Local match" opens the first step: Modes with their Rulesets, playlists, and two description boxes (GDD 31 AC-20, AC-21)', { tag: '@ci' }, async ({ page }) => {
+test('"Local match" opens the first step: a row for each Mode, the chosen one open with its Rulesets, the playlists last (GDD 31 AC-20, AC-21)', { tag: '@ci' }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await open(page, 'manual=1&cheap=1&lang=en');
   await expect(page.locator('.mainmenu .newlocal')).toHaveText('Local match');
@@ -27,29 +27,32 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   await page.locator('.mainmenu .newlocal').click();
   expect((await state(page)).scene).toBe('pick');
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await expect(picker.locator('.group').nth(1).locator('.pill.ruleset')).toHaveText(['Open hand', 'Counted hand']);
-  await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake', /^The challengeAsync PvP$/]); // GDD 33 rule 1
-  await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
-  await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
-  await expect(picker.locator('.pill.playlist')).toHaveText(['Coop bonanza', 'Grand tour', 'Short matches', 'Friends no more']);
-  // The saved choice (the pack's default) is chosen: both boxes show it.
-  await expect(picker.locator('.pill.chosen')).toHaveText([/^Classic/, 'With the director']);
-  await expect(picker.locator('.about-ruleset h3')).toContainText('With the director');
+  await expect(picker.locator('.pick-mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.pick-lists')).toHaveText('Playlists');
+  // The saved choice (the pack's default) is open, with its words and its Rulesets; the others are closed.
+  await expect(picker.locator('.pick-row[aria-expanded="true"]')).toHaveText(/^Classic/);
+  await expect(picker.locator('.pick-sheet')).toHaveCount(1);
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['With the director', 'Original']);
+  await expect(picker.locator('.pick-ruleset[aria-checked="true"] b')).toHaveText('With the director');
 
-  // Choosing a Mode alone: its box is fixed; the Ruleset box follows the pointer.
-  await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
-  await expect(picker.locator('.about-mode h3')).toContainText('Sprint');
-  await expect(picker.locator('.about-ruleset .hint')).toBeVisible();
-  await picker.locator('.pill.ruleset', { hasText: 'Night run' }).hover();
-  await expect(picker.locator('.about-ruleset h3')).toContainText('Night run');
-  await expect(picker.locator('.about-ruleset p')).toContainText('19:00');
-  // Pointing at another Mode does not move the chosen Mode's box.
-  await picker.locator('.pill.mode', { hasText: 'Classic' }).hover();
-  await expect(picker.locator('.about-mode h3')).toContainText('Sprint');
-  await picker.locator('.pill.ruleset', { hasText: 'Night run' }).click();
-  await picker.locator('.pill.playlist', { hasText: 'Short matches' }).hover();
-  await expect(picker.locator('.about-ruleset h3')).toContainText('Night run');
+  // A Mode opens in place of the one before, with its first Ruleset chosen (AC-21).
+  const open_ = async (mode: string, rulesets: (string | RegExp)[]): Promise<void> => {
+    await picker.locator('.pick-mode', { hasText: mode }).click();
+    await expect(picker.locator('.pick-row[aria-expanded="true"] b')).toHaveText(mode);
+    await expect(picker.locator('.pick-ruleset b')).toHaveText(rulesets);
+    await expect(picker.locator('.pick-ruleset').first()).toHaveAttribute('aria-checked', 'true');
+  };
+  await open_("The fox's den", ['Open hand', 'Counted hand']);
+  await open_('The wise goose', ['The wise goose', 'Feathers at stake', 'The challenge']);
+  await expect(picker.locator('.pick-ruleset', { hasText: 'The challenge' }).locator('.kindtag')).toHaveText('Async PvP'); // GDD 33 rule 1
+  await open_('Everyone against the fox', ['All for goose', 'Goose for all']);
+  await open_('Sprint', ['Sprint', 'Night run']);
+  await expect(picker.locator('.pick-ruleset', { hasText: 'Night run' })).toContainText('19:00');
+  await picker.locator('.pick-ruleset', { hasText: 'Night run' }).click();
+  await expect(picker.locator('.pick-ruleset[aria-checked="true"] b')).toHaveText('Night run');
+  // Pressing the open Mode again keeps its Ruleset.
+  await picker.locator('.pick-mode', { hasText: 'Sprint' }).click();
+  await expect(picker.locator('.pick-ruleset[aria-checked="true"] b')).toHaveText('Night run');
   await page.screenshot({ path: 'production/qa/evidence/pick-mode-2026-12-13.png' });
 
   // Next: the lobby shows the choice with "Change", and no Mode, Ruleset or fixed clock to choose.
@@ -64,7 +67,8 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
 
   // "Change" goes back with the choice kept.
   await lobby.locator('.change').click();
-  await expect(page.locator('.picker .pill.chosen')).toHaveText([/^Sprint/, 'Night run']);
+  await expect(page.locator('.picker .pick-row.chosen')).toHaveText(/^Sprint/);
+  await expect(page.locator('.picker .pick-way.chosen b')).toHaveText('Night run');
   expect(errors).toEqual([]);
 });
 
@@ -72,9 +76,12 @@ test('a playlist chosen in the first step shows its matches; the lobby keeps the
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page, 'manual=1&cheap=1&lang=en');
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.playlist', { hasText: 'Grand tour' }).click();
-  await expect(page.locator('.picker .about-mode h3')).toContainText('Grand tour');
-  await expect(page.locator('.picker .about-ruleset .matches li')).toHaveCount(5);
+  await page.locator('.picker .pick-lists').click();
+  await expect(page.locator('.picker .pick-playlist b')).toHaveText(['Coop bonanza', 'Grand tour', 'Short matches', 'Friends no more']);
+  await expect(page.locator('.picker .pick-playlist').first()).toHaveAttribute('aria-checked', 'true'); // as a Mode: one is always chosen
+  await page.locator('.picker .pick-playlist', { hasText: 'Grand tour' }).click();
+  await expect(page.locator('.picker .pick-playlist.chosen .matches small')).toHaveText('In this order, random themes');
+  await expect(page.locator('.picker .match')).toHaveCount(5); // of the chosen one alone
   await page.screenshot({ path: 'production/qa/evidence/pick-playlist-2026-12-27.png' });
   await page.locator('.picker .next').click();
   expect(await state(page)).toMatchObject({ scene: 'lobby', playlist: null });
@@ -292,4 +299,54 @@ for (const [name, width, height] of [['phone', 307, 664], ['handheld', 854, 480]
     await on.click();
   }
   expect(errors).toEqual([]);
+});
+
+test('every Mode shows a photo of its own table, taken by the game, and the lobby the chosen one\'s (GDD 31 AC-34)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&photos=1');
+  await page.locator('.mainmenu .newlocal').click();
+  const rows = page.locator('.picker .pick-mode .tablepic img');
+  const loaded = (): Promise<(string | null)[]> => rows.evaluateAll(els => els.map(e => ((e as HTMLImageElement).naturalWidth > 0 ? e.getAttribute('src') : null)));
+  await expect.poll(async () => (await loaded()).filter(Boolean).length, { timeout: 60_000 }).toBe(5);
+  expect(new Set(await loaded()).size).toBe(5); // five Modes, five tables
+  // The playlists show some of them together; the open Mode has its own, large.
+  await expect(page.locator('.picker .pick-lists .tablepic img[src]')).toHaveCount(4);
+  const den = (await loaded())[1]!;
+  await page.locator('.picker .pick-mode', { hasText: "The fox's den" }).click();
+  await expect(page.locator('.picker .pick-sheet > .tablepic img')).toHaveAttribute('src', den);
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .chosenrow .tablepic img')).toHaveAttribute('src', den);
+  // Another theme, another photo.
+  await page.locator('.lobby select.theme').selectOption({ index: 2 });
+  await expect.poll(() => page.locator('.lobby .chosenrow .tablepic img').getAttribute('src'), { timeout: 30_000 }).toMatch(/^blob:/);
+  expect(await page.locator('.lobby .chosenrow .tablepic img').getAttribute('src')).not.toBe(den);
+  expect(errors).toEqual([]);
+});
+
+test('on a phone the Mode pressed stays under the finger while the one above it closes (GDD 31 AC-21)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await open(page, 'manual=1&cheap=1&lang=it&scene=menu');
+  await page.locator('.mainmenu .newlocal').click();
+  const picker = page.locator('.picker'), row = picker.locator('.pick-mode').nth(2);
+  await row.scrollIntoViewIfNeeded();
+  const before = (await row.boundingBox())!.y;
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  const after = (await row.boundingBox())!, foot = (await picker.locator('.startrow').boundingBox())!, bar = (await picker.locator('.topbar').boundingBox())!;
+  expect(after.y).toBeLessThanOrEqual(before + 1); // never further down: up only as much as its sheet needs
+  expect(after.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  expect(after.y + after.height).toBeLessThanOrEqual(foot.y + 1);
+});
+
+test('the lobby opens at its top, also after a first step scrolled to its end', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await open(page, 'manual=1&cheap=1&lang=it&scene=menu');
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pick-lists').click();
+  await page.locator('.picker').evaluate(e => { e.scrollTop = e.scrollHeight; });
+  expect(await page.locator('.picker').evaluate(e => e.scrollTop)).toBeGreaterThan(0);
+  await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .chosenrow')).toBeVisible();
+  expect(await page.locator('.panel.lobby').evaluate(e => e.scrollTop)).toBe(0);
 });

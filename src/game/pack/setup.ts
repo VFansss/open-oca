@@ -70,6 +70,15 @@ export function setupFingerprint(pack: Pack, ruleset: string, theme: string): st
 }
 
 /**
+ * The pack with the table of a Ruleset, as a match lays it: its rules, its Mode's tiles, its board.
+ * For a picture of it (GDD 31 rule 1b), without the texts and the code a match needs.
+ */
+export function tableOf(pack: Pack, ruleset: string): Pack {
+  const rs = rulesetOf(pack, ruleset), mode = pack.modes.get(rs.mode)!;
+  return { ...pack, rules: rs.rules, tileTypes: mode.tileTypes, board: rs.board ?? mode.board };
+}
+
+/**
  * Resolves the lobby's choice (GDD 14 rule 26). On a valid pack it never fails: every
  * Ruleset × theme was checked when the pack was loaded (ADR-0004). A theme the Ruleset
  * does not allow becomes its default one.

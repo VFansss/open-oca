@@ -2,7 +2,7 @@
 // ADR-0004, Validation Criteria: the Setup, its code and its fingerprint on the shipped pack.
 import { describe, expect, it } from 'vitest';
 import { Director, replay } from '../../../../src/game/director';
-import { eventCount, parseSetupCode, resolveSetup, setupFingerprint } from '../../../../src/game/pack/setup';
+import { eventCount, parseSetupCode, resolveSetup, setupFingerprint, tableOf } from '../../../../src/game/pack/setup';
 import { validatePack, type Pack } from '../../../../src/game/pack/validate';
 import { textIn } from '../../../../src/game/pack/text';
 import { aiAction } from '../../../../src/game/ai';
@@ -20,6 +20,19 @@ function openoca(edit?: (files: Map<string, Uint8Array>) => void): Pack {
   if (!r.ok) throw new Error(JSON.stringify(r.problems));
   return r.pack;
 }
+
+describe('the table of a Ruleset, for its picture (GDD 31 rule 1b)', () => {
+  it('has the rules, the tiles and the board a match of that Ruleset plays on', () => {
+    const pack = openoca();
+    for (const [id, rs] of pack.rulesets) {
+      const table = tableOf(pack, id), match = resolveSetup(pack, { ruleset: id, theme: rs.themes[0], players: 4 }).pack;
+      expect(table.rules, id).toBe(match.rules);
+      expect([table.board.id, table.board.length, table.board.wrap], id).toEqual([match.board.id, match.board.length, match.board.wrap]);
+      expect([...table.board.tiles].map(([i, t]) => [i, t.type]), id).toEqual([...match.board.tiles].map(([i, t]) => [i, t.type]));
+      expect([...table.tileTypes.keys()], id).toEqual([...match.tileTypes.keys()]);
+    }
+  });
+});
 
 /** An AI match on a Setup, to the end. */
 function play(pack: Pack, ruleset: string, theme: string, seed: number): Director {

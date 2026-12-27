@@ -47,8 +47,8 @@ async function goto(p: Page, url: string): Promise<void> {
 /** From the main menu to the lobby of the challenge. */
 async function toChallengeLobby(p: Page, mode = 'The wise goose', ruleset = 'The challenge'): Promise<void> {
   await p.locator('.mainmenu .newlocal').click();
-  await p.locator('.picker .pill.mode', { hasText: mode }).click();
-  await p.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await p.locator('.picker .pick-mode', { hasText: mode }).click();
+  await p.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await p.locator('.picker .next').click();
   await expect(p.locator('.lobby .kindtag.async')).toBeVisible();
 }
@@ -318,8 +318,8 @@ test('on a phone in Italian: six rows on the leaderboard, your row in sight and 
   const ada = await browserOf(browser, PHONE, 'it-IT');
   await goto(ada.page, build());
   await ada.page.locator('.mainmenu .newlocal').click();
-  await ada.page.locator('.picker .pill.mode', { hasText: "L'oca sapiente" }).click();
-  await ada.page.locator('.picker .pill.ruleset', { hasText: 'La sfida' }).click();
+  await ada.page.locator('.picker .pick-mode', { hasText: "L'oca sapiente" }).click();
+  await ada.page.locator('.picker .pick-ruleset', { hasText: 'La sfida' }).click();
   await phoneShot(ada.page, 'phone-pick');
   await ada.page.locator('.picker .next').click();
   await phoneShot(ada.page, 'phone-lobby');
@@ -483,9 +483,9 @@ test('a code typed opens its challenge; a wrong one, another pack or a changed q
   // AC-13: in an online room the challenge is not among the Rulesets.
   await goto(cut.page, build('&scene=online-lobby'));
   await cut.page.locator('.lobby .change').click();
-  await cut.page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
-  await expect(cut.page.locator('.picker .pill.ruleset', { hasText: 'Feathers at stake' })).toBeVisible();
-  await expect(cut.page.locator('.picker .pill.ruleset', { hasText: 'The challenge' })).toHaveCount(0);
+  await cut.page.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
+  await expect(cut.page.locator('.picker .pick-ruleset', { hasText: 'Feathers at stake' })).toBeVisible();
+  await expect(cut.page.locator('.picker .pick-ruleset', { hasText: 'The challenge' })).toHaveCount(0);
   expect([...errors, ...cut.errors]).toEqual([]);
   await ctx.close();
   await cut.ctx.close();

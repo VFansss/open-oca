@@ -1448,7 +1448,7 @@ test('the lobby lists only the taken seats, pill and ✕ in the same places on e
   await loadZip(page, 'tinted.zip', await tintedStickZip());
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click();
-  await expect(page.locator('.lobby .lookhint')).toHaveText("Click a player's icon to change their character or colour");
+  await expect(page.locator('.lobby .lookhint')).toHaveText("A player's icon changes their character and colour");
   await expect(page.locator('.lobby .seat')).toHaveCount(2);
   await page.locator('.lobby .addseat').click();
   await expect(page.locator('.lobby .seat')).toHaveCount(3);
@@ -1850,9 +1850,9 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
-  await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
+  await expect(picker.locator('.pick-mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['With the director', 'Original']);
+  await picker.locator('.pick-ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 17 events');
@@ -1860,8 +1860,8 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await page.locator('.lobby .change').click();
-  await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
-  await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
+  await picker.locator('.pick-mode', { hasText: 'Sprint' }).click();
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['Sprint', 'Night run']);
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');
 });

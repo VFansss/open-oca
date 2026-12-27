@@ -38,7 +38,8 @@ test('the lobby plays a playlist: its matches listed, then from the results to t
   // GDD 31 rule 1b: the playlist is chosen in the first step, "Change" from the lobby.
   await expect(page.locator('.lobby .playlistrow')).toHaveCount(0);
   await page.locator('.lobby .change').click();
-  await page.locator('.picker .pill.playlist', { hasText: 'Grand tour' }).click();
+  await page.locator('.picker .pick-lists').click();
+  await page.locator('.picker .pick-playlist', { hasText: 'Grand tour' }).click();
   await page.locator('.picker .next').click();
   await expect(page.locator('.lobby .playlistrow > span')).toHaveText('In this order, random themes');
   await expect(page.locator('.lobby .matches li')).toHaveText([

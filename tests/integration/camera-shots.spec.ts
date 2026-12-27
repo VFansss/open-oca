@@ -39,7 +39,7 @@ async function start(page: Page, mode: string, settings: Record<string, unknown>
   await page.goto(build(`manual=1&cheap=1&shots=1&scene=menu&seed=7&ai=3${query}`));
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await page.locator('.mainmenu .newlocal').click();
-  if (mode === DEN) await page.locator('.picker .pill.mode', { hasText: DEN }).click();
+  if (mode === DEN) await page.locator('.picker .pick-mode', { hasText: DEN }).click();
   await page.locator('.picker .next').click();
   await page.locator('.lobby .start').click();
   await page.evaluate(() => window.game!.step(1, false));
