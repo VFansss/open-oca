@@ -41,6 +41,9 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [x] Mappe e imprevisti: bastano così, cinque tabelloni e nove temi (utente, 2026-12-27)
 - [x] Quiz: va bene così (utente, 2026-12-27)
 
+### Codice
+- [x] **(Claude)** Il regista diviso in parti (QQ-09), senza cambiare una partita: 792 partite di confronto identiche prima e dopo (2026-12-27)
+
 ### Chiusura
 - [ ] Controllo di sicurezza, licenze e crediti
 - [ ] README aggiornato: versione, modalità, schermate
@@ -50,7 +53,6 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [ ] **(tu)** Il sì finale
 
 ### Da decidere (tu)
-- [ ] Modalità endless (sistema 15): dentro, o nei "Nice to have"? Se è dentro servono prima una ADR sulle partite lunghe (chi entra a metà riceve tutta la partita in un messaggio, e oltre 256 kB il server chiude la stanza) e la divisione del codice del regista (QQ-09)
 - [ ] Suoni: effetti CC0 pronti, suoni generati via codice, o come oggi?
 - [ ] Test del server e del browser nella CI: oggi a ogni pull request girano solo test unitari e build
 - [ ] Stacchi di camera nei momenti forti: dentro, o nei "Nice to have"?
@@ -80,6 +82,7 @@ circa 80 modelli, tentativi falliti compresi.
 
 Idee segnate, da non realizzare in questa milestone.
 
+- A lungo termine: modalità endless, sistema 15 (utente, 2026-12-27: è una modalità in più, ora non serve). Prima vuole una ADR sulle partite lunghe: chi entra a metà riceve tutta la partita in un messaggio, e oltre 256 kB il server chiude la stanza
 - Editor di mappe
 - Server dedicato headless (GDD 6, ADR-0003, ADR-0013)
 - Domande e imprevisti del quiz propri di ogni tema, piume sulla pedina (GDD 34)

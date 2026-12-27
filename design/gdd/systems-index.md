@@ -24,13 +24,13 @@ rinforzare, non ripartire da zero.
 
 **Conteggio**: 36 sistemi — Core 8, Gameplay 16, Economy 1, Persistence 1, UI 6,
 Audio 1, Meta 3. Priorità: MVP 24, Vertical Slice 6 (con quiz e coop), Alpha 4,
-Full Vision 1 (il 29 è annullato).
+Nice to have 1 (il 15; il 29 è annullato).
 
-**Stato al 2026-12-26:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
+**Stato al 2026-12-27:** MVP chiuso il 2026-12-12, Vertical Slice chiuso il
 2026-12-25 (`production/gate-checks/gate-vertical-slice-alpha-2026-12-25.md`).
 L'Alpha è chiusa il 2026-12-26 con 33 Ghost e 28 Ruoli progettati e costruiti
-(`production/gate-checks/gate-alpha-full-vision-2026-12-26.md`); per la Full Vision resta 15
-Endless. Il 29, Lancio dell'oca master, è annullato (decisione dell'utente 2026-12-26).
+(`production/gate-checks/gate-alpha-full-vision-2026-12-26.md`). Il 15,
+Endless, è un "nice to have" a lungo termine (decisione dell'utente 2026-12-27). Il 29, Lancio dell'oca master, è annullato (decisione dell'utente 2026-12-26).
 
 ### I sistemi in breve
 
@@ -155,7 +155,7 @@ Endless. Il 29, Lancio dell'oca master, è annullato (decisione dell'utente 2026
 | 12 | IA avversaria | Gameplay | MVP | Designed | [ai.md](ai.md) | 1, 4, 9 |
 | 13 | Giocatori, posti e personaggi (inferred) | Gameplay | MVP | Designed | [players.md](players.md) | 2, 4, 32 |
 | 14 | Oca master: regole di partita e map rotation (Mode, Ruleset, libreria del pack, playlist) | Gameplay | MVP (decisione 2026-12-07; playlist 2026-12-13) | Designed | [modes-rulesets.md](modes-rulesets.md) | 1, 2, 3, 11 |
-| 15 | Modalità endless | Gameplay | Full Vision | Not Started | — | 7, 11, 14 |
+| 15 | Modalità endless | Gameplay | Nice to have | Not Started | — | 7, 11, 14 |
 | 16 | Modalità spettatore | Gameplay | Alpha | Implemented (nel Vertical Slice: chi entra senza posto guarda, GDD 6 AC-24) | [network.md](network.md) | 6, 20, 28 |
 | 17 | Rendering 3D e scenografia | Core | MVP | Designed | [rendering.md](rendering.md) | 4, 7, 13, 26, 30, 32 |
 | 18 | Telecamera | Core | MVP | Designed | [camera.md](camera.md) | 17, 30 |
@@ -318,7 +318,7 @@ stessa ora.
 | 29 | 28 Ruoli e amministrazione della stanza | Alpha | Feature | network-programmer, game-designer | M |
 | 30 | ~~29 Lancio di eventi dell'oca master~~ | annullato | Feature | — | — |
 | 31 | 16 Modalità spettatore | Alpha | Presentation | ux-designer, network-programmer | S |
-| 32 | 15 Modalità endless | Full Vision | Feature | game-designer | S |
+| 32 | 15 Modalità endless | Nice to have | Feature | game-designer | S |
 | 33 | 33 Ghost challenge: sfida a distanza in singolo | Alpha | Feature | game-designer, network-programmer | M |
 
 Effort: S = 1 sessione, M = 2-3 sessioni, L = 4+ sessioni.
