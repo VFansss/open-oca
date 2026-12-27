@@ -1,6 +1,6 @@
 import { describe as suite, expect, it } from 'vitest';
 import type { GameEvent } from '../../../src/game/director';
-import { describe as describeEvent, signed } from '../../../src/ui/describe';
+import { describe as describeEvent, effectText, signed } from '../../../src/ui/describe';
 import { i18n } from '../../../src/game/i18n';
 import { resolveSetup, textIn, type Pack, type Text } from '../../../src/game/pack';
 import { cardPack, classicPack, makePack } from '../game/fixtures';
@@ -53,6 +53,18 @@ suite('describe: why a pawn moves', () => {
 
   it('landing on the goose names the player, the tile and what it does', () => {
     expect(at({ type: 'landed', playerId: 'a', index: 5, tileType: 'goose' })).toBe('Anna — Oca: Avanzi di nuovo dello stesso numero.');
+  });
+
+  it('the short line leaves the tile\'s text out, and effectText gives it for the line underneath', () => {
+    const goosed = ev({ type: 'landed', playerId: 'a', index: 5, tileType: 'goose' });
+    expect(describeEvent(goosed, name, goose, i18n, read, true)).toBe('Anna · Oca');
+    expect(effectText(goosed, goose, read)).toBe('Avanzi di nuovo dello stesso numero.');
+  });
+
+  it('effectText has nothing for a tile without text, a plain tile or another event', () => {
+    expect(effectText(ev({ type: 'landed', playerId: 'b', index: 7, tileType: 'fx' }), goose, read)).toBeNull();
+    expect(effectText(ev({ type: 'landed', playerId: 'b', index: 2, tileType: 'plain' }), goose, read)).toBeNull();
+    expect(effectText(ev({ type: 'rolled', playerId: 'a', dice: [4], total: 4 }), goose, read)).toBeNull();
   });
 
   it('a tile without text still names the player and the tile', () => {

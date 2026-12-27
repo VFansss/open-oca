@@ -2048,8 +2048,9 @@ export class Hud {
   /** Empties the log, at a new match. */
   clearLog(): void { this.log?.clear(); }
 
-  toast(text: string, seconds = this.cfg.screenTiming.toastSeconds): void {
-    this.toastEl.textContent = text;
+  /** A message for a few seconds; `effect`, what it brings, on a line of its own under it (GDD 21 rule 7). */
+  toast(text: string, seconds = this.cfg.screenTiming.toastSeconds, effect: string | null = null): void {
+    setHtml(this.toastEl, effect ? html`<b>${text}</b><span class="effect">${effect}</span>` : html`${text}`);
     this.toastEl.classList.remove('hidden');
     this.toastTimer = seconds;
   }

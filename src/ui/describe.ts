@@ -79,6 +79,15 @@ export function causeLabel(cause: string, pack: Pack, read: ReadText): string | 
 }
 
 /**
+ * What an event does, in the pack's own words, for the second line of a message whose first is the
+ * short form (GDD 21 rule 7): the text of the tile landed on. Null when there is nothing to add.
+ */
+export function effectText(e: GameEvent, pack: Pack, read: ReadText): string | null {
+  const text = e.type === 'landed' ? pack.board.tiles.get(e.index)?.text : undefined;
+  return text === undefined ? null : read(text);
+}
+
+/**
  * The line shown for an event, or null when the event shows nothing by itself
  * (bookkeeping events, or ones another part of the screen already shows). `short` gives the
  * game's short form (playtest of 2026-12-15): the player, the cause, the effect, without the

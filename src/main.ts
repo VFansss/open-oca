@@ -27,7 +27,7 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
-import { actorName, actorOfEvent, describe } from './ui/describe';
+import { actorName, actorOfEvent, describe, effectText } from './ui/describe';
 import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits, type ToldLine } from './ui/event-log-view';
@@ -2658,9 +2658,11 @@ function say(e: GameEvent, line: string | null, quiet: boolean): void {
   if (quiet && !happensHere(e)) return;
   const text = skippedCardLine(e) ?? line;
   if (!text) return;
+  // The full line of a tile already ends with what it does; the short one gets it underneath.
+  const effect = hud.logShort || !logFits() ? effectText(e, played ?? pack, read) : null;
   if (e.type === 'rolled') hud.toast(text, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   // The message stays as long as the match waits on it: a long tile is never a still, empty screen.
-  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0));
+  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0), effect);
 }
 
 /** True when `e` moves, changes or stops a player of this device. */

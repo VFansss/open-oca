@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../../src/game/pack/validate';
 import { textIn } from '../../../src/game/pack/text';
 import { HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS } from '../../../src/game/pack/schema';
+import { resolveSetup } from '../../../src/game/pack/setup';
 import { bundledPackFiles, bundledPackIds } from '../../../src/play/bundled-pack';
 
 describe('bundled packs', () => {
@@ -68,6 +69,14 @@ describe('bundled packs', () => {
     expect([...r.pack.events.keys()]).toEqual(['events', 'director', 'bankruptcy']);
     expect(r.pack.board.tiles.get(6)!.relief).toBe('bonus');
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');
+  });
+
+  it('GDD 21 rule 7: every special tile of openoca says what it does, in every theme; one that draws a card leaves it to the card', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'en' });
+    if (!r.ok) throw new Error(JSON.stringify(r.problems));
+    const silent = [...r.pack.rulesets].flatMap(([ruleset, rs]) => rs.themes.flatMap(theme =>
+      [...resolveSetup(r.pack, { ruleset, theme, players: 4 }).pack.board.tiles.values()].filter(t => !t.text && !t.effects.some(e => e.type === 'event')).map(t => `${ruleset} ${theme} ${t.type}`)));
+    expect([...new Set(silent)]).toEqual([]);
   });
 
   it('GDD 14 rule 20b: every openoca Mode has its "How to play", in English and in Italian, paragraph by paragraph', () => {

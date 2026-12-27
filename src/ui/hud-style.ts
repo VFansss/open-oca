@@ -242,6 +242,7 @@ export const HUD_CSS = `
 
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
   border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(var(--vw) - 260px)); text-align: center; }
+.toast .effect { display: block; margin-top: 2px; text-wrap: balance; }
 
 .perfhint { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(var(--vw) - 32px);
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }

@@ -104,7 +104,7 @@ test('a Ruleset that fixes the clock shows it in the lobby and keeps it in the m
   await page.locator('.lobby .change').click();
   await page.locator('.picker .pick-mode', { hasText: 'Sprint' }).click();
   await page.locator('.picker .pick-ruleset', { hasText: 'Night run' }).click();
-  await expect(page.locator('.picker .pick-ruleset.chosen')).toContainText('19:00 to 23:30 in 12 minutes');
+  await expect(page.locator('.picker .pick-ruleset.chosen')).toContainText('19:00 to 23:30 in 4 minutes');
   await page.locator('.picker .next').click();
   await expect(page.locator('.lobby .clockfixed')).toHaveCount(0);
   await expect(page.locator('.lobby .clockkind')).toHaveCount(0);

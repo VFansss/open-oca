@@ -510,6 +510,31 @@ test('on a phone the event log is not shown and the messages stay on top, in the
   await expect(page.locator('.eventlog')).toBeHidden();
 });
 
+// Playtest of 2026-12-28: "Alex · The gull" alone did not say what the gull does.
+test('on a phone the message of a special tile says under its name what the tile does (GDD 21 rule 7)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  const said = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let i = 0; i < 20000; i++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      (document.querySelector('.actions .act.opt') as HTMLElement | null)?.click();
+      g.step(1, false);
+      const effect = document.querySelector('.toast:not(.hidden) .effect');
+      if (effect) { g.step(1, true); return [document.querySelector('.toast b')!.textContent, effect.textContent]; }
+    }
+    return null;
+  });
+  expect(said).not.toBeNull();
+  expect(said![0]).toMatch(/^\S+ · \D+$/);
+  expect(said![1]!.length).toBeGreaterThan(5);
+  const box = (await page.locator('.toast').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: 'production/qa/evidence/toast-effect-phone-2026-12-28.png' });
+});
+
 // Playtest of 2026-12-15: the plain button left of the log's switch turns its lines short and back.
 test('the short-lines button turns the log lines short and back, and the choice is kept', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -986,7 +1011,8 @@ test('normal shows the cards of every turn, turbo all but the AIs\', Turbo 2 onl
         const who = document.querySelector('.card:not(.hidden) .who')?.textContent ?? '';
         if (open && !wasOpen) { if (who.includes('is choosing')) choices++; else if (who.includes('Director')) director++; }
         wasOpen = open;
-        const now = document.querySelector('.toast:not(.hidden)')?.textContent ?? '';
+        const message = document.querySelector('.toast:not(.hidden)');
+        const now = (message?.querySelector('b') ?? message)?.textContent ?? ''; // without the effect of a tile, on its own line
         if (now !== toast && / · .+: /.test(now)) said++; // "Mage · The fork: Right"
         toast = now;
       }
