@@ -6,11 +6,11 @@ import { missingRoom, monitorGuarded, publicRoom, relayRoundTrip, TOKEN } from '
 import { startWrangler, type WranglerProcess } from '../adapters/wrangler-process';
 import { CONFIG } from '../core/fixtures';
 
-let dev: WranglerProcess;
+let dev: WranglerProcess | undefined;
 let http = '';
 
 beforeAll(async () => { dev = await startWrangler({ monitorToken: TOKEN }); http = dev.url; }, 90_000);
-afterAll(() => dev.close());
+afterAll(() => dev?.close());
 
 describe('the Cloudflare server (wrangler dev)', () => {
   it('creates a room and relays between its host and its guests', async () => relayRoundTrip(http, CONFIG.relayVersion), 30_000);
