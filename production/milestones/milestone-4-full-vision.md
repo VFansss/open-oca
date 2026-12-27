@@ -45,6 +45,7 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [x] Quiz: va bene così (utente, 2026-12-27)
 - [x] **(Claude)** Effetti sonori: i suoni scelti dall'utente dai pacchetti gratuiti di Kenney (CC0), più alcuni creati via codice; ringraziamenti nei Crediti, nel README e in `CREDITS.md` (2026-12-27)
 - [ ] **(tu)** I suoni convincono in partita, su telefono
+- [x] **(Claude)** Quattro playlist con temi a caso: Giro completo, Coop bonanza, Partite brevi, Amici mai (2026-12-27)
 
 ### Codice
 - [x] **(Claude)** Il regista diviso in parti (QQ-09), senza cambiare una partita: 792 partite di confronto identiche prima e dopo (2026-12-27)

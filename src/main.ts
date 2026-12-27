@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -725,24 +725,29 @@ let playlistNext: PlaylistRun | null = null;
 /** The playlist's order draws: random, but the same in a check with a fixed seed. */
 const playlistRng = manual ? makeRng(seedFrom(config.seed) + 5) : () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-/** A match of a playlist in words: "Sprint · Japan". */
-function matchName(m: { ruleset: string; theme: string }): string {
-  return i18n.t('lobby_playlist_entry', { ruleset: read(rulesetOf(pack, m.ruleset).name), theme: read(pack.themes.get(m.theme)?.name ?? m.theme) });
+/** A match of a playlist in words, "Classic · Original": its Mode, its Ruleset when named otherwise, and its theme when the pack chose it. */
+function matchName(e: { ruleset: string; theme: string | null }): string {
+  const r = rulesetOf(pack, e.ruleset), mode = read(pack.modes.get(r.mode)!.name), name = read(r.name);
+  return [mode, ...(name === mode ? [] : [name]), ...(e.theme ? [read(pack.themes.get(e.theme)?.name ?? e.theme)] : [])].join(' · ');
 }
 
-/** The lobby's view of the chosen playlist: its matches in file order (shuffled ones are drawn at Play). */
-function lobbyPlaylist(): { id: string; shuffle: boolean; matches: string[] } | null {
+/** A playlist's matches in file order (shuffled ones are drawn at Play), and how they come: their order and random themes. */
+function playlistPlan(p: PackPlaylist): { how: string; matches: string[] } {
+  const order = i18n.t(p.order === 'shuffle' ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence');
+  return { how: p.entries.some(e => e.theme === null) ? i18n.t('lobby_playlist_themes', { order }) : order, matches: p.entries.map(matchName) };
+}
+
+/** The lobby's view of the chosen playlist. */
+function lobbyPlaylist(): { id: string; how: string; matches: string[] } | null {
   const p = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  if (!p) return null;
-  const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
-  return { id: p.id, shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
+  return p ? { id: p.id, ...playlistPlan(p) } : null;
 }
 
 /** Puts the playlist's current match in the setup: its Ruleset and theme, the table rebuilt for a new theme. */
 function usePlaylistMatch(): void {
   const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
   if (!p || !playlistRun) return;
-  const m = matchAt(pack, p, playlistRun, tableTheme);
+  const m = matchAt(p, playlistRun);
   const themeChanged = m.theme !== tableTheme;
   themeIds = themesOf(pack, m.ruleset);
   setup = { ...setup, ruleset: m.ruleset };
@@ -754,8 +759,8 @@ function usePlaylistMatch(): void {
 function playlistResults(): { n: number; total: number; name: string; next: string } | null {
   const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
   if (!p || !playlistRun) return null;
-  playlistNext = nextMatch(p, playlistRun, playlistRng);
-  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(matchAt(pack, p, playlistNext, tableTheme)) };
+  playlistNext = nextMatch(pack, p, playlistRun, playlistRng);
+  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(p.entries[playlistNext.order[playlistNext.at]]) };
 }
 
 /**
@@ -808,7 +813,7 @@ function requestStart(): void {
 /** GDD 14 rule 30: the lobby's Play starts the playlist at its first match; a single match leaves it. */
 function enterPlaylist(): void {
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(list, playlistRng); usePlaylistMatch(); }
+  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(pack, list, tableTheme, playlistRng); usePlaylistMatch(); }
   if (!list) playlistRun = null;
 }
 
@@ -2241,10 +2246,7 @@ function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
   hud.showPicker({
     modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0),
-    playlists: [...pack.playlists.values()].map(p => {
-      const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
-      return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
-    }),
+    playlists: [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p) })),
     ...pick, online: lobbyOnline,
   }, {
     onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : null, playlist: null }; showPicker(); },

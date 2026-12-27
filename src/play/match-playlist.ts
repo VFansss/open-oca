@@ -3,6 +3,7 @@
 // check with a seed gets the same order every time.
 
 import type { Pack, PackPlaylist } from '../game/pack';
+import { pickTheme } from './match-setup';
 
 /** Where a playlist is: the order of its entries and the one being played. */
 export interface PlaylistRun {
@@ -11,6 +12,8 @@ export interface PlaylistRun {
   readonly order: readonly number[];
   /** The position in `order` of the match being (or about to be) played. */
   readonly at: number;
+  /** The themes worn so far, the match's own last: a random one comes back only when all have been on the table. */
+  readonly worn: readonly string[];
 }
 
 /** A match of the playlist: the Ruleset and the theme it is played with. */
@@ -28,26 +31,29 @@ function shuffled(n: number, random: () => number, avoid: number | null): number
   return out;
 }
 
-/** The start of a playlist: its order, in sequence or shuffled. */
-export function startPlaylist(p: PackPlaylist, random: () => number): PlaylistRun {
+/** `run` with the theme of its match on the table: the entry's own, else a random one its Ruleset allows. */
+function dressed(pack: Pack, p: PackPlaylist, run: PlaylistRun, random: () => number): PlaylistRun {
+  const e = p.entries[run.order[run.at]], ids = pack.rulesets.get(e.ruleset)!.themes;
+  const fresh = ids.filter(id => !run.worn.includes(id));
+  // Every theme seen: they start again, never with the one just played.
+  const theme = e.theme ?? pickTheme(fresh.length > 0 ? fresh : ids, run.worn.at(-1) ?? '', random);
+  return { ...run, worn: fresh.length > 0 ? [...run.worn, theme] : [theme] };
+}
+
+/** The start of a playlist: its order, in sequence or shuffled, and its first match's theme; `current` is on the table now. */
+export function startPlaylist(pack: Pack, p: PackPlaylist, current: string, random: () => number): PlaylistRun {
   const n = p.entries.length;
-  return { id: p.id, order: p.order === 'shuffle' ? shuffled(n, random, null) : Array.from({ length: n }, (_, i) => i), at: 0 };
+  return dressed(pack, p, { id: p.id, order: p.order === 'shuffle' ? shuffled(n, random, null) : Array.from({ length: n }, (_, i) => i), at: 0, worn: [current] }, random);
 }
 
-/** The next match; after the last one the list starts again (shuffled anew, never repeating the last match first). */
-export function nextMatch(p: PackPlaylist, run: PlaylistRun, random: () => number): PlaylistRun {
-  if (run.at + 1 < run.order.length) return { ...run, at: run.at + 1 };
+/** The next match and its theme; after the last one the list starts again (shuffled anew, never repeating the last match first). */
+export function nextMatch(pack: Pack, p: PackPlaylist, run: PlaylistRun, random: () => number): PlaylistRun {
+  if (run.at + 1 < run.order.length) return dressed(pack, p, { ...run, at: run.at + 1 }, random);
   const last = run.order[run.order.length - 1];
-  return { id: run.id, order: p.order === 'shuffle' ? shuffled(run.order.length, random, last) : run.order, at: 0 };
+  return dressed(pack, p, { ...run, order: p.order === 'shuffle' ? shuffled(run.order.length, random, last) : run.order, at: 0 }, random);
 }
 
-/**
- * The match at a position: its Ruleset, and its theme: the entry's, else the Ruleset's
- * default, else `current` when the Ruleset allows it, else the Ruleset's first.
- */
-export function matchAt(pack: Pack, p: PackPlaylist, run: PlaylistRun, current: string, offset = 0): PlaylistMatch {
-  const e = p.entries[run.order[(run.at + offset) % run.order.length]];
-  const rs = pack.rulesets.get(e.ruleset)!;
-  const theme = e.theme ?? rs.defaultTheme ?? (rs.themes.includes(current) ? current : rs.themes[0]);
-  return { ruleset: e.ruleset, theme };
+/** The match being played: its Ruleset and the theme it wears. */
+export function matchAt(p: PackPlaylist, run: PlaylistRun): PlaylistMatch {
+  return { ruleset: p.entries[run.order[run.at]].ruleset, theme: run.worn.at(-1)! };
 }

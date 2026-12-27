@@ -64,6 +64,10 @@ giochi online.
    fuori (`?manual` usa un seed fisso).
 5. **Online:** chi ospita riavvia con `HostSession.start` sulla stessa stanza;
    gli ospiti ricevono il nuovo record (ADR-0009).
+6. **Temi a caso (2026-12-27).** Una voce senza tema ne riceve uno sorteggiato
+   nella pagina di chi ospita (`PlaylistRun.worn`: quelli già visti), prima di
+   creare la partita: il tema è nel record come se fosse stato scelto, quindi
+   né il regista né gli ospiti sanno del sorteggio. Formato invariato.
 
 ## Alternatives Considered
 - **`rotation` nel Ruleset:** un Ruleset sta su un Mode solo; non può ruotare mappe.

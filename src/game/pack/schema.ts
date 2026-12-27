@@ -466,7 +466,7 @@ export const PLAYLIST_ORDERS = ['sequence', 'shuffle'] as const;
 
 /**
  * GDD 14 rule 30: a playlist, matches one after another like a game's rotation. Each entry
- * names a Ruleset and, if it wants, the theme to play it with.
+ * names a Ruleset and, if it wants, the theme to play it with; without one it is random.
  */
 export const PlaylistDef = z.strictObject({
   id,

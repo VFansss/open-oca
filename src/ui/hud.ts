@@ -267,7 +267,7 @@ export interface LobbyView {
   /** GDD 19: the Ruleset's clock, or the lobby's choice. */
   readonly clock: ClockView;
   /** GDD 14 rule 30: the playlist chosen in the first step and its matches. */
-  readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
+  readonly playlist: { readonly id: string; readonly how: string; readonly matches: readonly string[] } | null;
   /** The matches each seat's player has won while in this lobby (GDD 31 rule 13: only for boasting). */
   readonly wins: readonly number[];
   /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
@@ -1111,7 +1111,7 @@ export class Hud {
     // GDD 31 rule 1b: Mode and Ruleset (or the playlist) were chosen in the first step; "Change" goes back to it.
     const pl = view.playlist;
     const rotation = pl
-      ? html`<div class="row playlistrow"><span>${t(pl.shuffle ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence')}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
+      ? html`<div class="row playlistrow"><span>${pl.how}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
       : '';
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
@@ -1543,7 +1543,7 @@ export class Hud {
     setHtml(this.countdownEl, html`<div class="panel">
       <div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
       <div class="rules" tabindex="0">${info ? startRules(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
-      <p class="hint">${keyText(t('countdown_hint'), t('countdown_hint_pad'))}</p></div>`);
+      <p class="hint"><i aria-hidden="true">i</i><span>${keyText(t('countdown_hint'), t('countdown_hint_pad'))}</span></p></div>`);
     this.countdownEl.classList.remove('hidden');
     this.countdownEl.querySelector<HTMLElement>('.rules')!.focus({ preventScroll: true }); // off the button that started it; the arrows scroll
   }

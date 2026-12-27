@@ -152,7 +152,7 @@ export interface PackPlaylist {
   readonly name: Text;
   readonly description: Text | undefined;
   readonly order: 'sequence' | 'shuffle';
-  /** Each match: a Ruleset of the pack and a theme it allows, or null for its default. */
+  /** Each match: a Ruleset of the pack and a theme it allows, or null for a random one. */
   readonly entries: readonly { readonly ruleset: string; readonly theme: string | null }[];
   /** How many players every entry allows: the overlap of their Rulesets' limits (null: no limit). */
   readonly players: { readonly total: readonly [number, number] | null; readonly humans: readonly [number, number] | null };

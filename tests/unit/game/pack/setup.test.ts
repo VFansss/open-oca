@@ -40,7 +40,7 @@ describe('openoca in the library format (GDD 14 rule 29)', () => {
     expect([...pack.modes.keys()]).toEqual(['classic', 'den', 'quiz', 'coop', 'sprint']);
     expect(pack.defaultRuleset).toBe('director');
     expect([...pack.rulesets.keys()].sort()).toEqual(['coop-all', 'coop-one', 'den', 'den-count', 'director', 'night-run', 'original', 'quiz', 'quiz-challenge', 'quiz-risk', 'sprint']);
-    expect([...pack.playlists.keys()]).toEqual(['grand-tour', 'quick-mix']);
+    expect([...pack.playlists.keys()]).toEqual(['coop-bonanza', 'grand-tour', 'quick-mix', 'rivals']);
     expect(pack.rulesets.get('original')!.rules.director).toBeUndefined();
   });
 

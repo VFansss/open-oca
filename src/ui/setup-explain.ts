@@ -90,7 +90,9 @@ export const SETUP_CSS = `
 .countdown .rules { padding-bottom: 14px; -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; text-align: left; outline: none; }
 .countdown .rules > * { flex: none; }
 .countdown .rules h2 { margin: 0; }
-.countdown .hint { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--ink2); }
+/* The one thing to take away from this screen, whatever was read of the rules. */
+.countdown .hint { grid-column: 1 / -1; margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px; border: 2px solid var(--accent-edge); border-radius: 14px; background: var(--hover); font-size: 17px; font-weight: 700; line-height: 1.35; text-align: left; color: var(--ink); }
+.countdown .hint i { flex: none; width: 34px; height: 34px; box-sizing: border-box; border: 3px solid currentColor; border-radius: 50%; font: 800 20px/28px Georgia, serif; text-align: center; }
 .countdown .hint kbd { font: 700 13px ui-monospace, monospace; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; background: var(--field); }
 /* A phone upright: the count is one line at the top, the rules take the rest. */
 @media (max-width: 700px) {
@@ -100,14 +102,14 @@ export const SETUP_CSS = `
   .countdown .bar { order: 1; flex: 1; width: auto; min-width: 0; }
   .countdown .num { order: 2; font-size: 34px; min-width: 1ch; }
   .countdown .rules h2 { font-size: 20px; }
-  .countdown .hint { font-size: 12px; }
+  .countdown .hint { font-size: 14px; padding: 8px 12px; gap: 10px; }
 }
 /* A short wide screen (a handheld, a phone on its side): the rules have the height. */
 @media (min-width: 701px) and (max-height: 480px) {
   .countdown .panel { padding: 12px 18px; gap: 8px 20px; }
   .countdown .num { font-size: 84px; }
   .countdown .rules h2 { font-size: 20px; }
-  .countdown .hint { font-size: 12px; }
+  .countdown .hint { font-size: 14px; padding: 8px 12px; gap: 10px; }
 }
 .join .explain { margin: 0 0 8px; }
 .join .waithost { color: var(--ink); font-weight: 700; }

@@ -84,7 +84,7 @@ Mouse, touch, and keyboard work everywhere:
 | :--- | :--- |
 | **Modes** | **Classic** (the full spiral board), **Sprint** (shorter, faster race), and ***The wise goose*** (a round quiz board with 240 questions where six feathers win) |
 | **Rulesets** | **Original rules**, ***With the director*** (surprises, wagers, and event cards thrown onto the table), and ***Night run*** |
-| **Playlists** | Multi-match sets such as ***Grand tour*** and ***Quick mix*** that chain modes and themes together |
+| **Playlists** | ***Grand tour*** (every mode once), ***Coop bonanza*** (teams only), ***Short matches*** and ***Friends no more*** (everyone for themselves), each match on a random theme |
 
 ---
 

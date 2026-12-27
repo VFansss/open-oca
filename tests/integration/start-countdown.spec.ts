@@ -37,6 +37,8 @@ test('"Play" offline counts five seconds beside the rules, and nothing under it 
   await expect(page.locator('.countdown .rules h2')).toContainText('Come si gioca');
   await expect(page.locator('.countdown .rules .howto section')).toHaveCount(4);
   await expect(page.locator('.countdown .rules .ruleset b')).not.toBeEmpty();
+  await expect(page.locator('.countdown .hint')).toContainText('in partita premi il tasto I');
+  await expect(page.locator('.countdown .hint')).toBeInViewport({ ratio: 1 });
   const l = await layout(page);
   expect(l.count.right).toBeLessThanOrEqual(l.rules.left);
   expect(l.out).toEqual([]);
@@ -75,6 +77,8 @@ for (const [name, size, scale] of [
       expect(l.panel.top, mode).toBeGreaterThanOrEqual(0);
       expect(l.panel.bottom, mode).toBeLessThanOrEqual(size.height);
       expect(l.out, mode).toEqual([]);
+      // The reminder that the rules can be read again is seen without scrolling.
+      await expect(page.locator('.countdown .hint'), mode).toBeInViewport({ ratio: 1 });
       if (scale === 1 && size.width === NARROW_PHONE && (mode === MODES[0] || mode === MODES[3])) {
         await steps(page, 1.5);
         await page.screenshot({ path: `production/qa/evidence/start-countdown-phone-307-${mode === MODES[0] ? 'classic' : 'coop'}-${DAY}.png` });
@@ -96,6 +100,7 @@ test('on a handheld every rule of the longest Mode can be reached', async ({ pag
   const l = await layout(page);
   expect(l.count.right).toBeLessThanOrEqual(l.rules.left);
   expect(l.panel.bottom).toBeLessThanOrEqual(480);
+  await expect(page.locator('.countdown .hint')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `production/qa/evidence/start-countdown-handheld-${DAY}.png` });
   await page.locator('.countdown .rules .ruleset').scrollIntoViewIfNeeded();
   await expect(page.locator('.countdown .rules .ruleset')).toBeInViewport({ ratio: 0.9 });

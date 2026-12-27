@@ -1,28 +1,20 @@
 {
   "id": "quick-mix",
-  "name": "Quick mix",
-  "description": "Short runs in random order, each on another theme.",
+  "name": "Short matches",
+  "description": "For when there is little time: a few minutes each, in random order.",
   "order": "shuffle",
   "entries": [
     {
-      "ruleset": "sprint",
-      "theme": "openoca"
+      "ruleset": "sprint"
     },
     {
-      "ruleset": "sprint",
-      "theme": "space"
+      "ruleset": "den"
     },
     {
-      "ruleset": "night-run",
-      "theme": "christmas"
+      "ruleset": "night-run"
     },
     {
-      "ruleset": "sprint",
-      "theme": "fantasy"
-    },
-    {
-      "ruleset": "night-run",
-      "theme": "japan"
+      "ruleset": "den-count"
     }
   ]
 }

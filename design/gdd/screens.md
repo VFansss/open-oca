@@ -143,7 +143,9 @@ schermo:
   `how_to_play` mostra la sua descrizione;
 - **sul telefono in verticale** il conto è una riga sola in alto (testo, barra,
   numero) e le regole stanno sotto; se non ci stanno, scorrono;
-- in fondo, come rivederle durante la partita (`I` o ⓘ, regola 8c).
+- in fondo, **sempre visibile senza scorrere**, un riquadro in evidenza (bordo
+  colorato, "i" grande, testo in grassetto): non serve impararle adesso, in
+  partita tornano con `I` o ⓘ (regola 8c; utente, 2026-12-27: "è un avviso santo").
 
 Non si salta: nessun tasto e nessun pulsante risponde finché non finisce. In una
 sfida ricevuta il server sa del tentativo solo a conto finito: chi chiude la
