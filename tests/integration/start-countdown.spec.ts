@@ -29,7 +29,7 @@ const layout = (page: Page): Promise<{ count: DOMRect; rules: DOMRect; panel: DO
   return { count: at('.count'), rules: at('.rules'), panel, out };
 });
 
-test('"Play" offline counts five seconds beside the rules, and nothing under it answers', async ({ page }) => {
+test('"Play" offline counts five seconds beside the rules, and nothing under it answers', { tag: '@ci' }, async ({ page }) => {
   const errors = await open(page, 'scene=lobby&countdown=1');
   await page.locator('.lobby .start').click();
   const count = page.locator('.countdown .num');

@@ -19,7 +19,7 @@ async function open(page: Page, query: string): Promise<string[]> {
   return errors;
 }
 
-test('"Local match" opens the first step: Modes with their Rulesets, playlists, and two description boxes (GDD 31 AC-20, AC-21)', async ({ page }) => {
+test('"Local match" opens the first step: Modes with their Rulesets, playlists, and two description boxes (GDD 31 AC-20, AC-21)', { tag: '@ci' }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await open(page, 'manual=1&cheap=1&lang=en');
   await expect(page.locator('.mainmenu .newlocal')).toHaveText('Local match');

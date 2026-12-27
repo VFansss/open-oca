@@ -178,7 +178,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await guest.context().close();
 }
 
-test('a host and a guest on two browsers play a match from the room link and end on the same hash', async ({ browser }) => {
+test('a host and a guest on two browsers play a match from the room link and end on the same hash', { tag: '@ci' }, async ({ browser }) => {
   test.setTimeout(240_000);
   await onlineMatch(browser, browser, true);
 });

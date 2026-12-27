@@ -31,7 +31,7 @@ async function finish(page: Page): Promise<string> {
   });
 }
 
-test('the lobby plays a playlist: its matches listed, then from the results to the next one on the second map (GDD 14 AC-15, AC-16)', async ({ page }) => {
+test('the lobby plays a playlist: its matches listed, then from the results to the next one on the second map (GDD 14 AC-15, AC-16)', { tag: '@ci' }, async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');

@@ -54,7 +54,7 @@ test('the wise goose is a Mode of the first step, under the classic (GDD 34 AC-0
   expect(errors).toEqual([]);
 });
 
-test('a question: its answers and countdown, a key answers, the reveal, the token in the row (GDD 34 AC-06, AC-15)', async ({ page }) => {
+test('a question: its answers and countdown, a key answers, the reveal, the token in the row (GDD 34 AC-06, AC-15)', { tag: '@ci' }, async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
   await startQuiz(page);
   expect(await untilOwnQuestion(page)).toBe(true);

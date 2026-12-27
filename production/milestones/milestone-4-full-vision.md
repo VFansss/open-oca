@@ -46,9 +46,14 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [x] **(Claude)** Effetti sonori: i suoni scelti dall'utente dai pacchetti gratuiti di Kenney (CC0), più alcuni creati via codice; ringraziamenti nei Crediti, nel README e in `CREDITS.md` (2026-12-27)
 - [ ] **(tu)** I suoni convincono in partita, su telefono
 - [x] **(Claude)** Quattro playlist con temi a caso: Giro completo, Coop bonanza, Partite brevi, Amici mai (2026-12-27)
+- [x] **(Claude)** Coop più svelta: la carta "Il tuo turno" degli altri passa in fretta, una partita dura meno della metà (2026-12-27)
 
 ### Codice
 - [x] **(Claude)** Il regista diviso in parti (QQ-09), senza cambiare una partita: 792 partite di confronto identiche prima e dopo (2026-12-27)
+
+### Controlli automatici
+- [x] **(Claude)** A ogni pull request anche i test del server e 15 test del browser (`npm run test:ci`), che bloccano la pubblicazione (2026-12-27)
+- [ ] **(Claude)** Prima esecuzione su GitHub verde: si vede alla prossima pull request
 
 ### Chiusura
 - [ ] Controllo di sicurezza, licenze e crediti
@@ -59,7 +64,7 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [ ] **(tu)** Il sì finale
 
 ### Da decidere (tu)
-- [ ] Test del server e del browser nella CI: oggi a ogni pull request girano solo test unitari e build
+- [x] Test del server e del browser nella CI: sì (utente, 2026-12-27)
 
 ### Tolti (decisioni dell'utente)
 - [-] La serata con gli amici come condizione o fonte di feedback: non ci sarà a breve (2026-12-27)

@@ -84,7 +84,7 @@ function playOut(page: Page): Promise<boolean> {
   });
 }
 
-test('two taps play a card, and its die rolls by itself (GDD 36 rules 9-10)', async ({ page }) => {
+test('two taps play a card, and its die rolls by itself (GDD 36 rules 9-10)', { tag: '@ci' }, async ({ page }) => {
   const errors = await open(page);
   await startDen(page);
   expect(await toHand(page)).toBe(true);

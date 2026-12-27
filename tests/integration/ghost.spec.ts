@@ -125,7 +125,7 @@ async function challenger(code: string, n: number, name: string, answers: { move
   return runs;
 }
 
-test('one launches a challenge, another plays the same questions once and both are on the leaderboard (GDD 33 AC-01, AC-05, AC-10, AC-13, AC-17)', async ({ browser }) => {
+test('one launches a challenge, another plays the same questions once and both are on the leaderboard (GDD 33 AC-01, AC-05, AC-10, AC-13, AC-17)', { tag: '@ci' }, async ({ browser }) => {
   test.setTimeout(120_000);
   const ada = await browserOf(browser);
   await goto(ada.page, build());
