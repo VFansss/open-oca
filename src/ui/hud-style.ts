@@ -259,15 +259,12 @@ export const HUD_CSS = `
 .screen:has(> .panel.overmatch) { z-index: 5; }
 .panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(var(--vw) - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
-.mainmenu .presents { margin: 6px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
-.mainmenu .presents + h1 { font-size: 34px; margin-top: 0; }
 /* The pack corner sits apart from the menu entries, at least one button's height below them. */
 .mainmenu .packarea { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 58px auto 0; width: min(300px, 100%); }
 .mainmenu .packarea select { min-height: 40px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); font: 15px var(--font); color: var(--ink); padding: 0 10px; }
 .mainmenu .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 10px 0 0; max-height: 140px; overflow: auto; }
 .panel h2 { margin: 0 0 12px; }
 .panel .sub { margin: 4px 0 18px; color: var(--muted); }
-.panel .logo svg { width: 48px; height: 48px; }
 .panel .help { font-size: 12px; color: var(--faint); margin: 14px 0 0; }
 .lobby { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(var(--vw) - 24px)); }
 .lobby { padding: 16px 24px; box-sizing: border-box; }
@@ -322,7 +319,6 @@ export const HUD_CSS = `
 .fsbtn svg { width: 100%; height: 100%; display: block; }
 .panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
 .panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
-@media (max-width: 480px) { .mainmenu:has(> .fsbtn.corner) .logo { margin-top: 46px; } }
 /* The online room's title clears the corner's buttons on a narrow screen (playtest of 2026-12-15). */
 @media (max-width: 640px) { .panel.lobby:has(> .uitoggle) > h1 { margin-top: 46px; } }
 /* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
@@ -520,14 +516,11 @@ export const HUD_CSS = `
 @media (max-height: 480px) and (orientation: landscape) {
   .panel { padding: 14px 22px; }
   .panel h1 { font-size: 32px; }
-  .mainmenu .presents + h1 { font-size: 26px; }
-  .panel .logo svg { width: 32px; height: 32px; }
   .mainmenu .packarea { margin-top: 14px; }
   .panel .help { margin: 6px 0 0; }
   .panel .sub { margin: 2px 0; }
   .primary { font-size: 18px; padding: 8px 32px; }
   .entry { padding: 6px 18px; font-size: 16px; }
-  .mainmenu .entries { gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

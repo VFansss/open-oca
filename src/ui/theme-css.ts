@@ -36,7 +36,8 @@ export function paletteVars(p: UiPalette): string {
 /** The stylesheet that puts a theme's interface over the HUD's own; empty without one. */
 export function themeCss(ui: ThemeUi | undefined): string {
   if (!ui) return '';
-  const font = ui.font ? ` --font: ${FONT_STACKS[ui.font]};` : '';
+  // The main menu's own family is the art bible's rounded one: another font of the theme takes its place there too.
+  const font = ui.font ? ` --font: ${FONT_STACKS[ui.font]};${ui.font === 'rounded' ? '' : ` --menu-font: ${FONT_STACKS[ui.font]};`}` : '';
   const rules: string[] = [];
   if (ui.light || font) rules.push(`.hud[data-theme="own"] { ${ui.light ? paletteVars(ui.light) : ''}${font} }`);
   if (ui.dark) rules.push(`.hud[data-theme="own"][data-ui="dark"] { ${paletteVars(ui.dark)} }`);

@@ -518,6 +518,8 @@ function wantedTheme(now: string, draw: boolean): string {
   return themeRng ? pickTheme(themeIds, now, themeRng) : themeIds[0] ?? now;
 }
 
+/** True once a match has moved the pawns of the table on screen. */
+let tablePlayed = false;
 /** Puts the lobby's theme on the table, a new one with `draw` on "Random"; true when it changed. */
 function dressTable(draw: boolean): boolean {
   const next = wantedTheme(tableTheme, draw);
@@ -572,6 +574,7 @@ function applyTheme(rebuild: boolean): void {
     board?.dispose();
     seats = makeSeats();
     board = makeBoard();
+    tablePlayed = false;
     resizer.fit();
   }
   if (scene === 'lobby') showLobby();
@@ -593,6 +596,15 @@ function menuView(): MenuView {
     debug: settings.value.debug,
     notes: menuNotesNow(),
     myGhosts: ghostStore.entries.length > 0, packWarnings: ghostFit.warnings(pack, lang),
+    inside: packInside(pack),
+  };
+}
+/** What a pack holds, for the menu's box (GDD 22 rule 5): the players its Rulesets allow, its Modes and its themes. */
+function packInside(p: Pack): MenuView['inside'] {
+  const all = [...p.rulesets.keys()].map(id => limitsOf(p, id));
+  return {
+    players: [Math.min(...all.map(l => l.minPlayers)), Math.max(...all.map(l => l.maxPlayers ?? l.names.length))],
+    modes: p.modes.size, themes: p.themes.size,
   };
 }
 /** The main menu's note under "Options", in the player's language (GDD 22 rule 5e). */
@@ -913,6 +925,8 @@ function recolour(): void {
   applyTheme(true);
 }
 reducedMotion.addEventListener('change', applyAccess);
+/** True when the table's light changes without a fade: its animations run only in a match, or motion is reduced. */
+const lightAtOnce = (): boolean => scene !== 'play' || still();
 /**
  * Draws the interface light or dark as the settings say, and the table by day or by night
  * (GDD 32, rule 8). In a match with a clock the table keeps the clock's light (GDD 19 rule 10);
@@ -921,7 +935,7 @@ reducedMotion.addEventListener('change', applyAccess);
 function applyUiTheme(): void {
   hud.setDark(uiDark());
   if (dayClock && scene === 'play') return;
-  board?.setNight(uiDark(), still());
+  board?.setNight(uiDark(), lightAtOnce());
   if (scene === 'play' && director && !onlineGuest && director.phase !== 'over') {
     const period = uiDark() ? 'night' : 'day';
     if (director.timePeriod !== period) director.act({ type: 'command', by: 'clock', command: { kind: 'time', minute: uiDark() ? 0 : 720, period } });
@@ -1413,6 +1427,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   director = d;
   board?.dispose();
   board = makeBoard(played);
+  tablePlayed = true;
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show, cardWords: e => outcomeOf(e).reduce((n, l) => n + l.text.split(/\s+/).length, 0) }, net);
@@ -2201,7 +2216,7 @@ function offTable(): void {
   if (recolourDue && scene !== 'play') recolour();
   hud.hideCard();
   // Off the table the interface's switch is the hour again (GDD 19 rule 10).
-  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), still()); }
+  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), lightAtOnce()); }
 }
 
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
@@ -2217,7 +2232,9 @@ function toMenu(): void {
   const leftMatch = scene === 'play' || scene === 'results';
   scene = 'menu';
   offTable();
-  if (leftMatch) redress();
+  // The lid's photograph wants the pawns at the start, not where the last match left them (GDD 22 rule 5).
+  const redrawn = leftMatch && dressTable(true);
+  if (redrawn || tablePlayed) applyTheme(true);
   hud.showMainMenu(menuView());
 }
 
@@ -2897,9 +2914,21 @@ function draw(dt = 0): void {
   const due = drawDue(idle, sinceDraw, config.performance.idleFps);
   const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
   if (reading && settings.value.show_fps) hud.showFps(reading);
-  if (!due) return;
+  const lid = lidDue(board);
+  if (!due && !lid) return;
   sinceDraw = 0;
+  if (lid && board.photograph(lid, hud.lidRoom)) lidShot = { lid, table: board, size: framing(lid) };
   board.render();
+}
+
+/** The photograph on the main menu's lid (GDD 22 rule 5): the canvas, the table and the framing it was taken for. */
+let lidShot: { lid: HTMLCanvasElement; table: BoardScene; size: string } | null = null;
+/** What the picture is framed for: the lid's size and the room over its lettering, which a late font moves. */
+const framing = (e: HTMLElement): string => `${e.clientWidth}x${e.clientHeight} ${hud.lidRoom.toFixed(2)}`;
+/** The lid to photograph now: when the menu opens, and again when the table, its light or the lid's framing changes. */
+function lidDue(table: BoardScene): HTMLCanvasElement | null {
+  const lid = scene === 'menu' ? hud.lid : null;
+  return lid && (table.changed || lidShot?.lid !== lid || lidShot.table !== table || lidShot.size !== framing(lid)) ? lid : null;
 }
 
 // ---- Screen size ---------------------------------------------------------------------------

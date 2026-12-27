@@ -142,6 +142,8 @@ export interface GameConfig {
   screenTiming: ScreenTiming;
   layout: SpiralTuning;
   camera: CameraTuning;
+  /** The photograph of the table on the main menu's lid (GDD 22 rule 5). */
+  menuPhoto: { fov: number; distance: number; height: number; turn: number; lookHeight: number; pawnsX: number; nightLight: number };
   /** The camera's close looks in slow motion (GDD 18 rule 10). */
   cameraShots: CameraShotsConfig;
   feedback: FeedbackTuning;
@@ -253,6 +255,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming, rs: RawSounds = raw
       setbackShare: r.camera_shots.setback_share.value,
       finishHops: r.camera_shots.finish_hops.value,
       kinds: Object.fromEntries(Object.entries(r.camera_shots.kinds).map(([k, s]) => [k, { seconds: s.seconds.value, slow: s.slow.value, distance: s.distance.value, height: s.height.value, turn: s.turn.value }])) as Record<ShotKind, ShotShape>,
+    },
+    menuPhoto: {
+      fov: r.menu_photo.fov.value, distance: r.menu_photo.distance.value, height: r.menu_photo.height.value,
+      turn: r.menu_photo.turn.value, lookHeight: r.menu_photo.look_height.value, pawnsX: r.menu_photo.pawns_x.value, nightLight: r.menu_photo.night_light.value,
     },
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,

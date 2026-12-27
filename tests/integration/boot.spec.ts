@@ -1197,7 +1197,9 @@ async function lowContrast(page: Page): Promise<string[]> {
       if (!own || el.closest('.hidden') || el.offsetParent === null) continue;
       const st = getComputedStyle(el);
       if (st.visibility === 'hidden' || Number(st.opacity) < 1 || el.closest('.k-empty, [disabled]')) continue;
-      const fg = rgb(st.color)!, bg = bgOf(el);
+      // An outlined text (the title on the menu's lid) is read against its outline, which surrounds every letter.
+      const outline = parseFloat(st.webkitTextStrokeWidth) >= 2 ? rgb(st.webkitTextStrokeColor) : null;
+      const fg = rgb(st.color)!, bg = outline ?? bgOf(el);
       const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
       const ratio = (hi + 0.05) / (lo + 0.05);
       if (ratio < 4.5) out.push(`${el.className || el.tagName} "${el.textContent!.trim().slice(0, 20)}" ${ratio.toFixed(2)}`);

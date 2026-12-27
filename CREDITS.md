@@ -70,6 +70,12 @@ I file sono convertiti in mono e portati allo stesso volume (`tools/sounds.mjs`)
 d'inizio, i colpi al boss, l'arrivo al traguardo, la fanfara e la musichetta della sconfitta sono
 nostri, creati via codice dallo stesso script (CC0 1.0).
 
+## Carattere
+
+Il menu principale è scritto in **Nunito**, di The Nunito Project Authors
+([github.com/googlefonts/nunito](https://github.com/googlefonts/nunito)), licenza
+[SIL OFL 1.1](https://openfontlicense.org): il testo è in `assets/openoca/fonts/OFL-nunito.txt`.
+
 ## Software
 
 Fatto con [three.js](https://threejs.org) (MIT) e [Vite](https://vite.dev) (MIT).

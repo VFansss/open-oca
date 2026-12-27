@@ -78,6 +78,22 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-21
   ships: true
+# The main menu's lettering (design/art/art-bible.md, section 7): the variable font's Latin subset, as
+# published in @fontsource-variable/nunito 5.3.1 (files/nunito-latin-wght-normal.woff2); licence text beside it.
+- path: assets/openoca/fonts/nunito-latin.woff2
+  origin: open-licence
+  tool: "nunito-latin-wght-normal.woff2 of the npm package @fontsource-variable/nunito 5.3.1, unchanged"
+  source: {vendor: "The Nunito Project Authors", product: "Nunito", url: "https://github.com/googlefonts/nunito"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/fonts/OFL-nunito.txt
+  origin: open-licence
+  tool: "LICENSE of the npm package @fontsource-variable/nunito 5.3.1, unchanged"
+  source: {vendor: "The Nunito Project Authors", product: "Nunito", url: "https://github.com/googlefonts/nunito"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-27
+  ships: false
 # The sound effects (design/gdd/audio.md, rule 10), all made by tools/sounds.mjs. Kenney's: CC0, read on
 # each page and in the License.txt of each zip on 2026-12-27; thanks in CREDITS.md, the README and the game.
 - path: assets/openoca/sounds/roll_1.ogg

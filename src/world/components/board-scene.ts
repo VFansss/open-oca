@@ -557,6 +557,9 @@ export class BoardScene {
     if (instant) { this.nightNow = this.nightWant; this.applyNight(); }
   }
 
+  /** True when the table looks different since the last frame drawn: another light, figure or state. */
+  get changed(): boolean { return this.lightChanged || this.viewChanged; }
+
   /** How far toward night the scene is (0 day, 1 night). */
   get night(): number { return this.nightNow; }
 
@@ -628,6 +631,53 @@ export class BoardScene {
     this.renderer.render(this.scene, this.camera);
     this.lightChanged = false;
     this.viewChanged = false;
+  }
+
+  /**
+   * The table's photograph for the main menu's lid (GDD 22 rule 5): the pawns at the start, seen
+   * from close by, drawn into `target` at its size on the page, their feet at `feet` (0 the top,
+   * 1 the bottom of the picture), where the title's lettering begins. It uses a corner of the game's own
+   * canvas, so call it right before `render`, which draws the frame over it. False when `target`
+   * has no size yet.
+   */
+  photograph(target: HTMLCanvasElement, feet: number): boolean {
+    const w = target.clientWidth, h = target.clientHeight;
+    if (w === 0 || h === 0 || this.pawns.size === 0) return false;
+    const c = this.cfg.menuPhoto, size = this.renderer.getSize(new THREE.Vector2()), ratio = this.renderer.getPixelRatio();
+    const fit = Math.min(1, size.x / w, size.y / h);
+    const pw = Math.floor(w * fit * ratio), ph = Math.floor(h * fit * ratio);
+    const at = new THREE.Vector3();
+    for (const p of this.pawns.values()) at.add(p.group.position);
+    at.divideScalar(this.pawns.size);
+    const yaw = this.outwardYaw(at) + c.turn;
+    const eye = new THREE.PerspectiveCamera(c.fov, w / h, this.camera.near, this.camera.far);
+    eye.position.set(at.x + Math.sin(yaw) * c.distance, c.height, at.z + Math.cos(yaw) * c.distance);
+    eye.lookAt(at.x, c.lookHeight, at.z);
+    eye.updateMatrixWorld();
+    // The picture slides, the angle stays: the pawns are never under the title or the corner's buttons.
+    const stand = new THREE.Vector3(at.x, 0, at.z).project(eye);
+    eye.setViewOffset(w, h, ((stand.x + 1) / 2 - c.pawnsX) * w, ((1 - stand.y) / 2 - feet) * h, w, h);
+    const fog = this.scene.fog as THREE.Fog, { near, far } = fog;
+    fog.near = c.distance + this.radius * 0.8;
+    fog.far = c.distance + this.radius * 3.5;
+    const soft = this.hemi.intensity;
+    this.hemi.intensity = soft + (Math.max(soft, c.nightLight) - soft) * this.nightNow;
+    // The statue stands at the table's centre, where the picture would cut it: it stays out.
+    if (this.statue) this.statue.object.visible = false;
+    this.renderer.setViewport(0, 0, pw / ratio, ph / ratio);
+    this.renderer.setScissor(0, 0, pw / ratio, ph / ratio);
+    this.renderer.setScissorTest(true);
+    this.renderer.render(this.scene, eye);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, size.x, size.y);
+    Object.assign(fog, { near, far });
+    this.hemi.intensity = soft;
+    if (this.statue) this.statue.object.visible = true;
+    target.width = pw;
+    target.height = ph;
+    const canvas = this.renderer.domElement;
+    target.getContext('2d')!.drawImage(canvas, 0, canvas.height - ph, pw, ph, 0, 0, pw, ph);
+    return true;
   }
 
   // ── Building ─────────────────────────────────────────────────────────────────────
@@ -902,6 +952,7 @@ export class BoardScene {
    */
   setFigures(figures: ReadonlyMap<string, THREE.Object3D | null>): void {
     this.figures = figures;
+    this.viewChanged = true;
     for (const p of this.pawns.values()) {
       const body = p.group.getObjectByName('body');
       const old = body?.getObjectByName('figure');

@@ -20,6 +20,7 @@ import { attributeGauge, GAUGE_CSS } from './gauge';
 import { HAND_CSS, HandView } from './hand-view';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
+import { MAIN_MENU_CSS, titleLength } from './main-menu-style';
 import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
 import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
@@ -342,6 +343,8 @@ export interface MenuView {
   readonly myGhosts: boolean;
   /** The pack's Rulesets that asked for a ghost challenge and get none, and why (GDD 33 AC-14). */
   readonly packWarnings: readonly string[];
+  /** What the pack holds, said on the box's side: the fewest and most players of its Rulesets, its Modes, its themes. */
+  readonly inside: { readonly players: readonly [number, number]; readonly modes: number; readonly themes: number };
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -483,7 +486,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS + PAD_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS + PAD_CSS + MAIN_MENU_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -922,8 +925,8 @@ export class Hud {
     const t = this.tr.t.bind(this.tr);
     this.options = null;
     const title = view.presents
-      ? html`<p class="presents">${t('menu_presents')}</p><h1>${view.packName}</h1>`
-      : html`<h1>Open Oca</h1>`;
+      ? html`<p class="presents">${t('menu_presents')}</p><h1 data-text="${view.packName}" data-long="${titleLength(view.packName)}">${view.packName}</h1>`
+      : html`<h1 data-text="Open Oca" data-long="0">Open Oca</h1>`;
     // The title already names the pack ("Open Oca", or the pack under "Open Oca presents"):
     // a chooser shows only when there is more than one pack to choose from.
     const packs = view.packs.length > 1
@@ -931,9 +934,8 @@ export class Hud {
       : '';
     setHtml(this.screen, html`
       <div class="panel title mainmenu">
-        <div class="logo">${this.titleArt()}</div>
-        ${title}
-        <p class="sub">${t('title_subtitle')}</p>
+        <header class="lid"><canvas class="lidphoto" aria-hidden="true"></canvas>${title}<p class="sub">${t('title_subtitle')}</p></header>
+        <div class="menubody">
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="primary toonline">${t('menu_online')}</button>
@@ -947,7 +949,11 @@ export class Hud {
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         ${view.packWarnings.length ? html`<div class="packproblems warnings"><b>${t('pack_warnings')}</b><ul>${view.packWarnings.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${keyText(t('menu_help'), t('menu_help_pad'))}</p>
-        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
+        </div>
+        <footer class="boxside">
+          <p class="inside">${this.boxFacts(view)}</p>
+          <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
+        </footer>
         ${this.uiToggle()}${this.musicQuick()}
       </div>`);
     this.screen.querySelector('.mainmenu .version')!.addEventListener('click', () => this.cb.onVersionTap());
@@ -962,6 +968,17 @@ export class Hud {
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.toloadpack')!.addEventListener('click', () => this.cb.onLoadPackScreen());
     this.screen.classList.remove('hidden');
+  }
+
+  /** What the pack holds, for the box's side: players, modes, themes. One mode or one theme is not worth saying. */
+  private boxFacts(view: MenuView): string {
+    const t = this.tr.t.bind(this.tr);
+    const { players: [min, max], modes, themes } = view.inside;
+    return [
+      min === max ? t('menu_box_players_one', { n: max }) : t('menu_box_players', { min, max }),
+      ...(modes > 1 ? [t('menu_box_modes', { n: modes })] : []),
+      ...(themes > 1 ? [t('menu_box_themes', { n: themes })] : []),
+    ].join(' · ');
   }
 
   /** Redraws the main menu's note under "Options" (GDD 22 rule 5e), when the menu is on screen. */
@@ -1043,7 +1060,7 @@ export class Hud {
           <section class="game"><h3>Open Oca</h3>
             <p class="readme">${t('credits_readme')}</p>
             <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-            <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span></p>
+            <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span><br>${t('credits_font')}</p>
             <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
           </section>
           <section class="pack"><h3>${t('credits_pack_title')}</h3>
@@ -2132,9 +2149,14 @@ export class Hud {
     return this.seats.find(s => s.id === id)!;
   }
 
-  private titleArt(): SafeHtml[] {
-    return (this.palette?.players ?? this.cfg.seats).slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark));
+  /** The share of the lid over its lettering, where the photograph shows its subject. */
+  get lidRoom(): number {
+    const lid = this.lid?.getBoundingClientRect(), text = this.lid?.parentElement?.querySelector('h1')?.getBoundingClientRect();
+    return lid && text && lid.height > 0 ? (text.top - lid.top) / lid.height : 1;
   }
+
+  /** The main menu's lid, where the table's photograph goes; null on every other screen. */
+  get lid(): HTMLCanvasElement | null { return this.screen.classList.contains('hidden') ? null : this.screen.querySelector<HTMLCanvasElement>('.lidphoto'); }
 }
 
 const BOLT = html`<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 0 1 9h4l-1 7 6-9H6z" fill="currentColor"/></svg>`;

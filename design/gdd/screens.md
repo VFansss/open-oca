@@ -57,7 +57,22 @@ partita non parte (GDD 2, AC-20). Nessun pulsante: si corregge il pack.
 non parte" con cosa provare (Chrome o Edge, accelerazione hardware, VM). Mai una
 pagina vuota.
 
-**5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
+**5. Menu principale** (richiesta dell'utente 2026-12-06; vestito da **scatola di
+un gioco da tavolo** dal 2026-12-27, richiesta dell'utente: "un main menu classico
+con gli stessi pulsanti"). Tre parti:
+- il **coperchio**: una fotografia del tavolo, con titolo e sottotitolo sopra. La
+  scatta il gioco (`BoardScene.photograph`): le pedine alla partenza, da vicino,
+  con i colori, il paesaggio e la luce del tema. **Chi fa un pack o un tema non deve
+  fornire nulla.** Si rifà quando cambiano tema, pack, figure, giorno/notte o misura
+  dello schermo; prima della foto c'è il colore principale del tema. L'inquadratura
+  è in `data/config.json` `menu_photo`; i piedi delle pedine stanno dove comincia il
+  titolo, quindi un nome lungo non le copre;
+- i **pulsanti**, sotto il coperchio sul telefono in verticale, alla sua sinistra
+  quando lo schermo è più largo che alto;
+- il **fianco della scatola**, in basso: giocatori, modalità e temi del pack in uso
+  (contati, non scritti; "1 modalità" e "1 tema" non si dicono) e la versione.
+
+Su un dispositivo touch la riga "Invio: …" non c'è. Contenuto: titolo,
 sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8) con
 accanto la nota della musica (GDD 23 regola 7), e le
 voci una sotto l'altra. **Il pack si sceglie qui**, prima della lobby (richiesta
@@ -65,8 +80,8 @@ dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): sotto le
 voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack
 (solo se ce n'è più di uno: il nome del pack è già nel titolo); sotto, i
 problemi di un pack non valido. Con un pack diverso da quello del gioco
-(`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
-al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
+(`config.json` `pack`) sul coperchio compare "Open Oca presents" in piccolo, nell'angolo in alto a
+sinistra come il marchio di un editore, e nel titolo, al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
 - **Partita locale** (pulsante principale) → primo passo, Modalità (GDD 31 regola 1b);
 - **Gioca online** (pulsante principale) → crea o entra in una stanza (GDD 6 regola 3b);
 - **Le tue sfide** → le sfide a distanza lanciate e giocate (regola 5f); solo se ce n'è almeno una;
@@ -349,6 +364,12 @@ riprendere").
   l'invito della stanza mostra il diario di rete; 7 tocchi di nuovo la spengono
   (`tests/unit/play/taps.test.ts`; e2e `debug-mode.spec.ts`;
   `production/qa/evidence/debug-menu-2026-12-13.png`).
+- **AC-16** — **GIVEN** il menu principale su 412×915, 307×664, 854×480 e
+  1440×900, in italiano, **THEN** il coperchio mostra la foto del tavolo, tutti i
+  pulsanti sono sullo schermo (56 px i due principali, 44 gli altri), gli
+  interruttori dell'angolo non toccano il titolo e niente esce dai lati; **WHEN** si
+  passa alla notte, o si torna da una partita, **THEN** la foto si rifà, con le
+  pedine alla partenza (e2e `main-menu.spec.ts`; prove `menu-box-*-2026-12-27`).
 - **AC-09** — **GIVEN** una partita giocata per 90 s di simulazione e 30 s di
   pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il
