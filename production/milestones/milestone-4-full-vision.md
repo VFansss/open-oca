@@ -1,95 +1,96 @@
 # Milestone: 4 — Full Vision
 
-> **Stato**: BOZZA (2026-12-06; criteri aggiornati come checklist il 2026-12-13) — da confermare con l'utente; il contenuto cambierà dopo l'Alpha
+> **Stato**: IN CORSO dal 2026-12-27, ramo `feature/full-vision`. Ripianificata con l'utente lo stesso giorno; le voci **da decidere** sono in fondo alla checklist.
 
-## Overview
+## Quando è finita
 
-- **Target Date**: nessuna — il traguardo si chiude quando i Success Criteria sono soddisfatti e `/gate-check` passa (decisione dell'utente 2026-12-06: con l'AI il codice non è il collo di bottiglia; lo sono decisioni, playtest, misure sul dispositivo, servizi esterni e arte)
-- **Type**: Gold / Post-Launch
-- **Lavoro**: per caselle, senza sprint né storie ("build over ceremony", decisione dell'utente 2026-12-07)
+Quando l'utente decide che qui non c'è più niente da fare (decisione dell'utente 2026-12-27).
+Quello che resta va in "Nice to have": si segna e non si realizza. Nessuna data.
+Si lavora per caselle, senza sprint né storie.
 
-## Milestone Goal
+## Obiettivo
 
-Il gioco completo come lo descrive il concept: pack base completo, modalità
-endless, camere di intermezzo (gli stacchi, dall'Alpha il 2026-12-26) e un modo
-per la community di creare e condividere pack. Alla fine si può pubblicare.
+Il gioco nella sua versione definitiva: interfaccia rivista, modelli 3D ad alta qualità per chi li
+vuole, pack della community da caricare con un link.
 
-## Success Criteria
+## Checklist
 
-Checklist (decisione dell'utente 2026-12-13). `[x]` fatto · `[~]` in parte · `[ ]` da fare.
+`[x]` fatto · `[~]` in parte · `[ ]` da fare · `[-]` tolto con una decisione scritta.
 
-- [ ] Modalità endless (sistema 15) progettata, costruita e provata
-- [-] L'oca master (sistema 29): lancia eventi durante la partita e passa il ruolo a un altro giocatore. *Annullata (decisione dell'utente 2026-12-26).*
-- [~] Pack base openoca completo, con asset a licenza libera verificata: due tabelloni, sei temi, colonna sonora accreditata (`CREDITS.md`); mancano le mappe e gli imprevisti previsti dal concept e gli asset 3D definitivi (Meshy, spostati qui dal Vertical Slice)
-- [x] Almeno due temi oltre al pastello, ognuno valido per i controlli colore D1–D6 *(cinque: cyberpunk, fantasy, giappone, natale, spazio; e2e dei temi)*
-- [~] Un pack della community si crea, si valida e si carica da file o da link: formato e schemi per gli editor ci sono (`npm run schema`); manca il caricamento (pack-loading AC-11, spostato qui dal Vertical Slice il 2026-12-14; screens AC-10)
-- [ ] Camere di intermezzo: gli stacchi nei momenti forti (camera.md) *(dall'Alpha, decisione dell'utente 2026-12-26)*
-- [-] Server dedicato che fa da regista senza un giocatore (headless, ADR-0003). *Annullato (decisione dell'utente 2026-12-26): sta nella visione a lungo termine, in fondo. Il server delle stanze c'è (Cloudflare e Bun, ADR-0013).*
-- [ ] Prestazioni misurate sul Retroid Pocket 6 (performance AC-06) e validazione del pack sul Nord 2 (pack-format AC-28), rinviate qui dall'MVP; sul Nord 2 anche i fantasmi e il calcolo di idoneità delle sfide, senza scatti (ADR-0015)
-- [ ] `/release-checklist` completata
+### Grafica
+- [ ] **(Claude)** Diagnosi dell'interfaccia con Impeccable: elenco dei problemi in ordine d'importanza, senza toccare il codice
+- [ ] **(tu)** Scelta della direzione, a partire dalla diagnosi e dall'art bible
+- [ ] **(Claude)** Direzione applicata alle parti comuni (caratteri, spazi, pulsanti, pannelli, carte), sui nove temi, di giorno e di notte
+- [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
+
+### Modelli 3D ad alta qualità
+Un'opzione della Grafica, da accendere e spegnere: accesa, i modelli fatti con Meshy prendono il
+posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione dell'utente 2026-12-27).
+- [ ] **(Claude)** Licenza: leggere i termini di Meshy per il piano a pagamento e scriverla nella provenienza, prima del primo modello nel repository
+- [ ] **(Claude)** Prova su un solo tema: pedine, segnaposto, dado e scenario; triangoli, texture, peso e aspetto
+- [ ] **(tu)** La prova convince a occhio e resta fluida sul Nord 2 e sul Retroid
+- [ ] **(Claude)** I modelli si scaricano solo a opzione accesa, fuori dalla pagina
+- [ ] **(Claude)** Gli altri temi, fin dove arrivano i crediti; dove manca un modello resta quello via codice
+
+### Pack della community
+- [x] Un pack si crea, si valida e si carica da un file
+- [ ] Un pack si carica da un link (`?pack=…`, pack-loading AC-11)
+- [ ] I pack caricati si ritrovano alla visita dopo, sullo stesso dispositivo
+
+### Contenuti
+- [x] Mappe e imprevisti: bastano così, cinque tabelloni e nove temi (utente, 2026-12-27)
+- [x] Quiz: va bene così (utente, 2026-12-27)
+
+### Chiusura
+- [ ] Controllo di sicurezza, licenze e crediti
+- [ ] README aggiornato: versione, modalità, schermate
+- [ ] Pulizia degli screenshot di prova nel repository (da concordare)
+- [ ] `/release-checklist` e `/gate-check`
 - [ ] Nessun bug S1 o S2 aperto
+- [ ] **(tu)** Il sì finale
 
-## Feature List
+### Da decidere (tu)
+- [ ] Modalità endless (sistema 15): dentro, o nei "Nice to have"? Se è dentro servono prima una ADR sulle partite lunghe (chi entra a metà riceve tutta la partita in un messaggio, e oltre 256 kB il server chiude la stanza) e la divisione del codice del regista (QQ-09)
+- [ ] Suoni: effetti CC0 pronti, suoni generati via codice, o come oggi?
+- [ ] Test del server e del browser nella CI: oggi a ogni pull request girano solo test unitari e build
+- [ ] Stacchi di camera nei momenti forti: dentro, o nei "Nice to have"?
 
-### Must Ship (Milestone Fails Without These)
+### Tolti (decisioni dell'utente)
+- [-] La serata con gli amici come condizione o fonte di feedback: non ci sarà a breve (2026-12-27)
+- [-] Altre misure di fluidità sul Nord 2 e sul Retroid Pocket 6: il gioco è fluido, detto dall'utente (2026-12-27)
+- [-] Prova su iPhone e con un lettore di schermo (2026-12-27)
+- [-] Oca master che lancia eventi, sistema 29 (2026-12-26)
+- [-] Server dedicato che fa da regista (2026-12-26)
 
-| Feature | Design Doc | Owner | Sprint Target | Status |
-|---------|-----------|-------|--------------|--------|
-| 15 Modalità endless | — (da scrivere) | utente + Claude | da pianificare | Not Started |
-| ~~29 Lancio di eventi dell'oca master~~ | — | — | — | **Annullato** (utente, 2026-12-26) |
-| Pack base completo | pack-format.md | utente | da pianificare | da fare; i temi bastano così (utente, 2026-12-26) |
-| Pubblicazione (licenze, pagina, build) | — | utente | da pianificare | da fare |
+## Budget per i modelli ad alta qualità
 
-### Should Ship (Planned but Cuttable)
+Misurato il 2026-12-27: partita con 3 IA, 412×800, massimo su 600 passi, ombre comprese.
 
-| Feature | Design Doc | Owner | Sprint Target | Cut Impact | Status |
-|---------|-----------|-------|--------------|-----------|--------|
-| Camere di intermezzo (stacchi) | camera.md | utente + Claude | da pianificare | meno spettacolo | da fare; dall'Alpha |
+| | Oggi, tema più pesante | Limite (GDD 27) |
+|---|---|---|
+| Triangoli | 37.426 (Marina); il più leggero 9.590 (pastello) | 150.000 |
+| Draw call | 32 | 200 |
+| Peso della pagina (gzip) | 15,3 MB, quasi tutto musica | 25 MB |
 
-### Stretch Goals (Only if Ahead of Schedule)
+Il limite più stretto sarà la memoria delle texture (64 MB): i modelli di un tema devono dividersi poche texture.
+Crediti Meshy: 2397. Un modello da gioco con texture costa 20 crediti, 29 con l'immagine di partenza:
+circa 80 modelli, tentativi falliti compresi.
 
-| Feature | Design Doc | Owner | Value Add |
-|---------|-----------|-------|----------|
-| Editor di mappe | — | utente + Claude | la community crea senza scrivere JSON |
+## Nice to have
 
-### Visione a lungo termine (non serve per dire "finito")
+Idee segnate, da non realizzare in questa milestone.
 
-Idee che restano scritte e non bloccano nessuna milestone (decisione dell'utente 2026-12-26).
+- Editor di mappe
+- Server dedicato headless (GDD 6, ADR-0003, ADR-0013)
+- Domande e imprevisti del quiz propri di ogni tema, piume sulla pedina (GDD 34)
+- Elenco di pack consigliati (GDD 3)
 
-| Idea | Design Doc | Cosa darebbe |
-|------|-----------|--------------|
-| Server dedicato headless: un regista senza un giocatore | GDD 6, ADR-0003, ADR-0013 | una partita che non dipende dal browser di chi ospita |
+## Rischi
 
-## Quality Gates
-
-| Gate | Threshold | Measurement Method |
-|------|-----------|-------------------|
-| Frame rate | p95 < 16,7 ms sul OnePlus Nord 2 e sul Retroid Pocket 6 | misura sul dispositivo |
-| Critical bugs | 0 open S1 | `production/qa/` |
-| High-severity bugs | 0 open S2 | `production/qa/` |
-
-## Risk Register
-
-| Risk | Probability | Impact | Mitigation | Owner | Status |
-|------|------------|--------|-----------|-------|--------|
-| Due prodotti in uno (motore e gioco) | Alta | Alto | Pilastro 5: solo capacità generiche del motore | utente | aperto |
-| Mercato affollato | — | — | non studiato | utente | aperto |
-| Il divertimento (Pilastro 2) non è ancora provato con gli amici | Media | Alto | le due domande alla prima serata con gli amici, quando l'utente può; meglio prima di costruire il sistema 15 | utente | aperto (gate dell'Alpha) |
-| Endless: chi entra a metà riceve tutta la partita in un messaggio, e oltre 256 kB il server chiude la stanza | Media | Alto | una ADR prima del sistema 15 (messaggio a pezzi, o partita riassunta) | Claude | aperto (gate dell'Alpha) |
-| La CI prova solo test unitari, tipi e build: server e browser si provano a mano | Media | Medio | server e `@boot` nella CI come primo lavoro | Claude | aperto (gate dell'Alpha) |
-
-## Dependencies
-
-### External Dependencies
-
-| Dependency | Provider | Status | Risk if Delayed |
-|-----------|---------|--------|----------------|
-| Milestone 3 (Alpha) chiusa | — | chiusa il 2026-12-26 (gate di milestone, CONCERNS accettati) | — |
-| Hosting del server delle stanze e della pagina | Cloudflare e GitHub Pages | scelto e in uso (ADR-0013) | — |
-
-## Review Schedule
-
-| Quando | Review Type | Attendees |
-|------|-----------|-----------|
-| dopo l'Alpha | Ripianificazione della milestone | utente, Claude |
-| alla chiusura | `/gate-check` e `/release-checklist` | utente, Claude |
+| Rischio | Impatto | Che cosa facciamo |
+|---|---|---|
+| I modelli Meshy hanno stili diversi fra loro | Alto | un tema di prova, con immagini di partenza coerenti con l'art bible, prima degli altri |
+| Troppe texture per la memoria di un telefono | Medio | texture condivise e misura sul tema di prova; l'opzione si spegne |
+| La licenza non permette la ridistribuzione libera | Alto | si verifica prima del primo modello nel repository |
+| Un difetto del server o del browser sfugge alla CI | Medio | quei test si lanciano a mano, finché l'utente non decide |
+| Il divertimento (Pilastro 2) resta senza prova con gli amici | — | accettato dall'utente (2026-12-27) |
