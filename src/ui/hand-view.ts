@@ -356,6 +356,16 @@ export const HAND_CSS = `
   .hud:has(.hand:not(.hidden)) .toast { bottom: calc(clamp(150px, 23vh, 200px) + 134px); }
   .hud:has(.hand:not(.hidden)) .focus { bottom: calc(clamp(150px, 23vh, 200px) + 96px); }
 }
+/* A phone: the played card, its die and what it did are smaller and a little to the left, or the words leave the screen. */
+@media (max-width: 430px) {
+  .hud:has(.enemy:not(.hidden)) .die { left: calc(50% - 30px); width: 66px; height: 66px; bottom: 127px; }
+  .played { --h: 92px; --w: 66px; left: calc(50% - 30px); }
+  .played .pcard { right: 42px; top: -9px; }
+  .played .by { right: 42px; width: 66px; top: 86px; padding: 2px; font-size: 11px; }
+  .played .did { left: 40px; }
+  .played .did span { font-size: 14px; padding: 3px 9px 3px 5px; gap: 5px; }
+  .played .did svg { width: 18px; height: 18px; }
+}
 /* A short wide screen (a handheld, a phone on its side): the fan over the timeline, everything smaller. */
 @media (min-width: 701px) and (max-height: 480px) {
   .hand { --h: 150px; bottom: 16px; }

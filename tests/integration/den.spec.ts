@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { NARROW_PHONE } from '../shared/overflow';
 import { FONT_STACKS } from '../../src/ui/theme-css';
 
 const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
@@ -158,6 +159,28 @@ test('at 3 Rage the pawn burns and the blow counts double (GDD 36 rule 7)', asyn
   const strike = await page.evaluate(() => window.game!.events.find(e => (e as { type: string }).type === 'strike') as unknown as { damage: number; steps: number; total: number });
   expect(strike.damage).toBe(strike.total * 2);
   expect(strike.steps).toBe(strike.total);
+  expect(errors).toEqual([]);
+});
+
+test('on a phone the played card and what it did stay on the screen, in Italian too (GDD 36 rule 10)', async ({ page }) => {
+  const errors = await open(page, { rage: 3 }, { language: 'it', lobby: { seats: [{ kind: 'human' }] } }, 'ai=0');
+  await page.locator('.mainmenu .newlocal').click();
+  await page.locator('.picker .pill.mode', { hasText: 'La tana della volpe' }).click();
+  await page.locator('.picker .next').click();
+  await page.locator('.lobby .start').click();
+  await page.evaluate(() => window.game!.step(1, false));
+  expect(await toHand(page)).toBe(true);
+  await page.evaluate(() => { const g = window.game!; g.press('Digit2'); g.step(1); g.press('Digit2'); for (let n = 0; n < 600 && !g.events.some(e => (e as { type: string }).type === 'strike'); n++) g.step(1, false); });
+  await page.evaluate(() => window.game!.step(45));
+  for (const width of [NARROW_PHONE, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(page.locator('.played .fire')).toHaveText('In fiamme! ×2');
+    await page.waitForTimeout(300); // the card's landing is CSS
+    const out = await page.locator('.played :is(.pcard, .by, .did span), .die').evaluateAll(all => all.map(e => ({ of: e.className, b: e.getBoundingClientRect() }))
+      .filter(({ b }) => b.left < 0 || b.right > innerWidth).map(({ of, b }) => `${of} ${Math.round(b.left)}..${Math.round(b.right)}`));
+    expect(out, `${width} px`).toEqual([]);
+    if (width === NARROW_PHONE) await shot(page, 'fury-phone-307-it');
+  }
   expect(errors).toEqual([]);
 });
 
