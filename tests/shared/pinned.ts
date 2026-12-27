@@ -48,10 +48,11 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * first playtest (the Modes' order, the counted hand's life: the other Rulesets' entries identical again) and for two coop labels (words only); re-pinned
  * 2026-12-26 for the Ruleset quiz-challenge (GDD 33: pack content only, without its two files the hash 68787e7bfd775b6e comes
  * back, and the log entries without their hashes are identical for seeds 1–20 on every other Ruleset and theme, 1800 matches); re-pinned the same day for that Ruleset's own "How to play"
- * (words only: without them the hash 0dc1c0cef9988429 comes back, and the same 1800 matches are identical). A change of
+ * (words only: without them the hash 0dc1c0cef9988429 comes back, and the same 1800 matches are identical); re-pinned
+ * 2026-12-27 for the four playlists (pack content only: with the two old ones the hash d5996e76b1047e24 comes back). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'd5996e76b1047e24';
+export const PINNED_SEED7_HASH = '183c63b3ebdac615';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
@@ -61,6 +62,7 @@ export const PINNED_SEED7_HASH = 'd5996e76b1047e24';
  * coop match itself changes; re-pinned 2026-12-25 for the card Mode (GDD 36: pack content only for this match), and again for its first playtest (the same);
  * re-pinned the same day for two labels of its help cards ("you skip this turn", words only); re-pinned 2026-12-26 for the
  * Ruleset quiz-challenge (GDD 33: pack content only, without its two files the hash 353bea6258f831b4 comes back), and the
- * same day for its own "How to play" (words only: without them the hash 0e53387d3e532ab0 comes back).
+ * same day for its own "How to play" (words only: without them the hash 0e53387d3e532ab0 comes back);
+ * re-pinned 2026-12-27 for the four playlists (pack content only: with the two old ones the hash a6ee47842cbd4570 comes back).
  */
-export const PINNED_COOP_SEED7_HASH = 'a6ee47842cbd4570';
+export const PINNED_COOP_SEED7_HASH = '967323a6967ab722';

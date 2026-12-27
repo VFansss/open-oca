@@ -22,7 +22,7 @@ export type PickRuleset = PickItem & { readonly challenge: boolean };
 export interface PickerView {
   /** `kind`, how the Mode is played: against each other or as one team (GDD 35 rule 26). */
   readonly modes: readonly (PickItem & { readonly kind: 'pvp' | 'coop'; readonly rulesets: readonly PickRuleset[] })[];
-  readonly playlists: readonly (PickItem & { readonly matches: readonly string[]; readonly shuffle: boolean })[];
+  readonly playlists: readonly (PickItem & { readonly matches: readonly string[]; readonly how: string })[];
   /** The choice: a Mode, possibly with its Ruleset; or a playlist. */
   readonly mode: string | null;
   readonly ruleset: string | null;
@@ -98,8 +98,7 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
     const list = view.playlist ? listOf(view.playlist) : hk === 'playlist' && !view.mode ? listOf(hid) : undefined;
     if (list) {
       fill('mode', t('pick_playlist'), list);
-      const order = t(list.shuffle ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence');
-      setHtml(boxes.ruleset, html`<h3><small>${t('pick_matches')}</small>${order}</h3><ol class="matches">${list.matches.map(m => html`<li>${m}</li>`)}</ol>`);
+      setHtml(boxes.ruleset, html`<h3><small>${t('pick_matches')}</small>${list.how}</h3><ol class="matches">${list.matches.map(m => html`<li>${m}</li>`)}</ol>`);
       return;
     }
     const mode = view.mode ?? (hk === 'mode' ? hid : hk === 'ruleset' ? hover!.dataset.mode! : null);

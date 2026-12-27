@@ -2,7 +2,7 @@
 
 > **Status**: Designed — decisioni raccolte il 2026-12-07; nodo temi/eventi chiuso e sezioni scritte il 2026-12-12 (ADR-0004)
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-13 (regola 30, playlist; seconda mappa `sprint`; chiave `time` del GDD 19)
+> **Last Updated**: 2026-12-27 (regola 30: temi a caso, quattro playlist); 2026-12-13 (regola 30, playlist; seconda mappa `sprint`; chiave `time` del GDD 19)
 > **Sistema**: 14 "Oca master: regole di partita e map rotation" (systems-index)
 > **Priority**: da chiudere **prima della fine dell'MVP** (decisione dell'utente 2026-12-07: le milestone successive, online comprese, hanno bisogno di sapere che cosa è un gamemode e che cosa no)
 
@@ -328,25 +328,27 @@ mette in fila più partite. File `playlists/<id>.json`:
 
 ```json
 { "id": "grand-tour", "name": "Grand tour", "description": "…", "order": "sequence",
-  "entries": [ { "ruleset": "director", "theme": "openoca" }, { "ruleset": "sprint", "theme": "japan" } ] }
+  "entries": [ { "ruleset": "sprint" }, { "ruleset": "director", "theme": "openoca" } ] }
 ```
 
 - `order`: `sequence` (predefinito, l'ordine del file) o `shuffle` (in ordine
   sparso: ogni giro mescola di nuovo e non ripete per prima la partita appena
   giocata).
-- `entries` (1–50): un Ruleset del pack e, se si vuole, il tema; senza tema vale
-  il predefinito del Ruleset, poi il tema scelto in lobby se il Ruleset lo
-  permette, poi il suo primo.
+- `entries` (1–50): un Ruleset del pack e, se si vuole, il tema. **Senza tema la
+  partita ne riceve uno a caso** (utente, 2026-12-27) tra quelli che il Ruleset
+  permette: nessuno torna prima che si siano visti tutti, e mai due volte di
+  fila quello sul tavolo.
 - Errori: `unknown_ruleset`, `playlist_theme_not_allowed` (tema che il Ruleset
   non permette), `playlist_players_disjoint` (nessun numero di giocatori va bene
   per tutte le partite), `id_not_file_name`. I testi si traducono con
   `<file>.it.json` come gli altri.
 - **Lobby:** la riga "Partita" offre "Partita singola" e le playlist del pack
   (solo se ce ne sono). Con una playlist, Modalità, Regolamento e tema spariscono
-  e al loro posto c'è l'elenco delle partite; i limiti dei giocatori sono quelli
+  e al loro posto c'è l'elenco delle partite ("Modalità · Regolamento", più il tema
+  se il pack lo fissa) sotto "In quest'ordine, temi a caso"; i limiti dei giocatori sono quelli
   comuni a tutte. La scelta si salva con la lobby.
-- **Tra una partita e l'altra:** i risultati dicono "Partita 1 di 4 · Grand tour"
-  e il pulsante principale diventa "Prossima: Sprint · Carta di riso". Dopo
+- **Tra una partita e l'altra:** i risultati dicono "Partita 1 di 5 · Giro completo"
+  e il pulsante principale diventa "Prossima: Classica · Con il regista". Dopo
   l'ultima si ricomincia. "Torna alla lobby" chiude la playlist.
 - **Online** (GDD 6): chi ospita tiene la stanza; la partita dopo (o "Nuova
   partita" senza playlist) riparte con gli stessi ospiti, che ricevono il nuovo
@@ -358,7 +360,19 @@ mette in fila più partite. File `playlists/<id>.json`:
 40 caselle, `exact_finish: false`, una regola che di notte, a round alterni, può
 svegliare il regista) con i Ruleset **`sprint`** e **`night-run`** ("Corsa
 notturna": `extends: sprint` con l'orologio dalle 19:00 alle 23:30 in 12 minuti,
-GDD 19), e due playlist: **`grand-tour`** (in ordine) e **`quick-mix`** (sparsa).
+GDD 19).
+
+Le **quattro playlist** di openoca (utente, 2026-12-27), tutte con temi a caso:
+
+| Id | Nome | Ordine | Partite |
+|---|---|---|---|
+| `grand-tour` | Giro completo | in ordine | ogni Modalità una volta: `sprint`, `director`, `quiz`, `coop-all`, `den` |
+| `coop-bonanza` | Coop bonanza | in ordine | solo squadra: `coop-all`, `den`, `coop-one`, `den-count` |
+| `quick-mix` | Partite brevi | sparsa | `sprint`, `den`, `night-run`, `den-count` |
+| `rivals` | Amici mai | in ordine | ognuno per sé: `night-run`, `quiz`, `original`, `director` |
+
+Una Modalità nuova entra anche in `grand-tour`: un test lo ricorda
+(`match-playlist.test.ts`).
 
 ### States and Transitions
 
@@ -525,15 +539,18 @@ dell'episodio), 23 Audio (la musica come risorsa), 5 Localizzazione
   permesso, giocatori senza intersezione o un id sbagliato, **WHEN** si valida,
   **THEN** un errore per ciascuno al suo percorso (`playlists.test.ts`).
 - **AC-15** — **GIVEN** la lobby di openoca, **WHEN** si sceglie "Grand tour",
-  **THEN** compaiono le quattro partite in ordine e spariscono Regolamento e
+  **THEN** compaiono le cinque partite in ordine e spariscono Regolamento e
   tema; Gioca avvia la prima (`playlist.spec.ts`).
 - **AC-16** — **GIVEN** la fine della prima partita della playlist, **WHEN**
-  si preme "Prossima: Sprint · Carta di riso", **THEN** parte lo sprint su 40
-  caselle con il tema Giappone; "Torna alla lobby" chiude la playlist
+  si preme "Prossima: Classica · Con il regista", **THEN** parte la classica su 63
+  caselle con un altro tema; "Torna alla lobby" chiude la playlist
   (`playlist.spec.ts`).
 - **AC-17** — **GIVEN** una playlist sparsa e un seed fisso, **WHEN** si gioca
   più giri, **THEN** ogni giro ha tutte le partite e mai la stessa due volte di
   fila (`match-playlist.test.ts`).
+- **AC-17b** — **GIVEN** una playlist senza temi, **WHEN** si gioca più giri,
+  **THEN** ogni tema esce una volta prima che uno torni, mai due volte di fila; un
+  tema fissato dal pack resta quello (`match-playlist.test.ts`).
 - **AC-18** — **GIVEN** openoca con la seconda mappa, **WHEN** si giocano le
   partite di controllo con seed 1–20, **THEN** le voci del log (senza hash) sono
   identiche a prima; cambia solo l'hash del pack, fissato di nuovo.

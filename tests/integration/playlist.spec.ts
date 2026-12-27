@@ -31,7 +31,7 @@ async function finish(page: Page): Promise<string> {
   });
 }
 
-test('the lobby plays a playlist: its matches listed, then from the results to the next one on the second map (GDD 14 AC-15, AC-16)', async ({ page }) => {
+test('the lobby plays a playlist: its matches listed, then from the results to the next one on the second map (GDD 14 AC-15, AC-16)', { tag: '@ci' }, async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
@@ -40,26 +40,29 @@ test('the lobby plays a playlist: its matches listed, then from the results to t
   await page.locator('.lobby .change').click();
   await page.locator('.picker .pill.playlist', { hasText: 'Grand tour' }).click();
   await page.locator('.picker .next').click();
+  await expect(page.locator('.lobby .playlistrow > span')).toHaveText('In this order, random themes');
   await expect(page.locator('.lobby .matches li')).toHaveText([
-    'With the director · Pastel diorama', 'Sprint · Rice paper', 'Original · Dark fantasy', 'Night run · Neon cyberpunk',
+    'Sprint', 'Classic · With the director', 'The wise goose', 'Everyone against the fox · All for goose', "The fox's den · Open hand",
   ]);
   // The playlist takes the place of Mode, Ruleset and theme.
   await expect(page.locator('.lobby .ruleset')).toHaveCount(0);
   await expect(page.locator('.lobby .theme')).toHaveCount(0);
-  await page.screenshot({ path: 'production/qa/evidence/lobby-playlist-2026-12-13.png' });
+  await page.screenshot({ path: 'production/qa/evidence/lobby-playlist-2026-12-27.png' });
 
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1, true); });
-  expect(await state(page)).toMatchObject({ scene: 'play', ruleset: 'director', theme: 'openoca', board: 63, playlist: { id: 'grand-tour', at: 0 } });
+  expect(await state(page)).toMatchObject({ scene: 'play', ruleset: 'sprint', board: 40, playlist: { id: 'grand-tour', at: 0 } });
+  const first = (await state(page)).theme;
 
   expect(await finish(page)).toBe('results');
-  await expect(page.locator('.results .playlistpos')).toHaveText('Match 1 of 4 · Grand tour');
-  await expect(page.locator('.results .restart')).toHaveText('Next: Sprint · Rice paper');
-  await page.screenshot({ path: 'production/qa/evidence/results-playlist-2026-12-13.png' });
+  await expect(page.locator('.results .playlistpos')).toHaveText('Match 1 of 5 · Grand tour');
+  await expect(page.locator('.results .restart')).toHaveText('Next: Classic · With the director');
+  await page.screenshot({ path: 'production/qa/evidence/results-playlist-2026-12-27.png' });
 
   await page.locator('.results .restart').click();
   await page.evaluate(() => window.game!.step(4, true));
-  expect(await state(page)).toMatchObject({ scene: 'play', ruleset: 'sprint', theme: 'japan', board: 40, playlist: { at: 1 } });
-  await page.screenshot({ path: 'production/qa/evidence/sprint-board-2026-12-13.png' });
+  expect(await state(page)).toMatchObject({ scene: 'play', ruleset: 'director', board: 63, playlist: { at: 1 } });
+  expect((await state(page)).theme).not.toBe(first);
+  await page.screenshot({ path: 'production/qa/evidence/playlist-second-match-2026-12-27.png' });
 
   // Back to the lobby ends the playlist; the choice stays for the next visit.
   expect(await finish(page)).toBe('results');

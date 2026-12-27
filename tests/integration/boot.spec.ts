@@ -40,7 +40,7 @@ async function playMatch(page: Page): Promise<{ state: MatchState; events: numbe
   });
 }
 
-test('boots to the main menu with no errors @boot', async ({ page }) => {
+test('boots to the main menu with no errors @boot', { tag: '@ci' }, async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&scene=menu');
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
   await expect(page.locator('.hud .panel h1')).toHaveText('Open Oca');
@@ -136,7 +136,7 @@ test('without WebGL it shows a readable error screen instead of crashing', async
   expect(uncaught).toEqual([]);
 });
 
-test('a full match against one AI ends on the results screen with a ranking', async ({ page }) => {
+test('a full match against one AI ends on the results screen with a ranking', { tag: '@ci' }, async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1');
   const { state, events } = await playMatch(page);
   expect(state.scene).toBe('results');
@@ -148,7 +148,7 @@ test('a full match against one AI ends on the results screen with a ranking', as
   expect(errors).toEqual([]);
 });
 
-test('the same seed plays the same match', async ({ page }) => {
+test('the same seed plays the same match', { tag: '@ci' }, async ({ page }) => {
   test.setTimeout(90_000); // two whole matches: 18 s alone, past the default 30 s under a full run
   await open(page, 'manual=1&cheap=1&seed=11&ai=2');
   const first = await playMatch(page);
@@ -161,7 +161,7 @@ test('the same seed plays the same match', async ({ page }) => {
 test('a real match gets a fresh random seed, a manual check the fixed one (GDD 31, rule 10)', async ({ page }) => {
   const seedOfNewMatch = async (query: string): Promise<number> => {
     await open(page, query);
-    await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); });
+    await page.evaluate(() => { window.game!.press('Enter'); window.game!.step(1, false); window.game!.step(60 * 6, false); }); // past the countdown of a real match (GDD 22 rule 5g)
     await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('play');
     return page.evaluate(() => (window.game!.state as { seed: number }).seed);
   };

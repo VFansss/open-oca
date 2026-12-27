@@ -501,6 +501,54 @@ describe('a match over the network (GDD 6, ADR-0009)', () => {
     // The turn on screen plays at its own pace, not quietly.
     expect(c.catching).toBe(false);
   });
+  // The coop's "Your move" (GDD 35 rule 20) held the screen its whole reading time at every turn of
+  // the others: 27 seconds, half an hour a match (2026-12-27).
+  describe('a card that comes at every turn, known by heart (GDD 30 rule 2)', () => {
+    const LONG = 'Prima di tirare il dado puoi dare una mano a chi vuoi tu, pagando il prezzo scritto sotto';
+    const help = {
+      id: 'help', title: 'Tocca a te', text: LONG, target: 'current' as const,
+      options: [{ label: 'Tira', effects: [] }, { label: 'Spingi un compagno avanti di tre e salta il turno', effects: [] }],
+    };
+    const everyTurn = { id: 'turn', at: 'loop_start' as const, group: 'h', loop: 'turn' as const, launch: 'now' as const };
+    /** The screen of seat b, with seat a played by `controller` and its card picked with `option`. */
+    function picked(option: number, o: { trigger?: object; events?: object[]; controller?: 'ai' | 'human' } = {}): { c: MatchController; shown: GameEvent; chose: GameEvent } {
+      const pack = makePack({ length: 30, triggers: [{ ...everyTurn, ...o.trigger }], events: { h: (o.events ?? [help]) as never } });
+      const d = new Director({ pack, players: seats(2).map(s => ({ ...s, controller: o.controller ?? 'ai' })), seed: 1, rng: makeRng(1), matchId: 'm' });
+      d.start();
+      const c = new MatchController(d, TIMING, read, AI, makeRng(5), { show: () => {} }, { localSeats: new Set(['b']), act: a => d.act(a) });
+      const shown = d.log.find(e => e.type === 'eventShown')!;
+      d.act({ type: 'choose', by: 'a', option });
+      return { c, shown, chose: d.log.find(e => e.type === 'chose')! };
+    }
+
+    it("an AI's pick holds only the time to read the option picked, never less than a card played", () => {
+      const short = picked(0), long = picked(1);
+      expect(short.c.duration(short.shown)).toBe(TIMING.handSeconds);
+      expect(short.c.duration(short.chose)).toBe(TIMING.cardPlaySeconds); // "Tira": one word
+      expect(long.c.duration(long.chose)).toBe(TIMING.tileMaxSeconds); // nine words, up to the longest message
+    });
+
+    it('a pick made on another device too', () => {
+      const { c, chose } = picked(0, { controller: 'human' });
+      expect(c.duration(chose)).toBe(TIMING.cardPlaySeconds);
+    });
+
+    it('a reading scale of 2 doubles it (GDD 24 rule 5)', () => {
+      const { c, chose } = picked(1);
+      c.readingScale = 2;
+      expect(c.duration(chose)).toBe(2 * TIMING.tileMaxSeconds);
+    });
+
+    it('a card that does not come at every turn, or is not always the same, keeps its reading time', () => {
+      const other = { ...help, id: 'other' };
+      for (const o of [{ trigger: { round: { every: 2 } } }, { trigger: { cooldown_rounds: 2 } }, { trigger: { chance: 0.9 } }, { events: [help, other] }]) {
+        const { c, shown, chose } = picked(0, o);
+        expect(c.duration(shown), JSON.stringify(o)).toBe(TIMING.aiChoiceSeconds);
+        expect(c.duration(chose), JSON.stringify(o)).toBeGreaterThan(TIMING.tileMaxSeconds);
+      }
+    });
+  });
+
   // The playtest of 2026-12-14: a card someone else answered at once was never seen (BUG-008),
   // and online a card to OK broke the pace (some pressed OK, some did not).
   describe('a card a human answers, online', () => {

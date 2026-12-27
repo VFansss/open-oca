@@ -1,0 +1,20 @@
+{
+  "id": "rivals",
+  "name": "Friends no more",
+  "description": "Everyone for themselves: no teams, four matches, and the trophies add up. The last one is a classic.",
+  "order": "sequence",
+  "entries": [
+    {
+      "ruleset": "night-run"
+    },
+    {
+      "ruleset": "quiz"
+    },
+    {
+      "ruleset": "original"
+    },
+    {
+      "ruleset": "director"
+    }
+  ]
+}

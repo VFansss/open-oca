@@ -298,7 +298,7 @@ test('without reduced motion a tile at risk blinks (GDD 35 rule 27d)', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('the team result: no places, who got home (GDD 35 rule 25)', async ({ page }) => {
+test('the team result: no places, who got home (GDD 35 rule 25)', { tag: '@ci' }, async ({ page }) => {
   test.setTimeout(240_000);
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=5&ai=3');
   await startCoop(page, 'Goose for all');

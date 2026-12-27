@@ -98,7 +98,7 @@ round / loop end ──► per ogni attore, in ordine di lista
 
 ### Key Interfaces
 - `Rules.actors: Actor[]` e `RulesetDef.actors` in `src/game/pack/schema.ts`.
-- `GameEvent` `actorPresence`, `tileState`, `teamResult` in `src/game/director/index.ts`.
+- `GameEvent` `actorPresence`, `tileState`, `teamResult` in `src/game/director/types.ts`.
 - `PROTOCOL_VERSION = 6` in `src/game/net/protocol.ts`.
 
 ### Implementation Guidelines

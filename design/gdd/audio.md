@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-07
+> **Last Updated**: 2026-12-27
 > **Last Verified**: 2026-12-07
 > **Implements Pillar**: 1 "Un link, una partita" (tutto nel file, niente da scaricare dopo)
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-07 — Lean mode
@@ -14,6 +14,7 @@ ordine o a caso, una dopo l'altra. Quando parte una traccia nuova un banner in
 stile "radio del gioco" dice titolo, artista e album. Le Opzioni (menu
 principale e pausa) regolano volume generale, musica ed effetti; in pausa una
 nota apre al volo il cursore della musica. I crediti nominano ogni traccia.
+Ogni momento del gioco ha il suo effetto sonoro (regola 10).
 
 > **Quick reference** — Layer: `Presentation` · Priority: `Vertical Slice` · Key deps: 2 Formato dei pack, 32 Temi, 25 Impostazioni, 22 Schermate
 
@@ -106,6 +107,35 @@ di attribuzione che l'autore chiede.
 tocca, clicca o preme un tasto: la musica (e il suo banner) partono a quel
 primo gesto. Una verifica a mano (`?manual=1`) non suona, salvo `?music=1`.
 
+**10. Gli effetti sonori** (scelti a orecchio dall'utente, 2026-12-27). Sostituiscono i
+toni generati. File in `assets/openoca/sounds/`, fatti da `tools/sounds.mjs`: mono,
+stesso volume, Ogg Vorbis. Quali file ha un momento e quanto forte lo dice
+`data/config_sounds.json`; sono del motore, non del pack, uguali per tutti i temi.
+
+| Momento | Quando | Suono |
+|---|---|---|
+| `start` | comincia la partita | squillo di trombe (codice) |
+| `roll` | si tira il dado | 3 lanci di dado (Kenney) |
+| `step` | una pedina tocca una casella | 3 gettoni posati (Kenney) |
+| `land` | arrivo su una casella con un tipo | nota breve (Kenney) |
+| `card` | si apre un imprevisto, o una mano di carte | carta posata (Kenney) |
+| `ask` | si apre una domanda del quiz | domanda (Kenney) |
+| `right`, `wrong` | risposta giusta, sbagliata | conferma, errore (Kenney) |
+| `gain`, `lose` | un attributo visibile di un giocatore sale, scende | manciata di gettoni, discesa (Kenney) |
+| `play` | si gioca una carta dalla mano | 2 carte (Kenney) |
+| `hit`, `fury` | colpo al boss, colpo furioso | bip grave di prima, tonfo (codice) |
+| `button` | si preme un pulsante qualsiasi | clic (Kenney) |
+| `join` | qualcuno entra a partita iniziata | salita breve (Kenney) |
+| `arrive` | una pedina finisce il percorso | bip di prima (codice) |
+| `win`, `defeat` | risultati; `defeat` se la squadra perde | fanfara, trombone triste (codice) |
+
+- Con più file se ne sceglie uno a caso, mai lo stesso due volte di fila. Il caso è
+  del dispositivo, non del seed: i suoni non toccano la partita.
+- Lo stesso momento non risuona prima di `min_gap_seconds`: passi rapidi in Turbo 2, o
+  tutti pagati insieme, fanno un suono e non una raffica.
+- In Turbo 2 `gain` e `lose` suonano solo per chi gioca su questo schermo.
+- Prima del primo gesto, o con l'audio sospeso, un suono si perde: non arriva in ritardo.
+
 ### States and Transitions
 
 | Stato | Entra | Esce |
@@ -144,6 +174,9 @@ passi di 0,05 (GDD 25, validazione di un numero). Esempio: generale 0,8, musica
   del GDD 3; l'hash conta l'audio solo per percorso e lunghezza (ADR-0001: la
   musica non cambia mai una partita).
 
+- **Un effetto che il browser non riesce a leggere**: quel file resta muto, gli altri
+  dello stesso momento suonano.
+
 ## Dependencies
 
 **A monte:** 2 Formato dei pack, 25 Impostazioni, 26 Pipeline degli asset
@@ -160,6 +193,9 @@ Prestazioni (peso della build).
 | `sfx_volume` | `data/config.json` | 1 | 0–1 |
 | `track_banner_slide_seconds` | `data/config_timing.json` | 0,5 | 0,2–1 |
 | `track_banner_hold_seconds` | `data/config_timing.json` | 4,5 | 2–8 |
+| `moments.*.volume` | `data/config_sounds.json` | 1 | 0–1,5 |
+| `moments.*.files` | `data/config_sounds.json` | regola 10 | nomi in `assets/openoca/sounds/`; vuoto = silenzio |
+| `min_gap_seconds` | `data/config_sounds.json` | 0,09 | 0–0,5 |
 
 ## Acceptance Criteria
 
@@ -197,11 +233,20 @@ della pausa (`pause-music-2026-12-07.png`, `main-menu-music-2026-12-07.png`).
   the Sea come chiede la sua licenza: "Jonathan Shaw (www.jshaw.co.uk)"
   (`credits-music-2026-12-07.png`).
 
+- **AC-09** — **GIVEN** un momento con più file, **WHEN** suona 40 volte, **THEN** si sentono
+  tutti e mai lo stesso due volte di fila; entro `min_gap_seconds` lo stesso momento non
+  risuona (`tests/unit/play/sounds.test.ts`).
+- **AC-10** — **GIVEN** `data/config_sounds.json`, **WHEN** si confronta con
+  `assets/openoca/sounds/`, **THEN** ogni file nominato c'è e nessuno avanza (stesso test).
+- **AC-11** — **GIVEN** una partita intera dopo il primo gesto, **WHEN** finisce, **THEN** hanno
+  suonato inizio, dado, passi, imprevisti e vittoria, e i Crediti ringraziano Kenney con il
+  link (`tests/integration/music.spec.ts`; `credits-sounds-2026-12-27.png`).
+
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
 | **Ducking con la chat vocale**: quando ci sarà la chat audio nel gioco, la musica scende da sola al 20 % o meno mentre qualcuno parla (richiesta dell'utente 2026-12-07, da non fare ora) | audio-director, network-programmer | con la chat vocale |
 | **Multipack**: musica e temi caricati a richiesta o in modo asincrono, per tornare sotto i 5 MB (regola 2) | technical-director | dopo l'MVP |
-| Effetti sonori propri dei temi (oggi i suoni sono toni generati, uguali per tutti) | sound-designer | Vertical Slice |
+| Effetti sonori propri dei temi (oggi uguali per tutti, regola 10) | sound-designer | non deciso |
 | Ricomprimere le tracce (oggi sono i file originali, intatti come chiede tebruno99 per i tag ID3) | technical-artist | con il multipack |

@@ -4,7 +4,7 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type Problem, type Text, type Theme } from './game/pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
 import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
@@ -35,7 +35,10 @@ import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
 import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { ShotPicker, shotFor } from './play/camera-shots';
 import { MusicPlayer, type PlayableTrack } from './play/music';
+import { SoundPlayer } from './play/sounds';
+import { soundBytes } from './play/bundled-sounds';
 import { ShownRows } from './ui/shown-rows';
 import { inEveryLanguage, languageName, LANGUAGES, makeTranslator, pickLanguage, stringsOf } from './game/i18n';
 import { guestError, OnlineGuest, OnlineHost } from './online';
@@ -173,7 +176,7 @@ addEventListener('click', () => startAudio());
 addEventListener('touchend', () => startAudio());
 
 
-// ---- Sound: short tones and the soundtrack, started on the first gesture (GDD 23) ----------
+// ---- Sound: the effects and the soundtrack, started on the first gesture (GDD 23) ----------
 // out: the general volume (0 when muted); under it the effects' gain and the music's.
 let audio: { ac: AudioContext; out: GainNode; sfx: GainNode } | null = null, muted = settings.value.muted;
 /** The output gain: the saved volume, or 0 when muted. */
@@ -188,6 +191,10 @@ const music = new MusicPlayer({
   rng: makeRng(crypto.getRandomValues(new Uint32Array(1))[0]),
   onTrack: info => hud.showTrack(info),
 });
+/** The sound effects (GDD 23 rule 10): the pick among a moment's files is the device's, not the match's. */
+const sounds = new SoundPlayer({ tuning: config.sounds, bytes: soundBytes, rng: makeRng(crypto.getRandomValues(new Uint32Array(1))[0]) });
+// Any button pressed, by a pointer, the keyboard or a gamepad, makes the same small click.
+addEventListener('click', e => { if (e.target instanceof Element && e.target.closest('button')) sounds.play('button'); }, true);
 function startAudio(): void {
   if (!audio) {
     const ac = audioContext();
@@ -195,6 +202,7 @@ function startAudio(): void {
     out.connect(ac.destination); sfx.connect(out);
     audio = { ac, out, sfx };
     applyVolumes();
+    void sounds.connect(ac, sfx);
     if (musicOn) music.connect(ac, out);
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
@@ -235,12 +243,24 @@ function musicCredits(): TrackCredit[] {
   }
   return out;
 }
-function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.25): void {
-  if (!audio || muted) return;
-  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.sfx); o.start(t); o.stop(t + dur);
+
+// ---- The camera's close looks (GDD 18 rule 10) ----------------------------------------------
+/** A manual check has none unless it asks with ?shots=1: its steps and its pictures stay as they were. */
+const shotsOn = !manual || params.get('shots') === '1';
+const shotPicker = new ShotPicker(config.cameraShots.rarity, makeRng(crypto.getRandomValues(new Uint32Array(1))[0]));
+/**
+ * Gives an event its shot, if it deserves one and the player wants it. Never at speed, with reduced
+ * motion, nor against the ghosts of a challenge, where time counts. Only this screen slows down.
+ */
+function lookClose(e: GameEvent, d: Director, b: BoardScene): void {
+  if (!shotsOn || race || still() || speed() !== 'off') return;
+  const rules = (played ?? pack).rules, table = (played ?? pack).board, c = config.cameraShots, log = d.log;
+  const cue = shotFor(log, log.indexOf(e), {
+    length: table.length, wrap: table.wrap === true, beaten: e.type === 'strike' && e.damage >= enemyLife,
+    statueFalls: rules.win.type === 'defeat', setbackShare: c.setbackShare, finishHops: c.finishHops,
+  });
+  if (!cue || !shotPicker.wants(cue, settings.value.camera_shots, matchSeconds())) return;
+  if (b.lookClose(cue, e.type === 'moved' ? e.to : null)) shotPicker.shown(matchSeconds());
 }
 
 // ---- The match ---------------------------------------------------------------------------
@@ -348,6 +368,7 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
     if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
     else hud.showFps(on ? fpsMeter.reading : null);
   },
+  onShots: frequency => settings.set({ camera_shots: frequency }),
   onAccess: patch => changeAccess(patch),
   onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
   onLanguage: id => changeLanguage(id),
@@ -374,7 +395,7 @@ function openOptions(): void {
       browser: languageName(pickLanguage(null, navigator.language, LANGUAGES)),
       all: LANGUAGES.map(id => ({ id, name: languageName(id) })),
     },
-    volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps,
+    volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps, camera_shots: s.camera_shots,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
     pad: { style: s.pad_style, seen: pads.seen() },
@@ -704,24 +725,29 @@ let playlistNext: PlaylistRun | null = null;
 /** The playlist's order draws: random, but the same in a check with a fixed seed. */
 const playlistRng = manual ? makeRng(seedFrom(config.seed) + 5) : () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-/** A match of a playlist in words: "Sprint · Japan". */
-function matchName(m: { ruleset: string; theme: string }): string {
-  return i18n.t('lobby_playlist_entry', { ruleset: read(rulesetOf(pack, m.ruleset).name), theme: read(pack.themes.get(m.theme)?.name ?? m.theme) });
+/** A match of a playlist in words, "Classic · Original": its Mode, its Ruleset when named otherwise, and its theme when the pack chose it. */
+function matchName(e: { ruleset: string; theme: string | null }): string {
+  const r = rulesetOf(pack, e.ruleset), mode = read(pack.modes.get(r.mode)!.name), name = read(r.name);
+  return [mode, ...(name === mode ? [] : [name]), ...(e.theme ? [read(pack.themes.get(e.theme)?.name ?? e.theme)] : [])].join(' · ');
 }
 
-/** The lobby's view of the chosen playlist: its matches in file order (shuffled ones are drawn at Play). */
-function lobbyPlaylist(): { id: string; shuffle: boolean; matches: string[] } | null {
+/** A playlist's matches in file order (shuffled ones are drawn at Play), and how they come: their order and random themes. */
+function playlistPlan(p: PackPlaylist): { how: string; matches: string[] } {
+  const order = i18n.t(p.order === 'shuffle' ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence');
+  return { how: p.entries.some(e => e.theme === null) ? i18n.t('lobby_playlist_themes', { order }) : order, matches: p.entries.map(matchName) };
+}
+
+/** The lobby's view of the chosen playlist. */
+function lobbyPlaylist(): { id: string; how: string; matches: string[] } | null {
   const p = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  if (!p) return null;
-  const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
-  return { id: p.id, shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
+  return p ? { id: p.id, ...playlistPlan(p) } : null;
 }
 
 /** Puts the playlist's current match in the setup: its Ruleset and theme, the table rebuilt for a new theme. */
 function usePlaylistMatch(): void {
   const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
   if (!p || !playlistRun) return;
-  const m = matchAt(pack, p, playlistRun, tableTheme);
+  const m = matchAt(p, playlistRun);
   const themeChanged = m.theme !== tableTheme;
   themeIds = themesOf(pack, m.ruleset);
   setup = { ...setup, ruleset: m.ruleset };
@@ -733,8 +759,8 @@ function usePlaylistMatch(): void {
 function playlistResults(): { n: number; total: number; name: string; next: string } | null {
   const p = playlistRun ? pack.playlists.get(playlistRun.id) : undefined;
   if (!p || !playlistRun) return null;
-  playlistNext = nextMatch(p, playlistRun, playlistRng);
-  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(matchAt(pack, p, playlistNext, tableTheme)) };
+  playlistNext = nextMatch(pack, p, playlistRun, playlistRng);
+  return { n: playlistRun.at + 1, total: playlistRun.order.length, name: read(p.name), next: matchName(p.entries[playlistNext.order[playlistNext.at]]) };
 }
 
 /**
@@ -749,24 +775,46 @@ function restart(): void {
   requestStart();
 }
 
-// ---- The online start countdown (GDD 6 rule 5b) -----------------------------------------------
-/** Online, the countdown before a match: the seconds left and its length; null when none runs. */
-let countdown: { left: number; total: number } | null = null;
+// ---- The start countdown (GDD 22 rule 5g, GDD 6 rule 5b) ---------------------------------------
+/** The countdown before a match: the seconds left, its length and what it starts (null on a guest: the host does); null when none runs. */
+let countdown: { left: number; total: number; go: (() => void) | null } | null = null;
+/** Offline a manual check starts at once unless it asks with ?countdown=1. */
+const countsDown = !manual || params.get('countdown') === '1';
 
-/**
- * "Play" in the lobby, or a new match from the results: online the host counts down first, on
- * every screen, with the match explained (GDD 6 rule 5b); offline the match starts at once.
- */
+/** Counts down with the rules of `info` on screen, then runs `go`: at once when there is no countdown. */
+function countDownTo(info: SetupInfo, go: () => void): void {
+  const total = config.network.startCountdownSeconds;
+  if (countdown) return;
+  if (total <= 0 || (!onlineHost && !countsDown)) { go(); return; }
+  countdown = { left: total, total, go };
+  onlineHost?.session.countdown(total);
+  hud.showCountdown(info);
+  hud.setCountdown(total, 0);
+}
+
+/** Ends the countdown without a match. */
+function stopCountdown(): void {
+  if (!countdown) return;
+  countdown = null;
+  hud.hideCountdown();
+  onlineHost?.session.countdown(null);
+}
+
+/** "Play" in the lobby, or a new match from the results: the countdown with the rules, on every screen of a room, then the match. */
 function requestStart(): void {
   // The others see who launched a challenge: "You" is no name for them (GDD 33 rule 1).
   if (scene === 'lobby' && atTable() !== setup && ownName() === '') { hud.askName(); return; }
-  const total = config.network.startCountdownSeconds;
-  if (!onlineHost || total <= 0 || !canStart(setup, limits)) { startMatch(); return; }
   if (countdown) return;
-  countdown = { left: total, total };
-  onlineHost.session.countdown(total);
-  hud.showCountdown(setupInfo(pack, setup.ruleset, setup.playlist));
-  hud.setCountdown(total, 0);
+  if (!canStart(atTable(), limits)) { startMatch(); return; }
+  enterPlaylist(); // its first match is drawn now: the rules on screen are that match's
+  countDownTo(setupInfo(pack, setup.ruleset, setup.playlist), startMatch);
+}
+
+/** GDD 14 rule 30: the lobby's Play starts the playlist at its first match; a single match leaves it. */
+function enterPlaylist(): void {
+  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
+  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(pack, list, tableTheme, playlistRng); usePlaylistMatch(); }
+  if (!list) playlistRun = null;
 }
 
 /** The host's choice as a guest knows it from the room (GDD 6 rule 4c), or null. */
@@ -778,15 +826,15 @@ function guestSetupInfo(): SetupInfo | null {
 }
 
 /**
- * One step of the countdown, on the host or on a guest. True while it holds the screen: nothing
- * under it can be pressed. The host starts the match at 0; a guest waits there for its welcome.
+ * One step of the countdown. True while it holds the screen: nothing under it can be pressed. At 0
+ * the match starts; a guest waits there for its welcome.
  */
 function tickCountdown(): boolean {
   const g = onlineGuest?.session;
   if (g) {
     const told = (g.state === 'room' || g.state === 'playing') && g.starting !== null && scene !== 'play';
     if (!countdown && told) {
-      countdown = { left: g.starting!, total: Math.max(g.starting!, config.network.startCountdownSeconds) };
+      countdown = { left: g.starting!, total: Math.max(g.starting!, config.network.startCountdownSeconds), go: null };
       hud.showCountdown(guestSetupInfo());
     } else if (countdown && !told) {
       // The host stopped it (a seat emptied), or the link is gone: back to the room.
@@ -797,10 +845,11 @@ function tickCountdown(): boolean {
   if (!countdown) return false;
   countdown.left = Math.max(0, countdown.left - STEP);
   hud.setCountdown(countdown.left, 1 - countdown.left / countdown.total);
-  if (onlineHost && countdown.left === 0) {
+  if (countdown.go && countdown.left === 0) {
+    const { go } = countdown;
     countdown = null;
     hud.hideCountdown();
-    startMatch();
+    go();
     // A seat emptied meanwhile and the match cannot start: the guests stop counting too.
     if (!onlineHost?.session.match || onlineHost.session.match.phase === 'over') onlineHost?.session.countdown(null);
   }
@@ -1337,10 +1386,7 @@ function startMatch(): void {
   if (onlineHost?.session.match) { onlineHost.session.endMatch(); onlineHost.note('match_end'); }
   if (!canStart(atTable(), limits)) { toLobby(); return; }
   if (atTable() !== setup) { launchChallenge(); return; }
-  // GDD 14 rule 30: the lobby's Play starts the playlist at its first match.
-  const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  if (list && playlistRun?.id !== list.id) { playlistRun = startPlaylist(list, playlistRng); usePlaylistMatch(); }
-  if (!list) playlistRun = null;
+  enterPlaylist();
   seats = makeSeats();
   // Online, each guest's seat has the name its guest gave (GDD 6, rule 4).
   const players: PlayerSetup[] = playersOf(setup).map(({ seat: _seat, ...p }) => ({ ...p, name: seats.find(s => s.id === p.id)!.name }));
@@ -1395,6 +1441,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   frameWatch.restart();
   sinceDraw = Infinity;
   matchSteps = 0;
+  shotPicker.restart();
   shownPeriod = d.timePeriod ?? null;
   showDayClock(true);
   roomInMatch = false;
@@ -1404,7 +1451,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   roomHold = playingOnline() ? new MatchHold(config.network, d.phase === 'paused') : null;
   hud.setHeld(false);
   showPause();
-  tone(523, 0.12);
+  sounds.play('start');
 }
 
 // ---- The ghost challenge (GDD 33, ADR-0015) ------------------------------------------------
@@ -1518,7 +1565,7 @@ function showGhostScreen(): void {
   const o = challenges.open;
   if (!o) return;
   const on = {
-    onPlay: (name: string) => void acceptChallenge(name),
+    onPlay: (name: string) => acceptChallenge(name),
     onRetry: () => void challenges.read(o.code),
     onLoadPack: () => { challenges.closeOpen(); ghostWaiting = o.code; scene = 'loadpack'; hud.showLoadPack(); },
     onBack: () => leaveGhost(),
@@ -1547,16 +1594,18 @@ function dropHash(): void {
   if (/^#ghost=/i.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
 }
 
-/** GDD 33 rule 8: "Play" on a challenge received: the server is told first, then the match starts. */
-async function acceptChallenge(name: string): Promise<void> {
+/**
+ * GDD 33 rule 8: "Play" on a challenge received: the countdown with the rules, then the server is
+ * told, then the match starts. Who leaves while counting has not used the only attempt.
+ */
+function acceptChallenge(name: string): void {
   const c = challenges.open?.view ? challengeOf(challenges.open.view.setup) : null, p = c ? packs.get(c.pack.id) : undefined;
   if (!c || !p) return;
   keepName(name);
   if (p !== pack) usePack(p);
   changeSetup({ ...renameSeat(setup, limits, 0, ownName()), ruleset: c.ruleset, playlist: null });
   seed = matchSeed(null, manual, config.seed, () => crypto.getRandomValues(new Uint32Array(1))[0]);
-  const r = await challenges.accept(p, ghostSelf(ownName()));
-  if (r) runRace(r);
+  countDownTo(setupInfo(p, c.ruleset, null), () => void challenges.accept(p, ghostSelf(ownName())).then(r => { if (r) runRace(r); }));
 }
 
 /** GDD 33 rules 10–11: the results of a challenge, again whenever the server says something. */
@@ -2130,7 +2179,7 @@ function paintBrowserBar(hex: string): void {
 function makeBoard(table: Pack = pack): BoardScene | null {
   try {
     const b = new BoardScene(canvas, config, table, seats.map(seatView), {
-      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar,
+      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar, onStep: () => sounds.play('step'),
     });
     b.setNight(uiDark(), true);
     b.setStill(still());
@@ -2197,10 +2246,7 @@ function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
   hud.showPicker({
     modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0),
-    playlists: [...pack.playlists.values()].map(p => {
-      const inOrder: PlaylistRun = { id: p.id, order: p.entries.map((_, i) => i), at: 0 };
-      return { ...item(p), shuffle: p.order === 'shuffle', matches: p.entries.map((_, i) => matchName(matchAt(pack, p, inOrder, tableTheme, i))) };
-    }),
+    playlists: [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p) })),
     ...pick, online: lobbyOnline,
   }, {
     onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : null, playlist: null }; showPicker(); },
@@ -2381,6 +2427,8 @@ function show(e: GameEvent): void {
   // effects, the next roll) it has closed, so nothing moves under an open card (2026-12-06).
   // The clock's hour is no part of the turn: the card stays (rule 6b, playtest of 2026-12-25).
   if (closesCard(e.type) || noCard) hud.hideCard();
+  if (e.type === 'eventShown') b.endLook(); // a card to read: nothing moves behind it
+  lookClose(e, d, b);
   switch (e.type) {
     case 'loopStarted':
       written = [];
@@ -2396,7 +2444,7 @@ function show(e: GameEvent): void {
       dieFace = e.dice[0];
       dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
       hud.showDie(dieFace, true, dieEdge);
-      tone(220, 0.08, 'square', 0.15);
+      sounds.play('roll');
       break;
     case 'moved':
       // The pawn hops as fast as the screen goes on, so it lands before the next event.
@@ -2406,7 +2454,7 @@ function show(e: GameEvent): void {
       if (e.loopId === statueLoop) { b.statueLeap(e.playerId); statueLoop = null; }
       break;
     case 'landed':
-      if (e.tileType) { b.pulseTile(e.index); tone(660, 0.1); }
+      if (e.tileType) { b.pulseTile(e.index); sounds.play('land'); }
       break;
     case 'eventShown': {
       const ev = d.eventOf(e.loopId);
@@ -2417,7 +2465,7 @@ function show(e: GameEvent): void {
         // GDD 36 rules 9–10: the fan for the player here, a card face down for anybody else.
         const s = seats.find(x => x.id === e.targets[0]);
         if (forHuman) openHand(d); else if (s) { hud.hideCard(); write(() => hud.cards.tableShown, () => hud.cards.play(s, null)); }
-        tone(392, 0.1);
+        sounds.play('card');
         break;
       }
       const all = ev.target === 'all';
@@ -2446,7 +2494,7 @@ function show(e: GameEvent): void {
           : forHuman ? { kind: 'answer', targets } : waiting ? { kind: 'wait', who: nameOf(subject) } : { kind: 'read', who };
         hud.showCard(ev, mode, color, warnings, subject, qColor !== null, heldNote(d, e.loopId), outcomeOf(e));
       });
-      tone(392, 0.15);
+      sounds.play(d.questionOf(e.loopId) ? 'ask' : 'card');
       break;
     }
     case 'answered': {
@@ -2455,7 +2503,7 @@ function show(e: GameEvent): void {
       if (!q || noCard) break;
       if (e.correct) raceAt.right++;
       write(() => hud.cardShown, () => hud.revealAnswer(q.right, e.index, said() ?? ''));
-      tone(e.correct ? 784 : 196, e.correct ? 0.25 : 0.3, e.correct ? 'sine' : 'square', e.correct ? 0.3 : 0.12);
+      sounds.play(e.correct ? 'right' : 'wrong');
       break;
     }
     case 'joined': {
@@ -2463,7 +2511,7 @@ function show(e: GameEvent): void {
       lateSeats(d);
       const s = seats.find(x => x.id === e.playerId)!;
       b.joinPawn(seatView(s));
-      tone(587, 0.15);
+      sounds.play('join');
       break;
     }
     case 'chose': {
@@ -2475,7 +2523,7 @@ function show(e: GameEvent): void {
         hud.cards.hide();
         handSent = 0;
         if (s && label) write(() => hud.cards.tableShown, () => hud.cards.play(s, { name: read(label), art: ev.options![e.option].art ?? null }));
-        tone(330, 0.09, 'triangle', 0.25);
+        sounds.play('play');
         break;
       }
       write(() => hud.cardShown, () => {
@@ -2491,7 +2539,7 @@ function show(e: GameEvent): void {
       hud.cards.hit();
       b.statueHit(e.damage, e.fury);
       if (e.damage >= enemyLife) b.statueFall(); // the blow that takes the last of its life
-      tone(e.fury ? 82 : 110, e.fury ? 0.4 : 0.22, 'sawtooth', e.fury ? 0.3 : 0.18);
+      sounds.play(e.fury ? 'fury' : 'hit');
       break;
     }
     case 'teamResult':
@@ -2502,14 +2550,18 @@ function show(e: GameEvent): void {
       const def = (played ?? pack).attributes.get(e.attribute);
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
-      if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+      if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) {
+        b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+        // Turbo 2 rushes the others' turns: only what happens to a player here sounds.
+        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied > 0 ? 'gain' : 'lose');
+      }
       break;
     }
     case 'kicked':
       b.removePawn(e.playerId);
       break;
     case 'finished':
-      tone(784, 0.3);
+      sounds.play('arrive');
       break;
     case 'tileState':
       // GDD 35 rules 27b-27e: the tile's global look, at once, also when the log replays quietly.
@@ -2707,7 +2759,7 @@ function step(): void {
     if (hud.optionsFrom) openOptions();
   }
   if (tickCountdown()) {
-    // The online start countdown holds every screen: nothing under it moves (GDD 6 rule 5b).
+    // The start countdown holds the screen: nothing under it moves (GDD 22 rule 5g).
   } else if (scene === 'menu') {
     if (goOn()) toPicker(false);
   } else if (scene === 'pick') {
@@ -2735,6 +2787,7 @@ function step(): void {
   } else if (scene === 'results') {
     // The results of a challenge do not close by mistake (GDD 33 rule 11).
     if (goOn() && !challenges.result) toLobby();
+    else if (board?.closeLook) board.update(STEP); // the winner's shot goes on behind the results (GDD 18 rule 10)
   } else if (scene === 'play') {
     const c = controller!, d = director!;
     const wait = roomHold?.step(STEP, d.phase === 'paused');
@@ -2770,7 +2823,8 @@ function step(): void {
     if (!paused && !roomInMatch && !holding()) playInput(c, d);
     matchSteps++;
     tickDayClock(d);
-    c.step(STEP);
+    c.step(STEP * board!.timeScale);
+    if (c.humanTurn) board!.endLook(); // somebody here must play: the camera is theirs
     onlineHost?.flush();
     hud.setSpectators(spectators());
     nudgeHost(c, d);
@@ -2810,7 +2864,7 @@ function step(): void {
       flushRoll();
       if (race) { const r = race; race = null; challenges.finish(r, d.log, c.answerTimes); }
       else hud.showResults(d.ranking!, rows(), matchSeconds(), onlineGuest ? null : playlistResults(), onlineGuest ? new Map() : winsById(), settings.value.debug, d.teamWon, teamWhy(d), damageDone(d));
-      tone(523, 0.2); tone(659, 0.3); tone(784, 0.45);
+      sounds.play(d.teamWon === false ? 'defeat' : 'win');
     }
   }
   hud.update(STEP);
@@ -2938,7 +2992,7 @@ install({
       lookAngle: hud.lookOpen ? lookPreview?.angle ?? null : null,
       seconds: matchSeconds(),
       night: board?.night ?? 0,
-      music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
+      closeLook: board?.closeLook ?? null, sounds: sounds.heard, music: music.now, trackBanner: hud.trackShown, options: hud.optionsFrom,
       hold: controller?.hold ? { type: controller.hold.event.type, seq: controller.hold.event.seq, elapsed: controller.hold.elapsed, total: controller.hold.total } : null,
     };
   },
@@ -2982,7 +3036,7 @@ if (!checked.ok) {
 if (manual) draw();
 else loop.start();
 // A challenge opened from its link while the page is already open changes the address only.
-addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') toGhost(code); });
+addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
 // What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
 if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
 if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();

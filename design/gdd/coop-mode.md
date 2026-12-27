@@ -249,7 +249,8 @@ secondi: è da giocare tra una partita seria e l'altra.
     timer, stessa IA, stessa timeline. La prima opzione, "Tira e basta", non fa
     niente ed è quella che vale quando il timer scade. Chi è in trappola non ha
     la scelta: l'innesco ha `subject: "free"` (campo nuovo e facoltativo degli
-    inneschi con soggetto: `"free"`, `"trapped"`, `"any"`, default `"any"`).
+    inneschi con soggetto: `"free"`, `"trapped"`, `"any"`, default `"any"`). Nei turni degli altri la card
+    passa in fretta (GDD 30 regola 2b).
 21. **Sacrifici asimmetrici.** Le opzioni di `help` in openoca hanno almeno due
     scelte che costano a chi le fa e aiutano altri, scritte solo con effetti di
     oggi più `who`:

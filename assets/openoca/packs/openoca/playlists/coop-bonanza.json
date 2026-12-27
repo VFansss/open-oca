@@ -1,0 +1,20 @@
+{
+  "id": "coop-bonanza",
+  "name": "Coop bonanza",
+  "description": "Only team matches, all against the fox: the pond and the den in turn, harder on the second round.",
+  "order": "sequence",
+  "entries": [
+    {
+      "ruleset": "coop-all"
+    },
+    {
+      "ruleset": "den"
+    },
+    {
+      "ruleset": "coop-one"
+    },
+    {
+      "ruleset": "den-count"
+    }
+  ]
+}

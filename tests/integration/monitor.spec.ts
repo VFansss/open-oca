@@ -17,7 +17,7 @@ test.afterAll(() => server.close());
 
 const post = (path: string, body: unknown): Promise<Response> => fetch(server.url + path, { method: 'POST', body: JSON.stringify(body) });
 
-test('AC-17, AC-18: the challenges and their ghosts, with a name that tries to run code', async ({ page }) => {
+test('AC-17, AC-18: the challenges and their ghosts, with a name that tries to run code', { tag: '@ci' }, async ({ page }) => {
   const launch: GhostNew = {
     guid: guid(1), name: 'Anna', figure: 'goose', game: '1.4', setup: 'openoca@1.0.0:quiz:quiz-challenge:openoca:p1~0a1b2c3d',
     questions, check: '0123456789abcdef', moves: '01230', ms: [4200, 6100, 3300, 9800, 2500],

@@ -1,0 +1,24 @@
+{
+  "about": "Gli effetti sonori (design/gdd/audio.md, regola 10). `moments`: per ogni momento del gioco i file di assets/openoca/sounds/ (senza .ogg; con più di uno si alternano a caso, mai lo stesso due volte di fila) e il suo volume, sotto quello degli effetti. Una lista vuota è silenzio.",
+  "min_gap_seconds": { "value": 0.09, "min": 0, "max": 0.5, "step": 0.01, "note": "The same moment does not sound again sooner than this: fast hops, or everyone paid at once, make one sound and not a rattle." },
+  "moments": {
+    "start": { "files": ["start"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "roll": { "files": ["roll_1", "roll_2", "roll_3"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "step": { "files": ["step_1", "step_2", "step_3"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "land": { "files": ["land"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "card": { "files": ["card"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "gain": { "files": ["gain"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "lose": { "files": ["lose"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "ask": { "files": ["ask"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "right": { "files": ["right"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "wrong": { "files": ["wrong"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "play": { "files": ["play_1", "play_2"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "hit": { "files": ["hit"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "fury": { "files": ["fury"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "button": { "files": ["button"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "join": { "files": ["join"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "arrive": { "files": ["arrive"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "win": { "files": ["win"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } },
+    "defeat": { "files": ["defeat"], "volume": { "value": 1, "min": 0, "max": 1.5, "step": 0.05 } }
+  }
+}

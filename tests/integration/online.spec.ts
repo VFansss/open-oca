@@ -178,7 +178,7 @@ async function onlineMatch(browser: Browser, guestBrowser: Browser, shots: boole
   await guest.context().close();
 }
 
-test('a host and a guest on two browsers play a match from the room link and end on the same hash', async ({ browser }) => {
+test('a host and a guest on two browsers play a match from the room link and end on the same hash', { tag: '@ci' }, async ({ browser }) => {
   test.setTimeout(240_000);
   await onlineMatch(browser, browser, true);
 });
@@ -243,12 +243,13 @@ test('a guest sees the host choice live, the start countdown explains the match,
 
   // "Play": a countdown on both screens, the match explained beside it; nothing under it moves.
   await host.locator('.lobby .start').click();
-  await expect(host.locator('.countdown .num')).toHaveText('7');
+  await expect(host.locator('.countdown .num')).toHaveText('5');
   await expect.poll(async () => { await guest.evaluate(() => window.game!.step(1, true)); return guest.locator('.countdown').isVisible(); }, { timeout: 10_000 }).toBe(true);
   await expect(guest.locator('.countdown .explain .ruleset b')).toHaveText('Night run');
   await expect(guest.locator('.countdown .hint')).toContainText('press I');
   await host.evaluate(() => window.game!.step(60 * 3, true));
-  await expect(host.locator('.countdown .num')).toHaveText('4');
+  await expect(host.locator('.countdown .num')).toHaveText('2');
+  await expect(guest.locator('.countdown .rules .howto section').first()).toContainText('The race');
   await host.screenshot({ path: evidence('online-start-countdown-host') });
   await guest.evaluate(() => window.game!.step(60 * 2, true));
   await guest.screenshot({ path: evidence('online-start-countdown-guest') });

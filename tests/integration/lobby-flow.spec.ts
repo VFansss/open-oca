@@ -19,7 +19,7 @@ async function open(page: Page, query: string): Promise<string[]> {
   return errors;
 }
 
-test('"Local match" opens the first step: Modes with their Rulesets, playlists, and two description boxes (GDD 31 AC-20, AC-21)', async ({ page }) => {
+test('"Local match" opens the first step: Modes with their Rulesets, playlists, and two description boxes (GDD 31 AC-20, AC-21)', { tag: '@ci' }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await open(page, 'manual=1&cheap=1&lang=en');
   await expect(page.locator('.mainmenu .newlocal')).toHaveText('Local match');
@@ -32,7 +32,7 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   await expect(picker.locator('.group').nth(2).locator('.pill.ruleset')).toHaveText(['The wise goose', 'Feathers at stake', /^The challengeAsync PvP$/]); // GDD 33 rule 1
   await expect(picker.locator('.group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
   await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
-  await expect(picker.locator('.pill.playlist')).toHaveText(['Grand tour', 'Quick mix']);
+  await expect(picker.locator('.pill.playlist')).toHaveText(['Coop bonanza', 'Grand tour', 'Short matches', 'Friends no more']);
   // The saved choice (the pack's default) is chosen: both boxes show it.
   await expect(picker.locator('.pill.chosen')).toHaveText([/^Classic/, 'With the director']);
   await expect(picker.locator('.about-ruleset h3')).toContainText('With the director');
@@ -48,7 +48,7 @@ test('"Local match" opens the first step: Modes with their Rulesets, playlists, 
   await picker.locator('.pill.mode', { hasText: 'Classic' }).hover();
   await expect(picker.locator('.about-mode h3')).toContainText('Sprint');
   await picker.locator('.pill.ruleset', { hasText: 'Night run' }).click();
-  await picker.locator('.pill.playlist', { hasText: 'Quick mix' }).hover();
+  await picker.locator('.pill.playlist', { hasText: 'Short matches' }).hover();
   await expect(picker.locator('.about-ruleset h3')).toContainText('Night run');
   await page.screenshot({ path: 'production/qa/evidence/pick-mode-2026-12-13.png' });
 
@@ -74,13 +74,13 @@ test('a playlist chosen in the first step shows its matches; the lobby keeps the
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .pill.playlist', { hasText: 'Grand tour' }).click();
   await expect(page.locator('.picker .about-mode h3')).toContainText('Grand tour');
-  await expect(page.locator('.picker .about-ruleset .matches li')).toHaveCount(4);
-  await page.screenshot({ path: 'production/qa/evidence/pick-playlist-2026-12-13.png' });
+  await expect(page.locator('.picker .about-ruleset .matches li')).toHaveCount(5);
+  await page.screenshot({ path: 'production/qa/evidence/pick-playlist-2026-12-27.png' });
   await page.locator('.picker .next').click();
   expect(await state(page)).toMatchObject({ scene: 'lobby', playlist: null });
   await expect(page.locator('.lobby .chosenrow')).toContainText('Grand tour');
   await expect(page.locator('.lobby select.theme')).toHaveCount(0);
-  await expect(page.locator('.lobby .playlistrow li')).toHaveCount(4);
+  await expect(page.locator('.lobby .playlistrow li')).toHaveCount(5);
 });
 
 test('the local lobby has no online seats; the keyboard goes menu → first step → lobby → match with Enter (GDD 31 AC-23)', async ({ page }) => {

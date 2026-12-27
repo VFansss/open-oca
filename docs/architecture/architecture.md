@@ -106,7 +106,7 @@ tests/
 | `game/pack/` | Foundation | sì | 2, 3 |
 | `game/i18n/` | Foundation | sì | 5 |
 | `game/rng/`, `game/hash/` | Foundation | sì | D1 del GDD 1, hash di catena del log |
-| `game/director/` | Core e Feature | sì | 1 con il record, e dentro lo stesso `index.ts` 8, 9, 10, 11, 13, 34, 35 |
+| `game/director/` | Core e Feature | sì | 1 con il record, e nella stessa cartella 8, 9, 10, 11, 13, 34, 35 |
 | `game/attributes/`, `game/board/` | Core | sì | 4, 7 |
 | `game/ai/` | Feature | sì | 12 |
 | `game/net/` | Feature | sì | 6: protocollo, ospite, ospitato (ADR-0009) |
@@ -119,7 +119,10 @@ sono due cose diverse.
 
 **Scarto dal piano del 2026-12-05.** Le cartelle `movement/`, `players/`,
 `events/`, `triggers/` e `victory/` non sono mai nate: quelle regole vivono in
-`game/director/index.ts` (1.774 righe al 2026-12-25), che non le espone. `utils/`
+`game/director/`, che non le espone. Dal 2026-12-27 la cartella è divisa in parti
+(QQ-09): `index.ts` è la porta, `director.ts` il flusso della partita, il resto sta in
+`plan`, `timeline`, `triggers`, `targets`, `questions`, `victory`, `draws`, `chain`,
+`record`, `loops` e `types`. `utils/`
 non esiste: `settings` sta in `play/`, il caricamento dei file nel pack. Il
 confine headless e le regole di import di ADR-0003 sono rispettati (test
 d'architettura verde); la dimensione del regista è debito tecnico, non una
@@ -331,7 +334,7 @@ lacuna.
 | QQ-03 | ~~Serve un linter?~~ Risolta: nessun ESLint per ora (non gira su TS 7); i controlli sono `tsc` e il test d'architettura | — | ADR-0003 |
 | QQ-07 | `vite.config.ts` e `playwright.config.ts` non sono controllati da nessun `tsconfig` (servirebbe `@types/node`) | Bassa | ADR-0003 |
 | QQ-08 | ~~Lettura dei sorgenti con `import.meta.glob` `?raw`?~~ Risolta: funziona con Vite 8 e Vitest 5 (`tests/unit/architecture/source.ts`, 2026-12-05) | — | ADR-0003 |
-| QQ-09 | I livelli interni di `game/` restano una convenzione; il regista contiene ormai Core e Feature in un file. Spezzarlo, e quando? | Media | non decisa nell'Alpha (gate del 2026-12-26); prima dei sistemi 15 e 29 |
+| QQ-09 | I livelli interni di `game/` restano una convenzione; il regista contiene ormai Core e Feature in un file. Spezzarlo, e quando? | Media | **risolta il 2026-12-27**: il regista è diviso in 13 file nella sua cartella, con la stessa interfaccia pubblica; 792 partite di confronto identiche prima e dopo |
 | QQ-04 | ~~Tempi del ritmo e ritardo dell'IA: dati del pack o impostazioni?~~ Risolta in ADR-0008 | — | ADR-0008 |
 | QQ-05 | Soggetto degli imprevisti rinviati in un evento `all` (W6-2 / H9 della cross-review) | Media | GDD 1 / GDD 9 |
 | QQ-06 | Budget di draw call e triangoli per i 60 fps su mobile; le figure GLB non sono ancora misurate a parte | Media | ADR-0006, GDD 27 |

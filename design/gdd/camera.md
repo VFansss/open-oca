@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: utente + Claude
-> **Last Updated**: 2026-12-06
+> **Last Updated**: 2026-12-27
 > **Last Verified**: 2026-12-06
 > **Implements Pillar**: 1 "Un link, una partita"
 > **Creative Director Review (CD-GDD-ALIGN)**: SKIPPED 2026-12-06 — Lean mode
@@ -14,7 +14,8 @@ spirale, un po' dall'alto. Il giocatore può ruotarla trascinando; quando si
 allontana dal focus compare "Torna al focus", che la riporta dolcemente. Su un
 telefono in verticale si allontana e sale, così si vede abbastanza tabellone.
 La rotellina o il pizzico avvicinano e allontanano la vista entro limiti;
-"Torna al focus" annulla anche lo zoom.
+"Torna al focus" annulla anche lo zoom. Nei momenti forti la telecamera si
+avvicina al rallentatore, ogni tanto e mai fuori dal tavolo (regola 10).
 
 > **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `17 Rendering, 30 Ritmo`
 
@@ -77,12 +78,51 @@ tastiera nessuna azione (per ora).
 telecamera deve seguire), ma il ritorno al focus è immediato (oggi non ancora:
 Open Questions).
 
+**10. Inquadrature al rallentatore** (utente, 2026-12-27: "come Sniper Elite").
+Nei momenti forti la telecamera lascia per un attimo la vista della partita, va
+vicino al soggetto, gli gira un po' intorno e torna. Intanto il tavolo e la
+partita vanno al rallentatore, **solo su questo schermo**, come il Turbo: il
+risultato non cambia mai (ADR-0001).
+
+| Inquadratura | Quando | Soggetto |
+|---|---|---|
+| `setback` | un salto indietro di almeno `setback_share` del tabellone (bancarotta, teschio); mai su un tabellone ad anello | la pedina, dal decollo all'arrivo |
+| `finish` | la mossa che porta il primo al traguardo; parte agli ultimi `finish_hops` salti | la pedina che arriva |
+| `fury` | un colpo in fiamme (GDD 36 regola 7) | la statua |
+| `fall` | il colpo che toglie l'ultima vita | la statua che cade |
+| `victory` | fine partita con un vincitore, se la statua non è già caduta e la squadra non ha perso; continua dietro la classifica | chi ha vinto |
+
+- **10a. Quante.** L'opzione `camera_shots` (GDD 25): Mai, **Raramente** (di
+  partenza), Spesso. Un momento ha la sua inquadratura con la probabilità
+  `chance` e se dall'ultima sono passati `gap_seconds`. `fall` e `victory`
+  capitano una volta a partita: si vedono sempre, tranne con Mai. Il caso è del
+  dispositivo, non della partita.
+- **10b. Quando no.** Mai con il Turbo, con il movimento ridotto (GDD 24), in una
+  sfida contro i ghost (il tempo conta), con la vista girata o zoomata dal
+  giocatore. Finisce subito se tocca a chi è qui, se si apre una carta, se il
+  giocatore trascina o zooma.
+- **10c. Dentro l'arena.** L'inquadratura si progetta prima di partire
+  (`planShot`): l'occhio resta sopra il tavolo (raggio più `edge`), quindi mai
+  fra gli alberi o le torri del paesaggio; né lui né la strada per arrivarci
+  passano nella statua; la statua non copre la pedina; e l'occhio guarda
+  abbastanza in basso da non mostrare mai il terreno oltre `view_reach` raggi,
+  cioè la fine del mondo. Si provano più direzioni e distanze; se nessuna va
+  bene, **niente inquadratura**.
+- **10d. Niente che si attraversa.** Mentre la telecamera è vicina, il segnaposto
+  di una casella scende nel tavolo dove una pedina ci sta sopra, e risale quando
+  se ne va. Sotto la statua caduta resta giù. Le pillole vicine all'occhio si
+  rimpiccioliscono.
+
+I pack non dichiarano niente: tutto viene dagli eventi della partita e dalla
+forma del tabellone.
+
 ### States and Transitions
 
 | Stato | Entra | Esce |
 |---|---|---|
 | Segue | inizio, ritorno completato | trascinamento oltre `off_focus` o zoom oltre `off_zoom` → Girata |
 | Girata | trascinamento, zoom | "Torna al focus" → Ritorno |
+| Inquadratura | un momento della regola 10, da Segue | fine del tempo, turno di chi è qui, carta aperta → Segue; trascinamento o zoom → Girata |
 | Ritorno | "Torna al focus" | rotazione e zoom (log) < 0,005 → Segue; trascinamento o zoom → Girata |
 
 ### Interactions with Other Systems
@@ -90,7 +130,7 @@ Open Questions).
 | Sistema | Riceve | Fornisce |
 |---|---|---|
 | 17 Rendering | posizione delle pedine e delle caselle | la vista |
-| 30 Ritmo | `loopStarted` con il soggetto | — |
+| 30 Ritmo | `loopStarted` con il soggetto, gli eventi della regola 10 | la velocità della partita su questo schermo (`timeScale`) |
 | 21 HUD | — | `offFocus` (pulsante) |
 | 27 Prestazioni | — | nessun costo proprio |
 
@@ -126,6 +166,32 @@ height · p`; sguardo spostato in avanti di `(p − 1) · 1,6`.
 | `wheel_zoom` | 0,0015 | 0,0002–0,01 | zoom (log) per pixel di rotellina |
 | `off_zoom` | 0,08 | 0,01–0,5 | zoom (log) oltre cui compare il pulsante |
 
+**Inquadrature** (`camera_shots`): entrata e uscita con `3k² − 2k³` in
+`in_seconds` e `out_seconds` reali; il tempo del tavolo si moltiplica per `slow`.
+In verticale distanza e altezza si moltiplicano per `√p`; per la statua la
+distanza non supera il bordo. L'occhio ad altezza `h` guarda in basso di almeno
+`fov / 2 + atan(h / (raggio · view_reach))`; se il soggetto resterebbe fuori
+centro, sale. Il segnaposto è giù del tutto con la pedina entro 0,45 unità dal
+centro della casella, su del tutto da 0,9.
+
+| Variabile (`camera_shots`) | Valore | Effetto |
+|---|---|---|
+| `rare` | 0,35 ogni 60 s | probabilità e pausa minima con Raramente |
+| `often` | 1 ogni 8 s | lo stesso con Spesso |
+| `in_seconds`, `out_seconds` | 0,45 e 0,6 | entrata e uscita |
+| `edge` | 0,8 | quanto l'occhio può stare oltre le caselle più esterne |
+| `view_reach` | 4 | il terreno più lontano in vista, in raggi |
+| `setback_share` | 0,35 | quota di tabellone di un ritorno pesante |
+| `finish_hops` | 3 | salti finali mostrati all'arrivo |
+
+| `kinds` | secondi | velocità | distanza | altezza | giro (rad) |
+|---|---|---|---|---|---|
+| `setback` | 2,2 | 0,35 | 4 | 3,5 | 0,3 |
+| `finish` | 1,9 | 0,4 | 3,5 | 3 | 0,4 |
+| `fury` | 1,7 | 0,4 | 5,5 | 4 | 0,35 |
+| `fall` | 2,8 | 0,5 | 6 | 4,5 | 0,5 |
+| `victory` | 3 | 0,5 | 4 | 3 | 2,6 |
+
 Esempio: telefono 390 × 844 (`aspect` 0,46) → `p = 2,16`, distanza 12,5,
 altezza 16,2.
 
@@ -146,11 +212,12 @@ altezza 16,2.
 
 **A monte:** 17 Rendering, 30 Ritmo.
 
-**A valle:** 21 HUD (pulsante), 24 Accessibilità (VS), 16 Spettatore (Alpha).
+**A valle:** 21 HUD (pulsante), 25 Impostazioni (`camera_shots`), 24 Accessibilità (VS), 16 Spettatore (Alpha).
 
 ## Visual/Audio Requirements
 
-Nessun taglio di montaggio: ogni cambio di vista è un movimento continuo.
+Nessun taglio di montaggio: ogni cambio di vista è un movimento continuo,
+anche le inquadrature della regola 10.
 
 ## Game Feel
 
@@ -190,6 +257,15 @@ o zoomata.
 - **AC-07** — **GIVEN** un telefono, **WHEN** due dita si avvicinano da 240 a
   120 px, **THEN** la vista si allontana fino a `zoom_max` (non oltre) e compare
   "Torna al focus".
+- **AC-08** — **GIVEN** "Spesso", **WHEN** si gioca una Classica e una Tana,
+  **THEN** ognuna delle cinque inquadrature arriva e finisce, l'occhio resta
+  sopra il tavolo e il terreno in vista non supera `view_reach`, su desktop e a
+  307 px (`camera-shots.spec.ts`; ogni tabellone e ogni paesaggio in
+  `camera-shot.test.ts`).
+- **AC-09** — **GIVEN** "Mai", il movimento ridotto o il Turbo, **WHEN** si gioca
+  una partita intera, **THEN** nessuna inquadratura.
+- **AC-10** — **GIVEN** un'inquadratura, **WHEN** il giocatore trascina, **THEN**
+  finisce e la partita torna alla sua velocità.
 
 ## Open Questions
 

@@ -71,9 +71,71 @@ jobs:
           path: dist-single/index.html
           if-no-files-found: error
 
+  server:
+    name: Server tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: npm ci
+      - run: npm run typecheck
+      # The rules of the rooms and the challenges, and the Bun server in its own process.
+      - run: npm test
+      # The same server as it runs on Cloudflare: wrangler dev on this machine, no account.
+      - run: npm run test:cloudflare
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      # The browser Playwright pins, not the runner's own Chrome, which changes by itself.
+      - name: Use Playwright's browser
+        run: |
+          shell=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell | head -n 1)
+          test -n "$shell"
+          echo "PAGE_SHOT_BROWSER=$shell" >> "$GITHUB_ENV"
+      # The checks tagged @ci: every Mode starts, the check matches end on their hashes, a match and
+      # a challenge between two browsers. The whole suite runs on the developer's machine.
+      - run: npm run test:ci
+      - name: Keep what a failed check left
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests
+          path: test-results
+          if-no-files-found: ignore
+
   deploy:
     name: Deploy to GitHub Pages
-    needs: web
+    needs: [web, server, browser]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && needs.web.outputs.pages_ready == 'true'
     runs-on: ubuntu-24.04
     permissions:

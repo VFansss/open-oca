@@ -1,24 +1,23 @@
 {
   "id": "grand-tour",
   "name": "Grand tour",
-  "description": "Four matches, always in this order: the classic, the sprint, the classic without director, the night run.",
+  "description": "Every mode once: the sprint to warm up, the fox's den as the grand finale. Make yourselves comfortable.",
   "order": "sequence",
   "entries": [
     {
-      "ruleset": "director",
-      "theme": "openoca"
+      "ruleset": "sprint"
     },
     {
-      "ruleset": "sprint",
-      "theme": "japan"
+      "ruleset": "director"
     },
     {
-      "ruleset": "original",
-      "theme": "fantasy"
+      "ruleset": "quiz"
     },
     {
-      "ruleset": "night-run",
-      "theme": "cyberpunk"
+      "ruleset": "coop-all"
+    },
+    {
+      "ruleset": "den"
     }
   ]
 }

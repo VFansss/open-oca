@@ -4,6 +4,7 @@
 // Implements design/game-brief.md: timeline at the bottom (on the left on a phone),
 // one colour and icon per loop, a card when a loop is highlighted.
 
+import { SHOT_FREQUENCIES, type ShotFrequency } from '../play/camera-shots';
 import type { UiTheme } from '../play/settings';
 import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
@@ -33,7 +34,7 @@ import type { PadChoice } from '../play/gamepad';
 import { clockRows, wireClock, type ClockKind, type ClockView } from './clock-controls';
 import type { ClockSetting } from '../game/pack';
 import type { OutcomeLine } from '../play/card-outcome';
-import { SETUP_CSS, howToPlayList, setupExplain, type HowToPlayView, type SetupInfo } from './setup-explain';
+import { SETUP_CSS, howToPlayList, setupExplain, startRules, type HowToPlayView, type SetupInfo } from './setup-explain';
 import { EventLogView, LOG_CSS, type LogViewHandlers, type ToldLine } from './event-log-view';
 import { copyText, pageCopyWays } from './clipboard';
 import type { Segment } from './event-log';
@@ -161,6 +162,8 @@ export interface HudCallbacks {
   onMute(on: boolean): void;
   /** Options, "Grafica": the performance mode or the frame-rate display, on or off (GDD 27). */
   onGraphics(kind: GraphicsKind, on: boolean): void;
+  /** Options, "Graphics": how often the camera takes a close look (GDD 18 rule 10). */
+  onShots(frequency: ShotFrequency): void;
   /** Options, "Accessibility": one setting changed (GDD 24). */
   onAccess(patch: AccessPatch): void;
   /** Options, "Gamepad": whose symbols its buttons show (GDD 24 rule 7e). */
@@ -195,6 +198,7 @@ export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
 
 /** What the options screen shows: the saved volumes and the mute. */
 export interface OptionsView {
+  readonly camera_shots: ShotFrequency;
   readonly language: LanguageView;
   readonly volume: number;
   readonly music_volume: number;
@@ -263,7 +267,7 @@ export interface LobbyView {
   /** GDD 19: the Ruleset's clock, or the lobby's choice. */
   readonly clock: ClockView;
   /** GDD 14 rule 30: the playlist chosen in the first step and its matches. */
-  readonly playlist: { readonly id: string; readonly shuffle: boolean; readonly matches: readonly string[] } | null;
+  readonly playlist: { readonly id: string; readonly how: string; readonly matches: readonly string[] } | null;
   /** The matches each seat's player has won while in this lobby (GDD 31 rule 13: only for boasting). */
   readonly wins: readonly number[];
   /** An online room's lobby (GDD 6 rule 4b): the bar of guests without a seat, and the room's code. */
@@ -400,7 +404,7 @@ export class Hud {
   private readonly info: HTMLElement;
   private readonly youMark: HTMLElement;
   private readonly nowMark: HTMLElement;
-  /** The online start countdown, over everything (GDD 6 rule 5b); made when first shown. */
+  /** The start countdown, over everything (GDD 22 rule 5g); made when first shown. */
   private countdownEl: HTMLElement | null = null;
   /** The 3, 2, 1 before a match paused for everyone goes on (GDD 28 rule 7); made when first shown. */
   private resumeEl: HTMLElement | null = null;
@@ -732,6 +736,8 @@ export class Hud {
         <h3>${t('options_graphics')}</h3>
         ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
+        <label class="shotpick pick"><span>${t('options_shots')}<small>${t('options_shots_hint')}</small></span><select>${SHOT_FREQUENCIES.map(f =>
+          html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label>
         <h3>${t('options_access')}</h3>
         ${this.accessRows(view)}
         <h3>${t('options_pad')}</h3>
@@ -758,6 +764,7 @@ export class Hud {
     this.screen.querySelectorAll<HTMLInputElement>('.access input').forEach(input => input.addEventListener('change', () => {
       this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
+    this.screen.querySelector<HTMLSelectElement>('.shotpick select')!.addEventListener('change', e => this.cb.onShots((e.target as HTMLSelectElement).value as ShotFrequency));
     this.screen.querySelector<HTMLSelectElement>('.padpick select')!.addEventListener('change', e => this.cb.onPadStyle((e.target as HTMLSelectElement).value as PadChoice));
     this.screen.querySelector<HTMLSelectElement>('.langpick select')!.addEventListener('change', e => this.cb.onLanguage((e.target as HTMLSelectElement).value || null));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
@@ -1036,7 +1043,7 @@ export class Hud {
           <section class="game"><h3>Open Oca</h3>
             <p class="readme">${t('credits_readme')}</p>
             <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-            <p class="sub">${t('credits_made')}</p>
+            <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span></p>
             <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
           </section>
           <section class="pack"><h3>${t('credits_pack_title')}</h3>
@@ -1104,7 +1111,7 @@ export class Hud {
     // GDD 31 rule 1b: Mode and Ruleset (or the playlist) were chosen in the first step; "Change" goes back to it.
     const pl = view.playlist;
     const rotation = pl
-      ? html`<div class="row playlistrow"><span>${t(pl.shuffle ? 'lobby_playlist_shuffle' : 'lobby_playlist_sequence')}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
+      ? html`<div class="row playlistrow"><span>${pl.how}</span><ol class="matches">${pl.matches.map(m => html`<li>${m}</li>`)}</ol></div>`
       : '';
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
@@ -1519,9 +1526,9 @@ export class Hud {
   }
 
   /**
-   * The online start countdown (GDD 6 rule 5b), over every screen: the seconds left with a bar on
-   * the left, the match explained on the right, and how to see it again during the match. Nothing
-   * under it can be pressed. Call `setCountdown` on every step; `hideCountdown` ends it.
+   * The start countdown (GDD 22 rule 5g), over every screen: the seconds left with a bar on the
+   * left (in one line at the top of a phone), how to play on the right, and how to see it again
+   * during the match. Nothing under it can be pressed. Call `setCountdown` on every step; `hideCountdown` ends it.
    */
   showCountdown(info: SetupInfo | null): void {
     const t = this.tr.t.bind(this.tr);
@@ -1530,12 +1537,15 @@ export class Hud {
       this.countdownEl.setAttribute('role', 'dialog');
       this.countdownEl.setAttribute('aria-modal', 'true');
       this.countdownEl.style.zIndex = '50';
+      this.countdownEl.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); }); // the focus stays on the rules
     }
-    setHtml(this.countdownEl, html`<div class="panel"><h2>${t('countdown_title')}</h2>
-      <div class="cols"><div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
-      ${info ? setupExplain(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
-      <p class="hint">${keyText(t('countdown_hint'), t('countdown_hint_pad'))}</p></div>`);
+    this.countdownEl.setAttribute('aria-label', t('countdown_title'));
+    setHtml(this.countdownEl, html`<div class="panel">
+      <div class="count"><small>${t('countdown_in')}</small><span class="num" aria-live="polite"></span><div class="bar"><span></span></div></div>
+      <div class="rules" tabindex="0">${info ? startRules(info, t) : html`<p class="sub">${t('countdown_wait')}</p>`}</div>
+      <p class="hint"><i aria-hidden="true">i</i><span>${keyText(t('countdown_hint'), t('countdown_hint_pad'))}</span></p></div>`);
     this.countdownEl.classList.remove('hidden');
+    this.countdownEl.querySelector<HTMLElement>('.rules')!.focus({ preventScroll: true }); // off the button that started it; the arrows scroll
   }
 
   /** The countdown's seconds left (shown rounded up) and how much of it has passed, 0 to 1. */

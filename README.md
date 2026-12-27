@@ -84,7 +84,7 @@ Mouse, touch, and keyboard work everywhere:
 | :--- | :--- |
 | **Modes** | **Classic** (the full spiral board), **Sprint** (shorter, faster race), and ***The wise goose*** (a round quiz board with 240 questions where six feathers win) |
 | **Rulesets** | **Original rules**, ***With the director*** (surprises, wagers, and event cards thrown onto the table), and ***Night run*** |
-| **Playlists** | Multi-match sets such as ***Grand tour*** and ***Quick mix*** that chain modes and themes together |
+| **Playlists** | ***Grand tour*** (every mode once), ***Coop bonanza*** (teams only), ***Short matches*** and ***Friends no more*** (everyone for themselves), each match on a random theme |
 
 ---
 
@@ -169,6 +169,7 @@ Donations are optional and support ongoing open-source development.
 - **[Zod](https://zod.dev)** (MIT) — Runtime pack schema validation and JSON Schema export.
 - **[fflate](https://github.com/101arrowz/fflate)** (MIT) — Fast in-browser ZIP pack loading.
 - **Soundtrack** — Music by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow**, **YD**, **Jonathan Shaw** ([www.jshaw.co.uk](https://www.jshaw.co.uk)), **MintoDog**, and **tcarisland** via [OpenGameArt](https://opengameart.org). Full per-track licenses and attributions are listed in [`CREDITS.md`](CREDITS.md) and [`assets/provenance.yaml`](assets/provenance.yaml).
+- **Sound effects** — Dice, tokens, cards, buttons and quiz sounds by **[Kenney](https://kenney.nl)** (*Casino Audio* and *Interface Sounds*, CC0 1.0). No credit is required; we thank Kenney all the same, for these and for everything else given away for free.
 - **Template origin** — Started from the **[Claude Code Game Studios](Donchitos-Claude-Code-Game-Studios-README.md)** template ([license](Donchitos-Claude-Code-Game-Studios-LICENSE)).
 
 ### AI-assisted development
@@ -181,7 +182,7 @@ Open Oca has been developed with **Claude Code**: **Claude Opus 5.5** for most o
 
 - [`BUILDING.md`](BUILDING.md) — Prerequisites, `build.py`, npm scripts, tests, and deployment
 - [`server/README.md`](server/README.md) — Online room server (Cloudflare Workers & Bun), HTTP API, and monitor
-- [`CREDITS.md`](CREDITS.md) — Music, software attributions, and licenses
+- [`CREDITS.md`](CREDITS.md) — Music, sound effects, software attributions, and licenses
 - [`design/gdd/`](design/gdd/) — Game design documents, one per system (in Italian)
 - [`docs/architecture/`](docs/architecture/) — Architecture notes and decision records (ADRs)
 - [`media/README.md`](media/README.md) — Master logo (`media/logo.svg`), banner, screenshots, and regenerating `social-preview.png`

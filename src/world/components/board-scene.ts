@@ -8,13 +8,15 @@ import type { GameConfig } from '../../config';
 import type { Pack, SceneLight, Theme } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
+import { CameraShot, planShot, roomAt, type Arena, type Point, type Pose } from './camera-shot';
+import type { ShotCue } from '../../play/camera-shots';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
 import { createRenderer, pixelRatio } from '../systems/renderer';
 import { Ghosts, type GhostStep, type GhostView } from './ghosts';
 import { dangerColor, makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
 import { RageFx, type RagePawn } from './rage-fx';
 import { dressedColor, dressFigure, freeDressed, isPackFigure } from './pack-figures';
-import { bakeColored, bakeLabels, makePulse, withPulse, type LabelSpot } from '../systems/static-batch';
+import { bakeColored, bakeLabels, makePulse, NO_TILE, withPulse, type LabelSpot } from '../systems/static-batch';
 import { layoutRadius, spiralLayout, type TileSpot } from './layout';
 import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 import { zoomBy } from './zoom';
@@ -61,7 +63,7 @@ interface Pawn {
 }
 
 /** A pill in the air: it rises for good news and sinks for bad (art bible, Section 3). */
-interface Floater { sprite: THREE.Sprite; t: number; life: number; dir: 1 | -1 }
+interface Floater { sprite: THREE.Sprite; size: THREE.Vector2; t: number; life: number; dir: 1 | -1 }
 
 /** Options a check sets (draw cheaply so a software renderer keeps up), and the pack theme's table colours. */
 export interface SceneOptions {
@@ -74,6 +76,8 @@ export interface SceneOptions {
   figures?: ReadonlyMap<string, THREE.Object3D | null>;
   /** Told the sky's colour (`#rrggbb`) when it is set and each time day and night move it. */
   onSky?: (hex: string) => void;
+  /** Told each time a pawn comes down on a tile: the sound of its step (GDD 23 rule 10). */
+  onStep?: () => void;
 }
 
 /** The 3D view of a match. */
@@ -81,6 +85,7 @@ export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly onSky?: (hex: string) => void;
+  private readonly onStep?: () => void;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly spots: TileSpot[];
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
@@ -123,6 +128,13 @@ export class BoardScene {
   /** Reduced motion (GDD 24 rule 3): a tile at risk does not blink. */
   private still = false;
   private readonly radius: number;
+  /** The close look under way (GDD 18 rule 10), and where a shot may go. */
+  private shot: CameraShot | null = null;
+  private readonly arena: Arena;
+  /** What the camera shows now. */
+  private pose: Pose = { eye: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, range: 1 };
+  /** How far the camera is from what it follows, without a shot. */
+  private followRange = 1;
   /** True while the camera still glides toward its target. */
   private gliding = true;
   private sun!: THREE.DirectionalLight;
@@ -151,6 +163,7 @@ export class BoardScene {
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
     this.onSky = opts.onSky;
+    this.onStep = opts.onStep;
     this.onSky?.(`#${this.scene.background.getHexString()}`);
 
     // A board that wraps has one more spot after the last tile: the arrow back to the start (GDD 34 rule 5).
@@ -181,6 +194,8 @@ export class BoardScene {
       this.statue.setShadows(shadows);
       this.scene.add(this.statue.object);
     }
+    const inmost = Math.min(...this.spots.map(s => Math.hypot(s.x, s.z)));
+    this.arena = { radius, fov: cfg.camera.fov, statue: this.statue ? { radius: Math.max(0.2, inmost - TILE_TOP_RADIUS), height: this.statue.height } : null };
     if (pack.rules.cards?.fury) {
       this.rage = new RageFx();
       this.scene.add(this.rage.object);
@@ -202,6 +217,39 @@ export class BoardScene {
 
   /** The camera follows this player's pawn. */
   setFocus(id: string): void { this.focusId = id; }
+
+  /**
+   * Starts a close look (GDD 18 rule 10) at a pawn, or at the statue. False, and the camera stays as it
+   * is, when the player turned or zoomed the view, or no place over the table shows it well.
+   * @param landing the tile the pawn is about to reach: the eye waits there.
+   */
+  lookClose(cue: ShotCue, landing: number | null = null): boolean {
+    const pawn = cue.player === null ? undefined : this.pawns.get(cue.player);
+    if (this.offFocus || (cue.player === null ? !this.statue : !pawn)) return false;
+    // A tall, narrow screen sees less across: step back, as the follow camera does (rule 6).
+    const back = Math.sqrt(Math.max(1, 1 / this.camera.aspect)), tuning = this.cfg.cameraShots, k = tuning.kinds[cue.kind];
+    const shape = { ...k, distance: k.distance * back, height: k.height * back };
+    const at = (v: THREE.Vector3): Point => ({ x: v.x, y: v.y + 0.4, z: v.z });
+    const centre = !pawn ? { x: 0, y: this.statue!.height * 0.5, z: 0 } : at(landing === null ? pawn.group.position : this.tileCenter(landing));
+    const plan = planShot(this.pose.eye, this.baseYaw, centre, pawn ? [centre, at(pawn.group.position)] : [centre], shape, this.arena, tuning.bounds, !pawn);
+    if (!plan) return false;
+    this.shot = new CameraShot(cue.kind, plan, shape, this.arena, tuning.bounds, this.pose, () => pawn ? at(pawn.group.position) : centre, cue.afterHops * this.cfg.timing.hopSeconds);
+    return true;
+  }
+
+  /** Ends the close look: the camera goes back to the pawn it follows. */
+  endLook(): void { this.shot?.end(); }
+
+  /** How fast the match goes: slower while a close look holds, 1 otherwise. */
+  get timeScale(): number { return this.shot?.timeScale ?? 1; }
+
+  /** The close look on screen, for the checks: what it shows, where the eye is, and the farthest ground in view from the centre in table radii. */
+  get closeLook(): { kind: string; holding: boolean; eye: [number, number, number]; farthest: number } | null {
+    if (!this.shot) return null;
+    const { eye, look } = this.pose, across = Math.hypot(look.x - eye.x, look.z - eye.z);
+    const top = Math.atan2(eye.y - look.y, across) - this.cfg.camera.fov / 2 * Math.PI / 180;
+    return { kind: this.shot.kind, holding: this.shot.holding, eye: [eye.x, eye.y, eye.z], farthest: top <= 0 ? Infinity : eye.y / Math.tan(top) / this.radius };
+  }
 
   /**
    * Where the followed pawn is on the screen, 0–1 from the left and from the top, with
@@ -420,7 +468,7 @@ export class BoardScene {
     sprite.position.copy(at).add(new THREE.Vector3(0, look.good ? 1.2 : 1.6, 0));
     sprite.renderOrder = 10;
     this.scene.add(sprite);
-    this.floaters.push({ sprite, t: 0, life: f.pillSeconds, dir: look.good ? 1 : -1 });
+    this.floaters.push({ sprite, size: new THREE.Vector2(sprite.scale.x, sprite.scale.y), t: 0, life: f.pillSeconds, dir: look.good ? 1 : -1 });
   }
 
   /**
@@ -450,7 +498,7 @@ export class BoardScene {
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
-    return this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged
+    return this.shot !== null || this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged
       || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || (this.ghosts?.busy ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
 
@@ -482,6 +530,7 @@ export class BoardScene {
   zoomBy(delta: number): void {
     if (delta === 0) return;
     this.returning = false;
+    this.endLook(); // the player's hand on the camera comes first (rule 10)
     this.userZoom = zoomBy(this.userZoom, delta, { min: this.cfg.camera.zoomMin, max: this.cfg.camera.zoomMax });
     this.viewChanged = true;
   }
@@ -489,6 +538,7 @@ export class BoardScene {
   /** Turns the camera by a drag of `dx` pixels. */
   drag(dx: number): void {
     this.returning = false;
+    this.endLook();
     this.userYaw -= dx * this.cfg.camera.dragSpeed;
   }
 
@@ -510,8 +560,9 @@ export class BoardScene {
   /** How far toward night the scene is (0 day, 1 night). */
   get night(): number { return this.nightNow; }
 
-  /** Advances animations by `dt` seconds. */
-  update(dt: number): void {
+  /** Advances animations by `realDt` seconds: the camera's own, and the table's as slow as a close look wants. */
+  update(realDt: number): void {
+    const dt = realDt * this.timeScale;
     if (this.nightNow !== this.nightWant) {
       const step = dt / this.cfg.screenTiming.nightFadeSeconds;
       this.nightNow = this.nightWant > this.nightNow ? Math.min(this.nightWant, this.nightNow + step) : Math.max(this.nightWant, this.nightNow - step);
@@ -542,11 +593,12 @@ export class BoardScene {
       }
     }
     if (this.returning) {
-      this.userYaw *= Math.exp(-6 * dt);
-      this.userZoom *= Math.exp(-6 * dt);
+      this.userYaw *= Math.exp(-6 * realDt);
+      this.userZoom *= Math.exp(-6 * realDt);
       if (Math.abs(this.userYaw) < 0.005 && Math.abs(this.userZoom) < 0.005) { this.userYaw = 0; this.userZoom = 0; this.returning = false; }
     }
-    this.placeCamera(dt);
+    this.placeCamera(realDt);
+    this.makeRoom();
     if (this.statue) this.updateStatue(dt);
     this.rage?.update(dt, [...this.pawns.values()].map((p): RagePawn => ({ at: p.group.position, color: p.seat.color, share: p.rage })), this.still);
   }
@@ -657,6 +709,7 @@ export class BoardScene {
       labels.push({ matrix: label.matrix.clone(), tile: i });
       const marker = makeMarker(def, i, this.finish);
       if (marker) {
+        marker.userData.marker = true;
         marker.position.set(-Math.sin(outward) * 0.08, 0.06, -Math.cos(outward) * 0.08);
         marker.rotation.y = s.heading + (marker.userData.alongPath === -1 ? Math.PI : 0);
         tile.add(marker);
@@ -670,6 +723,7 @@ export class BoardScene {
     const body = new THREE.Mesh(bakeColored(still), withPulse(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), this.lift));
     body.castShadow = shadows;
     body.receiveShadow = shadows;
+    body.customDepthMaterial = withPulse(new THREE.MeshDepthMaterial(), this.lift); // a sunk object casts no shadow
     this.scene.add(body);
     const perRow = Math.ceil(Math.sqrt(this.spots.length));
     const numbers = new THREE.Mesh(
@@ -896,7 +950,27 @@ export class BoardScene {
     if (dir.lengthSq() > 1e-6) p.group.rotation.y = Math.atan2(dir.x, dir.z);
     if (k >= 1) {
       p.hops.shift();
+      this.onStep?.();
       if (!p.hops.length) this.restAll();
+    }
+  }
+
+  /**
+   * A close look shows what the table's usual distance hides (GDD 18 rule 10): the object of a tile
+   * goes down where a pawn stands in it, or the fallen statue lies on it, and a pill beside the eye would fill the screen.
+   */
+  private makeRoom(): void {
+    const close = this.shot?.closeness ?? 0, sunk = this.lift.sunk.value;
+    sunk.forEach(s => s.set(NO_TILE - 1, 0));
+    const over = this.statue?.lyingOver ?? []; // it stays down after the shot: the objects under it do too
+    const room = [...over.map(at => ({ at, most: 1 })), ...(close > 0 ? [...this.pawns.values()].map(p => ({ at: p.group.position, most: close })) : [])];
+    room.slice(0, sunk.length).forEach(({ at, most }, i) => {
+      const r = roomAt(at, this.spots);
+      sunk[i].set(r.tile, r.share * most);
+    });
+    for (const f of this.floaters) {
+      const near = Math.sqrt(Math.min(1, f.sprite.position.distanceTo(this.camera.position) / this.followRange));
+      f.sprite.scale.set(f.size.x, f.size.y, 1).multiplyScalar(1 + (near - 1) * close);
     }
   }
 
@@ -921,11 +995,22 @@ export class BoardScene {
     // The player's zoom scales distance and height together: the angle stays, the view grows (rule 8).
     const zoom = Math.exp(this.userZoom);
     const dist = c.distance * Math.sqrt(portrait) * zoom, height = c.height * portrait * zoom;
-    this.camera.position.set(this.focus.x + Math.sin(want) * dist, height, this.focus.z + Math.cos(want) * dist);
     // Upright, look a little past the pawn so it sits lower on screen, with more board above it.
     const ahead = (portrait - 1) * 1.6 * zoom;
-    this.camera.lookAt(this.focus.x - Math.sin(want) * ahead, 0.3, this.focus.z - Math.cos(want) * ahead);
-    const fog = this.scene.fog as THREE.Fog, range = Math.hypot(dist, height);
+    this.pose = {
+      eye: { x: this.focus.x + Math.sin(want) * dist, y: height, z: this.focus.z + Math.cos(want) * dist },
+      look: { x: this.focus.x - Math.sin(want) * ahead, y: 0.3, z: this.focus.z - Math.cos(want) * ahead },
+      range: Math.hypot(dist, height),
+    };
+    this.followRange = this.pose.range;
+    if (this.shot) {
+      this.pose = this.shot.step(dt, this.pose);
+      if (this.shot.done) this.shot = null;
+    }
+    const { eye, look, range } = this.pose;
+    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.lookAt(look.x, look.y, look.z);
+    const fog = this.scene.fog as THREE.Fog;
     fog.near = range * 1.1 + this.radius * 0.8;
     fog.far = range + this.radius * 3.5;
   }

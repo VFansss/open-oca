@@ -228,7 +228,7 @@ finché resta. Si azzera tornando al menu principale o aprendo una nuova stanza.
 | Stato | Entra | Esce |
 |---|---|---|
 | Lobby (non avviabile) | troppo pochi giocatori o nessun umano | un cambio la rende avviabile |
-| Lobby (avviabile) | configurazione valida | "Gioca" → partita |
+| Lobby (avviabile) | configurazione valida | "Gioca" → conto alla rovescia con le regole (GDD 22 regola 5g) → partita |
 | Partita | "Gioca" | fine o "Torna al menu principale" → lobby |
 
 ### Interactions with Other Systems
@@ -356,8 +356,8 @@ scorre dentro il pannello (GDD 22).
   "Cambia", senza scelte di Mode, Regolamento o di un'ora fissata
   (`lobby-after-pick-2026-12-13.png`).
 - **AC-22** — **GIVEN** una playlist scelta, **THEN** i riquadri mostrano la sua
-  descrizione e le sue partite; la lobby la nomina e non offre il tema
-  (`pick-playlist-2026-12-13.png`).
+  descrizione e le sue partite, con l'ordine e "temi a caso"; la lobby la nomina e non offre il tema
+  (`pick-playlist-2026-12-27.png`).
 - **AC-23** — **GIVEN** una lobby locale, **WHEN** si cicla un posto, **THEN** non
   diventa mai "Online"; Invio dal menu apre il primo passo, Invio la lobby, Invio la
   partita.

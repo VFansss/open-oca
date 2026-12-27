@@ -343,6 +343,7 @@ export const HUD_CSS = `
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .creditspanel { text-align: left; width: min(820px, calc(var(--vw) - 32px)); }
+.creditspanel .sounds a { color: inherit; }
 .creditspanel a { overflow-wrap: anywhere; } /* a long address stays in its column (BUG-018) */
 .creditspanel .creditcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; }
 .creditspanel section { min-width: 0; }
@@ -604,6 +605,7 @@ export const HUD_CSS = `
 /* A list that does not fit beside its label goes under it: a phone with the text at 150%. */
 .optionspanel .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }
 .optionspanel .pick span { flex: 1 1 7em; }
+.optionspanel .pick small { display: block; font-size: 12px; color: var(--muted); }
 .optionspanel .pick select { min-width: 0; max-width: 100%; text-overflow: ellipsis; min-height: 36px; border: 2px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; padding: 2px 8px; pointer-events: auto; }
 .optionspanel .padseen { font-size: 13px; color: var(--muted); }
 .optionspanel .padseen p { margin: 0 0 4px; overflow-wrap: anywhere; }

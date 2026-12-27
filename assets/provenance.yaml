@@ -78,3 +78,167 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-21
   ships: true
+# The sound effects (design/gdd/audio.md, rule 10), all made by tools/sounds.mjs. Kenney's: CC0, read on
+# each page and in the License.txt of each zip on 2026-12-27; thanks in CREDITS.md, the README and the game.
+- path: assets/openoca/sounds/roll_1.ogg
+  origin: cc0
+  tool: "die-throw-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/roll_2.ogg
+  origin: cc0
+  tool: "die-throw-4.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/roll_3.ogg
+  origin: cc0
+  tool: "dice-throw-3.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/step_1.ogg
+  origin: cc0
+  tool: "chip-lay-1.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/step_2.ogg
+  origin: cc0
+  tool: "chip-lay-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/step_3.ogg
+  origin: cc0
+  tool: "chip-lay-3.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/card.ogg
+  origin: cc0
+  tool: "card-place-1.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/gain.ogg
+  origin: cc0
+  tool: "chips-handle-5.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/play_1.ogg
+  origin: cc0
+  tool: "card-slide-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/play_2.ogg
+  origin: cc0
+  tool: "card-shove-4.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/land.ogg
+  origin: cc0
+  tool: "select_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/lose.ogg
+  origin: cc0
+  tool: "minimize_006.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/ask.ogg
+  origin: cc0
+  tool: "question_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/right.ogg
+  origin: cc0
+  tool: "confirmation_002.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/wrong.ogg
+  origin: cc0
+  tool: "error_006.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/button.ogg
+  origin: cc0
+  tool: "click_001.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/join.ogg
+  origin: cc0
+  tool: "maximize_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+# Drawn in code, by the same script.
+- path: assets/openoca/sounds/start.ogg
+  origin: code
+  tool: "tools/sounds.mjs"
+  model: "claude-opus-5-6"
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/hit.ogg
+  origin: code
+  tool: "tools/sounds.mjs"
+  model: "claude-opus-5-6"
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/fury.ogg
+  origin: code
+  tool: "tools/sounds.mjs"
+  model: "claude-opus-5-6"
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/arrive.ogg
+  origin: code
+  tool: "tools/sounds.mjs"
+  model: "claude-opus-5-6"
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/win.ogg
+  origin: code
+  tool: "tools/sounds.mjs"
+  model: "claude-opus-5-6"
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/sounds/defeat.ogg
+  origin: code
+  tool: "tools/sounds.mjs"
+  model: "claude-opus-5-6"
+  licence: {id: CC0-1.0}
+  date: 2026-12-27
+  ships: true

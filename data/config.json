@@ -1,6 +1,6 @@
 {
   "seed": 1,
-  "game_version": "1.5.1",
+  "game_version": "1.5.2",
   "pack": "openoca",
   "source_url": "https://github.com/VFansss/open-oca",
   "network": {
@@ -10,7 +10,7 @@
     "stall_seconds": { "value": 10, "min": 5, "max": 60, "step": 1 },
     "lobby_cache_seconds": { "value": 30, "min": 5, "max": 300, "step": 5 },
     "card_seconds_online": { "value": 7, "min": 0, "max": 30, "step": 1 },
-    "start_countdown_seconds": { "value": 7, "min": 0, "max": 30, "step": 1 },
+    "start_countdown_seconds": { "value": 5, "min": 0, "max": 30, "step": 1, "note": "GDD 6 rule 5b, GDD 22 rule 5g: the countdown with the rules before every match, offline too; 0: none." },
     "resume_seconds": { "value": 3, "min": 0, "max": 10, "step": 1, "note": "GDD 28 rule 7: the countdown on every screen before a paused match goes on." },
     "pause_alive_minutes": { "value": 10, "min": 1, "max": 25, "step": 1, "note": "GDD 28 rule 10: how often a paused room lets the server hear of it; under the server's room_idle_minutes." }
   },
@@ -89,6 +89,24 @@
     "zoom_max": { "value": 1.6, "min": 1, "max": 4, "step": 0.1, "note": "GDD 18 rule 8: farthest the player's zoom goes, as a factor of the distance." },
     "wheel_zoom": { "value": 0.0015, "min": 0.0002, "max": 0.01, "step": 0.0001, "note": "GDD 18 rule 8: zoom (logarithm) per pixel of wheel." },
     "off_zoom": { "value": 0.08, "min": 0.01, "max": 0.5, "step": 0.01, "note": "GDD 18 rule 5: zoom (logarithm) beyond which Back to focus shows." }
+  },
+  "camera_shots": {
+    "note": "GDD 18 rule 10: the camera's close looks in slow motion. `rare` and `often`: the chance of a moment and the seconds since the last one. `kinds`: real seconds, speed of the match meanwhile (`slow`), distance and height of the eye in table units, radians it turns.",
+    "rare": { "chance": { "value": 0.35, "min": 0, "max": 1, "step": 0.05 }, "gap_seconds": { "value": 60, "min": 0, "max": 600, "step": 5 } },
+    "often": { "chance": { "value": 1, "min": 0, "max": 1, "step": 0.05 }, "gap_seconds": { "value": 8, "min": 0, "max": 600, "step": 1 } },
+    "in_seconds": { "value": 0.45, "min": 0.1, "max": 2, "step": 0.05 },
+    "out_seconds": { "value": 0.6, "min": 0.1, "max": 2, "step": 0.05 },
+    "edge": { "value": 0.8, "min": 0, "max": 1, "step": 0.1 },
+    "view_reach": { "value": 4, "min": 2, "max": 5, "step": 0.25 },
+    "setback_share": { "value": 0.35, "min": 0.1, "max": 1, "step": 0.05 },
+    "finish_hops": { "value": 3, "min": 1, "max": 12, "step": 1 },
+    "kinds": {
+      "setback": { "seconds": { "value": 2.2, "min": 0.5, "max": 6, "step": 0.1 }, "slow": { "value": 0.35, "min": 0.1, "max": 1, "step": 0.05 }, "distance": { "value": 4, "min": 2, "max": 10, "step": 0.25 }, "height": { "value": 3.5, "min": 1.5, "max": 10, "step": 0.25 }, "turn": { "value": 0.3, "min": 0, "max": 3.2, "step": 0.1 } },
+      "finish": { "seconds": { "value": 1.9, "min": 0.5, "max": 6, "step": 0.1 }, "slow": { "value": 0.4, "min": 0.1, "max": 1, "step": 0.05 }, "distance": { "value": 3.5, "min": 2, "max": 10, "step": 0.25 }, "height": { "value": 3, "min": 1.5, "max": 10, "step": 0.25 }, "turn": { "value": 0.4, "min": 0, "max": 3.2, "step": 0.1 } },
+      "fury": { "seconds": { "value": 1.7, "min": 0.5, "max": 6, "step": 0.1 }, "slow": { "value": 0.4, "min": 0.1, "max": 1, "step": 0.05 }, "distance": { "value": 5.5, "min": 2, "max": 10, "step": 0.25 }, "height": { "value": 4, "min": 1.5, "max": 10, "step": 0.25 }, "turn": { "value": 0.35, "min": 0, "max": 3.2, "step": 0.1 } },
+      "fall": { "seconds": { "value": 2.8, "min": 0.5, "max": 6, "step": 0.1 }, "slow": { "value": 0.5, "min": 0.1, "max": 1, "step": 0.05 }, "distance": { "value": 6, "min": 2, "max": 10, "step": 0.25 }, "height": { "value": 4.5, "min": 1.5, "max": 10, "step": 0.25 }, "turn": { "value": 0.5, "min": 0, "max": 3.2, "step": 0.1 } },
+      "victory": { "seconds": { "value": 3, "min": 0.5, "max": 6, "step": 0.1 }, "slow": { "value": 0.5, "min": 0.1, "max": 1, "step": 0.05 }, "distance": { "value": 4, "min": 2, "max": 10, "step": 0.25 }, "height": { "value": 3, "min": 1.5, "max": 10, "step": 0.25 }, "turn": { "value": 2.6, "min": 0, "max": 3.2, "step": 0.1 } }
+    }
   },
   "hud": {
     "attributes_shown": { "value": 3, "min": 1, "max": 8, "step": 1 },

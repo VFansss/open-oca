@@ -131,6 +131,27 @@ partita:
 - **In pausa** si legge che l'orologio di una domanda aperta non si ferma; il primo tocco su
   "Torna al menu principale" dice che cosa si perde, il secondo esce.
 
+**5g. Il conto alla rovescia** (utente, 2026-12-27: "un po' di stacco prima di
+cominciare", e le regole sotto gli occhi di tutti). Prima di **ogni** partita, in
+locale e online: "Gioca", "Nuova partita", la partita dopo di una playlist, una
+sfida lanciata o ricevuta. Per `start_countdown_seconds` (5) un riquadro copre lo
+schermo:
+- **a sinistra** i secondi che mancano, grandi, con una barra che si riempie;
+- **a destra** "Come si gioca" della Modalità (`how_to_play`, GDD 14 regola 20b) e
+  sotto il Ruleset con la sua descrizione; per una playlist anche il suo nome, e
+  le regole sono della partita che sta per iniziare. Una Modalità senza
+  `how_to_play` mostra la sua descrizione;
+- **sul telefono in verticale** il conto è una riga sola in alto (testo, barra,
+  numero) e le regole stanno sotto; se non ci stanno, scorrono;
+- in fondo, **sempre visibile senza scorrere**, un riquadro in evidenza (bordo
+  colorato, "i" grande, testo in grassetto): non serve impararle adesso, in
+  partita tornano con `I` o ⓘ (regola 8c; utente, 2026-12-27: "è un avviso santo").
+
+Non si salta: nessun tasto e nessun pulsante risponde finché non finisce. In una
+sfida ricevuta il server sa del tentativo solo a conto finito: chi chiude la
+pagina mentre legge non lo ha usato (GDD 33 regola 8). 0 lo spegne. Online lo
+stesso conto è su tutti gli schermi (GDD 6 regola 5b).
+
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
 sua in fondo con "Indietro". Tasti: Invio = Gioca (se avviabile), `Esc` =
@@ -309,7 +330,7 @@ riprendere").
   torna al menu (e2e "the main menu leads to the lobby and to the credits",
   `production/qa/evidence/main-menu-2026-12-06.png`, `credits-2026-12-06.png`).
 - **AC-08** — **GIVEN** la classifica, **WHEN** si preme "Nuova partita",
-  **THEN** parte subito una partita con gli stessi giocatori; **WHEN** si preme
+  **THEN** dopo il conto alla rovescia (5g) parte una partita con gli stessi giocatori; **WHEN** si preme
   "Torna alla lobby", **THEN** compare la lobby con la stessa configurazione.
 - **AC-10** *(sospeso il 2026-12-12, ripreso il 2026-12-19 con la colonna "Da un file")* — **GIVEN** il menu principale, **WHEN** si carica un pack derivato
   "Oca corta", **THEN** il titolo è "Open Oca presents" sopra "Oca corta"; la
@@ -333,6 +354,11 @@ riprendere").
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il
   formato).
 
+- **AC-15** — **GIVEN** la lobby in locale, **WHEN** si preme "Gioca", **THEN** per 5
+  secondi si vedono il conto a sinistra e le regole a destra (sul telefono il conto in una
+  riga in alto e le regole sotto, senza uscire dallo schermo a 307 px né col testo al
+  150 %), nessun tasto lo salta, poi parte la partita (e2e `start-countdown.spec.ts`,
+  `ghost.spec.ts`; `start-countdown-*-2026-12-27.png`).
 - **AC-14** — **GIVEN** il sistema che chiede meno movimento e l'opzione su "Come
   il dispositivo", **WHEN** si apre il menu principale, **THEN** sotto "Opzioni" si
   legge "Movimento ridotto: attivo (dal dispositivo)". Con `M` si aggiunge

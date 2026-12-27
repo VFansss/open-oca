@@ -125,7 +125,7 @@ async function challenger(code: string, n: number, name: string, answers: { move
   return runs;
 }
 
-test('one launches a challenge, another plays the same questions once and both are on the leaderboard (GDD 33 AC-01, AC-05, AC-10, AC-13, AC-17)', async ({ browser }) => {
+test('one launches a challenge, another plays the same questions once and both are on the leaderboard (GDD 33 AC-01, AC-05, AC-10, AC-13, AC-17)', { tag: '@ci' }, async ({ browser }) => {
   test.setTimeout(120_000);
   const ada = await browserOf(browser);
   await goto(ada.page, build());
@@ -208,6 +208,32 @@ test('one launches a challenge, another plays the same questions once and both a
   expect([...ada.errors, ...bea.errors]).toEqual([]);
   await ada.ctx.close();
   await bea.ctx.close();
+});
+
+test('a challenge received counts down with its rules first, and the only attempt is used when the match starts (GDD 22 rule 5g, GDD 33 rule 8)', async ({ browser }) => {
+  const ada = await browserOf(browser);
+  await goto(ada.page, build());
+  await toChallengeLobby(ada.page);
+  const link = await launch(ada.page, 'Ada', 'rrrrrrrrrrrr');
+  await ada.ctx.close();
+
+  const { ctx, page, errors } = await browserOf(browser);
+  const started: string[] = [];
+  page.on('request', r => { if (/\/start$/.test(r.url())) started.push(r.url()); });
+  await goto(page, build('&countdown=1', codeOf(link)));
+  await page.locator('.ghost .name').fill('Bea');
+  await page.locator('.ghost .play').click();
+  await expect(page.locator('.countdown .num')).toHaveText('5');
+  await expect(page.locator('.countdown .rules .howto section').first()).toBeVisible();
+  await page.evaluate(() => window.game!.step(60 * 4));
+  expect(started).toEqual([]);
+  expect((await state(page)).scene).toBe('ghost');
+  await page.evaluate(() => window.game!.step(70));
+  await expect.poll(async () => (await state(page)).scene).toBe('play');
+  expect(started).toHaveLength(1);
+  await expect(page.locator('.countdown')).toBeHidden();
+  expect(errors).toEqual([]);
+  await ctx.close();
 });
 
 test('the clock of a question runs in the pause menu, leaving asks twice, and a page closed halfway is an attempt used (GDD 33 AC-04, AC-06)', async ({ browser }) => {

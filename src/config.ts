@@ -1,18 +1,21 @@
-// The one place data/config.json and data/config_timing.json (every time in the game,
-// in one file) are read. The file's keys are snake_case and each
+// The one place data/config.json, data/config_timing.json (every time in the game, in one
+// file) and data/config_sounds.json (the sound effects) are read. The file's keys are snake_case and each
 // tuning value is { value, min, max, step } (.claude/rules/data-files.md); this module
 // maps them once into the camelCase types the code uses. A wire-format boundary.
 
 import raw from '../data/config.json';
 import rawTiming from '../data/config_timing.json';
+import rawSounds from '../data/config_sounds.json';
 import type { AiTuning } from './game/ai';
 import type { GhostLimits } from './game/ghost';
 import type { CoreGroupLooks } from './ui/group-look';
 import type { Timing } from './play/match-controller';
 import { toMinute, type TimeOfDayTuning } from './play/clock';
 import type { PadTuning } from './play/gamepad';
+import type { SoundMoment, SoundTuning } from './play/sounds';
 import type { ClockSetting } from './game/pack';
-import type { SpiralTuning } from './world/world';
+import type { ShotFrequency, ShotKind, ShotRarity } from './play/camera-shots';
+import type { ShotBounds, ShotShape, SpiralTuning } from './world/world';
 
 /** A tuning value as stored in config.json. */
 export interface Tunable { value: number; min: number; max: number; step: number }
@@ -86,7 +89,7 @@ export interface NetworkTuning {
    * 2026-12-14); 0 turns it off: the card waits for the OK as offline.
    */
   cardSecondsOnline: number;
-  /** Online, the countdown between the host's "Start" and the match, on every screen (0: none). */
+  /** The countdown with the rules between "Play" and the match, offline and on every screen of a room (0: none). */
   startCountdownSeconds: number;
   /** The countdown on every screen before a match paused for everyone goes on (GDD 28 rule 7; 0: none). */
   resumeSeconds: number;
@@ -139,6 +142,8 @@ export interface GameConfig {
   screenTiming: ScreenTiming;
   layout: SpiralTuning;
   camera: CameraTuning;
+  /** The camera's close looks in slow motion (GDD 18 rule 10). */
+  cameraShots: CameraShotsConfig;
   feedback: FeedbackTuning;
   statue: StatueTuning;
   /** How many attributes a player's row shows before the rest folds into "+N". */
@@ -151,6 +156,8 @@ export interface GameConfig {
   accessibility: AccessibilityConfig;
   /** How a gamepad feels (GDD 24 rule 7). */
   gamepad: PadTuning;
+  /** The sound effects: each moment's files and volume (GDD 23 rule 10). */
+  sounds: SoundTuning;
 }
 
 /** The accessibility options (GDD 24): the choices offered and the colour-blind palette. */
@@ -165,11 +172,23 @@ export interface AccessibilityConfig {
   colorblindVariantInk: string;
 }
 
+/** The camera's shots: how rare, within what bounds, and the shape of each (GDD 18 rule 10). */
+export interface CameraShotsConfig {
+  rarity: Record<Exclude<ShotFrequency, 'off'>, ShotRarity>;
+  bounds: ShotBounds;
+  /** A jump back of at least this share of the board is a setback. */
+  setbackShare: number;
+  /** The hops at the end of the winning walk that the shot shows. */
+  finishHops: number;
+  kinds: Record<ShotKind, ShotShape>;
+}
+
 type Raw = typeof raw;
 type RawTiming = typeof rawTiming;
+type RawSounds = typeof rawSounds;
 
 /** Maps the raw file into a GameConfig. Exported so tests can map a modified copy. */
-export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
+export function mapConfig(r: Raw, rt: RawTiming = rawTiming, rs: RawSounds = rawSounds): GameConfig {
   const t = rt.match, sc = rt.screen, c = r.camera;
   return {
     seed: r.seed,
@@ -188,6 +207,10 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       minutes: r.time_of_day.minutes,
     },
     volume: r.volume.value,
+    sounds: {
+      minGapSeconds: rs.min_gap_seconds.value,
+      moments: Object.fromEntries(Object.entries(rs.moments).map(([m, s]) => [m, { files: s.files, volume: s.volume.value }])) as Record<SoundMoment, { files: string[]; volume: number }>,
+    },
     musicVolume: r.music_volume.value,
     sfxVolume: r.sfx_volume.value,
     aiCount: r.ai_count,
@@ -224,6 +247,13 @@ export function mapConfig(r: Raw, rt: RawTiming = rawTiming): GameConfig {
       trackBannerSlideSeconds: sc.track_banner_slide_seconds.value, trackBannerHoldSeconds: sc.track_banner_hold_seconds.value,
     },
     layout: { spacing: r.layout.spacing.value, ringGap: r.layout.ring_gap.value, innerRadius: r.layout.inner_radius.value },
+    cameraShots: {
+      rarity: { rare: { chance: r.camera_shots.rare.chance.value, gapSeconds: r.camera_shots.rare.gap_seconds.value }, often: { chance: r.camera_shots.often.chance.value, gapSeconds: r.camera_shots.often.gap_seconds.value } },
+      bounds: { inSeconds: r.camera_shots.in_seconds.value, outSeconds: r.camera_shots.out_seconds.value, edge: r.camera_shots.edge.value, viewReach: r.camera_shots.view_reach.value },
+      setbackShare: r.camera_shots.setback_share.value,
+      finishHops: r.camera_shots.finish_hops.value,
+      kinds: Object.fromEntries(Object.entries(r.camera_shots.kinds).map(([k, s]) => [k, { seconds: s.seconds.value, slow: s.slow.value, distance: s.distance.value, height: s.height.value, turn: s.turn.value }])) as Record<ShotKind, ShotShape>,
+    },
     camera: {
       fov: c.fov.value, distance: c.distance.value, height: c.height.value, follow: c.follow.value,
       dragSpeed: c.drag_speed.value, offFocus: c.off_focus.value,
