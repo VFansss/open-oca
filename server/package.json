@@ -10,6 +10,7 @@
   },
   "scripts": {
     "typecheck": "wrangler types src/cloudflare/worker-configuration.d.ts && tsc --noEmit && tsc -p tsconfig.bun.json --noEmit && tsc -p tsconfig.cloudflare.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "typecheck:core": "tsc --noEmit && tsc -p tsconfig.bun.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
     "test": "vitest run",
     "test:cloudflare": "vitest run --config vitest.cloudflare.config.ts",
     "start": "bun src/bun/main.ts",

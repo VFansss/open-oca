@@ -20,7 +20,7 @@ config.json      limits and monitor settings (GDD 6 tuning knobs)
 | | |
 |---|---|
 | `npm test` | core and Bun adapter (needs `bun` on the PATH) |
-| `npm run test:cloudflare` | the shared scenario against `wrangler dev` (local, no account) |
+| `npm run test:cloudflare` | the shared scenario against `wrangler dev` (local, no account); not in the CI: run it with `npm run typecheck` before a deploy |
 | `npm run typecheck` | core, Bun, Cloudflare and tests |
 | `npm run dev:bun` | Bun server on `http://127.0.0.1:8787`, restarted on each change; settings from `.env` |
 | `npm run dev:cloudflare` | `wrangler dev`, settings from `.dev.vars` |

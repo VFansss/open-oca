@@ -53,6 +53,7 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 
 ### Controlli automatici
 - [x] **(Claude)** A ogni pull request anche i test del server e 15 test del browser (`npm run test:ci`), che bloccano la pubblicazione (2026-12-27)
+- [-] I test che usano gli strumenti di Cloudflare: fuori dalla CI, si lanciano a mano prima di ripubblicare il server (utente, 2026-12-27)
 - [x] **(Claude)** Verdi anche su GitHub, sulla pull request #12 (2026-12-27)
 
 ### Chiusura
