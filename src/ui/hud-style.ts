@@ -260,8 +260,8 @@ export const HUD_CSS = `
 /* A panel taller than the screen (a short, wide handheld) scrolls with the screen, from its top. */
 .screen { overflow-y: auto; align-items: safe center; overscroll-behavior: contain; }
 .screen > .panel { flex-shrink: 0; margin: 12px 0; }
-/* The room over the match covers the players' YOU and NOW too, as the menus do (2026-12-26). */
-.screen:has(> .panel.overmatch) { z-index: 5; }
+/* The room and the options over the match cover the YOU and NOW tags and the event log too, as the menus do. */
+.screen:has(> .panel.overmatch), .screen:has(> .optionspanel) { z-index: 5; }
 .panel { background: var(--panel); border-radius: 22px; padding: 26px 32px; text-align: center; box-shadow: 0 14px 40px rgba(70,55,60,.3); width: min(440px, calc(var(--vw) - 32px)); }
 .panel h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; color: var(--ink2); }
 /* The pack corner sits apart from the menu entries, at least one button's height below them. */
@@ -273,6 +273,13 @@ export const HUD_CSS = `
 .panel .help { font-size: 12px; color: var(--faint); margin: 14px 0 0; }
 .lobby { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(var(--vw) - 24px)); }
 .lobby { padding: 16px 24px; box-sizing: border-box; }
+/* A framed screen that is no lobby: the same measures, and words that start at the left. */
+.framed:not(.lobby) { max-height: calc(100vh / var(--text-scale, 1) - 24px); max-height: calc(100dvh / var(--text-scale, 1) - 24px); overflow-y: auto; width: min(880px, calc(var(--vw) - 24px)); padding: 16px 24px; box-sizing: border-box; font-size: 15px; text-align: left; }
+.framed:not(.lobby) h2 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+.framed:is(:not(.lobby), .ghost) :is(.entry, .primary) { font: 700 16px/1.15 var(--font); border-radius: 999px; }
+.framed:is(:not(.lobby), .ghost) .primary { font-weight: 800; }
+.framed:not(.lobby) .sub { margin: 2px 0 12px; color: var(--ink2); line-height: 1.4; }
+.framed:not(.lobby) > .help { margin: 12px 0 0; text-align: left; }
 .lobby h1 { font-size: 28px; margin: 0 0 12px; }
 /* Two columns on a wide screen: players left, match options right; stacked on a phone (request of 2026-12-06). */
 .lobby .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; text-align: left; }
@@ -313,18 +320,18 @@ export const HUD_CSS = `
 }
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
 .lobby .startrow, .results .startrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
-/* The first step and the lobby (GDD 31 rule 1c): "Back" at the top left and "Next" or "Play" at the bottom
-   right, in two bars that stay while the middle scrolls. A control the focus reaches stops clear of them. */
-.lobby:has(> .pinned) { padding-top: 0; padding-bottom: 0; scroll-padding: 72px 0 84px; }
+/* The frame of every menu but the main one (GDD 22 rule 5h): "Back" at the top left and, where the screen has a
+   step forward, its button at the bottom right, in two bars that stay while the middle scrolls. A control the focus reaches stops clear of them. */
+.framed:has(> .pinned) { padding-top: 0; padding-bottom: 0; scroll-padding: 72px 0 84px; }
 /* With no bar at the bottom (the online room, for a guest or over the match) the panel keeps its foot. */
-.lobby:has(> .pinned):not(:has(> .startrow.pinned)) { padding-bottom: 20px; scroll-padding-bottom: 12px; }
-.lobby > .pinned { position: sticky; z-index: 2; display: flex; align-items: center; margin: 0 -24px; padding: 10px 24px; background: var(--panel); }
-.lobby > .topbar { top: 0; gap: 8px 14px; margin-bottom: 4px; }
-.lobby > .topbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.15; text-align: left; text-wrap: balance; }
-.lobby > .startrow.pinned { bottom: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 18px; margin-top: 10px; }
-.lobby > .startrow.pinned .help { flex: 1; margin: 0; text-align: left; }
-.lobby > .startrow.pinned .need { color: var(--ink); font-weight: 600; }
-.lobby > .startrow.pinned .primary { flex: none; min-width: 150px; min-height: 48px; font-size: 20px; font-weight: 700; }
+.framed:has(> .pinned):not(:has(> .startrow.pinned)) { padding-bottom: 20px; scroll-padding-bottom: 12px; }
+.framed > .pinned { position: sticky; z-index: 2; display: flex; align-items: center; margin: 0 -24px; padding: 10px 24px; background: var(--panel); }
+.framed > .topbar { top: 0; gap: 8px 14px; margin-bottom: 4px; }
+.framed > .topbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.15; text-align: left; text-wrap: balance; }
+.framed > .startrow.pinned { bottom: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 18px; margin-top: 10px; }
+.framed > .startrow.pinned .help { flex: 1; margin: 0; text-align: left; }
+.framed > .startrow.pinned .need { color: var(--ink); font-weight: 600; }
+.framed > .startrow.pinned .primary { flex: none; max-width: 100%; min-width: 150px; min-height: 48px; font-size: 20px; font-weight: 700; }
 .backbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 10px; }
 .topbar .backbtn { font-size: 16px; font-weight: 700; }
 .backbtn svg { width: 22px; height: 22px; display: block; flex: none; }
@@ -332,25 +339,29 @@ export const HUD_CSS = `
 .topbar > :is(.uitoggle, .fsbtn.corner, .musicbtn) { position: static; flex: none; }
 .topbar > .musicbtn { order: 1; } .topbar > .uitoggle { order: 2; } .topbar > .fsbtn { order: 3; }
 @media (max-width: 640px) {
-  .lobby > .pinned { margin: 0 -16px; padding: 8px 16px; }
-  .lobby:has(> .pinned) { padding-left: 16px; padding-right: 16px; }
-  .lobby > .topbar h1 { font-size: 21px; }
+  .framed > .pinned { margin: 0 -16px; padding: 8px 16px; }
+  .framed:has(> .pinned) { padding-left: 16px; padding-right: 16px; }
+  .framed > .topbar h1 { font-size: 21px; }
   /* A round arrow, as the corner's buttons; its word stays as the button's name. */
   .topbar .backbtn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
   .topbar .backbtn span { display: none; }
-  .lobby > .topbar:has(> .uitoggle) { flex-wrap: wrap; }
+  .framed > .topbar:has(> .uitoggle) { flex-wrap: wrap; }
   .topbar:has(> .uitoggle) > .musicbtn { margin-left: auto; }
   .topbar:has(> .uitoggle) > h1 { order: 4; flex-basis: 100%; }
   /* The keys' line would take the room of the button: only a controller's shows, over it. */
   .hud:not([data-pad]) .startrow.pinned .help:not(.need) { display: none; }
-  .hud[data-pad] .lobby > .startrow.pinned:has(.help:not(.need)) { flex-direction: column; align-items: stretch; gap: 6px; }
-  .lobby > .startrow.pinned .primary { align-self: flex-end; }
+  .hud[data-pad] .framed > .startrow.pinned:has(.help:not(.need)) { flex-direction: column; align-items: stretch; gap: 6px; }
+  .framed > .startrow.pinned .primary { align-self: flex-end; }
 }
-@media (hover: none) and (pointer: coarse) { .hud:not([data-pad]) .startrow.pinned .help:not(.need) { display: none; } }
+/* A finger has no keys: the lines that name them go, and the key's name on a button. */
+@media (hover: none) and (pointer: coarse) {
+  .hud:not([data-pad]) .help:has(> .bykeys) { display: none; }
+  .hud :is(.ok, .skip, .optionspanel .mute) kbd { display: none; }
+}
 @media (max-height: 480px) and (orientation: landscape) {
-  .lobby > .pinned { margin: 0 -22px; padding: 6px 22px; }
-  .lobby:has(> .pinned) { padding-left: 22px; padding-right: 22px; scroll-padding: 60px 0 66px; }
-  .lobby > .topbar h1 { font-size: 22px; }
+  .framed > .pinned { margin: 0 -22px; padding: 6px 22px; }
+  .framed:has(> .pinned) { padding-left: 22px; padding-right: 22px; scroll-padding: 60px 0 66px; }
+  .framed > .topbar h1 { font-size: 22px; }
 }
 /* The sun/moon switch, top right of the main and pause menus (GDD 32 rule 8). */
 .panel { position: relative; }
@@ -379,39 +390,29 @@ export const HUD_CSS = `
 .mainmenu .menunotes.hidden { display: none; }
 .panel .version { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
 .mainmenu .version { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.creditspanel { text-align: left; width: min(820px, calc(var(--vw) - 32px)); }
 .creditspanel .sounds a { color: inherit; }
 .creditspanel a { overflow-wrap: anywhere; } /* a long address stays in its column (BUG-018) */
 .creditspanel .creditcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; }
 .creditspanel section { min-width: 0; }
-.creditspanel section h3 { margin: 4px 0 6px; font-size: 18px; color: var(--ink); }
-.creditspanel section.pack { border-left: 1px dashed var(--line2); padding-left: 24px; }
+.creditspanel section.pack { border-left: 1px solid var(--line2); padding-left: 24px; }
 .creditspanel .packname small, .creditspanel .license, .creditspanel .authors { color: var(--ink2); font-size: 14px; }
 .creditspanel .about { line-height: 1.5; color: var(--ink); }
-.creditspanel h4 { margin: 12px 0 4px; font-size: 15px; }
-.creditspanel section.soundtrack { grid-column: 1 / -1; border-top: 1px dashed var(--line2); }
-.creditspanel section.soundtrack h4 { margin-top: 8px; }
+.creditspanel section.soundtrack { grid-column: 1 / -1; border-top: 1px solid var(--line2); padding-top: 12px; }
 .creditspanel section.soundtrack ul.music { columns: 2; column-gap: 32px; }
 .creditspanel section.soundtrack li { break-inside: avoid; margin-bottom: 3px; }
 @media (max-width: 700px) {
   .creditspanel .creditcols { grid-template-columns: minmax(0, 1fr); }
   .creditspanel section.soundtrack ul.music { columns: 1; }
-  .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line2); padding-top: 10px; }
+  .creditspanel section.pack { border-left: 0; padding-left: 0; border-top: 1px solid var(--line2); padding-top: 12px; }
 }
-.creditspanel h2 { text-align: center; }
 .creditspanel .readme { line-height: 1.5; color: var(--ink); }
 .creditspanel a.source { font-weight: 700; color: #7a55c8; font-size: 17px; }
 .creditspanel small { color: var(--faint); word-break: break-all; }
-.creditspanel .back { display: block; margin: 14px auto 0; }
-.creditspanel .help { text-align: center; }
-.loadpackpanel { width: min(760px, calc(var(--vw) - 32px)); text-align: center; }
-.loadpackpanel .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; text-align: left; }
-.loadpackpanel section { border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
-.loadpackpanel h3 { margin: 0 0 6px; font-size: 16px; }
+.loadpackpanel .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 4px 0; }
+.loadpackpanel section { border: 2px solid var(--line2); border-radius: 14px; padding: 12px 14px; background: var(--field); }
 .loadpackpanel .soon { font-size: 12px; font-weight: 600; color: var(--faint); white-space: nowrap; }
 .loadpackpanel p { line-height: 1.45; color: var(--ink2); margin: 0 0 8px; }
 .loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
-.loadpackpanel .back { display: block; margin: 4px auto 0; }
 /* GDD 31 rule 6b: the seat's pawn opens the look panel; colours and figures another seat holds are greyed out. */
 .lobby .seat .look { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; line-height: 0; pointer-events: auto; }
 .lobby .seat .look .pencil { position: absolute; right: -5px; bottom: -5px; width: 19px; height: 19px; border: 2px solid var(--surface); border-radius: 50%; }
@@ -593,24 +594,29 @@ export const HUD_CSS = `
 .musicmute:hover { background: var(--hover); }
 .musicmute[aria-pressed="true"] { opacity: .7; }
 
-/* "Opzioni" (GDD 23 rule 6): one row per volume, the mute under them. */
-.optionspanel { text-align: left; }
-.optionspanel h2 { text-align: center; }
-.optionspanel h3 { margin: 4px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-.optionspanel h3.lang { display: flex; align-items: center; gap: 6px; }
-.optionspanel h3.lang svg { flex: none; width: 18px; height: 18px; }
-.optionspanel .langpick { margin-bottom: 14px; }
+/* "Opzioni" (GDD 23 rule 6): one row per volume, the mute under them; two columns where they fit. */
+.optionspanel .optcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+.optionspanel section { padding: 0 0 12px; }
+.optionspanel section + section { border-top: 1px solid var(--line2); padding-top: 12px; }
+@media (max-width: 700px) {
+  .optionspanel .optcols { grid-template-columns: minmax(0, 1fr); }
+  .optionspanel .optcol + .optcol { border-top: 1px solid var(--line2); padding-top: 12px; }
+}
+/* With a pad left and right change a value, so nothing lies beside anything: one column, all of it reached going down. */
+.hud[data-pad] .optionspanel { width: min(560px, calc(var(--vw) - 24px)); }
+.hud[data-pad] .optionspanel .optcols { grid-template-columns: minmax(0, 1fr); }
+.hud[data-pad] .optionspanel .optcol + .optcol { border-top: 1px solid var(--line2); padding-top: 12px; }
+.optionspanel h2.lang { display: flex; align-items: center; gap: 7px; }
+.optionspanel h2.lang svg { flex: none; width: 20px; height: 20px; }
 .optionspanel .vol { display: grid; grid-template-columns: 9.5em 1fr 3.5em; align-items: center; gap: 10px; min-height: 44px; }
 .optionspanel .vol input { width: 100%; accent-color: var(--accent-edge); pointer-events: auto; }
 .optionspanel .vol output { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
-.optionspanel .mute { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 14px; }
+.optionspanel .mute { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 0; }
 .optionspanel .mute input { width: 20px; height: 20px; accent-color: var(--accent-edge); }
 .optionspanel .mute kbd { margin-left: auto; }
-.optionspanel .back { display: block; margin: 0 auto; }
 .optionspanel .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 6px; }
 .optionspanel .toggle input { flex: none; width: 20px; height: 20px; accent-color: var(--accent-edge); }
 .optionspanel .toggle small { display: block; font-size: 12px; color: var(--muted); }
-.optionspanel .toggle + h3 { margin-top: 18px; }
 
 /* The frame-rate display (GDD 27 rule 12): top right on a wide screen (nothing is there),
    under the pause button on a phone; small, never in the way of a tap. */
@@ -653,8 +659,7 @@ export const HUD_CSS = `
 .optionspanel .padseen { font-size: 13px; color: var(--muted); }
 .optionspanel .padseen p { margin: 0 0 4px; overflow-wrap: anywhere; }
 .optionspanel .padseen .padwarn { color: var(--ink); font-weight: 600; }
-.optionspanel .padlegend { list-style: none; margin: 10px 0 14px; padding: 0; }
+.optionspanel .padlegend { list-style: none; margin: 10px 0 0; padding: 0; }
 .hud[data-pad] .optionspanel .padlegend { display: grid; gap: 6px; }
 .optionspanel .padlegend .pad { margin-right: 6px; }
-.optionspanel { max-height: calc(100vh / var(--text-scale, 1) - 32px); max-height: calc(100dvh / var(--text-scale, 1) - 32px); overflow-y: auto; }
 `;

@@ -112,7 +112,7 @@ telefono):
 - **Da un link** (`?pack=https://…` nell'indirizzo della pagina, con un
   esempio): dice "(in arrivo)", senza pulsanti né campi.
 
-Sotto, "Indietro"; Esc torna al menu, come nei crediti.
+Esc torna al menu, come nei crediti.
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
 Partita locale, il primo passo (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
@@ -157,6 +157,20 @@ partita:
 - **In pausa** si legge che l'orologio di una domanda aperta non si ferma; il primo tocco su
   "Torna al menu principale" dice che cosa si perde, il secondo esce.
 
+**5h. La cornice dei menu** (richieste dell'utente del 2026-12-27 e 2026-12-28). Ogni
+menu tranne il principale ha la stessa cornice, nel carattere del menu principale:
+- **in alto a sinistra "Indietro"**, poi il titolo; su uno schermo stretto (≤ 640 px)
+  "Indietro" è una freccia tonda;
+- **in basso a destra il passo avanti**, dove c'è: Avanti, Gioca, Crea una stanza,
+  Gioca di una sfida ricevuta;
+- le due barre **restano in vista** mentre il resto scorre.
+
+Vale per primo passo, lobby, stanza, Gioca online, Stanze pubbliche, Opzioni, Carica un
+pack, Crediti, sfida ricevuta e Le tue sfide. Le Opzioni sono su due colonne da 701 px;
+con un gamepad in uso restano una colonna sola, perché destra e sinistra cambiano i
+valori. Aperte dalla pausa coprono tutto il tavolo, registro degli eventi compreso. A chi
+tocca lo schermo le righe che nominano i tasti non si mostrano.
+
 **5g. Il conto alla rovescia** (utente, 2026-12-27: "un po' di stacco prima di
 cominciare", e le regole sotto gli occhi di tutti). Prima di **ogni** partita, in
 locale e online: "Gioca", "Nuova partita", la partita dopo di una playlist, una
@@ -191,7 +205,7 @@ il link al codice sorgente (`config.json` `source_url`, oggi
 https://github.com/VFansss/open-oca, aperto in una nuova scheda), "Fatto con
 three.js e Vite", la versione del gioco. A destra **il pack in uso**: nome e
 versione, autori, descrizione, licenza e "Colonna sonora" (ogni traccia del
-pack con artista, licenza e link, GDD 23 regola 8). Sotto, "Indietro". Tasti:
+pack con artista, licenza e link, GDD 23 regola 8). Tasti:
 `Esc` o Invio = menu principale.
 
 **5d. Opzioni** (2026-12-07). Pannello "Opzioni". Per prima la sezione "Lingua" (2026-12-26):
@@ -382,6 +396,11 @@ riprendere").
   della barra; **WHEN** il gioco è pronto, **THEN** la schermata se ne va;
   **GIVEN** il file del gioco che manca, **THEN** lo dice e "Riprova" lo ricarica
   (e2e `loading.spec.ts`, `loading-*-2026-12-28.png`).
+- **AC-18** — **GIVEN** Opzioni, Crediti, Carica un pack, Gioca online e Stanze pubbliche in
+  italiano a 307, 390, 854×480 e 1440 px, **WHEN** si scorre dall'inizio alla fine, **THEN**
+  "Indietro" resta in alto a sinistra e "Crea una stanza" in basso a destra, niente esce dai
+  lati, e chi tocca lo schermo non legge nomi di tasti; aperte dalla pausa, niente copre un
+  comando delle Opzioni *(e2e `framed-menus.spec.ts`; screenshot `framed-*-2026-12-28.png`)*;
 - **AC-16** — **GIVEN** il menu principale su 412×915, 307×664, 854×480 e
   1440×900, in italiano, **THEN** il coperchio mostra la foto del tavolo, tutti i
   pulsanti sono sullo schermo (56 px i due principali, 44 gli altri), gli

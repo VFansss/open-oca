@@ -4,7 +4,7 @@
 // Rulesets, one of them always chosen. Display only: main.ts keeps the choice and takes the photos.
 
 import type { Translator } from '../game/i18n';
-import { backButton } from './icons';
+import { topBar } from './icons';
 import { keyText } from './pad-glyphs';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
@@ -97,8 +97,8 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
     ? html`<span class="matches"><small>${p.how}</small>${p.matches.map(m => html`<span class="match">${m}</span>`)}</span>` : ''))) : ''}</li>`
     : '';
   setHtml(screen, html`
-    <div class="panel lobby picker">
-      <header class="topbar pinned">${backButton(t('back'))}<h1>${t(view.online ? 'pick_title_online' : 'pick_title')}</h1></header>
+    <div class="panel lobby framed picker">
+      ${topBar(t('back'), t(view.online ? 'pick_title_online' : 'pick_title'))}
       <ul class="pick-list" style="--rows:${view.modes.length + (view.playlists.length ? 1 : 0)}" aria-label="${t('pick_choose')}">${modes}${lists}</ul>
       <footer class="startrow pinned">
         <p class="help">${keyText(t('pick_help'), t('pick_help_pad'))}</p>
@@ -137,10 +137,10 @@ export function showPicker(screen: HTMLElement, tr: Translator, view: PickerView
 
 /** The picker's styles. */
 export const PICKER_CSS = `
-/* The look of the first step and of the lobby: Nunito, as the main menu, unless the pack's theme brings its own font. */
-.panel.lobby { --font: var(--menu-font, "Nunito", system-ui, "Segoe UI", sans-serif); font-family: var(--font); }
-.lobby .topbar h1 { font-weight: 800; }
-.lobby .topbar .backbtn, .lobby .startrow .primary { font-family: var(--font); font-weight: 800; border-radius: 999px; }
+/* The look of the framed menus: Nunito, as the main menu, unless the pack's theme brings its own font. */
+.panel:is(.framed, .lobby) { --font: var(--menu-font, "Nunito", system-ui, "Segoe UI", sans-serif); font-family: var(--font); }
+.framed .topbar h1 { font-weight: 800; }
+.framed .topbar .backbtn, .framed .startrow .primary { font-family: var(--font); font-weight: 800; border-radius: 999px; }
 .kindtag { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1.5px solid currentColor; }
 .lobby .kindtag.coop { color: #2b7244; }
 .lobby .kindtag.pvp { color: #9a3b2e; }
@@ -204,11 +204,11 @@ export const PICKER_CSS = `
   .picker .pick-sheet > .tablepic { height: 92px; margin-bottom: 8px; }
 }
 /* minmax(0, …): a plain 1fr is never narrower than the code field, and on a narrow phone the boxes left the panel (BUG-018). */
-.online-entry .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; text-align: left; }
+.online-entry .ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 14px 0 4px; }
 .online-entry .ways section { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.online-entry .ways h3 { margin: 0; font-size: 17px; }
+.online-entry .ways h2 { margin: 0; }
 .online-entry .ways p { margin: 0; color: var(--ink2); font-size: 14px; }
-.online-entry input { font: 600 16px system-ui, sans-serif; border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px 10px; min-width: 0; box-sizing: border-box; pointer-events: auto; }
+.online-entry input { min-height: 44px; font: 600 16px var(--font); border: 2px solid var(--line2); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px 10px; min-width: 0; box-sizing: border-box; pointer-events: auto; }
 .online-entry input::placeholder { color: var(--muted); font-weight: 400; }
 .online-entry input:focus-visible { outline: 3px solid var(--accent-edge); outline-offset: 1px; }
 .online-entry .invite { font-family: ui-monospace, monospace; letter-spacing: 1px; }
@@ -217,15 +217,12 @@ export const PICKER_CSS = `
 .online-entry .netstatus.up::before { background: #3f9b5a; }
 .online-entry .netstatus.down { color: #b23a48; }
 .online-entry .netstatus.down::before { background: #b23a48; }
-.online-entry .namerow { display: flex; align-items: center; gap: 10px; margin-top: 12px; text-align: left; }
+.online-entry .namerow { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .online-entry .namerow span { font-weight: 700; white-space: nowrap; }
 .online-entry .namerow input { flex: 1; }
 .online-entry .ways .soon { opacity: .6; }
 .online-entry .ways section .entry, .online-entry .ways section .primary { margin-top: auto; }
-.online-entry .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin: 4px 0 12px; }
-.online-entry .or::before, .online-entry .or::after { content: ''; flex: 1; border-top: 2px solid var(--line2); }
-.online-entry .createrow { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 14px; }
-.online-entry .createrow p { margin: 0; color: var(--ink2); font-size: 14px; }
+.online-entry .createwords { margin: 12px 0 0; text-align: right; text-wrap: balance; color: var(--ink2); font-size: 14px; line-height: 1.35; }
 .online-entry .bad { color: #b23a48; font-weight: 700; margin: 0; }
 /* What is about to be played (GDD 31 rule 1b): its table's photo, its name, the pack; "Change" beside it. */
 .lobby .chosenrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 8px 12px; margin-bottom: 14px; text-align: left; }
@@ -296,32 +293,30 @@ export function setNetStatus(screen: HTMLElement, tr: Translator, v: NetStatusVi
 export function showOnlineEntry(screen: HTMLElement, tr: Translator, name: string, on: OnlineEntryHandlers): void {
   const t = tr.t.bind(tr);
   setHtml(screen, html`
-    <div class="panel online-entry">
-      <h2>${t('online_title')}</h2>
+    <div class="panel framed online-entry">
+      ${topBar(t('back'), t('online_title'))}
       <p class="netstatus checking" role="status" aria-live="polite">${t('online_checking')}</p>
       <label class="namerow"><span>${t('join_name')}</span>
         <input class="myname" maxlength="16" autocomplete="nickname" value="${name}" placeholder="${t('join_name_hint')}"></label>
       <p class="bad noname hidden" role="alert">${t('online_name_needed')}</p>
       <div class="ways">
         <section class="lobbies">
-          <h3>${t('online_lobbies')}</h3>
+          <h2>${t('online_lobbies')}</h2>
           <p>${t('online_lobbies_desc')}</p>
           <button class="entry open-lobbies">${t('online_lobbies_open')}</button>
         </section>
         <section class="join">
-          <h3>${t('online_join')}</h3>
+          <h2>${t('online_join')}</h2>
           <p>${t('online_join_desc')}</p>
           <input class="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('online_invite')}" aria-label="${t('online_invite')}">
           <p class="bad badcode hidden" role="alert">${t('join_bad_invite')}</p>
           <button class="entry join-room">${t('join_go')}</button>
         </section>
       </div>
-      <div class="or">${t('online_or')}</div>
-      <div class="createrow">
+      <p class="createwords">${t('online_create_desc')}</p>
+      <footer class="startrow pinned">
         <button class="primary create-room">${t('online_create')}</button>
-        <p>${t('online_create_desc')}</p>
-      </div>
-      <button class="entry back">${t('back')}</button>
+      </footer>
     </div>`);
   const q = <T extends HTMLElement>(sel: string): T => screen.querySelector<T>(`.online-entry ${sel}`)!;
   const nameField = q<HTMLInputElement>('.myname'), code = q<HTMLInputElement>('.invite');

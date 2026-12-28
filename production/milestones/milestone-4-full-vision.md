@@ -27,6 +27,8 @@ vuole, pack della community da caricare con un link.
 - [x] **(tu)** Aspetto della scelta modalità: l'elenco che si apre, tra quattro prove (2026-12-27)
 - [x] **(Claude)** Scelta modalità come elenco che si apre, con le foto dei tavoli scattate dal gioco, e lobby rinnovata nello stesso stile (GDD 31 regola 1b, AC-20–22, AC-34)
 - [x] **(tu)** Scelta modalità e lobby nuove provate sul Nord 2: fluide, le foto arrivano in un paio di secondi (2026-12-28)
+- [x] **(Claude)** Opzioni, Crediti, Carica un pack, Gioca online, Stanze pubbliche e sfide con la stessa cornice: Indietro in alto a sinistra, il passo avanti in basso a destra (GDD 22 regola 5h; richiesta dell'utente 2026-12-28)
+- [ ] **(tu)** Gli altri menu nel nuovo stile convincono sul telefono
 - [x] **(Claude)** Dalla stessa prova: Corsa notturna dalle 17:00 alle 23:30 in 4 minuti (comincia di giorno); sul telefono il messaggio di una casella dice sotto cosa fa (GDD 21 regola 7)
 - [ ] **(Claude)** Direzione applicata alle parti comuni (caratteri, spazi, pulsanti, pannelli, carte), sui nove temi, di giorno e di notte
 - [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
