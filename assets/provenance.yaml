@@ -787,3 +787,17 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-28
   ships: true
+- path: assets/openoca/miniatures/bridge-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
