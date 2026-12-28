@@ -166,10 +166,10 @@ export function packFigures(pack: Pack): Promise<(THREE.Group | null)[]> {
   if (cache) void cache.figures.then(freeFigures);
   const figures = Promise.all(pack.figures.map(async f => {
     const bytes = pack.file(f.model);
-    if (!bytes) return null;
+    if (!(bytes instanceof Uint8Array)) return null;
     try {
       const mask = f.tint && f.tintMask ? pack.file(f.tintMask) : undefined;
-      return await buildFigure(bytes, f.tint && mask ? { color: f.tint, mask: await maskTexture(mask) } : undefined);
+      return await buildFigure(bytes, f.tint && mask instanceof Uint8Array ? { color: f.tint, mask: await maskTexture(mask) } : undefined);
     } catch (err) {
       console.warn(`figure ${f.id}:`, err);
       return null;

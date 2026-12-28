@@ -164,7 +164,7 @@ export type LogBody =
   | { type: 'loopStarted'; kind: LoopKind; subject: string | null; group?: string }
   | { type: 'loopSuspended'; suspended: number }
   | { type: 'loopResumed'; resumed: number }
-  | { type: 'loopDropped'; dropped: number; reason: 'actor_gone' | 'no_subject' | 'idle_question' }
+  | { type: 'loopDropped'; dropped: number; reason: 'actor_gone' | 'no_subject' | 'idle_question' | 'actor_held' }
   | { type: 'loopEnded' }
   | { type: 'eventDrawn'; group: string; eventId: string; index: number; subject: string | null }
   /** `resting`: on a hand of cards, the options its player cannot use now (GDD 36 rule 5). */
@@ -197,6 +197,10 @@ export type LogBody =
   | { type: 'answered'; playerId: string; questionId: string; index: number | null; correct: boolean }
   /** GDD 35 rule 7: an actor's presence, the chance drawn in its window, and the event it planned. */
   | { type: 'actorPresence'; actor: string; presence: number; fired: boolean; launched: number | null }
+  /** GDD 35 rule 6b: an actor is held; `left`: the moves it will miss. */
+  | { type: 'actorHeld'; actor: string; left: number }
+  /** GDD 35 rule 6b: a held actor's move came and did nothing; `left`: the moves it still misses. */
+  | { type: 'actorMissed'; actor: string; left: number }
   /** GDD 35 rule 15: a tile changed state (`ok`: healthy again). */
   | { type: 'tileState'; tile: number; state: TileState | 'ok' }
   /** GDD 36 rule 4: a card's roll: the die, the damage dealt, the steps to walk, and whether fury made it harder. */

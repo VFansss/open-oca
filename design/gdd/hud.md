@@ -58,6 +58,10 @@ sinistra sul telefono (dove la lista sta a destra).
   schermo (0,35 s; fermo con il movimento ridotto). Sulla riga di "Tu" si
   appoggia sopra "Tu", un po' più in alto e di lato: si leggono tutti e due, ed
   è il tuo turno.
+Le due etichette stanno sopra le righe e **sotto** tutto ciò che compare sul
+tavolo: dado, messaggi e carte (playtest del 2026-12-28; per la carta già dal
+2026-12-25).
+
 Contrasto forte in ogni tema: "Tu" chiaro con bordo scuro, "Ora" scuro con testo
 chiaro.
 
@@ -105,7 +109,10 @@ leggere **senza "Avanti" né "OK"**, uguale per tutti: la barra si riempie in
 
 **7. Il messaggio.** Una riga per gli eventi che la meritano ("Bruna tira 4",
 "Oca: Bruna avanza di 4, fino alla casella 13"), da `describe.ts` con i testi
-della tabella (GDD 5). Dura `toast_seconds`; quello del tiro `roll_seconds +
+della tabella (GDD 5). Dove la riga è corta (telefono, o righe brevi) una casella
+speciale ha **sotto il nome la sua descrizione**, cioè cosa fa: "Alex · Gabbiano" /
+"Il gabbiano ti porta avanti di nuovo dello stesso numero." (prova dell'utente del
+2026-12-28). Dura `toast_seconds`; quello del tiro `roll_seconds +
 roll_toast_extra_seconds`.
 
 **7b. Il registro eventi** (playtest del 2026-12-14). Su desktop e tablet le

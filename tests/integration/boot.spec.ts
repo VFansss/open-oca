@@ -101,14 +101,18 @@ for (const [name, size, sideBySide] of [['desktop', { width: 1280, height: 720 }
     await open(page, 'manual=1&cheap=1');
     const players = (await page.locator('.lobby .players-col').boundingBox())!;
     const options = (await page.locator('.lobby .options-col').boundingBox())!;
-    const start = (await page.locator('.lobby .startrow').boundingBox())!;
     if (sideBySide) {
       expect(options.x).toBeGreaterThanOrEqual(players.x + players.width);
       expect(Math.abs(options.y - players.y)).toBeLessThan(4);
     } else {
       expect(options.y).toBeGreaterThanOrEqual(players.y + players.height);
     }
-    expect(start.y).toBeGreaterThanOrEqual(Math.max(players.y + players.height, options.y + options.height));
+    // "Play" is in view at once; at the end of the list nothing is under its bar (GDD 31 AC-33).
+    await expect(page.locator('.lobby .start')).toBeInViewport({ ratio: 1 });
+    await page.locator('.lobby').evaluate(e => { e.scrollTop = e.scrollHeight; });
+    const start = (await page.locator('.lobby .startrow').boundingBox())!;
+    const ends = await page.locator('.lobby .cols > .col:visible').evaluateAll(cs => cs.map(c => c.getBoundingClientRect().bottom));
+    expect(start.y + 1).toBeGreaterThanOrEqual(Math.max(...ends));
     await page.locator('.lobby').evaluate(e => { e.scrollTop = 0; });
     await page.screenshot({ path: `production/qa/evidence/lobby-${name}-2026-12-06.png` });
   });
@@ -504,6 +508,66 @@ test('on a phone the event log is not shown and the messages stay on top, in the
   expect(said.some(t => /^\S+ · 🎲 \d+$/.test(t))).toBe(true);
   expect(said.filter(t => / rolls \d| moves (forward|back) /.test(t))).toEqual([]);
   await expect(page.locator('.eventlog')).toBeHidden();
+});
+
+// Playtest of 2026-12-28: the die rolled under the NOW tag. The card had its own fix (2026-12-25), the die and the messages did not.
+for (const [size, viewport] of [['307', { width: 307, height: 683 }], ['360', { width: 360, height: 740 }]] as const) {
+  test(`on a phone ${size} px wide the die is over the YOU and NOW tags (GDD 21 rule 2)`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=3&lang=it');
+    const top = await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      const die = document.querySelector<HTMLElement>('.die')!, seen: string[] = [];
+      for (let i = 0; i < 20000 && seen.length < 3; i++) {
+        if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+        (document.querySelector('.actions .act.opt') as HTMLElement | null)?.click();
+        g.step(1, false);
+        if (die.classList.contains('hidden')) continue;
+        const d = die.getBoundingClientRect();
+        for (const mark of document.querySelectorAll<HTMLElement>('.mark:not(.hidden)')) {
+          const m = mark.getBoundingClientRect();
+          const l = Math.max(d.left, m.left), r = Math.min(d.right, m.right), t = Math.max(d.top, m.top), b = Math.min(d.bottom, m.bottom);
+          if (r - l < 4 || b - t < 4) continue;
+          die.style.pointerEvents = mark.style.pointerEvents = 'auto'; // so that the page can say which is on top
+          // Both must be at the point: a rolling die is tilted, and its rectangle has empty corners.
+          const at = document.elementsFromPoint((l + r) / 2, (t + b) / 2).filter(x => x === die || x === mark);
+          if (at.length === 2) seen.push(at[0] === die ? 'die' : 'mark');
+          die.style.pointerEvents = mark.style.pointerEvents = '';
+        }
+      }
+      g.step(1, true);
+      return seen;
+    });
+    await page.screenshot({ path: `production/qa/evidence/die-over-tags-phone-${size}-2026-12-28.png` });
+    expect(top.length).toBeGreaterThan(0); // they do cross at this width
+    expect([...new Set(top)]).toEqual(['die']);
+  });
+}
+
+// Playtest of 2026-12-28: "Alex · The gull" alone did not say what the gull does.
+test('on a phone the message of a special tile says under its name what the tile does (GDD 21 rule 7)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  const said = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let i = 0; i < 20000; i++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      (document.querySelector('.actions .act.opt') as HTMLElement | null)?.click();
+      g.step(1, false);
+      const effect = document.querySelector('.toast:not(.hidden) .effect');
+      if (effect) { g.step(1, true); return [document.querySelector('.toast b')!.textContent, effect.textContent]; }
+    }
+    return null;
+  });
+  expect(said).not.toBeNull();
+  expect(said![0]).toMatch(/^\S+ · \D+$/);
+  expect(said![1]!.length).toBeGreaterThan(5);
+  const box = (await page.locator('.toast').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: 'production/qa/evidence/toast-effect-phone-2026-12-28.png' });
 });
 
 // Playtest of 2026-12-15: the plain button left of the log's switch turns its lines short and back.
@@ -982,7 +1046,8 @@ test('normal shows the cards of every turn, turbo all but the AIs\', Turbo 2 onl
         const who = document.querySelector('.card:not(.hidden) .who')?.textContent ?? '';
         if (open && !wasOpen) { if (who.includes('is choosing')) choices++; else if (who.includes('Director')) director++; }
         wasOpen = open;
-        const now = document.querySelector('.toast:not(.hidden)')?.textContent ?? '';
+        const message = document.querySelector('.toast:not(.hidden)');
+        const now = (message?.querySelector('b') ?? message)?.textContent ?? ''; // without the effect of a tile, on its own line
         if (now !== toast && / · .+: /.test(now)) said++; // "Mage · The fork: Right"
         toast = now;
       }
@@ -1444,7 +1509,7 @@ test('the lobby lists only the taken seats, pill and ✕ in the same places on e
   await loadZip(page, 'tinted.zip', await tintedStickZip());
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click();
-  await expect(page.locator('.lobby .lookhint')).toHaveText("Click a player's icon to change their character or colour");
+  await expect(page.locator('.lobby .lookhint')).toHaveText("A player's icon changes their character and colour");
   await expect(page.locator('.lobby .seat')).toHaveCount(2);
   await page.locator('.lobby .addseat').click();
   await expect(page.locator('.lobby .seat')).toHaveCount(3);
@@ -1846,9 +1911,9 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
-  await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
+  await expect(picker.locator('.pick-mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['With the director', 'Original']);
+  await picker.locator('.pick-ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 17 events');
@@ -1856,8 +1921,8 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await page.locator('.lobby .change').click();
-  await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
-  await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
+  await picker.locator('.pick-mode', { hasText: 'Sprint' }).click();
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['Sprint', 'Night run']);
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');
 });

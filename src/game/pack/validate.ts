@@ -4,7 +4,7 @@
 
 import { Fnv64 } from '../hash';
 import { COLOR_RULES, contrast, darkVariant, deltaE, lab, luminance } from './color';
-import { AUDIO_FILE, checkContainer, findRoot, pathIsSafe, type PackFiles } from './container';
+import { AUDIO_FILE, bytesOf, checkContainer, findRoot, pathIsSafe, type PackFile, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
 import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
@@ -52,7 +52,7 @@ export interface Pack {
   /** D6: FNV-1a 64 of the pack's files; a match record names the pack by it (ADR-0001). */
   readonly hash: string;
   /** The bytes of an audio file of the pack by its path (`themes/openoca/music/town.mp3`), for the music (GDD 23). */
-  readonly audio: (path: string) => Uint8Array | undefined;
+  readonly audio: (path: string) => PackFile | undefined;
   /**
    * GDD 14: the pack's Modes and Rulesets, each already checked with every theme it can be
    * played with. The fields above are the default Ruleset's, with the common events.
@@ -64,7 +64,7 @@ export interface Pack {
   /** GDD 14 rule 30: the pack's playlists, in id order; none when it has no `playlists/`. */
   readonly playlists: ReadonlyMap<string, PackPlaylist>;
   /** The bytes of a file of the pack by its path, for the setup fingerprint (GDD 14, F2). */
-  readonly file: (path: string) => Uint8Array | undefined;
+  readonly file: (path: string) => PackFile | undefined;
   /** GDD 2 rule 3b: the languages of the pack's translation files, without the default one, sorted. */
   readonly languages: readonly string[];
   /** GDD 2 rule 13: the pack's figures in seat order; none when it has no `figures.json`. */
@@ -226,7 +226,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   if (!root) return fail();
 
   // A newer game_version stops everything with one error (Edge Cases, "Versioni").
-  const manifestRead = readJson(root.get(FILES.pack)!);
+  const manifestRead = readJson(bytesOf(root.get(FILES.pack)));
   const raw = manifestRead.value;
   const gameVersion = isObject(raw) && typeof raw.game_version === 'string' ? parseSemver(raw.game_version) : null;
   const running = parseSemver(opts.gameVersion);
@@ -244,13 +244,13 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     if (!path.endsWith('.json')) continue;
     const tr = isKnownJson(path) ? null : translationOf(path);
     if (tr && isKnownJson(tr.base)) {
-      const { value, problems: found } = readJson(root.get(path)!);
+      const { value, problems: found } = readJson(bytesOf(root.get(path)));
       for (const p of found) problems.error(path, p.path, p.code, p.params);
       if (value !== undefined && found.length === 0) translations.push({ path, ...tr, value });
       continue;
     }
     if (!isKnownJson(path)) { problems.warn(path, '', 'unused_asset'); continue; }
-    const { value, problems: found } = readJson(root.get(path)!);
+    const { value, problems: found } = readJson(bytesOf(root.get(path)));
     for (const p of found) problems.error(path, p.path, p.code, p.params);
     if (value !== undefined && found.length === 0) docs.set(path, value);
     // `remove` belongs to derived packs only (GDD 3, rule 8); a full pack, or a merge that left one, is wrong.
@@ -672,6 +672,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     wrap: board?.wrap === true,
     tileChanges: new Set(),
     cardUses: new Set(),
+    heldActors: [],
   };
   // GDD 14 decision 6: an event id is one event, in every group and file the Mode uses.
   const seen = new Set<string>();
@@ -1242,6 +1243,8 @@ interface Context {
   readonly tileChanges: Set<string>;
   /** GDD 36: what of the Mode's content needs the rules' `cards` block (`strike`, `deal`, a hand). */
   readonly cardUses: Set<string>;
+  /** GDD 35 rule 6b: the actors a `hold` names, with where. */
+  readonly heldActors: { readonly file: string; readonly path: string; readonly actor: string }[];
 }
 
 /** Checks one list of effects; `entity` is who receives them (`player` for tiles and events). */
@@ -1293,6 +1296,9 @@ function checkEffects(ctx: Context, file: string, path: string, effects: readonl
         break;
       case 'deal':
         ctx.cardUses.add('deal');
+        break;
+      case 'hold':
+        ctx.heldActors.push({ file, path: joinPath(at, 'actor'), actor: e.actor });
         break;
       default:
         break;
@@ -1474,6 +1480,7 @@ function checkFlood(ctx: Context, file: string, rules: Rules, events: Readonly<R
   if (events) for (const a of rules.actors ?? []) {
     if (a.presence && (events[a.group] ?? []).some(e => e.options !== undefined)) problems.error(file, 'actors', 'actor_event_options', { id: a.id, group: a.group });
   }
+  for (const h of ctx.heldActors) if (!(rules.actors ?? []).some(a => a.id === h.actor)) problems.error(h.file, h.path, 'unknown_actor', { id: h.actor });
   if (ctx.cardUses.size > 0 && !rules.cards) problems.error(file, 'cards', 'cards_without_rules');
   checkCards(rules, ctx.attributes, problems, file);
   const win = rules.win;
@@ -1725,7 +1732,7 @@ export function musicPath(theme: string, file: string): string {
 }
 
 /** The audio files of the pack, read by path; outside the frozen tables (a typed array cannot be frozen). */
-function audioOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>): (path: string) => Uint8Array | undefined {
+function audioOf(root: PackFiles, readable: ReadonlySet<string>): (path: string) => PackFile | undefined {
   const audio = new Map([...root].filter(([p]) => AUDIO_FILE.test(p) && readable.has(p)));
   return path => audio.get(path);
 }
@@ -1735,7 +1742,7 @@ function isKnownJson(path: string): boolean {
 }
 
 /** Every readable file of the pack by path, outside the frozen tables, for the setup fingerprint (GDD 14, F2). */
-function fileOf(root: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>): (path: string) => Uint8Array | undefined {
+function fileOf(root: PackFiles, readable: ReadonlySet<string>): (path: string) => PackFile | undefined {
   return path => (readable.has(path) ? root.get(path) : undefined);
 }
 
@@ -1748,12 +1755,12 @@ const encoder = new TextEncoder();
  * An audio file counts by its path and its length only (GDD 23 rule 2): music never changes
  * a match, and reading megabytes of it would break the validation budget (GDD 27, AC-28).
  */
-export function packHash(files: ReadonlyMap<string, Uint8Array>): string {
+export function packHash(files: PackFiles): string {
   const h = new Fnv64();
   for (const path of [...files.keys()].sort()) {
-    const raw = files.get(path)!;
+    const file = files.get(path)!, raw = bytesOf(file);
     h.text(path).bytes(new Uint8Array([0]));
-    if (AUDIO_FILE.test(path)) h.text(`audio:${raw.length}`);
+    if (AUDIO_FILE.test(path)) h.text(`audio:${file.length}`);
     else h.bytes(TEXT_FILES.test(path) ? encoder.encode(decoder.decode(raw).replace(/\r\n?/g, '\n').normalize('NFC')) : raw);
     h.bytes(new Uint8Array([0]));
   }

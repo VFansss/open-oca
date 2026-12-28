@@ -326,10 +326,10 @@ class ExclusiveServer(http.server.ThreadingHTTPServer):
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    """Serves dist/ with no caching, so a rebuild shows on reload; one log line per error only."""
+    """Serves dist/ asking the browser to check each file again, so a rebuild shows on reload; one log line per error only."""
 
     def end_headers(self) -> None:
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def do_GET(self) -> None:

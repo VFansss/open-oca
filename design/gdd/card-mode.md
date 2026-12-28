@@ -86,14 +86,16 @@ sfortuna: è benzina.
      tornano tutte su una casella carte, o quando sono state usate tutte.
 
    Un tempo scaduto o un'IA non giocano mai una carta a riposo.
-6. **Le caselle**: *Nido* (3 indietro), *Rovi* (+1 Rabbia), *Carte fresche*
+6. **Le caselle**: *Nido* (3 indietro), *Rovi* (`hold`: la volpe si impiglia e
+   salta il prossimo attacco, cioè un intero giro di giocatori; GDD 35 regola 6b,
+   richiesta dell'utente del 2026-12-28, prima davano +1 Rabbia), *Carte fresche*
    (`deal`: tutta la mano torna). Quattro per tipo, le altre sono vuote.
 7. **La Rabbia** (attributo 0–3, `rules.cards.fury`). A 3 il prossimo colpo fa
    danni ×2, **non** i passi, poi la Rabbia torna a 0. Sulla pedina: fumo che
    cresce a 1 e 2, fiamme del colore del giocatore a 3; le carte in mano
    prendono fuoco ai bordi e i danni stampati sono già raddoppiati.
 8. **La vita della volpe** dipende dai giocatori all'inizio (`by_players`,
-   GDD 4 regola 11): 48, 90, 132, 170, 206, 240 da 1 a 6. Chi entra a partita
+   GDD 4 regola 11): 48, 91, 135, 175, 218, 254 da 1 a 6. Chi entra a partita
    iniziata non la cambia. Un Regolamento può darle un'altra scala con
    `rules.cards.target.by_players`, che vale al posto di quella dell'attributo: la
    **Mano contata** ha 45, 83, 119, 153, 186, 216, perché con meno carte pronte si
@@ -121,7 +123,7 @@ sfortuna: è benzina.
     classifica.
 14. **Online** è la scelta di sempre (`choose`), poi un `roll` mandato dal
     dispositivo di chi ha giocato la carta; se l'host non risponde in 3 secondi
-    lo rimanda. Protocollo versione 7: un ospite di versione 6 non entra.
+    lo rimanda. Protocollo versione 8 (dal 2026-12-28, per `hold`): un ospite di versione 7 non entra.
 
 ### States and Transitions
 
@@ -132,7 +134,7 @@ sfortuna: è benzina.
 
 | Rabbia | Passa a | Quando |
 |---|---|---|
-| 0–2 | +1 (fino a 3) | la volpe colpisce, o i Rovi |
+| 0–2 | +1 (fino a 3) | la volpe colpisce |
 | 3 | 0 | il colpo dopo, con danni ×2 |
 
 ### Interactions with Other Systems
@@ -140,9 +142,9 @@ sfortuna: è benzina.
 | Sistema | Cosa cambia |
 |---|---|
 | 1 Regista | mano, riposo, colpo e furia nel log (`strike`, `dealt`, `eventShown.resting`) |
-| 2 Formato dei pack | `rules.cards`, `win.defeat`, effetti `strike` e `deal`, `cards` e `art` negli eventi |
+| 2 Formato dei pack | `rules.cards`, `win.defeat`, effetti `strike`, `deal` e `hold`, `cards` e `art` negli eventi |
 | 4 Attributi | `show` e `by_players` (regole 10 e 11) |
-| 6 Rete | versione 7 |
+| 6 Rete | versione 8 |
 | 11 Vittoria | terza vittoria di squadra, senza classifica |
 | 12 IA | punteggio K4 |
 | 17 Rendering | fumo e fiamme, statua colpita, caselle rosse, disegni `cards` e `brambles` |
@@ -175,32 +177,37 @@ ma basta che ne arrivi una per perdere.
 
 ### Bilanciamento misurato
 
-Partite vinte su 100 (600 partite per caso, 2026-12-25), Mano aperta:
+Partite vinte su 100 (600 partite per caso, 2026-12-28, con i Rovi che fermano la
+volpe), Mano aperta:
 
 | Giocatori | IA facile | normale | difficile | sempre Carica | sempre Zampe |
 |---|---|---|---|---|---|
-| 1 | 28 | 61 | 73 | 19 | 20 |
-| 2 | 17 | 57 | 75 | 5 | 35 |
-| 3 | 10 | 49 | 67 | 1 | 33 |
-| 4 | 7 | 50 | 72 | 1 | 41 |
-| 5 | 4 | 48 | 73 | 0 | 42 |
-| 6 | 5 | 46 | 70 | 0 | 47 |
+| 1 | 27 | 64 | 72 | 17 | 26 |
+| 2 | 15 | 58 | 76 | 4 | 43 |
+| 3 | 4 | 48 | 70 | 0 | 45 |
+| 4 | 5 | 44 | 74 | 0 | 54 |
+| 5 | 2 | 46 | 71 | 0 | 51 |
+| 6 | 2 | 43 | 70 | 0 | 60 |
+
+Con la vita di prima (240 in 6) e i blocchi che si sommavano, *sempre Zampe*
+vinceva il 78% in 6, più di chi gioca bene: per questo non si sommano e la vita è
+un po' salita da 2 a 6 giocatori.
 
 *Sempre Zampe* gioca la carta più prudente fra quelle pronte, *sempre Carica* la
 più forte.
-Con due compagni normali conta anche **un solo** giocatore: se gioca a caso si
+*(Misura del 2026-12-25.)* Con due compagni normali conta anche **un solo** giocatore: se gioca a caso si
 vince il 24%, sempre Carica 2%, normale 49%, difficile 56%.
 
-Mano contata, con la sua vita (600 partite per caso, 2026-12-25):
+Mano contata, con la sua vita, rimasta uguale (600 partite per caso, 2026-12-28):
 
 | Giocatori | IA facile | normale | difficile | sempre Carica | sempre Zampe |
 |---|---|---|---|---|---|
-| 1 | 37 | 65 | 73 | 38 | 42 |
-| 2 | 35 | 67 | 74 | 26 | 47 |
-| 3 | 28 | 57 | 65 | 18 | 42 |
-| 4 | 25 | 57 | 63 | 18 | 43 |
-| 5 | 23 | 51 | 61 | 18 | 42 |
-| 6 | 25 | 56 | 63 | 18 | 42 |
+| 1 | 39 | 64 | 70 | 33 | 45 |
+| 2 | 34 | 62 | 70 | 24 | 46 |
+| 3 | 31 | 56 | 63 | 20 | 41 |
+| 4 | 29 | 50 | 57 | 18 | 42 |
+| 5 | 26 | 47 | 58 | 18 | 44 |
+| 6 | 27 | 56 | 65 | 17 | 44 |
 
 Con la vita della Mano aperta, in 3, erano 8 / 29 / 38. Resta un po' più larga
 della Mano aperta per chi gioca a caso, perché finire la mano obbliga a usare
@@ -233,7 +240,7 @@ round); un umano aggiunge il tempo di pensare.
 
 | Manopola | Dove | Valore | Se sale |
 |---|---|---|---|
-| vita per giocatori | `attributes/den.json` `by_players` | 48…240 | partita più lunga e più difficile |
+| vita per giocatori | `attributes/den.json` `by_players` | 48…254 | partita più lunga e più difficile |
 | vita nella Mano contata | `rulesets/den-count.json` `cards.target.by_players` | 45…216 | uguale, solo per quel Regolamento |
 | lunghezza del tabellone | `boards/den-40.json` | 40 | più facile |
 | spinta della volpe | `events/den.json` | +3 / +2 | più difficile |
@@ -247,6 +254,7 @@ round); un umano aggiunge il tempo di pensare.
 - Tre disegni di carta fatti dal gioco (zampe, becco, corsa), mai file del pack.
 - Fumo e fiamme in due soli disegni per tutto il tavolo; fermi con il movimento
   ridotto.
+- I Rovi sono una casella buona: pedana verde. Quando ferma, la volpe barcolla.
 - Suoni sintetici: carta giocata, colpo, colpo in fiamme più basso e lungo.
 
 ## UI Requirements
@@ -285,6 +293,9 @@ round); un umano aggiunge il tempo di pensare.
   la vita della volpe è ogni volta più alta.
 - **AC-12** — **GIVEN** gli altri regolamenti, **WHEN** si rigiocano con gli
   stessi seed, **THEN** le partite sono mossa per mossa quelle di prima.
+- **AC-13** — **GIVEN** la volpe in piedi, **WHEN** una pedina si ferma sui Rovi,
+  **THEN** sotto la sua vita si legge "Salta il prossimo attacco", il suo turno
+  dopo passa senza carta, e poi torna ad attaccare.
 
 Prove: `tests/unit/game/director/cards.test.ts`, `tests/unit/play/hand.test.ts`,
 `tests/integration/den.spec.ts`, `tests/integration/online.spec.ts`; schermate

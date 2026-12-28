@@ -14,7 +14,7 @@ export const HUD_CSS = `
   --line: #5e5169; --line2: #4f4459; }
 .hud[data-ui="dark"] .turbo.on { border-color: var(--ink); }
 .hud[data-ui="dark"] .creditspanel a.source { color: #c3adf0; }
-.hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat { transition: background-color .4s, color .4s; }
+.hud .panel, .hud .card, .hud .player, .hud .timeline .loop, .hud .lobby .seat, .hud .lobby > .pinned { transition: background-color .4s, color .4s; }
 
 /* The online room over the match: no pause button or clock behind it (no pause → room → pause loop). */
 .hud:has(> .screen:not(.hidden) .panel.overmatch) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.overmatch) .topinfo { display: none; }
@@ -89,7 +89,8 @@ export const HUD_CSS = `
 .card .who.waiting { font-style: italic; }
 .side .watchers, .lobby .watchers { font-size: 12px; color: var(--muted); margin: 0; padding-left: 4px; }
 .lobby .watchers { text-align: left; margin-top: 4px; }
-.side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+/* Isolated: the YOU and NOW tags stack over the rows only, never over the die, the messages or the cards (playtest of 2026-12-28). */
+.side { position: absolute; isolation: isolate; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
 .side .turbo[hidden] { display: none; }
 .side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line);
@@ -167,12 +168,15 @@ export const HUD_CSS = `
 /* The action zone (art bible, Zona azioni): the main button at the bottom right, the others stacked above it, bottom up. */
 .actions { position: absolute; right: 18px; bottom: 96px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px;
   max-width: min(380px, calc(var(--vw) - 36px)); pointer-events: auto; }
-.actions .act { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px;
+.actions .act { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 44px; padding: 7px 20px;
   background: var(--panel); color: var(--ink); font: 700 16px system-ui, sans-serif; text-align: left; cursor: pointer;
   box-shadow: inset 0 0 0 3px var(--c), 0 4px 0 rgba(70,55,60,.25), 0 8px 18px rgba(70,55,60,.2); }
 .actions .act.main { min-height: 56px; font-size: 18px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45);
   box-shadow: 0 4px 0 rgba(70,55,60,.35), 0 8px 18px rgba(70,55,60,.25); }
 .actions .act:active { transform: translateY(2px); }
+/* An option nobody can take now: it stays in its place, for its number, and looks off as on the card. */
+.actions .act:disabled { cursor: default; transform: none; color: color-mix(in srgb, var(--ink) 55%, var(--panel));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 25%, var(--panel)); }
 .actions .act kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .85; }
 .roll { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 56px;
   background: var(--roll); color: var(--roll-ink); font-size: 20px; font-weight: 700; padding: 0 24px; box-shadow: 0 4px 0 var(--roll-edge), 0 8px 18px rgba(70,55,60,.25); }
@@ -242,6 +246,7 @@ export const HUD_CSS = `
 
 .toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(63,54,71,.88); color: #fff;
   border-radius: 12px; padding: 8px 16px; max-width: min(560px, calc(var(--vw) - 260px)); text-align: center; }
+.toast .effect { display: block; margin-top: 2px; text-wrap: balance; }
 
 .perfhint { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(var(--vw) - 32px);
   background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 6px 18px rgba(70,55,60,.25); pointer-events: auto; z-index: 3; }
@@ -307,8 +312,46 @@ export const HUD_CSS = `
   .lobby .chosenrow .howtobtn { display: inline-flex; }
 }
 .lobby .options-col .row { flex-direction: column; align-items: flex-start; gap: 6px; }
-.lobby .options-col .theme, .lobby .options-col .ruleset, .lobby .options-col .mode { width: 100%; }
 .lobby .startrow, .results .startrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); }
+/* The first step and the lobby (GDD 31 rule 1c): "Back" at the top left and "Next" or "Play" at the bottom
+   right, in two bars that stay while the middle scrolls. A control the focus reaches stops clear of them. */
+.lobby:has(> .pinned) { padding-top: 0; padding-bottom: 0; scroll-padding: 72px 0 84px; }
+/* With no bar at the bottom (the online room, for a guest or over the match) the panel keeps its foot. */
+.lobby:has(> .pinned):not(:has(> .startrow.pinned)) { padding-bottom: 20px; scroll-padding-bottom: 12px; }
+.lobby > .pinned { position: sticky; z-index: 2; display: flex; align-items: center; margin: 0 -24px; padding: 10px 24px; background: var(--panel); }
+.lobby > .topbar { top: 0; gap: 8px 14px; margin-bottom: 4px; }
+.lobby > .topbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.15; text-align: left; text-wrap: balance; }
+.lobby > .startrow.pinned { bottom: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 18px; margin-top: 10px; }
+.lobby > .startrow.pinned .help { flex: 1; margin: 0; text-align: left; }
+.lobby > .startrow.pinned .need { color: var(--ink); font-weight: 600; }
+.lobby > .startrow.pinned .primary { flex: none; min-width: 150px; min-height: 48px; font-size: 20px; font-weight: 700; }
+.backbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 10px; }
+.topbar .backbtn { font-size: 16px; font-weight: 700; }
+.backbtn svg { width: 22px; height: 22px; display: block; flex: none; }
+/* The online room's corner lies in the bar, right of the title. */
+.topbar > :is(.uitoggle, .fsbtn.corner, .musicbtn) { position: static; flex: none; }
+.topbar > .musicbtn { order: 1; } .topbar > .uitoggle { order: 2; } .topbar > .fsbtn { order: 3; }
+@media (max-width: 640px) {
+  .lobby > .pinned { margin: 0 -16px; padding: 8px 16px; }
+  .lobby:has(> .pinned) { padding-left: 16px; padding-right: 16px; }
+  .lobby > .topbar h1 { font-size: 21px; }
+  /* A round arrow, as the corner's buttons; its word stays as the button's name. */
+  .topbar .backbtn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .topbar .backbtn span { display: none; }
+  .lobby > .topbar:has(> .uitoggle) { flex-wrap: wrap; }
+  .topbar:has(> .uitoggle) > .musicbtn { margin-left: auto; }
+  .topbar:has(> .uitoggle) > h1 { order: 4; flex-basis: 100%; }
+  /* The keys' line would take the room of the button: only a controller's shows, over it. */
+  .hud:not([data-pad]) .startrow.pinned .help:not(.need) { display: none; }
+  .hud[data-pad] .lobby > .startrow.pinned:has(.help:not(.need)) { flex-direction: column; align-items: stretch; gap: 6px; }
+  .lobby > .startrow.pinned .primary { align-self: flex-end; }
+}
+@media (hover: none) and (pointer: coarse) { .hud:not([data-pad]) .startrow.pinned .help:not(.need) { display: none; } }
+@media (max-height: 480px) and (orientation: landscape) {
+  .lobby > .pinned { margin: 0 -22px; padding: 6px 22px; }
+  .lobby:has(> .pinned) { padding-left: 22px; padding-right: 22px; scroll-padding: 60px 0 66px; }
+  .lobby > .topbar h1 { font-size: 22px; }
+}
 /* The sun/moon switch, top right of the main and pause menus (GDD 32 rule 8). */
 .panel { position: relative; }
 .uitoggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink2); padding: 9px; cursor: pointer; }
@@ -319,8 +362,6 @@ export const HUD_CSS = `
 .fsbtn svg { width: 100%; height: 100%; display: block; }
 .panel:has(> .fsbtn.corner) > .uitoggle { right: 64px; }
 .panel:has(> .fsbtn.corner) > .musicbtn { right: 116px; }
-/* The online room's title clears the corner's buttons on a narrow screen (playtest of 2026-12-15). */
-@media (max-width: 640px) { .panel.lobby:has(> .uitoggle) > h1 { margin-top: 46px; } }
 /* A narrow screen: the panel's width holds its padding, so it never runs past the screen's sides. */
 @media (max-width: 520px) { .panel { box-sizing: border-box; } }
 .fsbtn:not(.corner) { width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink2); pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px rgba(70,55,60,.15); }
@@ -372,8 +413,9 @@ export const HUD_CSS = `
 .loadpackpanel code { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
 .loadpackpanel .back { display: block; margin: 4px auto 0; }
 /* GDD 31 rule 6b: the seat's pawn opens the look panel; colours and figures another seat holds are greyed out. */
-.lobby .seat .look { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; line-height: 0; }
-.lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.lobby .seat .look { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; line-height: 0; pointer-events: auto; }
+.lobby .seat .look .pencil { position: absolute; right: -5px; bottom: -5px; width: 19px; height: 19px; border: 2px solid var(--surface); border-radius: 50%; }
+.lobby .seat .look:hover, .lobby .seat .look:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .lookpanel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--veil); padding: 12px; }
 .lookcard { background: var(--panel, #fffaf0); border-radius: 16px; padding: 14px 16px 0; width: min(560px, calc(var(--vw) - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); text-align: center; }
 .lookcard h3 { margin: 0 0 8px; }
@@ -402,14 +444,15 @@ export const HUD_CSS = `
 .lobby .sub { margin: 2px 0 10px; }
 .lobby .logo svg { width: 34px; height: 34px; }
 .lobby .help { margin-top: 8px; }
-.lobby h2 { font-size: 16px; text-align: left; margin: 0 0 6px; }
-.lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lobby h2 { font-size: 18px; font-weight: 800; text-align: left; margin: 0 0 6px; }
+.lobby .seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lobby .players-col .seats { container: seats / inline-size; }
 .lobby .speedhint { color: var(--muted); font-size: 12px; line-height: 1.35; }
-.lobby .seat { display: flex; align-items: center; gap: 8px; border-left: 5px solid var(--c); background: var(--surface); border-radius: 12px; padding: 4px 8px; }
-.lobby .seat svg.pawn { width: 28px; height: 28px; flex: none; }
-.lobby .seat .name { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 0 8px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--field); }
-.lobby .seat .kind { flex: none; min-height: 36px; width: 84px; padding: 0 6px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
+.lobby .seat { display: flex; align-items: center; gap: 10px; border: 2px solid var(--line2); background: var(--surface); border-radius: 14px; padding: 6px 8px; }
+/* The pawn stands on a tile of its seat's colour: whose row it is, at a glance. */
+.lobby .seat svg.pawn { box-sizing: border-box; width: 44px; height: 44px; padding: 3px; flex: none; border-radius: 12px; background: color-mix(in srgb, var(--c) 38%, var(--surface)); }
+.lobby .seat .name { flex: 1; min-width: 0; min-height: 40px; border: 2px solid var(--line2); border-radius: 10px; padding: 0 10px; font: 700 16px var(--font); color: var(--ink); background: var(--field); }
+.lobby .seat .kind { flex: none; box-sizing: border-box; min-height: 40px; width: 84px; padding: 0 6px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font: 700 15px var(--font); color: var(--ink); }
 .lobby .seat.k-human .kind { border-color: var(--c); }
 .lobby .seat .kind.online { display: inline-flex; align-items: center; justify-content: center; }
 /* GDD 31 rule 3 (2026-12-20): every row keeps the same places: the level's slot, the pill, the ✕. */
@@ -421,26 +464,33 @@ export const HUD_CSS = `
    lower than the first. Above, who sits there: the pawn, the name, the cross. Below, small, how it is
    played: the pill, the AI's level, the wins. Every thing has its place, also when its neighbour is missing. */
 @container seats (max-width: 460px) {
-  .lobby .seat { display: grid; grid-template: "pawn name name name clear" 36px "pawn kind level wins wins" 28px / auto 72px minmax(0, 1fr) auto 32px; gap: 4px 6px; padding: 5px 6px; }
+  .lobby .seat { display: grid; grid-template: "pawn name name name clear" 38px "pawn kind level wins wins" 32px / auto 78px minmax(0, 1fr) auto 32px; gap: 6px 8px; padding: 8px; }
   .lobby .seat > .look, .lobby .seat > svg.pawn { grid-area: pawn; align-self: center; }
-  .lobby .seat .look svg.pawn, .lobby .seat > svg.pawn { width: 36px; height: 36px; }
+  .lobby .seat .look svg.pawn, .lobby .seat > svg.pawn { width: 52px; height: 52px; }
+  .lobby .seat .name { min-height: 38px; }
   .lobby .seat .name { grid-area: name; }
   .lobby .seat .clear { grid-area: clear; }
-  .lobby .seat .kind { grid-area: kind; width: 100%; min-height: 28px; height: 28px; padding: 0 4px; font-size: 13px; }
+  .lobby .seat .kind { grid-area: kind; width: 100%; min-height: 32px; height: 32px; padding: 0 4px; font-size: 14px; }
   .lobby .seat .levelslot { grid-area: level; width: 100%; max-width: 8em; }
-  .lobby .seat .levelslot .level { min-height: 28px; height: 28px; font-size: 13px; }
+  .lobby .seat:not(:has(> .wins)) .levelslot { grid-column: 3 / -1; }
+  .lobby .seat .levelslot .level { min-height: 32px; height: 32px; font-size: 14px; }
   .lobby .seat .wins { grid-area: wins; justify-self: end; align-self: center; font-size: 13px; }
 }
-.lobby .lookhint { margin: -2px 0 8px; font-size: 12px; color: var(--ink2); text-align: left; }
+@container seats (max-width: 280px) {
+  .lobby .seat { grid-template-columns: auto 66px minmax(0, 1fr) auto 32px; gap: 6px; }
+  .lobby .seat .look svg.pawn, .lobby .seat > svg.pawn { width: 44px; height: 44px; }
+}
+.lobby .lookhint { margin: -2px 0 10px; font-size: 14px; color: var(--ink2); text-align: left; }
 .lobby .addrow { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
-.lobby .addrow .addseat { flex: 1; border-style: dashed; }
-.lobby .addrow .assign { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
-.lobby .seat .level, .lobby .theme, .lobby .ruleset, .lobby .mode, .lobby .pack, .lobby .playlist, .lobby .clockkind { min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); font: 15px system-ui, sans-serif; color: var(--ink); }
+.lobby .addrow .addseat { flex: 1; min-height: 48px; border-style: dashed; border-radius: 14px; font: 700 16px var(--font); }
+.lobby .addrow .assign { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: 44px; border: 2px solid var(--line2); border-radius: 12px; padding: 0 8px; background: var(--surface); font: 600 15px var(--font); color: var(--ink); }
+.lobby .seat .level { box-sizing: border-box; min-height: 40px; border: 2px solid var(--line2); border-radius: 10px; padding: 0 6px; background: var(--field); font: 600 15px var(--font); color: var(--ink); }
+.lobby .theme, .lobby .clockkind { box-sizing: border-box; width: 100%; min-height: 44px; border: 2px solid var(--line); border-radius: 12px; padding: 0 10px; background: var(--surface); font: 600 16px var(--font); color: var(--ink); }
 .lobby .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; text-align: left; }
-.lobby .packrow { flex-wrap: wrap; gap: 8px; }
 .lobby .packproblems { text-align: left; font-size: 13px; color: var(--ink); border: 2px solid #b23a48; border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-height: 140px; overflow: auto; }
 .lobby .packproblems ul { margin: 4px 0 0; padding-left: 18px; }
-.lobby .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; color: var(--ink); }
+.lobby .turbo { box-sizing: border-box; width: 100%; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; justify-content: center; padding: 0 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); font: 700 16px var(--font); color: var(--ink); }
+.lobby .options-col .row > span:first-child { font-weight: 700; }
 
 .primary:disabled { opacity: .45; cursor: not-allowed; }
 .primary { border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-size: 22px; font-weight: 700; padding: 12px 40px;

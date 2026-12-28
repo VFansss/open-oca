@@ -11,7 +11,7 @@ import { luminance } from '../../game/pack';
 import { CameraShot, planShot, roomAt, type Arena, type Point, type Pose } from './camera-shot';
 import type { ShotCue } from '../../play/camera-shots';
 import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
-import { createRenderer, pixelRatio } from '../systems/renderer';
+import { createRenderer, pixelRatio, type RendererSetup } from '../systems/renderer';
 import { Ghosts, type GhostStep, type GhostView } from './ghosts';
 import { dangerColor, makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
 import { RageFx, type RagePawn } from './rage-fx';
@@ -78,11 +78,14 @@ export interface SceneOptions {
   onSky?: (hex: string) => void;
   /** Told each time a pawn comes down on a tile: the sound of its step (GDD 23 rule 10). */
   onStep?: () => void;
+  /** A renderer lent for a picture (table-photos.ts): the scene draws with it and leaves it to its owner. */
+  studio?: RendererSetup;
 }
 
 /** The 3D view of a match. */
 export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
+  private readonly lent: boolean;
   private readonly scene = new THREE.Scene();
   private readonly onSky?: (hex: string) => void;
   private readonly onStep?: () => void;
@@ -152,7 +155,8 @@ export class BoardScene {
     seats: SeatView[],
     opts: SceneOptions,
   ) {
-    const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
+    this.lent = opts.studio !== undefined;
+    const { renderer, shadows } = opts.studio ?? createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
     this.cheap = opts.cheap;
     this.figures = opts.figures ?? new Map();
@@ -408,6 +412,9 @@ export class BoardScene {
     this.pill(at.setY(s.height * 0.3), { text: `−${damage}`, good: false }, { kind: 'attribute', name: 'heart' }, fury ? 2.1 : 1.6);
   }
 
+  /** The statue's actor is held (GDD 35 rule 6b): it reels, with no number over it. */
+  statueCaught(): void { if (!this.still) this.statue?.hit(1); }
+
   /** The statue's actor is beaten: it topples (GDD 36 rule 12). */
   statueFall(): void { this.statue?.fall(); }
 
@@ -493,7 +500,7 @@ export class BoardScene {
       }
     });
     this.sun.shadow.map?.dispose();
-    this.renderer.dispose();
+    if (!this.lent) this.renderer.dispose();
   }
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
@@ -678,6 +685,24 @@ export class BoardScene {
     const canvas = this.renderer.domElement;
     target.getContext('2d')!.drawImage(canvas, 0, canvas.height - ph, pw, ph, 0, 0, pw, ph);
     return true;
+  }
+
+  /**
+   * Draws the whole table seen from its side, `w` × `h` pixels, on the canvas: a Mode's picture (GDD 31
+   * rule 1b). The shaders get ready first without holding the page, where the browser can do so.
+   */
+  async overview(w: number, h: number): Promise<void> {
+    const c = this.cfg.tablePhoto, k = this.radius, eye = new THREE.PerspectiveCamera(c.fov, w / h, 0.1, 200);
+    eye.position.set(Math.sin(c.turn) * c.distance * k, c.eyeHeight * k, Math.cos(c.turn) * c.distance * k);
+    eye.lookAt(0, 0, 0);
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = c.distance * k * 1.6;
+    fog.far = c.distance * k * 4;
+    this.hemi.intensity += (Math.max(this.hemi.intensity, c.nightLight) - this.hemi.intensity) * this.nightNow;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    await this.renderer.compileAsync(this.scene, eye);
+    this.renderer.render(this.scene, eye);
   }
 
   // ── Building ─────────────────────────────────────────────────────────────────────

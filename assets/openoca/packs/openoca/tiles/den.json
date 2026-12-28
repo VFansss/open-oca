@@ -13,16 +13,16 @@
   },
   "brambles": {
     "name": "Brambles",
-    "text": "Ouch: +1 Rage.",
+    "text": "The fox gets tangled: she misses her next attack.",
     "effects": [
       {
-        "type": "attribute",
-        "attribute": "rage",
-        "delta": 1
+        "type": "hold",
+        "actor": "fox",
+        "times": 1
       }
     ],
     "look": "brambles",
-    "relief": "neutral"
+    "relief": "bonus"
   },
   "deck": {
     "name": "Fresh cards",

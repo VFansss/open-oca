@@ -21,12 +21,20 @@ vuole, pack della community da caricare con un link.
 - [x] **(Claude)** Diagnosi dell'interfaccia con Impeccable: elenco dei problemi in ordine d'importanza, senza toccare il codice
 - [x] **(tu)** Scelta della direzione: menu classico con gli stessi pulsanti, vestito da scatola di gioco da tavolo (2026-12-27)
 - [x] **(Claude)** Menu principale come scatola, con la foto del tavolo fatta dal gioco (GDD 22 regola 5)
-- [ ] **(tu)** Il menu convince, su telefono, Retroid e computer
+- [x] **(tu)** Il menu convince: resta la scatola, scelta tra quattro versioni provate sul telefono (2026-12-27)
+- [x] **(Claude)** "Indietro" in alto a sinistra e "Avanti"/"Gioca" in basso a destra, sempre in vista, in scelta modalità e lobby (GDD 31 AC-33)
+- [x] **(Claude)** Lo stesso "Indietro" in alto a sinistra nella stanza online dell'ospite e in quella sopra la partita (2026-12-28)
+- [x] **(tu)** Aspetto della scelta modalità: l'elenco che si apre, tra quattro prove (2026-12-27)
+- [x] **(Claude)** Scelta modalità come elenco che si apre, con le foto dei tavoli scattate dal gioco, e lobby rinnovata nello stesso stile (GDD 31 regola 1b, AC-20–22, AC-34)
+- [x] **(tu)** Scelta modalità e lobby nuove provate sul Nord 2: fluide, le foto arrivano in un paio di secondi (2026-12-28)
+- [x] **(Claude)** Dalla stessa prova: Corsa notturna dalle 17:00 alle 23:30 in 4 minuti (comincia di giorno); sul telefono il messaggio di una casella dice sotto cosa fa (GDD 21 regola 7)
 - [ ] **(Claude)** Direzione applicata alle parti comuni (caratteri, spazi, pulsanti, pannelli, carte), sui nove temi, di giorno e di notte
 - [ ] **(Claude)** Rifinitura finale, quando il resto è dentro
 - [x] **(Claude)** Stacchi di camera al rallentatore nei momenti forti, con l'opzione Mai / Raramente / Spesso, di partenza "Raramente" (GDD 18 regola 10; decisione dell'utente 2026-12-27)
 - [ ] **(tu)** Le inquadrature convincono in partita, su telefono
 - [x] **(Claude)** Conto alla rovescia di 5 secondi con le regole prima di ogni partita, anche in locale (GDD 22 regola 5g; richiesta dell'utente 2026-12-27)
+- [x] **(Claude)** Schermata di caricamento con nome del gioco, barra e "Riprova"; la musica si scarica dopo, così prima del menu passano 0,6 MB invece di 15,4 (GDD 22 regola 2, GDD 27 regola 6; richiesta dell'utente 2026-12-28)
+- [ ] **(tu)** L'avvio convince sul telefono, con la rete mobile
 
 ### Modelli 3D ad alta qualità
 Un'opzione della Grafica, da accendere e spegnere: accesa, i modelli fatti con Meshy prendono il
@@ -49,6 +57,10 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [ ] **(tu)** I suoni convincono in partita, su telefono
 - [x] **(Claude)** Quattro playlist con temi a caso: Giro completo, Coop bonanza, Partite brevi, Amici mai (2026-12-27)
 - [x] **(Claude)** Coop più svelta: la carta "Il tuo turno" degli altri passa in fretta, una partita dura meno della metà (2026-12-27)
+- [x] **(Claude)** Una vittoria di squadra dà la 🏆 a tutta la squadra, nei risultati e nella lobby (GDD 35 regola 25; richiesta dell'utente 2026-12-28)
+- [x] **(Claude)** Tana della volpe: i Rovi fermano il prossimo attacco della volpe invece di dare Rabbia, bilanciamento rimisurato; la Rabbia non suona più come monete (GDD 35 regola 6b, GDD 36; richiesta dell'utente 2026-12-28)
+- [x] **(Claude)** Stagno: il contadino può distrarre la volpe, che salta il prossimo attacco (GDD 35 regole 6b e 27; richiesta dell'utente 2026-12-28)
+- [ ] **(tu)** I Rovi che fermano la volpe convincono in partita
 
 ### Codice
 - [x] **(Claude)** Il regista diviso in parti (QQ-09), senza cambiare una partita: 792 partite di confronto identiche prima e dopo (2026-12-27)
@@ -84,7 +96,7 @@ Misurato il 2026-12-27: partita con 3 IA, 412×800, massimo su 600 passi, ombre 
 |---|---|---|
 | Triangoli | 37.426 (Marina); il più leggero 9.590 (pastello) | 150.000 |
 | Draw call | 32 | 200 |
-| Peso della pagina (gzip) | 15,3 MB, quasi tutto musica | 25 MB |
+| Peso prima del menu sul web (gzip) | 0,6 MB, senza musica (2026-12-28) | 3 MB |
 
 Il limite più stretto sarà la memoria delle texture (64 MB): i modelli di un tema devono dividersi poche texture.
 Crediti Meshy: 2397. Un modello da gioco con texture costa 20 crediti, 29 con l'immagine di partenza:

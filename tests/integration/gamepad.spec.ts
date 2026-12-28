@@ -103,9 +103,9 @@ for (const [mode, asks] of [['classic', 'rolls'], ['sprint', 'rolls'], ['quiz', 
     await reach(page, '.mainmenu .primary');
     await tap(page, B.a);
     expect(await scene(page)).toBe('pick');
-    await reach(page, `.pill.mode[data-id="${mode}"]`);
+    await reach(page, `.pick-mode[data-id="${mode}"]`);
     await tap(page, B.a);
-    await expect(page.locator(`.pill.mode[data-id="${mode}"]`)).toHaveClass(/chosen/);
+    await expect(page.locator(`.pick-mode[data-id="${mode}"]`)).toHaveClass(/chosen/);
     await tap(page, B.start);
     await expect(page.locator('.lobby .seat').first()).toBeVisible();
     await tap(page, B.start);
@@ -125,7 +125,7 @@ for (const [mode, asks] of [['classic', 'rolls'], ['sprint', 'rolls'], ['quiz', 
 async function start(page: Page, mode: string, query = 'manual=1&cheap=1&seed=4&ai=3&scene=menu'): Promise<string[]> {
   const errors = await open(page, query);
   await tap(page, B.down, B.start);
-  await reach(page, `.pill.mode[data-id="${mode}"]`);
+  await reach(page, `.pick-mode[data-id="${mode}"]`);
   await tap(page, B.a, B.start);
   await expect(page.locator('.lobby .seat').first()).toBeVisible();
   await tap(page, B.start);
@@ -359,11 +359,11 @@ test('a challenge is played with the pad: the four buttons answer, and its resul
   // No server is there: the result waits to be sent (GDD 33 AC-11).
   const errors = await open(page, 'manual=1&cheap=1&scene=menu&relay=http%3A%2F%2F127.0.0.1%3A9');
   await tap(page, B.down, B.start);
-  await reach(page, '.pill.mode[data-id="quiz"]');
+  await reach(page, '.pick-mode[data-id="quiz"]');
   await tap(page, B.a);
-  await expect(page.locator('.pill.ruleset', { hasText: 'The challenge' })).toBeVisible();
-  const id = await page.locator('.pill.ruleset', { hasText: 'The challenge' }).getAttribute('data-id');
-  await reach(page, `.pill.ruleset[data-id="${id}"]`);
+  await expect(page.locator('.pick-ruleset', { hasText: 'The challenge' })).toBeVisible();
+  const id = await page.locator('.pick-ruleset', { hasText: 'The challenge' }).getAttribute('data-id');
+  await reach(page, `.pick-ruleset[data-id="${id}"]`);
   await tap(page, B.a, B.start);
   await expect(page.locator('.lobby .kindtag.async')).toBeVisible();
   await page.locator('.lobby .seat .name').fill('Ada'); // a name needs a keyboard, the screen's or a real one

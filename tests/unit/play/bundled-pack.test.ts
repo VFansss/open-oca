@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../../src/game/pack/validate';
 import { textIn } from '../../../src/game/pack/text';
 import { HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS } from '../../../src/game/pack/schema';
+import { resolveSetup } from '../../../src/game/pack/setup';
 import { bundledPackFiles, bundledPackIds } from '../../../src/play/bundled-pack';
 
 describe('bundled packs', () => {
@@ -51,7 +52,7 @@ describe('bundled packs', () => {
       const t = theme.music!.tracks[0];
       // GDD 34 rule 4: CC0 or CC-BY (Christmas, Marina and Mountain city, credited in CREDITS.md and in the game).
       expect(['CC0 1.0', 'CC-BY 3.0', 'CC-BY 4.0'], id).toContain(t.license);
-      const bytes = r.pack.audio(`themes/${id}/${t.file}`)!;
+      const bytes = r.pack.audio(`themes/${id}/${t.file}`) as Uint8Array; // in the tests every track is in the page
       expect(bytes.length, id).toBeGreaterThan(500_000);
       expect(String.fromCharCode(...bytes.subarray(0, 3)), id).toMatch(/^(ID3|Ogg|ÿ)/);
     }
@@ -68,6 +69,32 @@ describe('bundled packs', () => {
     expect([...r.pack.events.keys()]).toEqual(['events', 'director', 'bankruptcy']);
     expect(r.pack.board.tiles.get(6)!.relief).toBe('bonus');
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');
+  });
+
+  it('GDD 21 rule 7: every special tile of openoca says what it does, in every theme; one that draws a card leaves it to the card', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'en' });
+    if (!r.ok) throw new Error(JSON.stringify(r.problems));
+    const silent = [...r.pack.rulesets].flatMap(([ruleset, rs]) => rs.themes.flatMap(theme =>
+      [...resolveSetup(r.pack, { ruleset, theme, players: 4 }).pack.board.tiles.values()].filter(t => !t.text && !t.effects.some(e => e.type === 'event')).map(t => `${ruleset} ${theme} ${t.type}`)));
+    expect([...new Set(silent)]).toEqual([]);
+  });
+
+  it('GDD 32 rule 12b: a theme never puts the words of one board on another: only the kind of tile is renamed there', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
+    if (!r.ok) throw new Error('openoca does not validate');
+    const wrong: string[] = [];
+    for (const ruleset of r.pack.rulesets.values()) for (const theme of ruleset.themes) {
+      const setup = resolveSetup(r.pack, { ruleset: ruleset.id, theme, players: 2 }).pack;
+      const plain = resolveSetup(r.pack, { ruleset: ruleset.id, theme: 'openoca', players: 2 }).pack.board;
+      const texts = r.pack.themes.get(theme)!.texts;
+      for (const [i, tile] of setup.board.tiles) {
+        const own = texts?.boards?.[plain.id]?.[String(i)], kind = texts?.tile_types?.[tile.type], was = plain.tiles.get(i)!;
+        for (const k of ['name', 'text'] as const) {
+          if (![own?.[k], kind?.[k], was[k]].includes(tile[k])) wrong.push(`${ruleset.id} ${theme} ${i}: ${textIn(tile[k]!, 'en', 'en')}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it('GDD 14 rule 20b: every openoca Mode has its "How to play", in English and in Italian, paragraph by paragraph', () => {

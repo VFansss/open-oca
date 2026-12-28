@@ -4,8 +4,8 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
-import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, tableOf, textIn, type ClockSetting, type Pack, type PackFile, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
+import { bundledPackFiles, bundledPackIds, remoteTracks } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
@@ -27,14 +27,14 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
-import { actorName, actorOfEvent, describe } from './ui/describe';
+import { actorName, actorOfEvent, describe, effectText } from './ui/describe';
 import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits, type ToldLine } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
-import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type ChosenView, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { ShotPicker, shotFor } from './play/camera-shots';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { SoundPlayer } from './play/sounds';
@@ -57,6 +57,7 @@ import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './p
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
+import { endLoading } from './ui/loading';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
@@ -64,6 +65,7 @@ import type { EnemyView } from './ui/hand-view';
 import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
+import { TablePhotos, type TableShot } from './world/components/table-photos';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -87,7 +89,7 @@ const packId = params.get('pack') ?? config.pack;
 /** Packs the player loaded from a file this visit, by id (GDD 3, rule 13: never saved). */
 const loadedFiles = new Map<string, PackFiles>();
 /** A bundled pack's files, with the change a check may inject (hook.ts). */
-const bundled = (id: string): PackFiles => patchPack(bundledPackFiles(id), id);
+const bundled = (id: string): PackFiles => new Map<string, PackFile>([...remoteTracks(id), ...patchPack(bundledPackFiles(id), id)]);
 /** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
 const baseFiles = (id: string): PackFiles | undefined =>
   loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundled(id) : undefined);
@@ -208,29 +210,54 @@ function startAudio(): void {
   if (audio.ac.state === 'suspended') void audio.ac.resume();
   // A play refused on an earlier gesture is tried again on this one (BUG-007, Edge).
   if (musicOn) music.resume();
+  if (musicWaits) themeMusic();
 }
 /** Puts the saved volumes on the gains (GDD 23 rule 6): general (or mute), effects, music. */
 function applyVolumes(): void {
   if (audio) { audio.out.gain.value = gain(); audio.sfx.gain.value = settings.value.sfx_volume; }
   music.setVolume(musicOn ? settings.value.music_volume : 0);
+  if (musicWaits) themeMusic();
 }
 /** Blob URLs of the tracks already opened, by pack hash and path: made once each. */
 const trackUrls = new Map<string, string>();
+/** The tracks on their way, by the same key; and whether the theme on screen waits for one (GDD 23 rule 2). */
+const trackLoads = new Set<string>();
+let musicWaits = false;
+/** Downloads a track that is a file beside the page; when it is here the theme's music starts. A failure stays silent: the next gesture tries again. */
+async function loadTrack(key: string, url: string, type: string): Promise<void> {
+  if (trackLoads.has(key)) return;
+  trackLoads.add(key);
+  try {
+    const r = await fetch(url);
+    if (r.ok) trackUrls.set(key, URL.createObjectURL(new Blob([await r.arrayBuffer()], { type })));
+  } catch { /* no network: the game goes on without music */ }
+  trackLoads.delete(key);
+  if (trackUrls.has(key)) themeMusic();
+}
 /** The soundtrack of the theme on screen (GDD 23 rule 3): from the pack's own audio files. */
 function themeMusic(): void {
   const id = pack.themes.has(tableTheme) ? tableTheme : [...pack.themes.keys()][0];
   const theme = pack.themes.get(id);
   const tracks: PlayableTrack[] = [];
+  musicWaits = false;
   for (const t of theme?.music?.tracks ?? []) {
     const path = musicPath(id, t.file), key = `${pack.hash}:${path}`;
     if (!trackUrls.has(key)) {
-      const bytes = pack.audio(path);
-      if (!bytes) continue;
-      trackUrls.set(key, URL.createObjectURL(new Blob([bytes as BlobPart], { type: t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg' })));
+      const file = pack.audio(path), type = t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg';
+      if (!file) continue;
+      if (!(file instanceof Uint8Array)) {
+        // Who keeps the music off downloads none.
+        musicWaits = true;
+        if (musicOn && gain() > 0 && settings.value.music_volume > 0) void loadTrack(key, file.url, type);
+        continue;
+      }
+      trackUrls.set(key, URL.createObjectURL(new Blob([file as BlobPart], { type })));
     }
     tracks.push({ info: { title: t.title, artist: t.artist, album: t.album }, url: trackUrls.get(key)! });
   }
-  music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
+  // The theme before goes silent while this one's track comes.
+  if (musicWaits) music.setTheme(`${pack.hash}:${id}:waits`, [], 'sequence');
+  else music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
 }
 /** Every track of the pack, once each, for the credits screen (GDD 23 rule 8). */
 function musicCredits(): TrackCredit[] {
@@ -247,6 +274,8 @@ function musicCredits(): TrackCredit[] {
 // ---- The camera's close looks (GDD 18 rule 10) ----------------------------------------------
 /** A manual check has none unless it asks with ?shots=1: its steps and its pictures stay as they were. */
 const shotsOn = !manual || params.get('shots') === '1';
+/** The photos of the Modes' tables (GDD 31 rule 1b); a manual check has them only with ?photos=1. */
+const tablePhotos = !manual || params.get('photos') === '1' ? new TablePhotos(config, cheap, () => hud.setTablePhotos(tablePhoto)) : null;
 const shotPicker = new ShotPicker(config.cameraShots.rarity, makeRng(crypto.getRandomValues(new Uint32Array(1))[0]));
 /**
  * Gives an event its shot, if it deserves one and the player wants it. Never at speed, with reduced
@@ -614,10 +643,42 @@ function menuNotesNow(): string[] {
 
 
 /** The first step's choice as the lobby and the room show it: the playlist, or Mode · Ruleset (GDD 31 rule 1b). */
-function chosenView(): { title: string; detail: string } {
+function chosenView(): ChosenView {
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  return list ? { title: read(list.name), detail: '' }
-    : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
+  if (list) return { title: read(list.name), detail: '', kind: null, tables: playlistTables(list) };
+  const ruleset = rulesetOf(pack, setup.ruleset), mode = pack.modes.get(ruleset.mode)!;
+  return { title: read(mode.name), detail: `· ${read(ruleset.name)}`, kind: isChallenge(pack, setup.ruleset) ? 'async' : mode.kind ?? 'pvp', tables: [ruleset.id] };
+}
+
+/** One Ruleset for each Mode the playlist goes to: the tables of its picture. */
+function playlistTables(p: PackPlaylist): string[] {
+  const byMode = new Map(p.entries.map(e => [rulesetOf(pack, e.ruleset).mode, e.ruleset] as const).reverse());
+  return [...new Set(p.entries.map(e => rulesetOf(pack, e.ruleset).mode))].map(m => byMode.get(m)!);
+}
+
+/** A Ruleset's table as it is photographed: in the theme on the table where the Ruleset allows it, by the interface's hour. */
+function tableShot(ruleset: string): TableShot {
+  const allowed = themesOf(pack, ruleset), themeId = allowed.includes(tableTheme) ? tableTheme : allowed[0];
+  return { table: tableOf(pack, ruleset), theme: pack.themes.get(themeId)!, themeId, night: uiDark() };
+}
+
+/** The photo of a Ruleset's table, if it has been taken. */
+const tablePhoto = (ruleset: string): string | undefined => tablePhotos?.photo(tableShot(ruleset));
+
+/** The tables the screen shows, and the hour of their photos. */
+let tablesShown: readonly string[] = [], photosNight: boolean | null = null;
+/** Asks for the photos of these tables, the first ones first; the ones ready go on screen by themselves. */
+function wantTables(rulesets: readonly string[]): void {
+  tablesShown = rulesets;
+  tablePhotos?.request(rulesets.map(tableShot));
+}
+/** Day or night came to the interface: the pictures on screen follow. */
+function photosAtHour(night: boolean): void {
+  if (photosNight === night) return;
+  photosNight = night;
+  if (scene !== 'pick' && scene !== 'lobby') return;
+  hud.setTablePhotos(tablePhoto);
+  wantTables(tablesShown);
 }
 
 /**
@@ -707,10 +768,11 @@ function showLobby(): void {
 }
 function drawLobby(): void {
   setup = settleSeats(setup); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
-  const table = atTable();
+  const table = atTable(), chosen = chosenView();
+  wantTables(chosen.tables);
   hud.showLobby(table, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
-    chosen: chosenView(),
+    chosen, photo: tablePhoto,
     howToPlay: lobbyHowToPlay(),
     spectators: lobbyOnline ? spectators() : 0,
     online: lobbyOnline,
@@ -934,6 +996,7 @@ const lightAtOnce = (): boolean => scene !== 'play' || still();
  */
 function applyUiTheme(): void {
   hud.setDark(uiDark());
+  photosAtHour(uiDark());
   if (dayClock && scene === 'play') return;
   board?.setNight(uiDark(), lightAtOnce());
   if (scene === 'play' && director && !onlineGuest && director.phase !== 'over') {
@@ -948,6 +1011,7 @@ applyAccess();
 /** Plays `p` from now on: its themes and colours in the lobby, its board behind it (GDD 3, GDD 31). */
 function usePack(p: Pack): void {
   pack = p;
+  tablePhotos?.clear();
   hud.setPack(p);
   watchFigures(p);
   ghostFit.watch(p);
@@ -1299,10 +1363,13 @@ function enemyView(d: Director): EnemyView | null {
   const of = p.board.length, at = first?.pos ?? 0;
   return {
     name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group), color: actor?.color ?? hud.groupColor(group),
-    value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
+    held: enemyHeld, value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
     lead: { name: first ? nameOf(first.id) : null, at, of, danger: of - at <= config.hud.dangerTiles },
   };
 }
+
+/** True from the moment the enemy is held (GDD 35 rule 6b) until the last move it misses, as the screen has shown it. */
+let enemyHeld = false;
 
 /** The card match on the screen, from what it has shown: the bars, and each pawn's rage (GDD 36 rules 7, 11). */
 function showCardMatch(d: Director): void {
@@ -1315,6 +1382,7 @@ function showCardMatch(d: Director): void {
 function followEnemy(e: GameEvent): void {
   const win = (played ?? pack).rules.win;
   if (win.type !== 'defeat') return;
+  if ((e.type === 'actorHeld' || e.type === 'actorMissed') && e.actor === win.actor) enemyHeld = e.left > 0;
   if (e.type === 'strike') enemyLife = Math.max(0, enemyLife - e.damage);
   if (e.type === 'attribute' && e.entity === `actor:${win.actor}` && e.attribute === win.attribute) enemyLife = e.value;
 }
@@ -1415,6 +1483,7 @@ function startMatch(): void {
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. `run` is the ghost challenge it is, if it is one. */
 function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}, run: Race | null = null): void {
+  tablePhotos?.stop();
   race = run;
   raceAt = { n: 0, right: 0 };
   raceGhosts = run ? ghostsOnBoard(run.runs, config.ghost.maxOnBoard) : [];
@@ -1451,6 +1520,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   started();
   shownRows = new ShownRows(rows());
   handSent = 0;
+  enemyHeld = false;
   if (played.rules.win.type === 'defeat') enemyLife = played.attributes.get(played.rules.win.attribute)?.initial ?? 0;
   showCardMatch(d);
   frameWatch.restart();
@@ -1766,14 +1836,15 @@ function seatKey(i: number): string {
   return x?.kind === 'online' && x.guest ? `g:${x.guest}` : `s:${i}`;
 }
 
-/** Counts the match's winner once (GDD 31 rule 13). */
+/** Counts the match's win once (GDD 31 rule 13): its winner's, or everybody's still in the team that won (GDD 35 rule 25). */
 function countWin(d: Director): void {
-  const id = d.ranking?.[0];
-  // A team's match has no winner of its own to count (GDD 35 rule 25).
-  if (!id || countedWin === d || d.team) return;
+  if (!d.ranking || countedWin === d) return;
   countedWin = d;
-  const key = seatKey(Number(id.slice(1)));
-  wins.set(key, (wins.get(key) ?? 0) + 1);
+  const winners = d.team ? (d.teamWon ? d.players.filter(p => !p.left).map(p => p.id) : []) : d.ranking.slice(0, 1);
+  for (const id of winners) {
+    const key = seatKey(Number(id.slice(1)));
+    wins.set(key, (wins.get(key) ?? 0) + 1);
+  }
 }
 let countedWin: Director | null = null;
 
@@ -2261,12 +2332,15 @@ function toPicker(online: boolean): void {
 /** Draws the picker with the pack's Modes, their Rulesets in lobby order, and the playlists. */
 function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
+  const modes = [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0);
+  const playlists = [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p), tables: playlistTables(p) }));
+  // The choice's own table first: it is the big picture.
+  wantTables([...(pick.ruleset ? [pick.ruleset] : playlists.find(p => p.id === pick.playlist)?.tables ?? []), ...modes.map(m => m.rulesets[0].id)]);
   hud.showPicker({
-    modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0),
-    playlists: [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p) })),
-    ...pick, online: lobbyOnline,
+    modes, playlists, ...pick, online: lobbyOnline, photo: tablePhoto,
   }, {
-    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : null, playlist: null }; showPicker(); },
+    // A Mode comes with its first Ruleset: one is always chosen.
+    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : rulesetIds(pack, id, lobbyOnline)[0], playlist: null }; showPicker(); },
     onRuleset: id => { pick = { mode: rulesetOf(pack, id).mode, ruleset: id, playlist: null }; showPicker(); },
     onPlaylist: id => { pick = { mode: null, ruleset: null, playlist: id }; showPicker(); },
     onNext: () => pickNext(),
@@ -2570,10 +2644,14 @@ function show(e: GameEvent): void {
       if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) {
         b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
         // Turbo 2 rushes the others' turns: only what happens to a player here sounds.
-        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied > 0 ? 'gain' : 'lose');
+        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied < 0 ? 'lose' : def.icon === 'flame' ? 'rage' : 'gain');
       }
       break;
     }
+    case 'actorHeld':
+      // GDD 35 rule 6b: its statue reels, caught.
+      if ((played ?? pack).rules.actors?.find(a => a.id === e.actor)?.statue) b.statueCaught();
+      break;
     case 'kicked':
       b.removePawn(e.playerId);
       break;
@@ -2616,9 +2694,11 @@ function say(e: GameEvent, line: string | null, quiet: boolean): void {
   if (quiet && !happensHere(e)) return;
   const text = skippedCardLine(e) ?? line;
   if (!text) return;
+  // The full line of a tile already ends with what it does; the short one gets it underneath.
+  const effect = hud.logShort || !logFits() ? effectText(e, played ?? pack, read) : null;
   if (e.type === 'rolled') hud.toast(text, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   // The message stays as long as the match waits on it: a long tile is never a still, empty screen.
-  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0));
+  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0), effect);
 }
 
 /** True when `e` moves, changes or stops a player of this device. */
@@ -3062,8 +3142,8 @@ if (!checked.ok) {
     resizer.fit();
   }
 }
-if (manual) draw();
-else loop.start();
+if (manual) { draw(); endLoading(true); }
+else { loop.start(); requestAnimationFrame(() => requestAnimationFrame(() => endLoading(still()))); }
 // A challenge opened from its link while the page is already open changes the address only.
 addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
 // What the server has not taken yet goes now, if it answers (GDD 33 AC-11).

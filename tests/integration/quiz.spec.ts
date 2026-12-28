@@ -21,8 +21,8 @@ async function open(page: Page, query: string): Promise<string[]> {
 /** From the main menu to a quiz match: Local match, the Mode, Next, the theme, then Start in the lobby. */
 async function startQuiz(page: Page, theme?: string, ruleset?: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
-  if (ruleset) await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
+  if (ruleset) await page.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   if (theme) await page.locator('.lobby select.theme').selectOption(theme);
   await page.locator('.lobby .start').click();
@@ -47,9 +47,9 @@ function untilOwnQuestion(page: Page): Promise<boolean> {
 test('the wise goose is a Mode of the first step, under the classic (GDD 34 AC-01)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
   await page.locator('.mainmenu .newlocal').click();
-  await expect(page.locator('.picker .pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await page.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
-  await expect(page.locator('.picker .about-mode h3')).toContainText('The wise goose');
+  await expect(page.locator('.picker .pick-mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await page.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
+  await expect(page.locator('.picker .pick-row.chosen b')).toHaveText('The wise goose');
   await shot(page, 'pick-mode');
   expect(errors).toEqual([]);
 });
@@ -182,6 +182,32 @@ test('in a dark theme the question tiles keep their category colours (GDD 34 rul
   expect(await page.evaluate(() => (window.game!.state as { theme: string }).theme)).toBe('cyberpunk');
   await page.evaluate(() => window.game!.step(30));
   await shot(page, 'board-cyberpunk');
+  expect(errors).toEqual([]);
+});
+
+// Playtest of 2026-12-28: tile 22 said "You pay the toll", the words that theme has for tile 22 of the classic board.
+test('on a phone, in a theme with its own tile names, a question tile still says it is a question (GDD 32 rule 12b)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=3');
+  await startQuiz(page, 'cyberpunk');
+  const said = await page.evaluate(() => {
+    const g = window.game!, on = new Map<number, string>();
+    let tile = 0;
+    // Until tiles 6 and 22, renamed on the classic board, have both been landed on.
+    for (let n = 0; n < 60000 && g.scene === 'play' && !(on.has(6) && on.has(22)); n++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+      const effect = document.querySelector('.toast:not(.hidden) .effect')?.textContent;
+      const last = (g.events as { type: string; index?: number }[]).filter(e => e.type === 'landed').at(-1);
+      if (last?.index !== undefined && last.index !== tile) { tile = last.index; }
+      if (effect && !on.has(tile)) on.set(tile, effect);
+    }
+    g.step(1, true);
+    return [...on];
+  });
+  const text = new Map(said);
+  expect([text.get(6), text.get(22)]).toEqual(['A question of nature.', 'A question of history.']);
+  await page.screenshot({ path: 'production/qa/evidence/quiz-toast-cyberpunk-phone-2026-12-28.png' });
   expect(errors).toEqual([]);
 });
 

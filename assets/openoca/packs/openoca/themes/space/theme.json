@@ -169,62 +169,61 @@
         "text": "You fall into the gravity well: you get out with an even number, or when another player falls in and frees you."
       }
     },
-    "tiles": {
-      "6": {
-        "name": "The space tunnel",
-        "text": "The space tunnel takes you to tile 12."
-      },
-      "8": {
-        "name": "The cargo",
-        "text": "You sell the cargo at the station: +50 crystals."
-      },
-      "11": {
-        "name": "The gravity slingshot",
-        "text": "A moon's gravity flings you forward 3."
-      },
-      "16": {
-        "name": "The gas cloud",
-        "text": "You slow down in the gas cloud: back 3."
-      },
-      "19": {
-        "name": "The station",
-        "text": "You dock at the station: skip a turn."
-      },
-      "22": {
-        "name": "The toll",
-        "text": "You pay the corridor's toll: -30 crystals."
-      },
-      "34": {
-        "name": "The loot",
-        "text": "A merchant leaves you 20 crystals."
-      },
-      "38": {
-        "name": "The meteor shower",
-        "text": "The meteors push you back 1-4 tiles."
-      },
-      "42": {
-        "name": "The nebula",
-        "text": "You get lost in the nebula and go back to tile 39."
-      },
-      "47": {
-        "name": "The solar wind",
-        "text": "The solar wind pushes you forward 1-3 tiles."
-      },
-      "49": {
-        "name": "The pirates",
-        "text": "The pirates steal 40 crystals from you."
-      },
-      "52": {
-        "name": "The quarantine",
-        "text": "You end up in quarantine: skip a turn."
-      },
-      "58": {
-        "name": "The black hole",
-        "text": "The black hole sends you back to the start."
-      }
-    },
     "boards": {
-      "sprint-40": {}
+      "classic-63": {
+        "6": {
+          "name": "The space tunnel",
+          "text": "The space tunnel takes you to tile 12."
+        },
+        "8": {
+          "name": "The cargo",
+          "text": "You sell the cargo at the station: +50 crystals."
+        },
+        "11": {
+          "name": "The gravity slingshot",
+          "text": "A moon's gravity flings you forward 3."
+        },
+        "16": {
+          "name": "The gas cloud",
+          "text": "You slow down in the gas cloud: back 3."
+        },
+        "19": {
+          "name": "The station",
+          "text": "You dock at the station: skip a turn."
+        },
+        "22": {
+          "name": "The toll",
+          "text": "You pay the corridor's toll: -30 crystals."
+        },
+        "34": {
+          "name": "The loot",
+          "text": "A merchant leaves you 20 crystals."
+        },
+        "38": {
+          "name": "The meteor shower",
+          "text": "The meteors push you back 1-4 tiles."
+        },
+        "42": {
+          "name": "The nebula",
+          "text": "You get lost in the nebula and go back to tile 39."
+        },
+        "47": {
+          "name": "The solar wind",
+          "text": "The solar wind pushes you forward 1-3 tiles."
+        },
+        "49": {
+          "name": "The pirates",
+          "text": "The pirates steal 40 crystals from you."
+        },
+        "52": {
+          "name": "The quarantine",
+          "text": "You end up in quarantine: skip a turn."
+        },
+        "58": {
+          "name": "The black hole",
+          "text": "The black hole sends you back to the start."
+        }
+      }
     },
     "attributes": {
       "money": {

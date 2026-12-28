@@ -103,10 +103,10 @@ describe('JSON and texts', () => {
 });
 
 describe('effects, tiles, board, events, attributes', () => {
-  it('AC-12: an unknown effect type lists all fourteen known effects (GDD 35 adds flood and drain, GDD 36 strike and deal)', () => {
+  it('AC-12: an unknown effect type lists all fifteen known effects (GDD 35 adds flood, drain and hold, GDD 36 strike and deal)', () => {
     const r = check(edit<Json>(fixture(), 'tile_types.json', t => { t.goose.effects = [{ type: 'teleport' }]; }));
     expect(codes(errors(r))).toEqual(['bad_effect_type']);
-    expect(EFFECT_TYPES).toHaveLength(14);
+    expect(EFFECT_TYPES).toHaveLength(15);
     const listed = String(errors(r)[0].params.allowed).split(', ');
     expect(listed).toEqual([...EFFECT_TYPES]);
     for (const e of EFFECT_TYPES) expect(errors(r)[0].message).toContain(e);
@@ -118,11 +118,16 @@ describe('effects, tiles, board, events, attributes', () => {
       move_again: { type: 'move_again' }, skip: { type: 'skip', turns: 1 }, trap: { type: 'trap' }, release: { type: 'release' },
       reroll: { type: 'reroll' }, event: { type: 'event', group: 'events' }, question: { type: 'question', category: 'history' },
       flood: { type: 'flood', count: 'level' }, drain: { type: 'drain', count: 2, where: 'near_subject' },
-      strike: { type: 'strike', hit: 0.5, steps: 0 }, deal: { type: 'deal' },
+      strike: { type: 'strike', hit: 0.5, steps: 0 }, deal: { type: 'deal' }, hold: { type: 'hold', actor: 'fox', times: 1 },
     };
     expect(Object.keys(samples).sort()).toEqual([...EFFECT_TYPES].sort());
     for (const [type, sample] of Object.entries(samples)) expect(EffectSchema.safeParse(sample).success, type).toBe(true);
     for (const type of ['teleport', 'swap', '']) expect(EffectSchema.safeParse({ type }).success, type).toBe(false);
+  });
+
+  it('a hold on an actor the rules do not declare is an error', () => {
+    const r = check(edit<Json>(fixture(), 'tile_types.json', t => { t.goose.effects = [{ type: 'hold', actor: 'nobody', times: 1 }]; }));
+    expect(codes(errors(r))).toEqual(['unknown_actor']);
   });
 
   it('AC-13: move by 0 and min 3 max 1 are errors, min 2 max 2 a warning', () => {

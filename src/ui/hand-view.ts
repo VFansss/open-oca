@@ -42,6 +42,8 @@ export interface EnemyView {
   readonly color: string;
   readonly value: number;
   readonly max: number;
+  /** It misses its next move (GDD 35 rule 6b). */
+  readonly held: boolean;
   /** The player nearest the end: their name (null while all are at the start), tile and the last tile. */
   readonly lead: { readonly name: string | null; readonly at: number; readonly of: number; readonly danger: boolean };
 }
@@ -198,8 +200,10 @@ export class HandView {
       this.enemyKey = made;
       this.enemy.style.setProperty('--e', view.color);
       setHtml(this.enemy, html`<div class="life" role="meter" aria-valuemin="0"><span class="ic">${groupSvg(view.icon, view.color)}</span><b>${view.name}</b><span class="gauge"><i class="lost"></i><i class="fill"></i></span><span class="n"></span></div>
-        <div class="lead" role="meter" aria-valuemin="0"><span class="ic">${flagSvg('#c0392b')}</span><b></b><span class="gauge"><i class="fill"></i></span><span class="n"></span></div>`);
+        <div class="lead" role="meter" aria-valuemin="0"><span class="ic">${flagSvg('#c0392b')}</span><b></b><span class="gauge"><i class="fill"></i></span><span class="n"></span></div><p class="held hidden" role="status"></p>`);
     }
+    const held = this.enemy.querySelector<HTMLElement>('.held')!;
+    if (held.classList.toggle('hidden', !view.held) === false) held.textContent = t('enemy_held');
     const value = Math.max(0, Math.min(view.max, view.value));
     this.row('.life', value, view.max, t('enemy_life', { name: view.name, value, max: view.max }));
     const lead = this.enemy.querySelector<HTMLElement>('.lead')!;
@@ -327,6 +331,7 @@ export const HAND_CSS = `
 .enemy .lead.danger .fill { background: #d2331f; }
 .enemy .lead.danger .n { color: #b02a1c; }
 .hud[data-ui="dark"] .enemy .lead.danger .n { color: #ff9c8a; }
+.enemy .held { position: absolute; top: calc(100% - 7px); left: 10px; margin: 0; padding: 2px 10px; border-radius: 999px; background: #2f7a43; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(70,55,60,.25); }
 .enemy .life.hit { animation: hit .32s linear; }
 @keyframes hit { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
 /* The die is thrown beside the card. */

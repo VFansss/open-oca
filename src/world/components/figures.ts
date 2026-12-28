@@ -171,7 +171,7 @@ export function tileColor(tile: PackTile | undefined, index: number, length: num
     case 'coins': return tile.relief === 'bonus' ? '#f5dc86' : '#eab0a6';
     case 'chance': return '#cfbfec';
     case 'cards': return '#d9cdf2';
-    case 'brambles': return '#cfc39a';
+    case 'brambles': return tile.relief === 'bonus' ? '#c4e6c5' : '#cfc39a';
     default: return RELIEF_COLOR[tile.relief];
   }
 }

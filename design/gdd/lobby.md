@@ -39,20 +39,27 @@ una nuova.
 **1b. Due passi** *(richiesta dell'utente del 2026-12-13)*. Il menu principale ha
 "Partita locale" e "Gioca online" (GDD 22, GDD 6 regola 3b). Una nuova partita
 passa da due schermate:
-- **Primo passo, Modalità** (`pick`): a sinistra i Mode del pack come pillole, con
-  i loro Regolamenti sotto, rientrati come figli (i Mode nell'ordine del pack, GDD
-  14 regola 23b; i Regolamenti in ordine di lobby, regola 28); in fondo il gruppo **Playlist** con le playlist come figli (GDD 14
-  regola 30). A destra due riquadri sempre visibili, **Modalità** e
-  **Regolamento**, con nome e descrizione del pack; per una playlist, la sua
-  descrizione e l'elenco delle sue partite. Passare col mouse o col focus
-  (tastiera, gamepad) su una pillola la mostra nel suo riquadro; un riquadro con
-  una scelta resta fermo sulla scelta. Scegliere un Mode lascia libero il
-  Regolamento; scegliere un Regolamento sceglie anche il suo Mode. Si parte dalla
-  scelta salvata. "Avanti" (Invio senza focus su un pulsante) porta alla lobby: un
-  Mode senza Regolamento prende il primo dei suoi. Indietro/Esc → menu (o la
-  schermata online).
-- **Secondo passo, Lobby**: in alto la scelta ("Sprint · Night run", o il nome
-  della playlist) con **Cambia**, che torna al primo passo; Indietro/Esc fa lo
+- **Primo passo, Modalità** (`pick`; aspetto scelto dall'utente il 2026-12-27 tra
+  quattro prove): un **elenco che si apre**. Una riga per Mode, nell'ordine del pack
+  (GDD 14 regola 23b), con la **foto del suo tavolo**, il nome e l'etichetta PvP o
+  Coop; ultima la riga **Playlist** (GDD 14 regola 30), se il pack ne ha. La riga
+  scelta è aperta, le altre chiuse: mostra la descrizione del Mode e i suoi
+  Regolamenti in ordine di lobby (regola 28), ognuno con la sua descrizione; per
+  Playlist, le playlist, e di quella scelta l'ordine e le partite. Su telefono si
+  apre sul posto e la riga premuta non scappa da sotto il dito; da 700 px il foglio
+  sta a destra dell'elenco, con la foto grande sopra. **Un Regolamento (o una
+  playlist) è sempre scelto**: aprire una riga sceglie il primo dei suoi, ripremerla
+  lascia quello che c'è. Si parte dalla scelta salvata. "Avanti" (Invio senza focus
+  su un pulsante) porta alla lobby. Indietro/Esc → menu (o la schermata online).
+- **Le foto dei tavoli** le scatta il gioco, così un pack le ha senza preparare
+  niente: il tabellone del Regolamento con la sua statua, nel tema che è sul tavolo
+  (o nel primo che il Regolamento permette), di giorno o di notte come l'interfaccia.
+  Una alla volta, prima quella scelta, quando le mani del giocatore sono ferme da
+  mezzo secondo; finché manca c'è un fondo piano. Restano in memoria fino al cambio
+  di pack; tavoli uguali hanno la stessa foto. Valori in `config.json` `table_photo`.
+  Una playlist mostra insieme fino a quattro dei suoi tavoli.
+- **Secondo passo, Lobby**: in alto la scelta (la foto del tavolo, "Sprint · Night
+  run" o il nome della playlist, l'etichetta e il pack) con **Cambia**, che torna al primo passo; Indietro/Esc fa lo
   stesso in locale, mentre nella lobby di una stanza online esce dalla stanza
   (gli ospiti sono avvisati) e torna a "Gioca online". A sinistra i posti; a destra **solo ciò che si può ancora cambiare**: la
   velocità, il tema se il Regolamento ne permette più d'uno (non con una
@@ -97,8 +104,8 @@ minuti del ciclo, che erano i default di allora, prendono quelli nuovi.
 
 **4. Righe dei posti** *(decisione dell'utente del 2026-12-20; prima il pulsante
 girava umano → IA → vuoto)*. La lista mostra solo i posti occupati. Sotto
-"Giocatori" una riga piccola dice "Clicca sull'icona di un giocatore per cambiare
-personaggio o colore" (dove il pannello c'è, regola 6b). Ogni riga ha, da destra,
+"Giocatori" una riga piccola dice "Dall'icona di un giocatore si cambiano
+personaggio e colore" (dove il pannello c'è, regola 6b). Ogni riga ha, da destra,
 sempre negli stessi punti:
 - una **✕** che svuota il posto (il posto 0, quello del dispositivo, non ce l'ha:
   resta lo spazio);
@@ -109,7 +116,7 @@ sempre negli stessi punti:
 
 **Dove la lista è stretta** (fino a 460 px di lista, cioè un telefono; prova
 dell'utente del 2026-12-25) la riga va su **due righe, senza scorrere di lato**:
-sopra, alta 36 px, il nome e la ✕; sotto, più bassa (28 px), la pillola, il livello
+sopra, alta 38 px, il nome e la ✕; sotto, più bassa (32 px), la pillola, il livello
 e le vittorie. La pedina sta a sinistra a tutta altezza. È una griglia: ogni
 elemento ha la sua cella e sta nello stesso punto in ogni riga, anche quando un
 altro manca (`lobby-two-rows-phone-2026-12-25.png`).
@@ -217,7 +224,7 @@ Dopo la classifica "Torna alla lobby" tiene aperta la stanza con gli ospiti sui
 loro posti; il primo passo ("Cambia") e la lobby restano della stessa stanza.
 
 **13. Vittorie** *(richiesta dell'utente del 2026-12-13)*. Chi resta nella lobby
-tiene il conto delle partite vinte (il primo della classifica): un 🏆 con il
+tiene il conto delle partite vinte (il primo della classifica; nelle modalità cooperative, tutta la squadra che vince): un 🏆 con il
 numero accanto al posto, nella barra della stanza e nella classifica. Serve solo
 a vantarsi: non dà nessun vantaggio. Il conto è del giocatore, non del posto: un
 ospite lo porta con sé se cambia posto; un posto di questo dispositivo lo tiene
@@ -292,7 +299,19 @@ giocatore": va sul primo posto vuoto ([network.md](network.md) regola 4b).
   colonne** su schermo grande: a sinistra "Giocatori" (la lista dei posti), a
   destra "Opzioni partita" (turbo, tema). Su telefono (≤ 700 px) le colonne
   stanno una sotto l'altra. "Gioca" sta in una **riga sua in fondo**, sotto le
-  colonne, con "Indietro" accanto (richiesta dell'utente 2026-12-06).
+  colonne (richiesta dell'utente 2026-12-06), a destra; "Indietro" è in alto a
+  sinistra, accanto al titolo (richiesta dell'utente 2026-12-27). Le due barre
+  restano ferme mentre il resto scorre, qui e nel primo passo. La stanza online
+  dell'ospite, e quella di chi ospita sopra la partita ("Torna alla partita"),
+  hanno la stessa barra in alto e nessuna in basso (2026-12-28). Su uno schermo
+  stretto (≤ 640 px) "Indietro" è una freccia tonda. A sinistra di "Gioca" c'è la
+  riga dei tasti, che col dito non si mostra; quando mancano giocatori c'è sempre
+  il motivo.
+- Primo passo e lobby sono in **Nunito**, come il menu principale; un tema con un
+  carattere suo tiene il suo (2026-12-27).
+- La pedina di un posto sta su una **tessera del suo colore**; una **matita**
+  nell'angolo dice che si può cambiare, e la riga sotto "Giocatori" lo spiega senza
+  parlare di clic (2026-12-27).
 - Ogni posto: pedina nel colore del posto, campo nome, pulsante del tipo, menu
   del livello. Un posto vuoto è attenuato.
 
@@ -346,18 +365,17 @@ scorre dentro il pannello (GDD 22).
   `lobby-phone-2026-12-06.png`).
 
 - **AC-20** — **GIVEN** il menu principale, **WHEN** si preme "Partita locale",
-  **THEN** si apre il primo passo con i Mode come pillole, i loro Regolamenti sotto e
-  il gruppo Playlist in fondo; la scelta salvata è evidenziata (e2e
-  `lobby-flow.spec.ts`, `pick-mode-2026-12-13.png`).
-- **AC-21** — **GIVEN** un Mode scelto senza Regolamento, **WHEN** il puntatore passa
-  su un suo Regolamento, **THEN** il riquadro Regolamento lo descrive e il riquadro
-  Modalità resta sul Mode scelto anche passando su un altro Mode; **WHEN** si sceglie
+  **THEN** si apre il primo passo con una riga per Mode, la sua etichetta, e
+  Playlist in fondo; la scelta salvata è aperta, col suo Regolamento segnato (e2e
+  `lobby-flow.spec.ts`, `picker-*-2026-12-27.png`).
+- **AC-21** — **GIVEN** il primo passo, **WHEN** si preme un altro Mode, **THEN** si
+  apre al posto di quello di prima col suo primo Regolamento già scelto, e su un
+  telefono la riga premuta non scende; **WHEN** si sceglie
   un Regolamento e "Avanti", **THEN** la lobby mostra "Mode · Regolamento" con
-  "Cambia", senza scelte di Mode, Regolamento o di un'ora fissata
-  (`lobby-after-pick-2026-12-13.png`).
-- **AC-22** — **GIVEN** una playlist scelta, **THEN** i riquadri mostrano la sua
-  descrizione e le sue partite, con l'ordine e "temi a caso"; la lobby la nomina e non offre il tema
-  (`pick-playlist-2026-12-27.png`).
+  "Cambia", senza scelte di Mode, Regolamento o di un'ora fissata.
+- **AC-22** — **GIVEN** la riga Playlist, **WHEN** la si apre, **THEN** la prima è
+  scelta, e quella scelta mostra le sue partite, con l'ordine e "temi a caso"; la
+  lobby la nomina e non offre il tema.
 - **AC-23** — **GIVEN** una lobby locale, **WHEN** si cicla un posto, **THEN** non
   diventa mai "Online"; Invio dal menu apre il primo passo, Invio la lobby, Invio la
   partita.
@@ -393,6 +411,16 @@ scorre dentro il pannello (GDD 22).
 - **AC-32** *(2026-12-25)* — **GIVEN** un posto IA mai rinominato, **WHEN** cambia
   personaggio, **THEN** prende il nome del nuovo; **GIVEN** un nome scritto a mano,
   **THEN** resta (`tests/unit/play/match-setup.test.ts`).
+- **AC-33** *(2026-12-27)* — **GIVEN** il primo passo o la lobby, su un telefono
+  da 307 px, un Retroid (854×480) o un computer, **WHEN** si scorre dall'inizio
+  alla fine, **THEN** "Indietro" resta in alto a sinistra e "Avanti" o "Gioca" in
+  basso a destra, interi; le frecce (e la croce del gamepad) passano dai controlli
+  che scorrono prima di arrivare a quei due (`lobby-flow.spec.ts`). Anche nella
+  stanza online dell'ospite e in quella sopra la partita "Indietro" resta in alto
+  a sinistra (2026-12-28, `online.spec.ts`).
+- **AC-34** *(2026-12-27)* — **GIVEN** il primo passo, **THEN** ogni Mode riceve la
+  foto del suo tavolo, tutte diverse, e la riga Playlist quattro insieme; la lobby
+  mostra quella scelta, e un altro tema porta un'altra foto (`lobby-flow.spec.ts`).
 - **AC-29** *(2026-12-20)* — **GIVEN** la lobby locale con 2 posti occupati,
   **THEN** ci sono 2 righe e "Aggiungi giocatore"; **WHEN** lo si preme, **THEN**
   c'è una terza riga *IA* sul primo posto vuoto, col livello a sinistra della

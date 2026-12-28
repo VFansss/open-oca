@@ -135,6 +135,17 @@ secondi: è da giocare tra una partita seria e l'altra.
 6. **Cambiare l'attributo di un altro attore**: `attribute` ha il campo
    facoltativo `actor` (`{ "type": "attribute", "actor": "flood", "attribute":
    "level", "delta": -1 }`). Così il contadino abbassa il livello della piena.
+6b. **Fermare un attore** (richiesta dell'utente del 2026-12-28): l'effetto `hold`
+   (`{ "type": "hold", "actor": "fox", "times": 1 }`) fa saltare all'attore le
+   prossime `times` mosse (1–9), compresa quella già in coda. La mossa arriva e
+   **pesca come sempre**, poi non fa nulla: così la fortuna dopo resta la stessa
+   qualunque cosa scelgano i giocatori, e la sfida del fantasma resta possibile
+   (ADR-0015). Due `hold` insieme **non si sommano**: vale il più lungo. Nel log
+   `actorHeld { actor, left }` quando è fermato e `actorMissed { actor, left }`
+   per ogni mossa saltata; se è il nemico delle carte, sotto la sua vita c'è
+   scritto "Salta il prossimo attacco" finché non lo ha saltato; negli altri
+   Regolamenti lo dice una riga ("La volpe salterà il prossimo attacco."). Una
+   presenza che non scatta non consuma il fermo: si salta un attacco vero.
 7. **Il log.** `directorPresence { presence, fired, launched }` diventa
    `actorPresence { actor, presence, fired, launched }`. L'interfaccia dice
    "{nome} prepara qualcosa…".
@@ -283,8 +294,9 @@ secondi: è da giocare tra una partita seria e l'altra.
     trappola" (playtest del 2026-12-25: "ho perso e non so perché"). Senza posti: per ogni giocatore "In salvo", "In trappola
     sulla casella N" o la casella dove si è fermato. Niente titoli né numeri
     della partita (versione snella). Il log ha `teamResult { won }`, e in coop
-    la riga "vince X" non c'è; le vittorie per posto della lobby non contano
-    la partita di squadra.
+    la riga "vince X" non c'è; una vittoria di squadra dà una 🏆 a
+    ciascuno che è ancora in partita, IA comprese (richiesta dell'utente del
+    2026-12-28; GDD 31 regola 13); una sconfitta non ne dà.
 26. **L'IA in squadra** (GDD 12) sceglie l'opzione di `help` con il punteggio
     più alto (formula C4): in *Oca per tutti* spinge chi è più avanti, in *Tutti
     per oca* ripesca e aiuta chi è più indietro. L'IA facile sceglie a caso tra
@@ -314,7 +326,8 @@ secondi: è da giocare tra una partita seria e l'altra.
          tipo `farmer` lancia il gruppo `farmer` con il giocatore come
          soggetto: un evento a scelta tra "Asciuga 2 caselle" (`drain 2
          near_subject`), "Abbassa l'acqua" (`attribute actor: flood level
-         −1`), "Ripesca un compagno" (`release chosen trapped`).
+         −1`), "Ripesca un compagno" (`release chosen trapped`), "Distrai la
+         volpe" (`hold fox 1`, regola 6b; richiesta dell'utente del 2026-12-28).
     - **Attributo** `level` della piena: da 1 a 8, iniziale 1, icona goccia.
     - **Regolamenti**: `coop-all` "Tutti per oca" e `coop-one` "Oca per tutti".
       *Oca per tutti* è più facile per costruzione (basta uno), quindi perde a
@@ -546,7 +559,9 @@ conta come 6 (la partita finisce), `s = 2,5`, e l'IA spinge.
 - **`who: chosen` in un evento di un attore** o con un `among` diverso nella
   stessa opzione: errore del validatore (`chosen_in_actor_event`,
   `chosen_among_mismatch`).
-- **Validatore**: `unknown_actor`, `duplicate_actor`, `actor_presence_range`
+- **Un attore fermato mentre il suo evento è in corso** (la volpe spinge qualcuno
+  sui Rovi): quell'evento finisce, salta il prossimo.
+- **Validatore**: `unknown_actor` (anche per `hold`), `duplicate_actor`, `actor_presence_range`
   (`min > max`), `actor_never` (avviso: presenza `max 0` e nessun innesco
   lancia il suo gruppo), `director_renamed` (avviso), `director_and_actors`,
   `coop_without_team_win`, `team_win_in_pvp`, `flood_without_rules` (`flood`
@@ -645,6 +660,25 @@ con molti giocatori, come prima. Con la piena al 100% *Tutti per oca* a 4
 giocatori scendeva all'8%: la causa della sconfitta è il livello dell'acqua,
 non le caselle sparite (abbassare `per_level` cambiava poco).
 
+**Misura del 2026-12-28**, con "Distrai la volpe" tra gli aiuti del contadino
+(400 partite per riga; i giocatori chiedono sempre la stessa cosa al contadino,
+tutto il resto lo sceglie l'IA normale):
+
+| Regolamento | Giocatori | IA normale | Sempre asciuga | Sempre abbassa l'acqua | Sempre distrae la volpe |
+|---|---|---|---|---|---|
+| Tutti per oca | 1 | 95% | 95% | 98% | 98% |
+| Tutti per oca | 2 | 68% | 66% | 83% | 71% |
+| Tutti per oca | 4 | 52% | 47% | 77% | 50% |
+| Tutti per oca | 6 | 52% | 47% | 78% | 42% |
+| Oca per tutti | 1 | 62% | 59% | 71% | 64% |
+| Oca per tutti | 2 | 68% | 67% | 76% | 65% |
+| Oca per tutti | 4 | 79% | 76% | 88% | 73% |
+| Oca per tutti | 6 | 87% | 84% | 93% | 76% |
+
+Distrarre la volpe non è mai la scelta che vince di più: serve a chi è rimasto
+indietro, non sostituisce la chiusa. L'IA normale non le dà un valore (C4), come
+non lo dà alla chiusa: la prende solo quando sbaglia.
+
 ## Acceptance Criteria
 
 | # | Criterio | Prova |
@@ -670,6 +704,9 @@ non le caselle sparite (abbassare `per_level` cambiava poco).
 | AC-18 | La statua della volpe sta al centro, la sua testa è nell'inquadratura su desktop e telefono, guarda il giocatore del turno, e una pedina dietro di lei si vede attraverso il buco | e2e + screenshot in 9 temi, giorno e notte |
 | AC-19 | Una carta della piena dice dove è arrivata l'acqua "su" la soglia del Regolamento, e avvisa a 2 passi (giallo) e a 1 (rosso); dice le caselle cambiate, chi è stato spostato, chi è in trappola | unit `card-outcome.test.ts` + e2e + screenshot giorno e notte, desktop e telefono |
 | AC-20 | Ogni Mode del pack openoca ha il suo "Come si gioca" in inglese e in italiano, che si apre dalla lobby e dalla "i"; quello cooperativo nomina la squadra, la piena, le caselle, la volpe, il contadino e gli aiuti | unit `bundled-pack.test.ts` + e2e `how-to-play.spec.ts` + screenshot |
+| AC-21 | Un attore fermato da `hold` salta la mossa già in coda o la prossima, una sola volta anche con due `hold`, e le estrazioni della partita non cambiano | unit `cards.test.ts` + e2e `den.spec.ts` + screenshot |
+| AC-21b | Il contadino offre "Distrai la volpe": una riga dice che salterà il prossimo attacco, poi che lo ha saltato; un aiuto che non si può prendere si vede spento anche nella zona azioni | e2e `coop.spec.ts` + unit `describe.test.ts` + screenshot |
+| AC-22 | Dopo una vittoria di squadra ogni posto ha una 🏆 in più nei risultati e nella lobby; dopo una sconfitta nessuna | e2e `den.spec.ts` + screenshot |
 
 ## Open Questions
 

@@ -106,8 +106,8 @@ const HAND: EventDef = {
   ],
 };
 
-/** GDD 36: a small board with a hand of cards and a fox to beat. */
-export function cardPack(o: { life?: number; length?: number; rest?: number | 'until_empty'; rounds?: number; rage?: number; tiles?: Record<number, Effect[]> } = {}): Pack {
+/** GDD 36: a small board with a hand of cards and a fox to beat; `hunts`: she attacks once a round (GDD 35 rule 3). */
+export function cardPack(o: { life?: number; length?: number; rest?: number | 'until_empty'; rounds?: number; rage?: number; hunts?: boolean; tiles?: Record<number, Effect[]> } = {}): Pack {
   const life = o.life ?? 30;
   return makePack({
     length: o.length ?? 30, tiles: o.tiles,
@@ -119,7 +119,7 @@ export function cardPack(o: { life?: number; length?: number; rest?: number | 'u
     triggers: [{ id: 'hand', at: 'loop_start', loop: 'turn', group: 'hand', launch: 'now' }],
     rules: {
       win: { type: 'defeat', actor: 'fox', attribute: 'life', at_most: 0 }, exact_finish: false, max_rounds: o.rounds ?? null,
-      actors: [{ id: 'fox', name: 'Fox', icon: 'star', group: 'hunt' }],
+      actors: [{ id: 'fox', name: 'Fox', icon: 'star', group: 'hunt', ...(o.hunts ? { presence: { chance: { min: 100, max: 100 }, every: 1, per: 'round' as const } } : {}) }],
       cards: { target: { actor: 'fox', attribute: 'life' }, rest: o.rest ?? 1, fury: { attribute: 'rage', at_least: 3, times: 2, set: 0 } },
     } as Partial<Rules>,
   });

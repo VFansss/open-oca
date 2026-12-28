@@ -1,18 +1,113 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#cfe6f2">
+<!-- The browser's bar: the loading screen's colour here, then the sky's (paintBrowserBar in main.ts). -->
+<meta name="theme-color" content="#fffaf2">
 <link rel="icon" type="image/svg+xml" href="./media/logo.svg">
 <title>Open Oca</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #cfe6f2; overflow: hidden; }
+  @font-face { font-family: "Nunito"; src: url("./assets/openoca/fonts/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; font-style: normal; font-display: swap; }
+  html, body { margin: 0; height: 100%; background: #fffaf2; overflow: hidden; }
+  html[data-loading="dark"], html[data-loading="dark"] body { background: #2b2433; }
   canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+
+  /* The loading screen (design/gdd/screens.md rule 2): the main menu's lettering and the interface's
+     colours, light or dark, before any of the game is here. The game takes it away (ui/loading.ts). */
+  #loading { --panel: #fffaf2; --ink: #3f3647; --line: #d7c9ad; --track: #efe5d3; --accent: #e8838f; --accent-ink: #2b2433;
+    position: fixed; inset: 0; z-index: 20; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--panel); color: var(--ink); font: 700 16px/1.35 "Nunito", system-ui, "Segoe UI", sans-serif; text-align: center; transition: opacity .3s ease-out; }
+  html[data-loading="dark"] #loading { --panel: #2b2433; --ink: #f3ecf7; --line: #5e5169; --track: #3a3145; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading .name { position: relative; isolation: isolate; margin: 0; font-size: clamp(48px, 16vmin, 92px); font-weight: 900; line-height: .95; letter-spacing: -.01em;
+    color: var(--accent); -webkit-text-stroke: .2em var(--accent-ink); paint-order: stroke fill; stroke-linejoin: round; }
+  #loading .name::before { content: "Open Oca" / ""; position: absolute; inset: 0; z-index: -1; -webkit-text-stroke: .29em var(--accent); }
+  #loading .bar { width: min(280px, 72vw); height: 14px; margin: 40px 0 12px; box-sizing: border-box; border: 2px solid var(--line); border-radius: 999px; background: var(--track); overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transform: translateX(-100%); transition: transform .25s linear; }
+  /* The last stretch, while the page is busy setting up the table: the movement needs no script. */
+  #loading .bar i.table { transition: transform 5s cubic-bezier(.1, .7, .2, 1); }
+  #loading p { margin: 0; min-height: 1.35em; font-variant-numeric: tabular-nums; }
+  #loading button { margin-top: 18px; min-height: 48px; padding: 8px 26px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 800; font-size: 17px; box-shadow: 0 4px 0 #a9505c; cursor: pointer; }
+  #loading button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  #loading.failed .bar, #loading:not(.failed) button { display: none; }
+  #loading.failed p { margin-top: 32px; max-width: 34ch; text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) { #loading, #loading .bar i, #loading .bar i.table { transition: none; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="loading">
+  <h1 class="name">Open Oca</h1>
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <p role="status"></p>
+  <button type="button"></button>
+</div>
+<script>
+// The loading screen's own script: small and old-fashioned, because it runs before the game is here.
+// Vite's build fills the words and, for the web page, the game's file and its size (vite.config.ts).
+(function () {
+  var info = /*LOADING*/null || { words: {}, entry: null };
+  var root = document.documentElement, screen = document.getElementById('loading');
+  var bar = screen.querySelector('.bar'), fill = bar.firstElementChild, line = screen.querySelector('p'), again = screen.querySelector('button');
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem('open-oca.settings')) || {}; } catch (e) { /* no profile yet */ }
+  var lang = info.words[saved.language] ? saved.language : /^it\b/i.test(navigator.language) ? 'it' : 'en', words = info.words[lang] || {};
+  root.lang = lang;
+  if (saved.ui_theme === 'dark' || (saved.ui_theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+    root.dataset.loading = 'dark';
+    document.querySelector('meta[name="theme-color"]').content = '#2b2433';
+  }
+  again.textContent = words.retry || '';
+  again.onclick = function () { location.reload(); };
+
+  /** Part of the bar, 0 to 1. */
+  function show(part) {
+    fill.style.transform = 'translateX(' + (part - 1) * 100 + '%)';
+    bar.setAttribute('aria-valuenow', String(Math.round(part * 100)));
+  }
+  function fail() {
+    if (!screen.isConnected) return; // the game is on: its own errors are not the loading's
+    screen.classList.add('failed');
+    line.textContent = words.failed || '';
+  }
+  addEventListener('error', fail);
+  addEventListener('unhandledrejection', fail);
+
+  // The download is four fifths of the bar, and the number is the bar's; setting up the table, which cannot be counted, the rest.
+  function table() {
+    line.textContent = words.table || '';
+    fill.classList.add('table');
+    show(.98);
+  }
+  if (!info.entry) { table(); return; }
+  function run() {
+    table();
+    // Two frames, so that the words and the bar are on the screen before the game takes the page.
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      var script = document.createElement('script');
+      script.type = 'module';
+      script.crossOrigin = '';
+      script.src = info.entry.url;
+      script.onerror = fail;
+      document.body.append(script);
+    }); });
+  }
+  line.textContent = words.download || '';
+  fetch(info.entry.url).then(function (r) {
+    if (!r.ok || !r.body) return;
+    var reader = r.body.getReader(), got = 0;
+    return reader.read().then(function next(piece) {
+      if (piece.done) return;
+      got += piece.value.length;
+      var part = Math.min(1, got / info.entry.bytes);
+      show(part * .8);
+      line.textContent = words.download + ' ' + Math.round(part * 80) + '%';
+      return reader.read().then(next);
+    });
+  }).then(run, run); // it could not be counted: the script tag tries by itself, and says if it fails
+})();
+</script>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
