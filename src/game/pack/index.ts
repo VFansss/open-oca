@@ -4,7 +4,7 @@
 
 export type { Problem, Severity } from './problems';
 export { problemMessage } from './problems';
-export type { PackFiles } from './container';
+export type { PackFile, PackFiles, RemoteFile } from './container';
 export type {
   Actor, ActorPresence, Attribute, Board as BoardDef, CardArt, Category, Effect, EventDef, Launch, Question, Manifest, PositionAttribute, Rules, Text, Theme, ThemeMusic, ThemeScene, ThemeUi, SceneLight, TileType, TriggerRule, UiPalette,
 } from './schema';

@@ -46,8 +46,19 @@ avvio ─┬─ pack non valido ──▶ Errore del pack (fine)
 ```
 
 **2. Avvio.** Carica la configurazione, la tabella delle stringhe e il pack
-(GDD 3), lo valida, costruisce la scena 3D. Nessuna schermata di caricamento
-nell'MVP: tutto è nel bundle (GDD 27: lobby entro 3 s).
+(GDD 3), lo valida, costruisce la scena 3D. Intanto c'è la **schermata di
+caricamento** (richiesta dell'utente 2026-12-28; prima si vedeva una pagina
+azzurra vuota):
+- il nome del gioco con le stesse lettere del menu, una **barra** e una riga con
+  la percentuale, su fondo crema o, con l'interfaccia scura, viola scuro. Anche
+  la barra del browser ha quel colore; poi prende quello del cielo sul tavolo;
+- i primi quattro quinti sono il download del gioco, contato davvero; l'ultimo è
+  "Preparo il tavolo…", che non si può contare e avanza da solo. Con il
+  movimento ridotto la barra va a scatti;
+- sta in `index.html`, con le parole di `data/ui_strings_*.json` messe dalla
+  build (`vite.config.ts`), nella lingua salvata o in quella del browser;
+- se il gioco non arriva o si rompe all'avvio: "Il gioco non si è caricato.
+  Controlla la connessione." e **Riprova**. Mai una barra ferma per sempre.
 
 **3. Errore del pack.** Se la validazione trova errori: "Il pack «openoca» non è
 valido", l'elenco degli errori con file e percorso, e la versione del gioco. La
@@ -366,6 +377,11 @@ riprendere").
   l'invito della stanza mostra il diario di rete; 7 tocchi di nuovo la spengono
   (`tests/unit/play/taps.test.ts`; e2e `debug-mode.spec.ts`;
   `production/qa/evidence/debug-menu-2026-12-13.png`).
+- **AC-17** — **GIVEN** la pagina web a metà download su telefono, handheld e
+  desktop, chiaro e scuro, **THEN** si leggono il nome del gioco e la percentuale
+  della barra; **WHEN** il gioco è pronto, **THEN** la schermata se ne va;
+  **GIVEN** il file del gioco che manca, **THEN** lo dice e "Riprova" lo ricarica
+  (e2e `loading.spec.ts`, `loading-*-2026-12-28.png`).
 - **AC-16** — **GIVEN** il menu principale su 412×915, 307×664, 854×480 e
   1440×900, in italiano, **THEN** il coperchio mostra la foto del tavolo, tutti i
   pulsanti sono sullo schermo (56 px i due principali, 44 gli altri), gli

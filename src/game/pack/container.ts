@@ -6,8 +6,25 @@ import { readJson, type JsonValue } from './json';
 import type { ProblemList } from './problems';
 import { checkSvg } from './svg';
 
-/** The files of a pack as GDD 3 hands them over: path → bytes. */
-export type PackFiles = ReadonlyMap<string, Uint8Array>;
+/**
+ * A track the game ships beside its page instead of inside it (GDD 23 rule 2): its address and its
+ * length in bytes, the only thing of a track that counts in the pack's hash.
+ */
+export interface RemoteFile {
+  readonly url: string;
+  readonly length: number;
+}
+
+/** One file of a pack: its bytes, or where they are. Only audio may be remote. */
+export type PackFile = Uint8Array | RemoteFile;
+
+/** The files of a pack as GDD 3 hands them over: path → bytes, or the address of a track. */
+export type PackFiles = ReadonlyMap<string, PackFile>;
+
+/** The bytes of a file that is not a track; a remote one has none, and `checkContainer` refuses it. */
+export function bytesOf(file: PackFile | undefined): Uint8Array {
+  return file instanceof Uint8Array ? file : new Uint8Array(0);
+}
 
 /** The extensions a pack may contain; the list grows only when a GDD adds a format. */
 export const ALLOWED_EXTENSIONS = ['.json', '.glb', '.png', '.svg', '.woff2', '.mp3', '.ogg'] as const;
@@ -22,7 +39,7 @@ const PATH_CHARS = /^[a-z0-9_\-./]+$/;
  * the content of the only top-level folder that holds one (a zip of `mio_pack/`).
  * Returns null, with one `pack_json_missing` error, when there is none.
  */
-export function findRoot(files: PackFiles, problems: ProblemList): Map<string, Uint8Array> | null {
+export function findRoot(files: PackFiles, problems: ProblemList): Map<string, PackFile> | null {
   if (files.has('pack.json')) return new Map(files);
   const tops = new Set([...files.keys()].map(p => p.split('/')[0]));
   if (tops.size === 1) {
@@ -37,7 +54,7 @@ export function findRoot(files: PackFiles, problems: ProblemList): Map<string, U
 }
 
 /** Checks every path and every asset's bytes. Returns the paths that are safe to read further. */
-export function checkContainer(files: ReadonlyMap<string, Uint8Array>, problems: ProblemList): Set<string> {
+export function checkContainer(files: PackFiles, problems: ProblemList): Set<string> {
   const ok = new Set<string>();
   const lower = new Map<string, string>();
   for (const [path, bytes] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -47,6 +64,8 @@ export function checkContainer(files: ReadonlyMap<string, Uint8Array>, problems:
     lower.set(folded, path);
     const ext = ALLOWED_EXTENSIONS.find(e => path.endsWith(e));
     if (!ext) { problems.error(path, '', 'bad_extension', { allowed: ALLOWED_EXTENSIONS.join(', ') }); continue; }
+    // The game's own track, not downloaded yet: there are no bytes to look at.
+    if (!(bytes instanceof Uint8Array)) { if (AUDIO_FILE.test(path)) ok.add(path); else problems.error(path, '', 'bad_signature'); continue; }
     const signatureCode = checkSignature(ext, bytes);
     if (signatureCode) { problems.error(path, '', signatureCode); continue; }
     if (ext === '.svg') {

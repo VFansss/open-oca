@@ -52,7 +52,7 @@ describe('bundled packs', () => {
       const t = theme.music!.tracks[0];
       // GDD 34 rule 4: CC0 or CC-BY (Christmas, Marina and Mountain city, credited in CREDITS.md and in the game).
       expect(['CC0 1.0', 'CC-BY 3.0', 'CC-BY 4.0'], id).toContain(t.license);
-      const bytes = r.pack.audio(`themes/${id}/${t.file}`)!;
+      const bytes = r.pack.audio(`themes/${id}/${t.file}`) as Uint8Array; // in the tests every track is in the page
       expect(bytes.length, id).toBeGreaterThan(500_000);
       expect(String.fromCharCode(...bytes.subarray(0, 3)), id).toMatch(/^(ID3|Ogg|ÿ)/);
     }

@@ -2,7 +2,7 @@
 // find the chain of bases, check each version, merge from the full pack upward, then
 // validate the result like any pack. Pure: the bases come from a lookup the caller gives.
 
-import { findRoot, type PackFiles } from './container';
+import { bytesOf, findRoot, type PackFile, type PackFiles } from './container';
 import { readJson, type JsonValue } from './json';
 import { mergeFile } from './merge';
 import { ProblemList, type Problem } from './problems';
@@ -37,7 +37,7 @@ type Obj = { [key: string]: JsonValue };
 const isObj = (v: JsonValue | undefined): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** One pack of the chain: its root files and parsed manifest. */
-interface Link { readonly root: Map<string, Uint8Array>; readonly manifest: Obj }
+interface Link { readonly root: Map<string, PackFile>; readonly manifest: Obj }
 
 /** Loads a pack: a full one is only validated; a derived one is merged over its bases first. */
 export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
@@ -81,7 +81,7 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
     for (const [path, bytes] of derived.root) {
       if (path === 'pack.json') continue;
       if (!MERGED.has(path)) { merged.set(path, bytes); continue; }
-      const over = readJson(bytes), under = merged.has(path) ? readJson(merged.get(path)!) : { value: undefined, problems: [] };
+      const over = readJson(bytesOf(bytes)), under = merged.has(path) ? readJson(bytesOf(merged.get(path))) : { value: undefined, problems: [] };
       for (const p of over.problems) problems.error(path, p.path, p.code, p.params);
       if (over.value === undefined || over.problems.length > 0) return fail();
       merged.set(path, encode(mergeFile(path, under.value, over.value, lang)));
@@ -110,7 +110,7 @@ export function loadPack(files: PackFiles, opts: LoadOptions): LoadResult {
 function link(files: PackFiles, problems: ProblemList): Link | null {
   const root = findRoot(files, new ProblemList('en'));
   if (!root) return null;
-  const read = readJson(root.get('pack.json')!);
+  const read = readJson(bytesOf(root.get('pack.json')));
   if (!isObj(read.value)) { if (read.problems.length === 0) problems.error('pack.json', '', 'wrong_type', {}); return null; }
   return { root, manifest: read.value };
 }

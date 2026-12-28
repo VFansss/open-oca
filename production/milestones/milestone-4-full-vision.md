@@ -33,6 +33,8 @@ vuole, pack della community da caricare con un link.
 - [x] **(Claude)** Stacchi di camera al rallentatore nei momenti forti, con l'opzione Mai / Raramente / Spesso, di partenza "Raramente" (GDD 18 regola 10; decisione dell'utente 2026-12-27)
 - [ ] **(tu)** Le inquadrature convincono in partita, su telefono
 - [x] **(Claude)** Conto alla rovescia di 5 secondi con le regole prima di ogni partita, anche in locale (GDD 22 regola 5g; richiesta dell'utente 2026-12-27)
+- [x] **(Claude)** Schermata di caricamento con nome del gioco, barra e "Riprova"; la musica si scarica dopo, così prima del menu passano 0,6 MB invece di 15,4 (GDD 22 regola 2, GDD 27 regola 6; richiesta dell'utente 2026-12-28)
+- [ ] **(tu)** L'avvio convince sul telefono, con la rete mobile
 
 ### Modelli 3D ad alta qualità
 Un'opzione della Grafica, da accendere e spegnere: accesa, i modelli fatti con Meshy prendono il
@@ -93,7 +95,7 @@ Misurato il 2026-12-27: partita con 3 IA, 412×800, massimo su 600 passi, ombre 
 |---|---|---|
 | Triangoli | 37.426 (Marina); il più leggero 9.590 (pastello) | 150.000 |
 | Draw call | 32 | 200 |
-| Peso della pagina (gzip) | 15,3 MB, quasi tutto musica | 25 MB |
+| Peso prima del menu sul web (gzip) | 0,6 MB, senza musica (2026-12-28) | 3 MB |
 
 Il limite più stretto sarà la memoria delle texture (64 MB): i modelli di un tema devono dividersi poche texture.
 Crediti Meshy: 2397. Un modello da gioco con texture costa 20 crediti, 29 con l'immagine di partenza:

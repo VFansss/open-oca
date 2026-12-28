@@ -1,4 +1,8 @@
 {
+  "loading_download": "Carico il gioco…",
+  "loading_table": "Preparo il tavolo…",
+  "loading_failed": "Il gioco non si è caricato. Controlla la connessione.",
+  "loading_retry": "Riprova",
   "event_rolled": "{name} tira {total}",
   "event_bounced": "{name} sfora l'arrivo e rimbalza alla casella {to}",
   "event_tile": "{name} — {title}: {text}",

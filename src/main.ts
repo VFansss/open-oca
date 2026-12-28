@@ -4,8 +4,8 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, tableOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
-import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, tableOf, textIn, type ClockSetting, type Pack, type PackFile, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
+import { bundledPackFiles, bundledPackIds, remoteTracks } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
@@ -57,6 +57,7 @@ import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './p
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
+import { endLoading } from './ui/loading';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
@@ -88,7 +89,7 @@ const packId = params.get('pack') ?? config.pack;
 /** Packs the player loaded from a file this visit, by id (GDD 3, rule 13: never saved). */
 const loadedFiles = new Map<string, PackFiles>();
 /** A bundled pack's files, with the change a check may inject (hook.ts). */
-const bundled = (id: string): PackFiles => patchPack(bundledPackFiles(id), id);
+const bundled = (id: string): PackFiles => new Map<string, PackFile>([...remoteTracks(id), ...patchPack(bundledPackFiles(id), id)]);
 /** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
 const baseFiles = (id: string): PackFiles | undefined =>
   loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundled(id) : undefined);
@@ -209,29 +210,54 @@ function startAudio(): void {
   if (audio.ac.state === 'suspended') void audio.ac.resume();
   // A play refused on an earlier gesture is tried again on this one (BUG-007, Edge).
   if (musicOn) music.resume();
+  if (musicWaits) themeMusic();
 }
 /** Puts the saved volumes on the gains (GDD 23 rule 6): general (or mute), effects, music. */
 function applyVolumes(): void {
   if (audio) { audio.out.gain.value = gain(); audio.sfx.gain.value = settings.value.sfx_volume; }
   music.setVolume(musicOn ? settings.value.music_volume : 0);
+  if (musicWaits) themeMusic();
 }
 /** Blob URLs of the tracks already opened, by pack hash and path: made once each. */
 const trackUrls = new Map<string, string>();
+/** The tracks on their way, by the same key; and whether the theme on screen waits for one (GDD 23 rule 2). */
+const trackLoads = new Set<string>();
+let musicWaits = false;
+/** Downloads a track that is a file beside the page; when it is here the theme's music starts. A failure stays silent: the next gesture tries again. */
+async function loadTrack(key: string, url: string, type: string): Promise<void> {
+  if (trackLoads.has(key)) return;
+  trackLoads.add(key);
+  try {
+    const r = await fetch(url);
+    if (r.ok) trackUrls.set(key, URL.createObjectURL(new Blob([await r.arrayBuffer()], { type })));
+  } catch { /* no network: the game goes on without music */ }
+  trackLoads.delete(key);
+  if (trackUrls.has(key)) themeMusic();
+}
 /** The soundtrack of the theme on screen (GDD 23 rule 3): from the pack's own audio files. */
 function themeMusic(): void {
   const id = pack.themes.has(tableTheme) ? tableTheme : [...pack.themes.keys()][0];
   const theme = pack.themes.get(id);
   const tracks: PlayableTrack[] = [];
+  musicWaits = false;
   for (const t of theme?.music?.tracks ?? []) {
     const path = musicPath(id, t.file), key = `${pack.hash}:${path}`;
     if (!trackUrls.has(key)) {
-      const bytes = pack.audio(path);
-      if (!bytes) continue;
-      trackUrls.set(key, URL.createObjectURL(new Blob([bytes as BlobPart], { type: t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg' })));
+      const file = pack.audio(path), type = t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg';
+      if (!file) continue;
+      if (!(file instanceof Uint8Array)) {
+        // Who keeps the music off downloads none.
+        musicWaits = true;
+        if (musicOn && gain() > 0 && settings.value.music_volume > 0) void loadTrack(key, file.url, type);
+        continue;
+      }
+      trackUrls.set(key, URL.createObjectURL(new Blob([file as BlobPart], { type })));
     }
     tracks.push({ info: { title: t.title, artist: t.artist, album: t.album }, url: trackUrls.get(key)! });
   }
-  music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
+  // The theme before goes silent while this one's track comes.
+  if (musicWaits) music.setTheme(`${pack.hash}:${id}:waits`, [], 'sequence');
+  else music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
 }
 /** Every track of the pack, once each, for the credits screen (GDD 23 rule 8). */
 function musicCredits(): TrackCredit[] {
@@ -3116,8 +3142,8 @@ if (!checked.ok) {
     resizer.fit();
   }
 }
-if (manual) draw();
-else loop.start();
+if (manual) { draw(); endLoading(true); }
+else { loop.start(); requestAnimationFrame(() => requestAnimationFrame(() => endLoading(still()))); }
 // A challenge opened from its link while the page is already open changes the address only.
 addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
 // What the server has not taken yet goes now, if it answers (GDD 33 AC-11).

@@ -1,4 +1,8 @@
 {
+  "loading_download": "Loading the game…",
+  "loading_table": "Setting up the table…",
+  "loading_failed": "The game did not load. Check the connection.",
+  "loading_retry": "Try again",
   "event_rolled": "{name} rolls {total}",
   "event_bounced": "{name} overshoots the finish and bounces back to tile {to}",
   "event_tile": "{name} — {title}: {text}",

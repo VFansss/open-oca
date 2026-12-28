@@ -3,6 +3,7 @@
 // a fingerprint of the files it uses. Pure: the same pack and choice give the same Setup.
 
 import { themedPack } from './themed';
+import type { PackFile } from './container';
 import { packHash, type Pack, type PackRuleset } from './validate';
 
 /** GDD 14 Tuning Knobs: hex characters of the setup fingerprint (8–16). */
@@ -58,7 +59,7 @@ export function eventCount(pack: Pack, ruleset: string, theme: string): number {
 export function setupFingerprint(pack: Pack, ruleset: string, theme: string): string {
   const rs = rulesetOf(pack, ruleset);
   const mode = pack.modes.get(rs.mode)!;
-  const used = new Map<string, Uint8Array>();
+  const used = new Map<string, PackFile>();
   for (const path of [...rs.files, ...mode.files, ...(mode.themeFiles.get(theme) ?? [])]) {
     // A file's translations (GDD 2 rule 3b) are part of it: a changed word changes the fingerprint.
     for (const p of [path, ...pack.languages.map(l => path.replace(/\.json$/, `.${l}.json`))]) {
