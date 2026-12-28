@@ -26,6 +26,12 @@ suite('describe', () => {
     expect(describeEvent(ev({ type: 'attribute', entity: 'a', attribute: 'money', requested: 0, applied: 0, value: 100, cause: 'tile' }), name, pack, i18n, read)).toBeNull();
   });
 
+  it('says when a reduction could not apply because the attribute is already at its minimum', () => {
+    const coop = resolveSetup(classicPack(), { ruleset: 'coop-all', theme: 'openoca', players: 2 }).pack;
+    expect(describeEvent(ev({ type: 'attribute', entity: 'actor:flood', attribute: 'level', requested: -1, applied: 0, value: 1, cause: 'event' }), name, coop, i18n, read))
+      .toBe('La piena: acqua already at minimum (1)');
+  });
+
   it('tells a bounce and a release by name', () => {
     expect(describeEvent(ev({ type: 'moved', playerId: 'a', from: 60, to: 61, path: [61, 62, 63, 62, 61], bounced: true, cause: 'roll' }), name, pack, i18n, read))
       .toContain('bounces back to tile 61');

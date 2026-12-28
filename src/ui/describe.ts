@@ -143,12 +143,20 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
       const label = card?.cards ? card.options?.[e.option]?.label : undefined;
       return label === undefined ? null : t('event_chose', { name: name(e.playerId), label: read(label) });
     }
-    case 'attribute':
+    case 'attribute': {
       if (e.cause === 'strike' || e.cause === 'fury') return null;
       // A hidden attribute (the quiz's laps, GDD 34 rule 4) has no line of its own.
-      return e.applied === 0 || pack.attributes.get(e.attribute)?.visible === false ? null : t('event_attribute', {
-        name: name(e.entity), delta: signed(e.applied), label: attributeLabel(pack, e.attribute, read).toLowerCase(),
-      });
+      const def = pack.attributes.get(e.attribute);
+      if (def?.visible === false) return null;
+      const label = attributeLabel(pack, e.attribute, read).toLowerCase();
+      if (e.applied === 0) {
+        if (e.requested < 0 && def?.min !== undefined && e.value <= def.min) {
+          return t('event_attribute_at_min', { name: name(e.entity), label, value: e.value });
+        }
+        return null;
+      }
+      return t('event_attribute', { name: name(e.entity), delta: signed(e.applied), label });
+    }
     case 'trapReleased': return t(e.reason === 'effect' ? 'event_released_effect' : 'event_released_alone', { name: name(e.playerId) });
     case 'kicked': return t('event_kicked', { name: name(e.playerId) });
     case 'joined': return t('event_joined', { name: e.name });

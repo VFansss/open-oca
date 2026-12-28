@@ -21,6 +21,8 @@
   "event_trap_escaped": "{name} rolls {total}: even, out of the trap!",
   "event_reroll": "{name} rolls again!",
   "event_attribute": "{name}: {delta} {label}",
+  "event_attribute_at_min": "{name}: {label} already at minimum ({value})",
+  "event_attribute_at_min_short": "{name}: {label} at minimum",
   "event_finished": "{name} reaches the finish! (#{rank})",
   "event_chain_stopped": "{name} stops: too many effects in a row",
   "event_match_over": "Match over: {name} wins!",

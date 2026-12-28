@@ -21,6 +21,8 @@
   "event_trap_escaped": "{name} fa {total}: pari, esce dalla trappola!",
   "event_reroll": "{name} tira di nuovo!",
   "event_attribute": "{name}: {delta} {label}",
+  "event_attribute_at_min": "{name}: {label} già al minimo ({value})",
+  "event_attribute_at_min_short": "{name}: {label} già al minimo",
   "event_finished": "{name} arriva al traguardo! ({rank}°)",
   "event_chain_stopped": "{name} si ferma: troppi effetti di fila",
   "event_match_over": "Partita finita: vince {name}!",
