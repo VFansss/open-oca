@@ -76,12 +76,22 @@
       "sun_intensity": 2.1
     },
     "night": {
-      "sky": "#3e2c47",
-      "hemi_sky": "#a58ac6",
-      "hemi_ground": "#513126",
-      "hemi": 0.73,
-      "sun": "#ffbc83",
-      "sun_intensity": 0.8
+      "sky": "#121024",
+      "hemi_sky": "#5c68a4",
+      "hemi_ground": "#261816",
+      "hemi": 0.52,
+      "sun": "#b8c8ff",
+      "sun_intensity": 0.52
+    },
+    "neon": {
+      "colors": [
+        "#ffc66e",
+        "#ff944d",
+        "#ffe7a8"
+      ],
+      "day": 0.08,
+      "night": 0.9,
+      "lights": 3
     }
   },
   "ui": {

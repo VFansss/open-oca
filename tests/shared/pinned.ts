@@ -58,8 +58,8 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * fourth help (GDD 35 rule 27: pack content only, the matches of every Ruleset outside the pond identical). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-// Re-pinned 2026-12-28 for Sol y Socarrat's soundtrack and MP3 OST conversion (pack content only).
-export const PINNED_SEED7_HASH = 'c0de3a0db0aeffef';
+// Re-pinned 2026-12-28 for Sol y Socarrat night lighting and lanterns (pack content only).
+export const PINNED_SEED7_HASH = 'c8c683d8bc7af87c';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
@@ -76,5 +76,5 @@ export const PINNED_SEED7_HASH = 'c0de3a0db0aeffef';
  * den's brambles (pack content only for this match), and for the themes' tile names (words only),
  * and for the farmer's fourth help, which holds the fox (rule 27: the coop match itself changes).
  */
-// Re-pinned 2026-12-28 for Sol y Socarrat's soundtrack and MP3 OST conversion (pack content only).
-export const PINNED_COOP_SEED7_HASH = '8ce94b905d97212e';
+// Re-pinned 2026-12-28 for Sol y Socarrat night lighting and lanterns (pack content only).
+export const PINNED_COOP_SEED7_HASH = 'f0a4cea10ee72993';
