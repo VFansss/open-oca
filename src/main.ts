@@ -64,7 +64,7 @@ import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
 import type { EnemyView } from './ui/hand-view';
-import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
+import { archetypeOf, ARCHETYPE_COUNT, assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
 import { TablePhotos, type TableShot } from './world/components/table-photos';
@@ -1068,6 +1068,7 @@ function usePack(p: Pack, booting = false): void {
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
   setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, { ...setup, theme: RANDOM_THEME }, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
+  if (p.figures.length > 0) setup = settleSeats(assignRandomPackFigures(setup, lookChoicesNow(), figureRng));
   limits = limitsOf(p, ruleset, setup.playlist);
   dressTable(false);
   if (booting) return;

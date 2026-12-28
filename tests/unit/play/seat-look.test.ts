@@ -2,7 +2,7 @@
 // colour and figure, never one another occupied seat holds.
 import { describe, expect, it } from 'vitest';
 import { addSeat, defaultSetup, restoreSetup, seatGuest, settleNames, type MatchSetup, type SetupLimits } from '../../../src/play/match-setup';
-import { defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor } from '../../../src/play/seat-look';
+import { assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor } from '../../../src/play/seat-look';
 
 const LIMITS: SetupLimits = { names: ['Ada', 'Bruna', 'Carlo', 'Dora', 'Elio', 'Fede'], minPlayers: 2 };
 const ONE_FIGURE = lookChoices(['stick-1'], 12);
@@ -130,5 +130,16 @@ describe('random pack figure on new seats', () => {
     const s = settleLooks(addSeat(two(), LIMITS), ONE_FIGURE);
     expect(pickRandomPackFigure(s, 2, ONE_FIGURE, () => 0.5)).toBe(s);
     expect(pickRandomPackFigure(s, 2, NO_FIGURES, () => 0.5)).toBe(s);
+  });
+
+  it('assignRandomPackFigures randomizes initial occupied seats without a pack figure and preserves existing pack picks', () => {
+    const fresh = assignRandomPackFigures(two(), PACK, () => 0.99);
+    // Seat 0 picks last free ('delta'), seat 1 picks last remaining ('gamma')
+    expect(lookOf(fresh, 0, PACK).figure).toBe('pack:delta');
+    expect(lookOf(fresh, 1, PACK).figure).toBe('pack:gamma');
+    // Re-running keeps already-chosen valid pack figures intact
+    const again = assignRandomPackFigures(fresh, PACK, () => 0.0);
+    expect(lookOf(again, 0, PACK).figure).toBe('pack:delta');
+    expect(lookOf(again, 1, PACK).figure).toBe('pack:gamma');
   });
 });

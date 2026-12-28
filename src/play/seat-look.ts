@@ -140,6 +140,23 @@ export function pickRandomPackFigure(s: MatchSetup, i: number, c: LookChoices, r
   return withLook(s, i, { color: lookOf(s, i, c).color, figure });
 }
 
+/**
+ * Gives every occupied seat that does not already hold a valid pack figure of `c` a random
+ * unused pack figure (while any remain). Seats that already hold a valid pack figure keep it.
+ */
+export function assignRandomPackFigures(s: MatchSetup, c: LookChoices, random: () => number): MatchSetup {
+  const packSet = new Set(c.figures.filter(f => f.startsWith('pack:')));
+  if (packSet.size === 0) return s;
+  let next = s;
+  for (let i = 0; i < next.seats.length; i++) {
+    const seat = next.seats[i];
+    if (seat.kind === 'empty') continue;
+    if (seat.look && packSet.has(seat.look.figure)) continue;
+    next = pickRandomPackFigure(next, i, c, random);
+  }
+  return next;
+}
+
 function firstFree<T>(order: readonly T[], used: Set<T>): T {
   return order.find(v => !used.has(v)) ?? order[0];
 }
