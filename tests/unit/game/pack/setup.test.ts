@@ -92,9 +92,9 @@ describe('openoca in the library format (GDD 14 rule 29)', () => {
 });
 
 describe('the setup code (GDD 14 rule 27)', () => {
-  it('reads like openoca@1.0.0:classic:director:japan:p4~<8 hex>', () => {
+  it('reads like openoca@1.1.1:classic:director:japan:p4~<8 hex>', () => {
     const s = resolveSetup(openoca(), { ruleset: 'director', theme: 'japan', players: 4 });
-    expect(s.code).toMatch(/^openoca@1\.0\.0:classic:director:japan:p4~[0-9a-f]{8}$/);
+    expect(s.code).toMatch(/^openoca@1\.1\.1:classic:director:japan:p4~[0-9a-f]{8}$/);
   });
 
   it('AC-08: written and read back, gives the same choice for every Ruleset × theme × 2–6 players of openoca', () => {
@@ -104,10 +104,10 @@ describe('the setup code (GDD 14 rule 27)', () => {
       const s = resolveSetup(pack, { ruleset: rs.id, theme, players });
       const back = parseSetupCode(s.code)!;
       expect(back.choice).toEqual({ ruleset: rs.id, theme, players });
-      expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: rs.mode, fingerprint: s.fingerprint });
+      expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.1.1' }, mode: rs.mode, fingerprint: s.fingerprint });
       n++;
     }
-    expect(n).toBe(11 * 9 * 5); // 11 Rulesets (quiz-risk, coop-all and coop-one on 2026-12-22, den and den-count on 2026-12-25, quiz-challenge on 2026-12-26) × 9 themes (three more on 2026-12-21) × 2–6 players
+    expect(n).toBe(11 * 10 * 5);
   });
 
   it('anything else is not a setup code', () => {
@@ -142,7 +142,7 @@ describe('a record names its Setup (ADR-0004; GDD 14 AC-10)', () => {
     const d = play(pack, 'original', 'christmas', 5);
     const rec = d.record('0.1.0');
     expect(rec.format).toBe(2);
-    expect(rec.setup).toMatch(/^openoca@1\.0\.0:classic:original:christmas:p4~/);
+    expect(rec.setup).toMatch(/^openoca@1\.1\.1:classic:original:christmas:p4~/);
     expect(replay(pack, rec).log).toEqual(d.log);
   });
 

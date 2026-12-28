@@ -1,0 +1,65 @@
+{
+  "flood": [
+    {
+      "id": "rain",
+      "title": {
+        "en": "The patio floods",
+        "it": "Il patio si allaga"
+      },
+      "text": {
+        "en": "A burst of rain wets the tiles ahead.",
+        "it": "Uno scroscio bagna le caselle davanti."
+      }
+    },
+    {
+      "id": "storm",
+      "title": {
+        "en": "Storm after the heat",
+        "it": "Temporale dopo il caldo"
+      },
+      "text": {
+        "en": "The water rises and soaks tiles across the plaza.",
+        "it": "L’acqua sale e bagna caselle sparse per la piazza."
+      }
+    },
+    {
+      "id": "seep",
+      "title": {
+        "en": "Water between the tiles",
+        "it": "Acqua tra gli azulejos"
+      },
+      "text": {
+        "en": "Water seeps into tiles around the plaza.",
+        "it": "L’acqua si infiltra tra le mattonelle della piazza."
+      }
+    },
+    {
+      "id": "downpour",
+      "title": {
+        "en": "The sky cracks",
+        "it": "Il cielo si spacca"
+      }
+    }
+  ],
+  "fox": [
+    {
+      "id": "fox-bite"
+    },
+    {
+      "id": "fox-lurks"
+    },
+    {
+      "id": "fox-pounce"
+    }
+  ],
+  "farmer": [
+    {
+      "id": "farmer-help"
+    }
+  ],
+  "help": [
+    {
+      "id": "turn-choice"
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import { makeDecor, MEADOW_COLORS, type DecorKind } from '../../../src/world/com
 import { layoutRadius, spiralLayout } from '../../../src/world/components/layout';
 import type { ShotKind } from '../../../src/play/camera-shots';
 
-const KINDS: DecorKind[] = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas', 'marina', 'downtown', 'mountains'];
+const KINDS: DecorKind[] = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas', 'marina', 'downtown', 'mountains', 'patio'];
 const { bounds, kinds } = config.cameraShots;
 const FOV = config.camera.fov;
 const PORTRAIT = 307 / 664;

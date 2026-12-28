@@ -18,10 +18,13 @@ I file sono nel pack `openoca` così come gli autori li hanno pubblicati, tranne
 
 - Town Theme RPG: abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più
   forte delle altre.
-- Market on the Sea, Urban Theme e Mountain Peak: ricodificate in Ogg Vorbis
-  (qualità 0, circa 64 kbit/s) per stare nel peso massimo del gioco; Urban Theme
-  abbassata di 4 dB e Mountain Peak di 5,2 dB, per suonare a -16 LUFS come le
-  altre. Note, tempi e arrangiamento sono quelli originali.
+- Market on the Sea, Urban Theme, Mountain Peak e OMW to beat the big bad:
+  ricodificate in Ogg Vorbis (qualità 0, circa 64 kbit/s) per stare nel peso
+  massimo del gioco; Urban Theme abbassata di 4 dB, Mountain Peak di 5,2 dB e
+  OMW to beat the big bad ricampionata a 48 kHz, alzata di 1 dB e tagliata
+  sull'attacco ripetuto (`0:02,06–3:54,05`, con 50 ms di crossfade al punto di
+  giunzione) per togliere il conteggio iniziale e il fade-out finale e renderla
+  loopabile senza stacchi. Note, tempi e arrangiamento sono quelli originali.
 
 | Tema | Traccia | Artista | Album | Licenza | Pagina | Download originale |
 |---|---|---|---|---|---|---|
@@ -34,6 +37,7 @@ I file sono nel pack `openoca` così come gli autori li hanno pubblicati, tranne
 | Marina | Market on the Sea | Jonathan Shaw (InspectorJ) | RPG Orchestral Essentials | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music](https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music) | [market_on_the_sea_mp3.zip](https://opengameart.org/sites/default/files/market_on_the_sea_mp3.zip) |
 | Downtown | Urban Theme | MintoDog | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/urban-theme](https://opengameart.org/content/urban-theme) | [urban_theme_bpm115.ogg](https://opengameart.org/sites/default/files/urban_theme_bpm115_0.ogg) |
 | Città di montagna | Mountain Peak | tcarisland | The Nine Lives of Er The Cat | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [opengameart.org/content/mountain-peak](https://opengameart.org/content/mountain-peak) | [mountain_peak.mp3](https://opengameart.org/sites/default/files/mountain_peak_0.mp3) |
+| Sol y Socarrat | OMW to beat the big bad | glitchart (Fupi, outer123, Santiago Sánchez) | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [opengameart.org/content/omw-to-beat-the-big-bad-fupi-vs-outer123-vs-santiago-sánchez](https://opengameart.org/content/omw-to-beat-the-big-bad-fupi-vs-outer123-vs-santiago-s%C3%A1nchez) | [omw-to-beat-the-big-badmix_0.ogg](https://opengameart.org/sites/default/files/omw-to-beat-the-big-badmix_0.ogg) |
 
 Note degli autori:
 
@@ -51,6 +55,7 @@ Note degli autori:
   Raccolta: [jshaw.co.uk/rpg-orchestral-essentials](https://www.jshaw.co.uk/rpg-orchestral-essentials).
 - **MintoDog**: CC0, "This music is loopable".
 - **tcarisland**: "Use it for whatever you like"; licenza CC BY 4.0, quindi lo citiamo.
+- **glitchart**: CC0; mashup di *OMW to beat the big bad* (Fupi, CC0), *Journey to eternity* (outer123, CC0) e *Flamenco samples* (Santiago Sánchez Cifuentes, CC0).
 
 ## Effetti sonori
 

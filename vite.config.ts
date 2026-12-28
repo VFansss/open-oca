@@ -80,7 +80,7 @@ function loadingScreen(single: boolean): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ command, mode }) => ({
   // Relative paths, so the build works from any folder, itch.io included.
   base: './',
   // Assets are imported in the code (new URL('../assets/x.png', import.meta.url)),
@@ -88,13 +88,25 @@ export default defineConfig(({ mode }) => ({
   // not be inlined, so there is none.
   publicDir: false,
   plugins: mode === 'single' ? [loadingScreen(true), viteSingleFile()] : [process.env.VITE_LOCAL_PACKS === '1' && localPacks(), loadingScreen(false)],
-  define: { __TRACK_BYTES__: JSON.stringify(trackBytes()) },
+  define: {
+    __TRACK_BYTES__: JSON.stringify(trackBytes()),
+    // Discover local figures and scenery when the preview starts, without bundling the files.
+    __LOCAL_MINIATURES__: JSON.stringify(command === 'serve' && existsSync('assets/meshy/miniatures/playable')
+      ? readdirSync('assets/meshy/miniatures/playable').filter(name => /\.(glb|png)$/.test(name)).map(name => name.replace(/\.(glb|png)$/, ''))
+      : []),
+  },
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.
   optimizeDeps: { entries: ['index.html'] },
   // `py build.py dev --lan`: the other devices open the dev server by this machine's Tailscale
   // name (MagicDNS, *.ts.net); Vite answers other names with 403 (DNS rebinding guard).
-  server: { allowedHosts: ['.ts.net'] },
+  server: {
+    allowedHosts: ['.ts.net'],
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
+        '**/.local-packs/**', '**/assets/meshy/miniatures/{originals,review}/**'],
+    },
+  },
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     emptyOutDir: true,

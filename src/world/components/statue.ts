@@ -1,11 +1,12 @@
 // The statue at the centre of the table (GDD 35 rules 27g–27j): an actor's figure, very tall,
-// seen from every side. Today the game builds a fox; a pack's GLB may take its place later.
+// seen from every side. Its procedural fox can share the same animation with a detailed model.
 // Drawing only: it reads the match through the board, never the director.
 // - It turns toward the player of the turn (at once with reduced motion).
 // - Its fox leaps off the pedestal at the prey when its actor strikes, and lands back on it.
 // - Where it stands in front of a pawn it opens a round hole, so no pawn is ever hidden.
 
 import * as THREE from 'three';
+import { freeMiniature, type Miniature } from './detailed-miniatures';
 import { bakeColored } from '../systems/static-batch';
 
 /** The most pawns a hole is opened for: the seats of a match. */
@@ -77,7 +78,7 @@ function egg(at: Point, r: number, color: string, tilt = 0): THREE.Mesh {
  * stolen egg, the head cocked, the tail curling up behind. It stands on a stepped stone
  * pedestal: low-poly, flat faces, facing +Z, its pedestal on the ground at the origin.
  */
-export function foxFigure(): StatueFigure {
+export function foxFigure(includeEgg = true): StatueFigure {
   const pedestal = new THREE.Group();
   const cyl = (top: number, bottom: number, h: number, seg = 8): THREE.CylinderGeometry => new THREE.CylinderGeometry(top, bottom, h, seg);
   // The pedestal, three steps of stone.
@@ -85,7 +86,7 @@ export function foxFigure(): StatueFigure {
   pedestal.add(part(cyl(0.72, 0.78, 0.9), COLORS.stone, [0, 0.8, 0]));
   pedestal.add(part(cyl(0.82, 0.82, 0.16), COLORS.stoneTop, [0, 1.33, 0]));
   // The stolen egg under its foot stays here when the fox leaps.
-  pedestal.add(egg([0.36, 1.7, 0.38], 0.29, COLORS.egg));
+  if (includeEgg) pedestal.add(egg([0.36, 1.7, 0.38], 0.29, COLORS.egg));
   const g = new THREE.Group();
   // The leg it stands on, and the one with its foot on the stolen egg.
   g.add(limb([-0.24, 3.4, 0], [-0.4, 2.5, 0.12], 0.32, 0.2, COLORS.fur), knob([-0.4, 2.5, 0.12], 0.2, COLORS.fur));
@@ -149,7 +150,9 @@ export interface Hole { x: number; y: number; r: number; depth: number }
 export class Statue {
   readonly object = new THREE.Group();
   private readonly pedestal: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
-  private readonly fox: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  private readonly fox = new THREE.Group();
+  private readonly classicFox: Miniature;
+  private detailFox: Miniature | null = null;
   private readonly holes = { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
   private readonly holeCount = { value: 0 };
   private readonly glow = { value: 0 };
@@ -174,13 +177,13 @@ export class Statue {
    * @param footRadius the widest the pedestal may be, so it stays off the innermost tiles
    * @param tuning turn speed and leap (data/config.json `statue`)
    */
-  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; hitSeconds: number; fallSeconds: number }) {
+  constructor(height: number, footRadius: number, private readonly tuning: { turnSpeed: number; leapSeconds: number; leapDistance: number; leapHeight: number; hitSeconds: number; fallSeconds: number }, includeEgg = true) {
     const bake = (part: THREE.Group): THREE.BufferGeometry => {
       const geo = bakeColored(part);
       part.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
       return geo;
     };
-    const figure = foxFigure();
+    const figure = foxFigure(includeEgg);
     // The fox's own origin is under its feet, so it crouches and leans from there.
     const foxGeo = bake(figure.fox).translate(0, -PEDESTAL_TOP, 0);
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -211,7 +214,8 @@ export class Statue {
     // A statue the view keeps short stands stockier, up to the room the innermost tiles leave.
     this.wideScale = Math.min(this.baseScale * STOCKY, Math.max(0.2, footRadius) / PEDESTAL_RADIUS);
     this.pedestal = new THREE.Mesh(bake(figure.pedestal), material);
-    this.fox = new THREE.Mesh(foxGeo, material);
+    this.classicFox = new THREE.Mesh(foxGeo, material);
+    this.fox.add(this.classicFox);
     this.fox.position.y = PEDESTAL_TOP;
     this.object.add(this.pedestal, this.fox);
     this.object.scale.set(this.wideScale, this.baseScale, this.wideScale);
@@ -258,7 +262,24 @@ export class Statue {
   }
 
   /** Whether both parts cast and take shadows. */
-  setShadows(on: boolean): void { for (const m of [this.pedestal, this.fox]) m.castShadow = m.receiveShadow = on; }
+  setShadows(on: boolean): void {
+    for (const m of [this.pedestal, this.classicFox, this.detailFox]) if (m) m.castShadow = m.receiveShadow = on;
+  }
+
+  get foxSize(): THREE.Vector3 { return this.classicFox.geometry.boundingBox!.getSize(new THREE.Vector3()); }
+
+  setDetailedFox(model: Miniature): void {
+    if (this.detailFox) freeMiniature(this.detailFox);
+    this.detailFox?.removeFromParent();
+    this.detailFox = model;
+    model.material.onBeforeCompile = this.classicFox.material.onBeforeCompile;
+    model.castShadow = model.receiveShadow = this.classicFox.castShadow;
+  }
+
+  showDetailedFox(on: boolean): void {
+    this.fox.clear();
+    this.fox.add(on && this.detailFox ? this.detailFox : this.classicFox);
+  }
 
   /** How far off the pedestal the fox is, in table units: ahead and up (for the checks). */
   get offset(): { ahead: number; up: number } {
@@ -340,8 +361,8 @@ export class Statue {
   /** Frees its geometry and material. */
   dispose(): void {
     this.pedestal.geometry.dispose();
-    this.fox.geometry.dispose();
-    this.fox.material.dispose();
+    freeMiniature(this.classicFox);
+    if (this.detailFox) freeMiniature(this.detailFox);
     this.object.removeFromParent();
   }
 }

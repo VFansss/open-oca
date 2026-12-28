@@ -20,7 +20,7 @@ export const HUD_CSS = `
 .hud:has(> .screen:not(.hidden) .panel.overmatch) .pausebtn, .hud:has(> .screen:not(.hidden) .panel.overmatch) .topinfo { display: none; }
 /* The screen's width as a block of the interface sees it: the larger text (GDD 24 rule 2) zooms the blocks, and the plain screen width does not know. */
 .hud { --vw: calc(100vw / var(--text-scale, 1)); }
-.hud { position: fixed; inset: 0; pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
+.hud { position: fixed; inset: 0 0 var(--game-safe-bottom, 0px); pointer-events: none; font: 15px/1.3 var(--font); color: var(--ink); }
 .hud .hidden { display: none !important; }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; }
 /* A button's text is the interface's ink, light or dark, not the browser's black: any rule that
@@ -126,12 +126,13 @@ export const HUD_CSS = `
 .player .attrs .attr { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .player .attrs b { font-size: 16px; color: var(--ink); }
 .player .attrs .aicon { width: 18px; height: 18px; }
-/* The quiz's tokens (GDD 34 rule 7): one feather per category, coloured when held. */
+/* The quiz's tokens (GDD 34 rule 7): one per category, coloured when held. */
 .tokens { display: inline-flex; gap: 1px; align-items: center; }
 .tokens .aicon { width: 16px; height: 16px; }
-.tokens .feather:not(.held) { opacity: .35; }
+.tokens .aicon:not(.held) { opacity: .35; }
 .results em .tokens { vertical-align: middle; }
 .results em .tokens .aicon { width: 20px; height: 20px; }
+.results .collection img { display: block; width: clamp(20px, 5vw, 28px); height: 20px; object-fit: contain; }
 .player .attrs .more { pointer-events: auto; border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 14px system-ui, sans-serif;
   min-width: 32px; min-height: 28px; padding: 0 8px; cursor: pointer; }
 
@@ -185,7 +186,25 @@ export const HUD_CSS = `
 
 .die { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); width: 84px; height: 84px; filter: drop-shadow(0 6px 10px rgba(70,55,60,.3)); }
 .die svg { width: 100%; height: 100%; }
-.die.rolling { animation: shake .12s infinite alternate; }
+.die.rolling:not(.physical) { animation: shake .12s infinite alternate; }
+.die.physical { --die-half: 27px; perspective: 320px; filter: none; }
+.die.physical::before { content: ''; position: absolute; inset: 62% 7% 0;
+  background: radial-gradient(ellipse, #32233b66, transparent 70%); }
+.die-cube { position: absolute; width: calc(2 * var(--die-half)); height: calc(2 * var(--die-half));
+  left: calc(50% - var(--die-half)); top: calc(47% - var(--die-half)); transform-style: preserve-3d; }
+/* The coloured shell stays solid at the corners; only the inset face is rounded. */
+.die-side { position: absolute; inset: -.25px; backface-visibility: hidden;
+  background: var(--die-seat); border: 5px solid var(--die-seat); }
+.die-side::before { content: ''; position: absolute; inset: 0; border-radius: 3px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--die-seat) 19%, #fffdf5), #e5dbc6);
+  box-shadow: inset 0 1px 2px #4c353764, inset 0 -1px 1px #fff9,
+    inset 0 0 0 1px color-mix(in srgb, var(--die-seat) 55%, #222); }
+.die-side i { position: absolute; width: 16%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #302836; box-shadow: inset 0 1px 1px #160f18, 0 1px 0 #fff8; }
+.die-value { position: absolute; bottom: 1px; right: 3px; min-width: 22px; padding: 1px 3px;
+  border: 2px solid var(--die-seat); border-radius: 8px; background: #fffaf0; color: #302836;
+  font: 800 15px/1.1 system-ui, sans-serif; text-align: center; }
+.die.rolling .die-value { display: none; }
 @keyframes shake { from { transform: translateX(-50%) rotate(-12deg); } to { transform: translateX(-50%) rotate(12deg); } }
 
 .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); width: min(420px, calc(var(--vw) - 56px));
@@ -422,7 +441,7 @@ export const HUD_CSS = `
 .lookcard h3 { margin: 0 0 8px; }
 /* "Done" stays in sight at the card's foot, with room under it, however many figures a pack has; dvh: a phone's
    browser bars do not hide it (playtest of 2026-12-25). */
-.lookcard .lookdone { position: sticky; bottom: 12px; margin: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
+.lookcard .lookdone { position: sticky; bottom: 12px; margin: 12px 0 14px; }
 .lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
 .lookbody { display: flex; gap: 14px; align-items: flex-start; }
 .lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }

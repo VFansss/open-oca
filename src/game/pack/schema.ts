@@ -25,7 +25,7 @@ export const STATUE_FIGURES = ['fox'] as const;
 export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question', 'flood', 'drain', 'strike', 'deal', 'hold'] as const;
 
 /** GDD 36 rule 3: the drawings a card of a hand can wear (built by the game, never files). */
-export const CARD_ARTS = ['feet', 'beak', 'charge'] as const;
+export const CARD_ARTS = ['feet', 'beak', 'charge', 'pending_order', 'false_lead', 'loss_project'] as const;
 /** The picture of a card (GDD 36 rule 9). */
 export type CardArt = (typeof CARD_ARTS)[number];
 
@@ -85,6 +85,7 @@ export const Figure = z.strictObject({
 });
 
 export const Manifest = z.strictObject({
+  collectible_model: z.optional(z.string().check(z.regex(/^collectibles\/[a-z0-9_-]+\.glb$/))),
   game_version: semver,
   id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)),
   version: semver,
@@ -165,12 +166,17 @@ export const Actor = z.strictObject({
   id,
   name: Text,
   icon: id,
+  icon_image: z.optional(z.string().check(z.regex(/^actors\/[a-z0-9_-]+\.png$/))),
+  collapse_models: z.optional(z.array(z.string().check(z.regex(/^actors\/[a-z0-9_-]+\.glb$/))).check(z.length(3))),
   color: z.optional(z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/))),
   presence: z.optional(ActorPresence),
   group: id,
   from_round: z.optional(int(1, 9999)),
   // GDD 35 rules 27g–27j: a statue at the centre of the table, drawing only.
-  statue: z.optional(z.strictObject({ figure: z.enum(STATUE_FIGURES), height: z.number().check(z.minimum(2), z.maximum(20)) })),
+  statue: z.optional(z.strictObject({
+    figure: z.enum(STATUE_FIGURES), height: z.number().check(z.minimum(2), z.maximum(20)),
+    model: z.optional(z.string().check(z.regex(/^actors\/[a-z0-9_-]+\.glb$/))),
+  })),
 });
 export type Actor = z.infer<typeof Actor>;
 
@@ -333,7 +339,10 @@ export const MAX_OPTIONS = 4;
 const hexColor = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
 
 /** GDD 34 rule 7: a category of questions and the attribute of its token. */
-export const Category = z.strictObject({ id, name: Text, color: hexColor, attribute: id });
+export const Category = z.strictObject({
+  id, name: Text, color: hexColor, attribute: id,
+  token_image: z.optional(z.string().check(z.regex(/^collectibles\/[a-z0-9_-]+\.png$/))),
+});
 export type Category = z.infer<typeof Category>;
 /** `categories/<file>.json`: a list of categories. */
 export const Categories = z.array(Category);
@@ -483,7 +492,7 @@ export type PlaylistDef = z.infer<typeof PlaylistDef>;
 const hex = z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/));
 
 /** The landscapes the engine can build around the table (GDD 32 rule 10): names, never models. */
-export const DECOR_KINDS = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas', 'marina', 'downtown', 'mountains'] as const;
+export const DECOR_KINDS = ['meadow', 'city', 'deadwood', 'sakura', 'asteroids', 'christmas', 'marina', 'downtown', 'mountains', 'patio'] as const;
 /** The interface fonts a theme can pick (GDD 32 rule 11): system font stacks, nothing downloaded. */
 export const UI_FONTS = ['rounded', 'serif', 'mincho', 'mono', 'condensed'] as const;
 
@@ -503,6 +512,8 @@ export type SceneLight = z.infer<typeof SceneLight>;
 
 export const ThemeScene = z.strictObject({
   decor: z.optional(z.enum(DECOR_KINDS)),
+  /** The theme's optional textured goose marker, relative to its folder. */
+  goose_model: z.optional(z.string().check(z.regex(/^[a-z0-9_-]+\.glb$/))),
   /** The landscape's three colours: main, second, accent. */
   decor_colors: z.optional(z.tuple([hex, hex, hex])),
   ground: z.optional(hex),

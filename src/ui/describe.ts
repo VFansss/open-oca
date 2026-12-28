@@ -4,6 +4,7 @@
 import type { GameEvent } from '../game/director';
 import { isTeamWin, type Pack, type Text } from '../game/pack';
 import type { Translator } from '../game/i18n';
+import { categoryTokenIcon } from './attribute-chips';
 
 /** The prefix of an actor's entity id (GDD 35 rule 6). */
 const ACTOR_PREFIX = 'actor:';
@@ -166,7 +167,8 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
       return t(key, { name: name(e.playerId), category });
     }
     case 'lapped': return t('event_lapped', { name: name(e.playerId), laps: e.laps });
-    case 'questionSkipped': return t('event_question_skipped', { name: name(e.subject), category: categoryName(pack, e.category, read) });
+    case 'questionSkipped': return t(categoryTokenIcon(pack, e.category) === 'car' ? 'event_question_skipped_car' : 'event_question_skipped',
+      { name: name(e.subject), category: categoryName(pack, e.category, read) });
     case 'deckReshuffled': return t('event_deck_reshuffled', { category: categoryName(pack, e.category, read) });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
     // A team match ends on its team result, not on a winner (GDD 35 rule 18).

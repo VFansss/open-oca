@@ -58,7 +58,8 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * fourth help (GDD 35 rule 27: pack content only, the matches of every Ruleset outside the pond identical). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = 'c316a94b0a6ae0ad';
+// Open Oca pack 1.1.1 corrects the Sol y Socarrat text and changes the pack fingerprint.
+export const PINNED_SEED7_HASH = '0af6cf2fa9e30563';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
@@ -75,4 +76,5 @@ export const PINNED_SEED7_HASH = 'c316a94b0a6ae0ad';
  * den's brambles (pack content only for this match), and for the themes' tile names (words only),
  * and for the farmer's fourth help, which holds the fox (rule 27: the coop match itself changes).
  */
-export const PINNED_COOP_SEED7_HASH = '9126c663a38458de';
+// Open Oca pack 1.1.1 corrects the Sol y Socarrat text and changes the pack fingerprint.
+export const PINNED_COOP_SEED7_HASH = '1950004b0afb62b6';

@@ -10,6 +10,9 @@ const encoder = new TextEncoder();
 const TEXT_FILES = import.meta.glob('../../assets/openoca/packs/*/**/*.{json,svg}', {
   query: '?raw', import: 'default', eager: true,
 }) as Record<string, string>;
+const MODEL_FILES = import.meta.glob('../../assets/openoca/packs/*/**/*.glb', {
+  query: '?url&inline', import: 'default', eager: true,
+}) as Record<string, string>;
 
 // The soundtracks (design/gdd/audio.md, rule 2): files of their own beside the web page, which
 // opens without waiting for them; inside the page in the one-file build, which plays them from
@@ -33,6 +36,10 @@ export function bundledPackFiles(id: string): Map<string, Uint8Array> {
   for (const [path, text] of Object.entries(TEXT_FILES)) {
     const [pack, inner] = folderOf(path);
     if (pack === id) files.set(inner, encoder.encode(text));
+  }
+  for (const [path, url] of Object.entries(MODEL_FILES)) {
+    const [pack, inner] = folderOf(path);
+    if (pack === id) files.set(inner, dataUrlBytes(url));
   }
   for (const [path, url] of Object.entries(AUDIO_FILES)) {
     const [pack, inner] = folderOf(path);

@@ -6,6 +6,7 @@
 
 import { SHOT_FREQUENCIES, type ShotFrequency } from '../play/camera-shots';
 import type { UiTheme } from '../play/settings';
+import { MINIATURE_STYLES, type MiniatureStyle } from '../play/settings';
 import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
 import { themeCss } from './theme-css';
@@ -14,7 +15,7 @@ import { RANDOM_THEME, type MatchSetup, type Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
 import { keepPlace, PressGuard } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
-import { attributeChips, tokenSlots } from './attribute-chips';
+import { attributeChips, categoryTokenIcon, tokenSlots } from './attribute-chips';
 import { attributeLabel } from './describe';
 import { attributeGauge, GAUGE_CSS } from './gauge';
 import { HAND_CSS, HandView } from './hand-view';
@@ -23,7 +24,7 @@ import { HUD_CSS } from './hud-style';
 import { MAIN_MENU_CSS, titleLength } from './main-menu-style';
 import { PICKER_CSS, setNetStatus, setTablePhotos, showOnlineEntry, showPicker, kindTag, tablePicture, type ModeKind, type NetStatusView, type OnlineEntryHandlers, type PhotoOf, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pencilSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg, topBar } from './icons';
+import { attributeSvg, dieRotation, dieSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pencilSvg, physicalDie, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg, tokenSvg, topBar } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -165,6 +166,7 @@ export interface HudCallbacks {
   onGraphics(kind: GraphicsKind, on: boolean): void;
   /** Options, "Graphics": how often the camera takes a close look (GDD 18 rule 10). */
   onShots(frequency: ShotFrequency): void;
+  onMiniatures(style: MiniatureStyle): void;
   /** Options, "Accessibility": one setting changed (GDD 24). */
   onAccess(patch: AccessPatch): void;
   /** Options, "Gamepad": whose symbols its buttons show (GDD 24 rule 7e). */
@@ -200,6 +202,7 @@ export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
 /** What the options screen shows: the saved volumes and the mute. */
 export interface OptionsView {
   readonly camera_shots: ShotFrequency;
+  readonly miniatures?: MiniatureStyle;
   readonly language: LanguageView;
   readonly volume: number;
   readonly music_volume: number;
@@ -393,6 +396,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HT
 /** The HUD. */
 export class Hud {
   private readonly root: HTMLElement;
+  private readonly packImages = new Map<string, string>();
   private readonly side: HTMLElement;
   private readonly players: HTMLElement;
   /** "Spectators: n" under the players, online, when someone watches (GDD 6 rule 4b). */
@@ -751,6 +755,8 @@ export class Hud {
         <section><h2>${t('options_graphics')}</h2>
         ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
+        ${view.miniatures ? html`<label class="miniaturepick pick"><span>${t('options_miniatures')}</span><select>${MINIATURE_STYLES.map(style =>
+          html`<option value="${style}"${style === view.miniatures ? ' selected' : ''}>${t(`options_miniatures_${style}`)}</option>`)}</select></label>` : ''}
         <label class="shotpick pick"><span>${t('options_shots')}<small>${t('options_shots_hint')}</small></span><select>${SHOT_FREQUENCIES.map(f =>
           html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label></section>
         </div><div class="optcol">
@@ -781,6 +787,7 @@ export class Hud {
       this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
     this.screen.querySelector<HTMLSelectElement>('.shotpick select')!.addEventListener('change', e => this.cb.onShots((e.target as HTMLSelectElement).value as ShotFrequency));
+    this.screen.querySelector<HTMLSelectElement>('.miniaturepick select')?.addEventListener('change', e => this.cb.onMiniatures((e.target as HTMLSelectElement).value as MiniatureStyle));
     this.screen.querySelector<HTMLSelectElement>('.padpick select')!.addEventListener('change', e => this.cb.onPadStyle((e.target as HTMLSelectElement).value as PadChoice));
     this.screen.querySelector<HTMLSelectElement>('.langpick select')!.addEventListener('change', e => this.cb.onLanguage((e.target as HTMLSelectElement).value || null));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
@@ -1386,7 +1393,23 @@ export class Hud {
   }
 
   /** Switches to another pack: its attributes and texts from now on. */
-  setPack(pack: Pack): void { this.pack = pack; }
+  setPack(pack: Pack): void {
+    if (pack === this.pack) return;
+    for (const url of this.packImages.values()) URL.revokeObjectURL(url);
+    this.packImages.clear();
+    this.pack = pack;
+  }
+
+  packImage(path?: string): string | undefined {
+    if (!path) return undefined;
+    const cached = this.packImages.get(path);
+    if (cached) return cached;
+    const bytes = this.pack.file(path);
+    if (!(bytes instanceof Uint8Array)) return undefined;
+    const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'image/png' }));
+    this.packImages.set(path, url);
+    return url;
+  }
 
   /** Draws the interface light or dark (GDD 32, rule 8), and turns the sun/moon switches to match. */
   setDark(dark: boolean): void {
@@ -1431,15 +1454,19 @@ export class Hud {
   }
 
   /**
-   * A quiz's tokens in a row or the results (GDD 34 rules 7 and 24): a feather per category,
+   * A quiz's tokens in a row or the results (GDD 34 rules 7 and 24): one per category,
    * coloured when held; nothing outside the quiz.
    */
-  private tokensStrip(values: Readonly<Record<string, number>>): SafeHtml | '' {
+  private tokensStrip(values: Readonly<Record<string, number>>, results = false): SafeHtml | '' {
     const slots = tokenSlots(this.pack.categories, values, this.read);
     if (slots.length === 0) return '';
     const held = slots.filter(x => x.held).length;
-    const label = this.tr.t('tokens_count', { n: held, total: slots.length });
-    return html`<span class="tokens" role="img" aria-label="${label}" title="${label}">${slots.map(x => html`<span title="${x.name}">${featherSvg(x.color, x.held)}</span>`)}</span>`;
+    const icons = slots.map(x => categoryTokenIcon(this.pack, x.id));
+    const label = this.tr.t(icons.every(icon => icon === 'car') ? 'tokens_count_car' : 'tokens_count', { n: held, total: slots.length });
+    return html`<span class="tokens${results ? ' collection' : ''}" role="img" aria-label="${label}" title="${label}">${slots.map((x, i) => {
+      const picture = results && x.held ? this.packImage(this.pack.categories[i].token_image) : undefined;
+      return html`<span title="${x.name}">${picture ? html`<img src="${picture}" alt="">` : tokenSvg(icons[i], x.color, x.held)}</span>`;
+    })}</span>`;
   }
 
   /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
@@ -1457,7 +1484,7 @@ export class Hud {
     const quiz = this.pack.categories.length > 0;
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      const score = quiz ? this.tokensStrip(r.attrs) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
+      const score = quiz ? this.tokensStrip(r.attrs, true) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
       if (team) {
         const home = safe && r.finishedRank !== null;
         const at = home ? t('results_team_home') : r.trapped !== null ? t('results_team_trapped', { pos: r.pos }) : t('tile_label', { pos: r.pos });
@@ -1739,12 +1766,21 @@ export class Hud {
     this.roll.classList.toggle('hidden', !on);
   }
 
-  /** Shows a die face; `rolling` shakes it; `edge` is the roller's colour on its border. Null hides it. */
-  showDie(face: number | null, rolling = false, edge: string | null = null): void {
+  /** Shows the roller's colour. Progress rotates the detailed die through its six faces. */
+  showDie(face: number | null, rolling = false, edge: string | null = null, progress?: number): void {
     if (face === null) { this.die.classList.add('hidden'); return; }
-    setHtml(this.die, dieSvg(face, '#4a3f52', edge));
+    const physical = progress !== undefined;
+    if (physical) {
+      if (!this.die.classList.contains('physical')) setHtml(this.die, physicalDie());
+      this.die.style.setProperty('--die-seat', edge ?? '#82658c');
+      this.die.querySelector<HTMLElement>('.die-cube')!.style.transform = dieRotation(face, progress);
+      if (!rolling) this.die.querySelector('.die-value')!.textContent = String(face);
+    } else setHtml(this.die, dieSvg(face, '#4a3f52', edge));
+    this.die.classList.toggle('physical', physical);
     this.die.classList.remove('hidden');
     this.die.classList.toggle('rolling', rolling);
+    this.die.setAttribute('role', 'img');
+    this.die.setAttribute('aria-label', rolling ? this.tr.t('die_rolling') : this.tr.t('die_result', { value: face }));
   }
 
   /**
@@ -2133,11 +2169,13 @@ export class Hud {
       // An event loop shows its group, never its event, until the event is drawn (GDD 20, rule 5).
       if (it.kind === 'event' && it.group !== undefined) {
         const g = this.groupInfo(it.group);
-        return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: the html tag escapes it
+        const actor = this.pack.rules.actors?.find(a => a.group === it.group && a.icon_image);
+        const portrait = this.packImage(actor?.icon_image);
+        return { color: g.color, icon: groupSvg(g.icon, g.color, portrait), label: actor && portrait ? this.read(actor.name) : g.label };
       }
-      // A question shows its category: its colour, a feather, its name (GDD 34 rule 7).
+      // A question shows its category's colour, token and name (GDD 34 rule 7).
       const cat = it.category !== undefined ? this.pack.categories.find(c => c.id === it.category) : undefined;
-      if (cat) return { color: cat.color, icon: featherSvg(cat.color, true), label: this.read(cat.name) };
+      if (cat) return { color: cat.color, icon: tokenSvg(categoryTokenIcon(this.pack, cat.id), cat.color, true), label: this.read(cat.name) };
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);

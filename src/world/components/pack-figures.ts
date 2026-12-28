@@ -144,7 +144,7 @@ export function freeDressed(o: THREE.Object3D): void {
 }
 
 /** A tint mask's PNG as a texture laid on the figure's UVs like its colour texture (glTF: not flipped). */
-async function maskTexture(png: Uint8Array): Promise<THREE.Texture> {
+export async function maskTexture(png: Uint8Array): Promise<THREE.Texture> {
   const bitmap = await createImageBitmap(new Blob([png as BlobPart], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(bitmap);
   t.flipY = false;

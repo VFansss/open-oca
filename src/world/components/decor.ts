@@ -5,10 +5,11 @@
 // points where a glow casts a halo. Same seed, same landscape.
 
 import * as THREE from 'three';
+import type { ThemeScene } from '../../game/pack';
 import { mat } from './figures';
 
 /** The landscapes the engine knows; the theme names one (`scene.decor`). */
-export type DecorKind = 'meadow' | 'city' | 'deadwood' | 'sakura' | 'asteroids' | 'christmas' | 'marina' | 'downtown' | 'mountains';
+export type DecorKind = NonNullable<ThemeScene['decor']>;
 
 /** What a landscape adds to the table. */
 export interface Decor {
@@ -20,6 +21,8 @@ export interface Decor {
   readonly halos: { readonly at: THREE.Vector3; readonly color: string }[];
   /** Things that stay apart from the bake: stars, a planet. Drawn without fog. */
   readonly sky: THREE.Object3D[];
+  /** Existing props that can take a detailed model at the same spot. */
+  readonly landmarks: { body: THREE.Object3D; light?: THREE.Group }[];
 }
 
 /** The colours a landscape takes: main, second, accent, and the neon colours for what glows. */
@@ -51,7 +54,7 @@ function ring(rng: () => number, radius: number, near: number, far: number): { x
 
 /** Builds the landscape `kind` around a table of `radius`, from `rng` (the decor's own seed). */
 export function makeDecor(kind: DecorKind, radius: number, rng: () => number, c: DecorColors): Decor {
-  const d: Decor = { solid: new THREE.Group(), glow: new THREE.Group(), halos: [], sky: [] };
+  const d: Decor = { solid: new THREE.Group(), glow: new THREE.Group(), halos: [], sky: [], landmarks: [] };
   const neon = (k: number): string => c.neon[k % c.neon.length];
   switch (kind) {
     case 'meadow': meadow(d, radius, rng, c); break;
@@ -63,8 +66,47 @@ export function makeDecor(kind: DecorKind, radius: number, rng: () => number, c:
     case 'marina': marina(d, radius, rng, c, neon); break;
     case 'downtown': downtown(d, radius, rng, c, neon); break;
     case 'mountains': mountains(d, radius, rng, c, neon); break;
+    case 'patio': patio(d, radius, rng, c); break;
   }
   return d;
+}
+
+/** Whitewashed arcades and orange trees around a sun-baked plaza. */
+function patio(d: Decor, radius: number, rng: () => number, c: DecorColors): void {
+  const arch = new THREE.Shape();
+  arch.moveTo(-0.88, 0);
+  arch.lineTo(-0.88, 1.15);
+  arch.absarc(0, 1.15, 0.88, Math.PI, 0, true);
+  arch.lineTo(0.88, 0);
+  arch.lineTo(0.60, 0);
+  arch.lineTo(0.60, 1.15);
+  arch.absarc(0, 1.15, 0.60, 0, Math.PI, false);
+  arch.lineTo(-0.60, 0);
+  arch.closePath();
+  const stone = new THREE.ExtrudeGeometry(arch, { depth: 0.35, bevelEnabled: false, curveSegments: 8 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + 0.22, r = radius + 4.7;
+    const arcade = new THREE.Group();
+    arcade.position.set(Math.sin(a) * r, -0.07, Math.cos(a) * r);
+    arcade.rotation.y = a;
+    arcade.add(mesh(stone, c.second, -0.9), mesh(stone, c.second, 0.9),
+      mesh(new THREE.BoxGeometry(3.7, 0.14, 0.62), c.accent, 0, 2.03, 0.17));
+    d.solid.add(arcade);
+  }
+  for (let i = 0; i < 14; i++) {
+    const { x, z } = ring(rng, radius, 1.5, 0.36);
+    const tree = new THREE.Group();
+    tree.add(mesh(new THREE.CylinderGeometry(0.31, 0.23, 0.36, 8), c.accent, 0, 0.10),
+      mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.82, 6), '#79513a', 0, 0.50),
+      mesh(new THREE.IcosahedronGeometry(0.57, 1), c.main, 0, 1.12));
+    for (let j = 0; j < 5; j++) {
+      const a = j * Math.PI * 0.4;
+      tree.add(mesh(new THREE.IcosahedronGeometry(0.085, 0), '#ee842c', Math.cos(a) * 0.50, 0.99 + (j % 2) * 0.22, Math.sin(a) * 0.50));
+    }
+    tree.position.set(x, 0, z);
+    tree.rotation.y = rng() * Math.PI;
+    d.solid.add(tree);
+  }
 }
 
 function meadow(d: Decor, radius: number, rng: () => number, c: DecorColors): void {
@@ -79,6 +121,7 @@ function meadow(d: Decor, radius: number, rng: () => number, c: DecorColors): vo
     tree.position.set(p.x, -0.1, p.z);
     tree.rotation.y = rng() * Math.PI;
     d.solid.add(tree);
+    d.landmarks.push({ body: tree });
   }
   rocks(d, radius, rng, c.second, 14);
 }
@@ -129,6 +172,7 @@ function city(d: Decor, radius: number, rng: () => number, c: DecorColors, neon:
     }
     d.solid.add(tower);
     d.glow.add(lit);
+    d.landmarks.push({ body: tower, light: lit });
     lit.updateMatrixWorld(true);
     lit.traverse(o => { if (o.userData.halo !== undefined) o.getWorldPosition(d.halos[o.userData.halo as number].at); });
     if (rng() < 0.5) d.halos.push({ at: new THREE.Vector3(p.x, h * 0.6, p.z), color });
@@ -161,6 +205,7 @@ function deadwood(d: Decor, radius: number, rng: () => number, c: DecorColors, n
     tree.position.set(p.x, -0.1, p.z);
     tree.rotation.z = (rng() - 0.5) * 0.25;
     d.solid.add(tree);
+    d.landmarks.push({ body: tree });
   }
   for (let i = 0; i < 16; i++) { // tombstones and standing stones
     const p = ring(rng, radius, 1.6, 1);
@@ -193,6 +238,7 @@ function sakura(d: Decor, radius: number, rng: () => number, c: DecorColors, neo
     tree.scale.setScalar(s);
     tree.position.set(p.x, -0.1, p.z);
     d.solid.add(tree);
+    d.landmarks.push({ body: tree });
   }
   for (let i = 0; i < 10; i++) { // stone lanterns
     const a = (i / 10) * Math.PI * 2 + 0.2, r = radius + 1.6;
@@ -234,6 +280,7 @@ function asteroids(d: Decor, radius: number, rng: () => number, c: DecorColors, 
     r.scale.set(s, s * (0.6 + rng() * 0.5), s);
     r.rotation.set(rng() * 3, rng() * 3, rng() * 3);
     d.solid.add(r);
+    d.landmarks.push({ body: r });
   }
   for (let i = 0; i < 14; i++) { // crystal clusters
     const p = ring(rng, radius, 1.7, 1.1);
@@ -296,6 +343,7 @@ function fir(d: Decor, x: number, z: number, s: number, rng: () => number, c: De
   }
   d.solid.add(tree);
   d.glow.add(lit);
+  d.landmarks.push({ body: tree, light: lit });
   if (halo) d.halos.push({ at: new THREE.Vector3(x, -0.1 + 1.62 * s, z), color: c.accent });
 }
 
@@ -482,8 +530,11 @@ function marina(d: Decor, radius: number, rng: () => number, c: DecorColors, neo
   rock.scale.set(1.3, 0.6, 1.3);
   rock.name = 'rock';
   d.solid.add(rock);
-  for (let k = 0; k < 5; k++) d.solid.add(mesh(new THREE.CylinderGeometry(0.34 - k * 0.03, 0.37 - k * 0.03, 0.5, 12), k % 2 ? c.accent : '#f4f0e8', x, 0.4 + k * 0.5, z));
-  d.solid.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12), '#2e3a44', x, 2.68, z), mesh(new THREE.ConeGeometry(0.3, 0.3, 12), c.accent, x, 3.12, z));
+  const lighthouse = new THREE.Group();
+  for (let k = 0; k < 5; k++) lighthouse.add(mesh(new THREE.CylinderGeometry(0.34 - k * 0.03, 0.37 - k * 0.03, 0.5, 12), k % 2 ? c.accent : '#f4f0e8', x, 0.4 + k * 0.5, z));
+  lighthouse.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12), '#2e3a44', x, 2.68, z), mesh(new THREE.ConeGeometry(0.3, 0.3, 12), c.accent, x, 3.12, z));
+  d.solid.add(lighthouse);
+  d.landmarks.push({ body: lighthouse });
   lamp(d, new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10), neon(0), x, 2.84, z);
 }
 
@@ -566,6 +617,7 @@ function downtown(d: Decor, radius: number, rng: () => number, c: DecorColors, n
     tower.name = 'tower';
     d.solid.add(tower);
     d.glow.add(lit);
+    d.landmarks.push({ body: tower, light: lit });
     if (rng() < 0.35) d.halos.push({ at: new THREE.Vector3(x, h * 0.5, z), color: neon(i) });
   }
   // Parking lots between the road and the towers: two rows of bays, nose to nose, and cars in most of them.
@@ -660,6 +712,7 @@ function palazzo(d: Decor, x: number, z: number, a: number, s: number, rng: () =
   for (const o of [g, lit]) { o.scale.setScalar(s); o.position.set(x, 0, z); o.rotation.y = a; }
   d.solid.add(g);
   d.glow.add(lit);
+  d.landmarks.push({ body: g, light: lit });
 }
 
 /** A roundabout: a ring of road, a green island with a small tree or a fountain. */

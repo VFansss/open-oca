@@ -13,6 +13,8 @@ const VERSION = 1;
 
 /** The interface's light: follow the hour, or always light or dark (GDD 32). */
 export type UiTheme = 'auto' | 'light' | 'dark';
+export const MINIATURE_STYLES = ['classic', 'detailed', 'auto'] as const;
+export type MiniatureStyle = typeof MINIATURE_STYLES[number];
 /** Reduced motion (GDD 24 rule 3): follow the device's setting, or always on or off. */
 export type ReduceMotion = 'auto' | 'on' | 'off';
 /** The event log's look (GDD 21 rule 7b): off brings the toasts back. */
@@ -37,6 +39,7 @@ export interface Settings {
   readonly ui_theme: UiTheme;
   readonly wait_for_me: boolean;
   readonly performance: boolean;
+  readonly miniatures: MiniatureStyle;
   /** The frame-rate display in a corner of the screen (GDD 27 rule 12). */
   readonly show_fps: boolean;
   /** How often the camera takes a close look in slow motion (GDD 18 rule 10). */
@@ -148,6 +151,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     wait_for_me: bool(raw.wait_for_me),
     performance: bool(raw.performance),
     show_fps: bool(raw.show_fps),
+    miniatures: raw.miniatures === 'detailed' || raw.miniatures === 'auto' ? raw.miniatures : 'classic',
     camera_shots: SHOT_FREQUENCIES.includes(raw.camera_shots as ShotFrequency) ? raw.camera_shots as ShotFrequency : 'rare',
     text_scale: scale(raw.text_scale, 1.5),
     reduce_motion: REDUCE_MOTION.includes(raw.reduce_motion as ReduceMotion) ? raw.reduce_motion as ReduceMotion : 'auto',

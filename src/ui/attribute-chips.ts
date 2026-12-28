@@ -1,7 +1,7 @@
 // Which attributes a player's row shows, and in which form.
 // Implements design/gdd/attributes.md, UI Requirements 1–5 and rule 8.
 
-import type { Attribute, Category, Text } from '../game/pack';
+import type { Attribute, Category, Pack, Text } from '../game/pack';
 import type { GaugeLook } from './gauge';
 
 /** One attribute as the row shows it; `label` only in the long form. */
@@ -52,4 +52,10 @@ export interface TokenSlot {
 /** The tokens strip of a row, one slot per category in the Mode's order; empty outside the quiz. */
 export function tokenSlots(categories: readonly Category[], values: Readonly<Record<string, number>>, read: (t: Text) => string): TokenSlot[] {
   return categories.map(c => ({ id: c.id, name: read(c.name), color: c.color, held: (values[c.attribute] ?? 0) >= 1 }));
+}
+
+/** The category uses the icon declared by the attribute that stores its token. */
+export function categoryTokenIcon(pack: Pack, category: string): 'car' | 'feather' {
+  const attribute = pack.categories.find(c => c.id === category)?.attribute;
+  return attribute && pack.attributes.get(attribute)?.icon === 'car' ? 'car' : 'feather';
 }

@@ -47,7 +47,7 @@ for (const s of SCREENS) {
     const errors = await openMenu(page);
     expect((await photo(page)).colours).toBeGreaterThan(8);
     await expect(page.locator('.mainmenu .entries button:visible')).toHaveText(['Partita locale', 'Gioca online', 'Opzioni', 'Carica un pack', 'Crediti & Readme']);
-    await expect(page.locator('.mainmenu .inside')).toHaveText('1–6 giocatori · 5 modalità · 9 temi');
+    await expect(page.locator('.mainmenu .inside')).toHaveText('1–6 giocatori · 5 modalità · 10 temi');
     for (const b of await page.locator('.mainmenu .entries button:visible').all()) {
       const box = (await b.boundingBox())!, main = await b.evaluate(e => e.classList.contains('primary'));
       expect(box.height).toBeGreaterThanOrEqual(main ? MAIN : TOUCH);

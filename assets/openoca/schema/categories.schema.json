@@ -32,6 +32,10 @@
       "attribute": {
         "type": "string",
         "pattern": "^[a-z0-9_-]{1,40}$"
+      },
+      "token_image": {
+        "type": "string",
+        "pattern": "^collectibles\\/[a-z0-9_-]+\\.png$"
       }
     },
     "required": [

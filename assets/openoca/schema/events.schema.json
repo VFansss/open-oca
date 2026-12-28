@@ -1170,7 +1170,10 @@
                 "enum": [
                   "feet",
                   "beak",
-                  "charge"
+                  "charge",
+                  "pending_order",
+                  "false_lead",
+                  "loss_project"
                 ]
               }
             },

@@ -1,0 +1,175 @@
+{
+  "name": "Sol y Socarrat",
+  "colors": {
+    "players": [
+      {
+        "color": "#e06070"
+      },
+      {
+        "color": "#5a8ad8"
+      },
+      {
+        "color": "#b0a010"
+      },
+      {
+        "color": "#5cb874"
+      },
+      {
+        "color": "#9470d4"
+      },
+      {
+        "color": "#f09050"
+      },
+      {
+        "color": "#009cc4"
+      },
+      {
+        "color": "#e080b0"
+      },
+      {
+        "color": "#7fa83a"
+      },
+      {
+        "color": "#b07a50"
+      },
+      {
+        "color": "#b04c70"
+      },
+      {
+        "color": "#3fa88a"
+      }
+    ],
+    "variant_ink": "#2b2433",
+    "table_frame": "#301c17",
+    "tile_plain": "#fff0d4",
+    "panel_light": "#fff3df",
+    "background": "#ffcb8b",
+    "director": "#655c58",
+    "forced_dark_sky": "#5d3c51"
+  },
+  "scene": {
+    "decor": "patio",
+    "goose_model": "goose.glb",
+    "decor_colors": [
+      "#587a45",
+      "#fff0d8",
+      "#a74930"
+    ],
+    "ground": "#d99a61",
+    "table": "#bd684b",
+    "tiles": {
+      "start": "#f1dbb1",
+      "finish": "#ffc45c",
+      "neutral": "#fff0d4",
+      "bonus": "#ead68f",
+      "malus": "#eba191",
+      "blocking": "#abd5d4",
+      "goose": "#fff8e4",
+      "chance": "#ddbdee"
+    },
+    "day": {
+      "sky": "#ffd094",
+      "hemi_sky": "#fff1d2",
+      "hemi_ground": "#d29876",
+      "hemi": 1.55,
+      "sun": "#fff1bc",
+      "sun_intensity": 2.1
+    },
+    "night": {
+      "sky": "#3e2c47",
+      "hemi_sky": "#a58ac6",
+      "hemi_ground": "#513126",
+      "hemi": 0.73,
+      "sun": "#ffbc83",
+      "sun_intensity": 0.8
+    }
+  },
+  "ui": {
+    "font": "rounded",
+    "light": {
+      "panel": "#fff2dd",
+      "surface": "#fffaf1",
+      "ink": "#45231d",
+      "muted": "#704338",
+      "line": "#d0a489",
+      "accent": "#8b382b",
+      "accent_ink": "#ffffff",
+      "roll": "#932c24",
+      "roll_ink": "#ffffff",
+      "veil": "#f1d0a5"
+    },
+    "dark": {
+      "panel": "#312025",
+      "surface": "#452a2d",
+      "ink": "#fff1dd",
+      "muted": "#e4bfb0",
+      "line": "#755457",
+      "accent": "#ffbd82",
+      "accent_ink": "#331b1b",
+      "roll": "#ffd484",
+      "roll_ink": "#381e19",
+      "veil": "#21151e"
+    }
+  },
+  "event_groups": {
+    "events": {
+      "label": {
+        "en": "Plaza",
+        "it": "In piazza"
+      },
+      "color": "#a7442e"
+    },
+    "director": {
+      "label": {
+        "en": "Fiesta",
+        "it": "Fiesta"
+      },
+      "color": "#9b3632"
+    },
+    "quiz_chance": {
+      "label": {
+        "en": "In the shade",
+        "it": "All’ombra"
+      },
+      "color": "#586f45"
+    }
+  },
+  "texts": {
+    "tile_types": {
+      "goose": {
+        "name": {
+          "en": "Fan Goose",
+          "it": "Oca col ventaglio"
+        },
+        "text": {
+          "en": "The goose fans you along. Move forward again by the same roll.",
+          "it": "L’oca ti fa vento. Avanza di nuovo dello stesso tiro."
+        }
+      },
+      "chance": {
+        "name": {
+          "en": "Plaza",
+          "it": "In piazza"
+        }
+      },
+      "rest": {
+        "name": {
+          "en": "Siesta",
+          "it": "Siesta"
+        }
+      }
+    }
+  },
+  "music": {
+    "order": "sequence",
+    "tracks": [
+      {
+        "file": "music/omw-to-beat-the-big-bad.ogg",
+        "title": "OMW to beat the big bad",
+        "artist": "glitchart (Fupi, outer123, Santiago Sánchez)",
+        "license": "CC0 1.0",
+        "source": "https://opengameart.org/content/omw-to-beat-the-big-bad-fupi-vs-outer123-vs-santiago-s%C3%A1nchez"
+      }
+    ]
+  }
+}

@@ -65,8 +65,9 @@ export class TablePhotos {
 
   /** What the picture shows: the board, the statue on it, the theme, the hour. */
   private keyOf({ table, themeId, night }: TableShot): string {
-    const statue = table.rules.actors?.find(a => a.statue)?.id ?? '';
-    return JSON.stringify([table.board.id, table.board.length, table.board.wrap === true, [...table.board.tiles].map(([i, t]) => [i, t.type]), statue, themeId, night]);
+    const statue = table.rules.actors?.find(a => a.statue);
+    return JSON.stringify([table.hash, table.board.id, table.board.length, table.board.wrap === true,
+      [...table.board.tiles].map(([i, t]) => [i, t.type]), statue?.id, statue?.statue, themeId, night]);
   }
 
   private async run(): Promise<void> {
@@ -78,7 +79,12 @@ export class TablePhotos {
         if (!next || taken.has(next.key)) continue;
         // One that fails is not tried again: the screen keeps its plain place.
         taken.set(next.key, '');
-        taken.set(next.key, await this.take(next.shot));
+        const url = await this.take(next.shot);
+        if (taken !== this.taken) {
+          if (url) URL.revokeObjectURL(url);
+          continue;
+        }
+        taken.set(next.key, url);
         this.onPhoto();
       }
     } catch (err) {
@@ -90,10 +96,10 @@ export class TablePhotos {
     }
   }
 
-  private async take({ table, theme, night }: TableShot): Promise<string> {
+  private async take({ table, theme, themeId, night }: TableShot): Promise<string> {
     const c = this.cfg.tablePhoto, studio = this.open();
     // The cheap landscape: the picture is all table, and the scene is ready in half the time.
-    const scene = new BoardScene(studio.canvas, this.cfg, table, [], { cheap: true, performance: true, theme, studio });
+    const scene = new BoardScene(studio.canvas, this.cfg, table, [], { cheap: true, performance: true, theme, themeId, studio });
     try {
       scene.setNight(night, true);
       await scene.overview(c.width, c.height);

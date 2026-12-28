@@ -78,6 +78,20 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-21
   ships: true
+- path: assets/openoca/packs/openoca/themes/sol-y-socarrat/goose.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/packs/openoca/themes/sol-y-socarrat/music/omw-to-beat-the-big-bad.ogg
+  origin: cc0
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/omw-to-beat-the-big-badmix_0.ogg; trimmed 2.060s–234.048s (50ms wrap-around crossfade on exact phrase repeat for seamless loop), ffmpeg 9.1 -ar 48000 volume=+1.0dB, libvorbis -q:a 0, tags dropped (~-17 LUFS)"
+  source: {vendor: "glitchart (Fupi, outer123, Santiago Sánchez)", product: "OMW to beat the big bad (Fupi vs Outer123 vs Santiago Sánchez)", url: "https://opengameart.org/content/omw-to-beat-the-big-bad-fupi-vs-outer123-vs-santiago-s%C3%A1nchez"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
 # The main menu's lettering (design/art/art-bible.md, section 7): the variable font's Latin subset, as
 # published in @fontsource-variable/nunito 5.3.1 (files/nunito-latin-wght-normal.woff2); licence text beside it.
 - path: assets/openoca/fonts/nunito-latin.woff2

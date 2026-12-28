@@ -11,6 +11,10 @@
   @font-face { font-family: "Nunito"; src: url("./assets/openoca/fonts/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; font-style: normal; font-display: swap; }
   html, body { margin: 0; height: 100%; background: #fffaf2; overflow: hidden; }
   html[data-loading="dark"], html[data-loading="dark"] body { background: #2b2433; }
+  :root { --game-safe-bottom: env(safe-area-inset-bottom, 0px); }
+  /* Paint under the system gesture bar when Chrome or Safari extends the viewport into it. */
+  body::after { content: ""; position: fixed; inset: auto 0 0; height: var(--game-safe-bottom);
+    background-color: inherit; pointer-events: none; z-index: 20; }
   canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
 
   /* The loading screen (design/gdd/screens.md rule 2): the main menu's lettering and the interface's

@@ -260,6 +260,27 @@ test('the browser bars take the colour of the sky behind the table, light by day
   expect(lum(night)).toBeLessThan(lum(day) - 60);
 });
 
+test('the mobile bottom inset follows the selected theme and leaves the HUD above the gesture bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: 'light' })));
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
+  // Desktop Chromium's mobile viewport has no native gesture bar.
+  await page.evaluate(() => document.documentElement.style.setProperty('--game-safe-bottom', '28px'));
+  const bar = () => page.evaluate(() => {
+    const bottom = getComputedStyle(document.body, '::after');
+    return {
+      meta: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content,
+      fill: bottom.backgroundColor,
+      height: bottom.height,
+      hudBottom: innerHeight - document.querySelector('.hud')!.getBoundingClientRect().bottom,
+    };
+  });
+  await page.locator('.lobby select.theme').selectOption('sol-y-socarrat');
+  await expect.poll(bar).toEqual({ meta: '#ffd094', fill: 'rgb(255, 208, 148)', height: '28px', hudBottom: 28 });
+  await page.locator('.lobby select.theme').selectOption('marina');
+  await expect.poll(bar).toEqual({ meta: '#cfe6f0', fill: 'rgb(207, 230, 240)', height: '28px', hudBottom: 28 });
+});
+
 // Bug of 2026-12-26: a table built on the canvas of the one before took over its additive blending,
 // left by the night's halos, and its first frame summed up to white.
 test('the first frame of a match in the dark interface is dark too, not a white flash', async ({ browser }) => {
@@ -1389,6 +1410,32 @@ test('a pack zip loaded from "Load a pack": an invalid one shows its problems an
   expect(scene).toBe('play');
 });
 
+test('the menu counts playable themes after a pack with a restricted theme list is loaded', async ({ page }) => {
+  const { zipSync, strToU8 } = await import('fflate');
+  const { readFileSync } = await import('node:fs');
+  const json = (v: unknown) => strToU8(JSON.stringify(v));
+  const files = {
+    'pack.json': json({
+      game_version: '0.1.0', id: 'two-themes', version: '1.0.0', name: 'Two themes',
+      license: 'CC-BY-4.0', default_language: 'en', base: { id: 'openoca', min_version: '1.0.0' },
+    }),
+    ...Object.fromEntries(['classic', 'quiz', 'coop', 'den'].map(id => [
+      `modes/${id}.json`, json({
+        ...JSON.parse(readFileSync(`assets/openoca/packs/openoca/modes/${id}.json`, 'utf8')),
+        themes: ['themes/openoca/', 'themes/japan/'],
+      }),
+    ])),
+  };
+  await open(page, 'manual=1&cheap=1&seed=7&scene=menu');
+  const facts = page.locator('.mainmenu .inside');
+  await expect(facts).toContainText('10 themes');
+  await loadZip(page, 'two-themes.zip', zipSync(files));
+  await expect(page.locator('.mainmenu .pack')).toHaveValue('two-themes');
+  await expect(facts).toContainText('2 themes');
+  await page.locator('.mainmenu .pack').selectOption('openoca');
+  await expect(facts).toContainText('10 themes');
+});
+
 test('a pack with one stick figure: seat 0 wears it on a base of its colour, the other seat keeps its archetype (GDD 13, AC-08; GDD 3, AC-12)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=menu');
   await loadZip(page, 'stick-figures.zip', stickPackZip(1));
@@ -1855,13 +1902,13 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on "Random", first in the list, and offers its nine themes (GDD 31 rule 8, GDD 32 rule 1)', async ({ page }) => {
+test('the openoca lobby opens on "Random", first in the list, and offers its ten themes (GDD 31 rule 8, GDD 32 rule 1)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('*');
-  // GDD 14 rule 17: each theme says how many events it brings, 25 with the director.
-  await expect(select.locator('option')).toHaveText(['Random', ...['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Deep space'].map(n => `${n} · 25 events`)]);
+  // GDD 14 rule 17: each theme says how many events it brings. Sol y Socarrat adds two.
+  await expect(select.locator('option')).toHaveText(['Random', ...['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Sol y Socarrat', 'Deep space'].map(n => `${n} · ${n === 'Sol y Socarrat' ? 27 : 25} events`)]);
 });
 
 // GDD 31 rule 8 (playtest of 2026-12-25): the draw is seeded here with ?themeseed=.
@@ -1939,7 +1986,7 @@ test.describe('in an Italian browser', () => {
     await expect(page.locator('.lobby .seat .kind')).toHaveText(['Locale', 'IA', 'IA', 'IA']);
     await expect(page.locator('.lobby .addseat')).toHaveText('＋ Aggiungi giocatore');
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
-    await expect(page.locator('.lobby select.theme option')).toHaveText(['Casuale', ...['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`)]);
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Casuale', ...['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Sol y Socarrat', 'Spazio profondo'].map(n => `${n} · ${n === 'Sol y Socarrat' ? 27 : 25} eventi`)]);
     await expect(page.locator('.lobby .seat .name').nth(1)).toHaveValue('Maga'); // GDD 31 rule 3b: the character's name
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });

@@ -216,8 +216,8 @@ test('the credits name every track with its author, licence and page (GDD 23 rul
   await open(page, 'scene=menu');
   await page.locator('.mainmenu .tocredits').click();
   const items = page.locator('.creditspanel ul.music li');
-  await expect(items).toHaveCount(9);
-  for (const title of ['Town Theme RPG', 'The Rush', 'Dark Forest Theme', 'Orient Peace Valley', 'Deck the Halls', 'Weltherrscher Theme 1', 'Market on the Sea', 'Urban Theme', 'Mountain Peak']) await expect(items.filter({ hasText: title })).toHaveCount(1);
+  await expect(items).toHaveCount(10);
+  for (const title of ['Town Theme RPG', 'The Rush', 'Dark Forest Theme', 'Orient Peace Valley', 'Deck the Halls', 'Weltherrscher Theme 1', 'Market on the Sea', 'Urban Theme', 'Mountain Peak', 'OMW to beat the big bad']) await expect(items.filter({ hasText: title })).toHaveCount(1);
   await expect(items.filter({ hasText: 'The Rush' })).toContainText('Thomas Bruno');
   // The CC-BY tracks name their author, as the licence asks: Christmas (2026-12-12), Marina and
   // Mountain city (2026-12-21). Market on the Sea carries the attribution its EULA asks for.
@@ -232,9 +232,9 @@ test('the credits name every track with its author, licence and page (GDD 23 rul
     await expect(item).toContainText(licence);
   }
   const cc0 = items.filter({ hasNotText: 'Deck the Halls' }).filter({ hasNotText: 'Market on the Sea' }).filter({ hasNotText: 'Mountain Peak' });
-  await expect(cc0).toHaveCount(6);
+  await expect(cc0).toHaveCount(7);
   for (const text of await cc0.allTextContents()) expect(text).toContain('CC0 1.0');
-  await expect(items.locator('a')).toHaveCount(9);
+  await expect(items.locator('a')).toHaveCount(10);
   await page.screenshot({ path: 'production/qa/evidence/credits-music-2026-12-07.png' });
 });
 

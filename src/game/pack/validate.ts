@@ -6,7 +6,7 @@ import { Fnv64 } from '../hash';
 import { COLOR_RULES, contrast, darkVariant, deltaE, lab, luminance } from './color';
 import { AUDIO_FILE, bytesOf, checkContainer, findRoot, pathIsSafe, type PackFile, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
-import { FIGURES_FILE, readFigures, type PackFigure } from './figures';
+import { checkFigureModel, FIGURES_FILE, imageSize, readFigures, type PackFigure } from './figures';
 import { findRemoves } from './merge';
 import { ProblemList, type Problem } from './problems';
 import {
@@ -336,11 +336,33 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   for (const [name, theme] of themes) for (const t of theme.music?.tracks ?? []) cited.add(musicPath(name, t.file));
   const figuresDoc = docs.get(FIGURES_FILE);
   if (Array.isArray(figuresDoc)) for (const f of figuresDoc) if (isObject(f)) for (const k of ['model', 'tint_mask']) if (typeof f[k] === 'string') cited.add(f[k] as string);
-  for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
 
   // A Ruleset names a Mode file: one that failed is reported there, not as unknown here.
   const declared = library ? [...docs.keys()].flatMap(f => MODE_FILE.exec(f)?.[1] ?? []) : [IMPLICIT_ID];
   const rulesets = readRulesets(docs, sources, declared, modes, problems, lang);
+  const checkArt = (path?: string): void => {
+    if (!path || cited.has(path)) return;
+    cited.add(path);
+    if (!readable.has(path)) problems.error(path, '', 'pack_art_missing', { file: path });
+    else if (path.endsWith('.glb')) checkFigureModel(path, bytesOf(root.get(path)), problems);
+    else {
+      const icon = imageSize(bytesOf(root.get(path)));
+      if (icon?.mime !== 'image/png' || Math.max(icon.width, icon.height) > 256) problems.error(path, '', 'pack_icon_format');
+    }
+  };
+  checkArt(manifest.collectible_model);
+  for (const [id, theme] of themes) {
+    if (theme.scene?.goose_model) checkArt(`themes/${id}/${theme.scene.goose_model}`);
+  }
+  for (const mode of modes.values()) for (const category of mode.categories) checkArt(category.token_image);
+  for (const { rules } of [...modes.values(), ...rulesets.values()]) {
+    for (const actor of rules.actors ?? []) {
+      checkArt(actor.icon_image);
+      checkArt(actor.statue?.model);
+      actor.collapse_models?.forEach(checkArt);
+    }
+  }
+  for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');
   let defaultRuleset = [...rulesets.keys()].sort()[0] as string | undefined;
   if (manifest.play) {
     if (rulesets.has(manifest.play.ruleset) || docs.has(`rulesets/${manifest.play.ruleset}.json`)) defaultRuleset = manifest.play.ruleset;

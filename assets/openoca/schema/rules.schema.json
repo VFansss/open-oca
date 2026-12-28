@@ -418,6 +418,19 @@
             "type": "string",
             "pattern": "^[a-z0-9_-]{1,40}$"
           },
+          "icon_image": {
+            "type": "string",
+            "pattern": "^actors\\/[a-z0-9_-]+\\.png$"
+          },
+          "collapse_models": {
+            "minItems": 3,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^actors\\/[a-z0-9_-]+\\.glb$"
+            }
+          },
           "color": {
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
@@ -486,6 +499,10 @@
                 "type": "number",
                 "minimum": 2,
                 "maximum": 20
+              },
+              "model": {
+                "type": "string",
+                "pattern": "^actors\\/[a-z0-9_-]+\\.glb$"
               }
             },
             "required": [

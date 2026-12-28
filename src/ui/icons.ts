@@ -62,7 +62,8 @@ export function foxSvg(color: string): SafeHtml {
 }
 
 /** The icon of an event group by name (GDD 32 rule 2b); an unknown name falls back to the star. */
-export function groupSvg(icon: string, color: string): SafeHtml {
+export function groupSvg(icon: string, color: string, portrait?: string): SafeHtml {
+  if (portrait) return html`<svg viewBox="0 0 32 32" aria-hidden="true"><image href="${portrait}" width="32" height="32"/></svg>`;
   if (icon === 'chance') return chanceSvg(color);
   if (icon === 'bankrupt') return bankruptSvg(color);
   if (icon === 'fox') return foxSvg(color);
@@ -122,6 +123,14 @@ export function noEntrySvg(color: string): SafeHtml {
 /** An attribute's icon by name (`coin` for any name the engine does not draw). */
 export function attributeSvg(name: string): SafeHtml {
   if (name === 'feather') return featherSvg('#e9e2d0', true);
+  if (name === 'car') return tokenSvg('car', '#e9e2d0', true);
+  if (name === 'cracked_building') {
+    return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true">
+      <path d="M3 28h26M6 28V8l14-4v24m0-16 7 3v13" fill="#e1ae78" stroke="#432e37" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M9 10h3m-3 5h3m-3 6h3m10-3h2m-2 5h2" stroke="#fff4dd" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="m18 5-4 9 4 3-4 5 2 6" fill="none" stroke="#8c392c" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>`;
+  }
   if (name === 'drop') {
     return html`<svg viewBox="0 0 32 32" class="aicon" aria-hidden="true"><path d="M16 4 C11 12 7 16.5 7 20.5 C7 25.5 11 28.5 16 28.5 C21 28.5 25 25.5 25 20.5 C25 16.5 21 12 16 4Z"
       fill="#4a90d9" stroke="#1f4f86" stroke-width="1.8"/><path d="M11.5 20 C11.5 22.5 13 24.5 15.5 25" fill="none" stroke="#cfe6ff" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -148,15 +157,46 @@ export function featherSvg(color: string, held: boolean): SafeHtml {
     <path d="M24 5 L6 27" stroke="${held ? '#4a4458' : color}" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
 }
 
+export function tokenSvg(icon: 'car' | 'feather', color: string, held: boolean): SafeHtml {
+  if (icon === 'feather') return featherSvg(color, held);
+  return html`<svg viewBox="0 0 32 32" class="aicon car${held ? ' held' : ''}" aria-hidden="true">
+    <path d="M3 16.5l4-1.6 3.5-6h10l4.8 6.4 3.3 1.4 1 4.2-2 2H4l-2-2z"
+      fill="${held ? color : 'none'}" stroke="#382f39" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M9.8 14.8l2.2-4h3.7v4zm7.6-4h2.3l3.3 4h-5.6z" fill="#faf2db"/>
+    <path d="M3.3 18.4H6m20.6 0h1.7" fill="none" stroke="#fff4d0" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="8.6" cy="22.6" r="3.15" fill="#382f39"/><circle cx="23.4" cy="22.6" r="3.15" fill="#382f39"/>
+    <circle cx="8.6" cy="22.6" r="1.15" fill="#eee7d9"/><circle cx="23.4" cy="22.6" r="1.15" fill="#eee7d9"/>
+  </svg>`;
+}
+
+const DIE_SPOTS: Record<number, [number, number][]> = {
+  1: [[16, 16]], 2: [[10, 10], [22, 22]], 3: [[10, 10], [16, 16], [22, 22]],
+  4: [[10, 10], [22, 10], [10, 22], [22, 22]], 5: [[10, 10], [22, 10], [16, 16], [10, 22], [22, 22]],
+  6: [[10, 9], [22, 9], [10, 16], [22, 16], [10, 23], [22, 23]],
+};
+
 /** A die face with `face` pips (1-6); `edge` colours its border (the roller's colour, GDD 21 rule 4). */
 export function dieSvg(face: number, pip: string, edge: string | null = null): SafeHtml {
-  const spots: Record<number, [number, number][]> = {
-    1: [[16, 16]], 2: [[10, 10], [22, 22]], 3: [[10, 10], [16, 16], [22, 22]],
-    4: [[10, 10], [22, 10], [10, 22], [22, 22]], 5: [[10, 10], [22, 10], [16, 16], [10, 22], [22, 22]],
-    6: [[10, 9], [22, 9], [10, 16], [22, 16], [10, 23], [22, 23]],
-  };
-  const dots = (spots[face] ?? spots[1]).map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="2.6" fill="${pip}"/>`);
+  const dots = (DIE_SPOTS[face] ?? DIE_SPOTS[1]).map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="2.6" fill="${pip}"/>`);
   return html`<svg viewBox="0 0 32 32" class="dice" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fffaf0" stroke="${edge ?? '#d7c9ad'}" stroke-width="${edge ? 2.6 : 1.5}"/>${dots}</svg>`;
+}
+
+/** Face normals as pitch and yaw. Opposite faces add up to seven. */
+const DIE_SIDES = [[0, 0], [0, 90], [90, 0], [-90, 0], [0, -90], [0, 180]] as const;
+
+export function physicalDie(): SafeHtml {
+  return html`<div class="die-cube" aria-hidden="true">${DIE_SIDES.map(([x, y], i) =>
+    html`<div class="die-side" style="transform:rotateX(${x}deg) rotateY(${y}deg) translateZ(var(--die-half))">${DIE_SPOTS[i + 1].map(
+      ([px, py]) => html`<i style="left:${px / 32 * 100}%;top:${py / 32 * 100}%"></i>`,
+    )}</div>`,
+  )}</div><span class="die-value" aria-hidden="true"></span>`;
+}
+
+/** Pitch and yaw ease to the rolled face, leaving a narrow view of two adjacent faces. */
+export function dieRotation(face: number, progress: number): string {
+  const [x, y] = DIE_SIDES[face - 1] ?? DIE_SIDES[0];
+  const t = 1 - (1 - progress) ** 2;
+  return `rotateX(-16deg) rotateY(23deg) rotateY(${145 + 575 * t - y}deg) rotateX(${100 + 620 * t - x}deg)`;
 }
 
 /** A sun: the light interface (the sun/moon switch, GDD 32 rule 8). */

@@ -20,6 +20,7 @@ import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
 import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
+import { detailedPawn, hasLocalMiniatures } from './world/components/detailed-miniatures';
 import { colorblindPalette } from './play/accessibility';
 import type { Dir } from './play/gamepad';
 import { FpsMeter } from './play/fps-meter';
@@ -28,6 +29,7 @@ import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from '.
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
 import { actorName, actorOfEvent, describe, effectText } from './ui/describe';
+import { categoryTokenIcon } from './ui/attribute-chips';
 import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits, type ToldLine } from './ui/event-log-view';
@@ -139,6 +141,21 @@ let directorColor = config.directorColor;
 let groups: Theme['event_groups'];
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const cheap = params.get('cheap') === '1';
+const localMiniatures = hasLocalMiniatures && !cheap;
+let automaticDetail = false;
+let autoDecided = false;
+let detailSeconds = 0, detailFrames = 0, slowDetailFrames = 0;
+
+function resetMiniatureQuality(): void {
+  automaticDetail = false;
+  autoDecided = false;
+  detailSeconds = detailFrames = slowDetailFrames = 0;
+}
+
+function detailedMiniatures(): boolean {
+  const { performance, miniatures } = settings.value;
+  return localMiniatures && !performance && (miniatures === 'detailed' || (miniatures === 'auto' && automaticDetail));
+}
 
 // ---- Input: keys by position (event.code), OS key repeat ignored --------------------------
 const hit = new Set<string>();
@@ -394,10 +411,20 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); hud.setMenuNotes(menuNotesNow()); },
   onGraphics: (kind, on) => {
     settings.set({ [kind]: on });
-    if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
+    if (kind === 'performance') {
+      board?.setPerformance(on);
+      resetMiniatureQuality();
+      board?.setDetailedMiniatures(detailedMiniatures());
+      resizer.fit();
+    }
     else hud.showFps(on ? fpsMeter.reading : null);
   },
   onShots: frequency => settings.set({ camera_shots: frequency }),
+  onMiniatures: miniatures => {
+    settings.set({ miniatures });
+    resetMiniatureQuality();
+    board?.setDetailedMiniatures(detailedMiniatures());
+  },
   onAccess: patch => changeAccess(patch),
   onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
   onLanguage: id => changeLanguage(id),
@@ -425,6 +452,7 @@ function openOptions(): void {
       all: LANGUAGES.map(id => ({ id, name: languageName(id) })),
     },
     volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps, camera_shots: s.camera_shots,
+    miniatures: localMiniatures ? s.miniatures : undefined,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
     pad: { style: s.pad_style, seen: pads.seen() },
@@ -636,7 +664,7 @@ function packInside(p: Pack): MenuView['inside'] {
   const all = [...p.rulesets.keys()].map(id => limitsOf(p, id));
   return {
     players: [Math.min(...all.map(l => l.minPlayers)), Math.max(...all.map(l => l.maxPlayers ?? l.names.length))],
-    modes: p.modes.size, themes: p.themes.size,
+    modes: p.modes.size, themes: new Set([...p.rulesets.values()].flatMap(r => r.themes)).size,
   };
 }
 /** The main menu's note under "Options", in the player's language (GDD 22 rule 5e). */
@@ -730,7 +758,11 @@ function showLookPreview(canvas: HTMLCanvasElement, i: number, angle?: number): 
   lookPreview = preview;
   const v = seatLook(i);
   preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null, angle);
-  return () => { const at = preview.angle; preview.dispose(); return at; };
+  let open = true;
+  if (!v.figure && detailedMiniatures()) void detailedPawn(v.styleIndex).then(model => {
+    if (model && open && canvas.isConnected && detailedMiniatures()) preview.show(v.styleIndex, v.color, v.dark, model, preview.angle);
+  });
+  return () => { open = false; const at = preview.angle; preview.dispose(); return at; };
 }
 
 /** The look panel's grids and, per seat, its look and what others hold (GDD 31 rule 6b). */
@@ -1373,7 +1405,8 @@ function enemyView(d: Director): EnemyView | null {
   const first = shownRows.rows.reduce<PlayerRow | null>((a, r) => (r.pos > (a?.pos ?? 0) ? r : a), null);
   const of = p.board.length, at = first?.pos ?? 0;
   return {
-    name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group), color: actor?.color ?? hud.groupColor(group),
+    name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group),
+    portrait: hud.packImage(actor?.icon_image), color: actor?.color ?? hud.groupColor(group),
     held: enemyHeld, value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
     lead: { name: first ? nameOf(first.id) : null, at, of, danger: of - at <= config.hud.dangerTiles },
   };
@@ -1401,9 +1434,11 @@ function followEnemy(e: GameEvent): void {
 /** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
 /** GDD 34 rules 15b, 17b: the line a question on a token already held shows: what a right and a wrong answer do. */
 function heldNote(d: Director, loopId: number | null): string | null {
-  const held = d.questionOf(loopId)?.held;
+  const q = d.questionOf(loopId);
+  const held = q?.held;
   if (!held) return null;
-  return i18n.t(held.reroll ? (held.lose ? 'question_held_both' : 'question_held_reroll') : held.lose ? 'question_held_lose' : 'question_held');
+  const key = held.reroll ? (held.lose ? 'question_held_both' : 'question_held_reroll') : held.lose ? 'question_held_lose' : 'question_held';
+  return i18n.t(categoryTokenIcon(played ?? pack, q.category) === 'car' ? `${key}_car` : key);
 }
 
 function questionColor(d: Director, loopId: number | null): string | null {
@@ -1423,6 +1458,12 @@ function teamMeter(d: Director): { icon: string; label: string; value: number; m
     icon: def?.icon ?? 'coin', label: def ? read(def.label) : win.lose.attribute,
     value: d.actorAttrs.get(win.lose.actor)?.get(win.lose.attribute) ?? 0, max: win.lose.at_least,
   };
+}
+
+function showTeamMeter(d: Director): void {
+  const meter = teamMeter(d);
+  hud.setTeamMeter(meter);
+  if (meter) board?.setSceneryDamage(meter.value, meter.max);
 }
 
 /** GDD 35 rule 13: per option of the pending card, the players it may be given to, by name. */
@@ -1518,7 +1559,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setTurbo(speed(), !playingOnline() && !race);
   showRace();
   hud.setSeats(seats);
-  hud.setTeamMeter(teamMeter(director));
+  showTeamMeter(director);
   hud.hideScreen();
   hud.clearLog();
   told = [];
@@ -2258,8 +2299,8 @@ function seatView(s: SeatInfo): SeatView {
 }
 
 /**
- * The browser's own bars (Chrome on a phone: the address bar and the one at the bottom) take
- * the colour of the sky behind the table, so they follow the theme and its day and night.
+ * The sky tints the browser toolbar where supported, and the page that extends under the
+ * system gesture bar in edge-to-edge mode. Both follow the theme's day and night.
  */
 let browserBar = '';
 function paintBrowserBar(hex: string): void {
@@ -2275,9 +2316,12 @@ function paintBrowserBar(hex: string): void {
 /** Builds the 3D table of `table`, the pack played (its Mode's board: the quiz's wraps, GDD 34); on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(table: Pack = pack): BoardScene | null {
   try {
+    resetMiniatureQuality();
     const b = new BoardScene(canvas, config, table, seats.map(seatView), {
-      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar, onStep: () => sounds.play('step'),
+      cheap, localMiniatures, performance: settings.value.performance, theme: currentTheme(), themeId: tableTheme,
+      figures: figureModels, onSky: paintBrowserBar, onStep: () => sounds.play('step'),
     });
+    b.setDetailedMiniatures(detailedMiniatures());
     b.setNight(uiDark(), true);
     b.setStill(still());
     // A table rebuilt mid-match (a new theme) shows the tiles' states again (GDD 35 rule 27b).
@@ -2545,7 +2589,7 @@ function show(e: GameEvent): void {
       dieTimer = config.timing.rollSeconds;
       dieFace = e.dice[0];
       dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
-      hud.showDie(dieFace, true, dieEdge);
+      hud.showDie(dieFace, !still(), dieEdge, detailedMiniatures() ? (still() ? 1 : 0) : undefined);
       sounds.play('roll');
       break;
     case 'moved':
@@ -2649,11 +2693,17 @@ function show(e: GameEvent): void {
       break;
     case 'attribute': {
       if (e.cause === 'fury') break; // spent on the blow the screen just showed
-      const def = (played ?? pack).attributes.get(e.attribute);
+      const activePack = played ?? pack;
+      const def = activePack.attributes.get(e.attribute);
+      let showedCollectible = false;
+      if (activePack.manifest.collectible_model && e.value > 0 && e.value - e.applied <= 0) {
+        const category = activePack.categories.find(c => c.attribute === e.attribute);
+        if (category) showedCollectible = b.awardCollectible(e.entity, category.color);
+      }
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
       if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) {
-        b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+        if (!showedCollectible) b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
         // Turbo 2 rushes the others' turns: only what happens to a player here sounds.
         if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied < 0 ? 'lose' : def.icon === 'flame' ? 'rage' : 'gain');
       }
@@ -2689,7 +2739,7 @@ function show(e: GameEvent): void {
   // Alone against the ghosts there is no die to read, nor a place on a table of one (GDD 33 rules 4 and 10).
   if (!race || !(e.type === 'rolled' || e.type === 'finished' || e.type === 'matchOver')) say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
-  hud.setTeamMeter(teamMeter(d));
+  showTeamMeter(d);
   updateTimeline();
 }
 
@@ -2784,7 +2834,7 @@ function retellMatch(): void {
   for (const w of written.filter(x => x.up())) w.draw();
   hud.retellLog(told.map(e => logLineOf(e)!));
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
-  hud.setTeamMeter(teamMeter(d));
+  showTeamMeter(d);
   showCardMatch(d);
   showRace();
   showDayClock(true);
@@ -2950,7 +3000,9 @@ function step(): void {
       dieTimer -= STEP;
       // With reduced motion the die shows its face at once, without tumbling (GDD 24 rule 3).
       const tumbling = dieTimer > 0 && !still();
-      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling, dieEdge);
+      const progress = detailedMiniatures() ? (tumbling ? 1 - dieTimer / config.timing.rollSeconds : 1) : undefined;
+      const face = tumbling && progress === undefined ? 1 + Math.floor(fxRng() * 6) : dieFace;
+      hud.showDie(face, tumbling, dieEdge, progress);
     }
     if (dieTimer <= 0) flushRoll();
     // A card's die rolls by itself (GDD 36 rule 10): no button for it.
@@ -2989,7 +3041,27 @@ const fpsMeter = new FpsMeter(config.performance.fpsWindowSeconds);
 function performanceOn(): void {
   settings.set({ performance: true });
   board?.setPerformance();
+  resetMiniatureQuality();
+  board?.setDetailedMiniatures(false);
   resizer.fit();
+}
+
+/** Sample animated frames. Once detailed rendering is too slow, keep classic for this board. */
+function sampleMiniatureQuality(dt: number): void {
+  if (!board || !localMiniatures || autoDecided || settings.value.performance || settings.value.miniatures !== 'auto') return;
+  detailSeconds += dt;
+  detailFrames++;
+  if (dt > (automaticDetail ? 0.020 : 0.018)) slowDetailFrames++;
+  if (detailSeconds < 4) return;
+  const smooth = slowDetailFrames / detailFrames <= 0.05;
+  detailSeconds = detailFrames = slowDetailFrames = 0;
+  if (smooth === automaticDetail) {
+    if (!smooth) autoDecided = true;
+    return;
+  }
+  automaticDetail = smooth;
+  autoDecided = !smooth;
+  board.setDetailedMiniatures(smooth);
 }
 
 /**
@@ -3002,6 +3074,7 @@ function draw(dt = 0): void {
   if (scene === 'play' && !paused && !holding() && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
   const idle = (tableStill() || (!board.busy && dieTimer <= 0)) && dragX === null && touches.size < 2;
+  if (scene === 'play' && !paused && !idle && !document.hidden && dt > 0) sampleMiniatureQuality(dt);
   const due = drawDue(idle, sinceDraw, config.performance.idleFps);
   const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
   if (reading && settings.value.show_fps) hud.showFps(reading);
