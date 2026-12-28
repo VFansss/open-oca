@@ -446,7 +446,11 @@ export const HUD_CSS = `
 .lookloading { font-size: 11px; font-weight: 600; color: var(--faint); animation: lookpulse 1.1s ease-in-out infinite; }
 @keyframes lookpulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 .lookbody { display: flex; gap: 14px; align-items: flex-start; }
-.lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }
+.lookstage { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+.lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); touch-action: none; }
+.lookzoom { display: flex; gap: 8px; }
+.lookzoom button { width: 32px; height: 28px; padding: 0; border-radius: 8px; border: 1.5px solid var(--line2); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1; cursor: pointer; }
+.lookzoom button:disabled { opacity: .35; cursor: not-allowed; }
 .lookgrids { flex: 1; min-width: 0; }
 .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .swatch { aspect-ratio: 1; min-width: 28px; border-radius: 50%; border: 3px solid var(--d); background: var(--c); cursor: pointer; padding: 0; }

@@ -135,6 +135,8 @@
   "look_color": "Colour {n}",
   "look_taken": "Another player has it",
   "look_loading": "Loading…",
+  "look_zoom_in": "Zoom in",
+  "look_zoom_out": "Zoom out",
   "look_done": "Done",
   "lobby_level": "Level",
   "lobby_theme": "Theme",

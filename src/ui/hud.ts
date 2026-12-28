@@ -1288,7 +1288,13 @@ export class Hud {
       <div class="lookcard">
         <h3>${t('look_title', { name })}</h3>
         <div class="lookbody">
-          <canvas class="lookpreview" width="180" height="180"></canvas>
+          <div class="lookstage">
+            <canvas class="lookpreview" width="180" height="180"></canvas>
+            <div class="lookzoom">
+              <button type="button" class="zoomout" aria-label="${t('look_zoom_out')}">−</button>
+              <button type="button" class="zoomin" aria-label="${t('look_zoom_in')}">+</button>
+            </div>
+          </div>
           <div class="lookgrids">
             <h4>${t('look_colors')}</h4><div class="swatches">${colors}</div>
             <h4><span>${t('look_figures')}</span>${packFigs.length > 0 ? html`<span class="lookloading" aria-live="polite">${t('look_loading')}</span>` : ''}</h4><div class="figs">${figures}</div>
@@ -1301,6 +1307,16 @@ export class Hud {
     box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { color: Number(b.dataset.k) })));
     box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { figure: b.dataset.ref! })));
     box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
+    const previewCanvas = box.querySelector<HTMLCanvasElement>('.lookpreview')!;
+    const zoomOut = box.querySelector<HTMLButtonElement>('.zoomout')!;
+    const zoomIn = box.querySelector<HTMLButtonElement>('.zoomin')!;
+    zoomOut.addEventListener('click', () => previewCanvas.dispatchEvent(new CustomEvent('preview-zoom', { detail: { delta: -0.2 } })));
+    zoomIn.addEventListener('click', () => previewCanvas.dispatchEvent(new CustomEvent('preview-zoom', { detail: { delta: 0.2 } })));
+    previewCanvas.addEventListener('preview-zoom-state', e => {
+      const { min, max } = (e as CustomEvent<{ min: boolean; max: boolean }>).detail;
+      zoomOut.disabled = min;
+      zoomIn.disabled = max;
+    });
     box.addEventListener('click', e => { if (e.target === box) this.closeLook(); }); // a click outside the card
     box.querySelector<HTMLButtonElement>('.swatch.on, .lookdone')?.focus({ preventScroll: true });
 
