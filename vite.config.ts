@@ -90,10 +90,6 @@ export default defineConfig(({ command, mode }) => ({
   plugins: mode === 'single' ? [loadingScreen(true), viteSingleFile()] : [process.env.VITE_LOCAL_PACKS === '1' && localPacks(), loadingScreen(false)],
   define: {
     __TRACK_BYTES__: JSON.stringify(trackBytes()),
-    // Discover local figures and scenery when the preview starts, without bundling the files.
-    __LOCAL_MINIATURES__: JSON.stringify(command === 'serve' && existsSync('assets/meshy/miniatures/playable')
-      ? readdirSync('assets/meshy/miniatures/playable').filter(name => /\.(glb|png)$/.test(name)).map(name => name.replace(/\.(glb|png)$/, ''))
-      : []),
   },
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.

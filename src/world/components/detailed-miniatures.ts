@@ -4,9 +4,11 @@ import { PAWN_NAMES } from './figures';
 import { buildFigure, maskTexture } from './pack-figures';
 import type { DecorKind } from './decor';
 
-declare const __LOCAL_MINIATURES__: readonly string[];
-const available = new Set(__LOCAL_MINIATURES__);
-const root = '/assets/meshy/miniatures/playable';
+const MINIATURE_URLS = import.meta.glob('../../../assets/openoca/miniatures/*.{glb,png}', {
+  query: '?url', import: 'default', eager: true,
+}) as Record<string, string>;
+const urlByFile = new Map(Object.entries(MINIATURE_URLS).map(([p, url]) => [p.slice(p.lastIndexOf('/') + 1), url]));
+const available = new Set([...urlByFile.keys()].map(name => name.replace(/\.(glb|png)$/, '')));
 export const hasLocalMiniatures = available.size > 0;
 export const MARKER_SIZES = {
   goose: [0.52, 0.63, 0.72],
@@ -29,8 +31,8 @@ type MiniatureKind = MarkerKind | 'fox';
 export type Miniature = THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
 
 function assetName(kind: string, themeId?: string): string {
-  const themed = `goose-${themeId}`;
-  return kind === 'goose' && available.has(themed) ? themed : kind;
+  const themed = themeId ? `${kind}-${themeId}` : '';
+  return themed && available.has(themed) ? themed : kind;
 }
 
 export function hasMiniature(kind: string | undefined, themeId?: string): kind is MarkerKind {
@@ -51,7 +53,9 @@ export function detailedPawn(index: number): Promise<THREE.Group | null> {
   const name = `pawn-${style}`;
   if (!available.has(name) || !available.has(`${name}-mask`)) return Promise.resolve(null);
   const read = async (path: string): Promise<Uint8Array> => {
-    const response = await fetch(`${root}/${path}`);
+    const url = urlByFile.get(path);
+    if (!url) throw new Error(`Missing miniature ${path}`);
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load ${path}`);
     return new Uint8Array(await response.arrayBuffer());
   };
@@ -68,7 +72,9 @@ export function detailedPawn(index: number): Promise<THREE.Group | null> {
 /** Fits a local GLB to the procedural figure's footprint and puts its origin at the base. */
 export async function loadMiniature(kind: MiniatureKind, size: THREE.Vector3, themeId?: string): Promise<Miniature> {
   const asset = assetName(kind, themeId);
-  const { scene } = await new GLTFLoader().loadAsync(`${root}/${asset}.glb`);
+  const url = urlByFile.get(`${asset}.glb`);
+  if (!url) throw new Error(`Missing miniature ${asset}.glb`);
+  const { scene } = await new GLTFLoader().loadAsync(url);
   // Match the board's +Z arrow convention and lay the generated hedge on the tile.
   if (kind === 'arrow') scene.rotation.y = Math.PI;
   if (kind === 'brambles') scene.rotation.x = -Math.PI / 2;
@@ -76,7 +82,9 @@ export async function loadMiniature(kind: MiniatureKind, size: THREE.Vector3, th
 }
 
 export async function loadSceneryMiniature(kind: DecorKind, size: THREE.Vector3, yaw: number): Promise<Miniature> {
-  const { scene } = await new GLTFLoader().loadAsync(`${root}/decor-${kind}.glb`);
+  const url = urlByFile.get(`decor-${kind}.glb`);
+  if (!url) throw new Error(`Missing miniature decor-${kind}.glb`);
+  const { scene } = await new GLTFLoader().loadAsync(url);
   scene.rotation.y = yaw;
   return fitMiniature(scene, size, kind === 'marina');
 }

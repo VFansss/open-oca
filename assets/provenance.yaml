@@ -272,3 +272,349 @@
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
+
+# Detailed board miniatures (Meshy T3 Preview + Meshy N1, optimized WebP GLB + pawn tint masks).
+- path: assets/openoca/miniatures/arrow.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/brambles.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/cards.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/chance.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/coins.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-asteroids.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-city.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-deadwood.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-meadow.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-mountains.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-patio.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-sakura.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/fox.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-sol-y-socarrat.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/lucky_die.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/maze.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-0-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-0.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-0.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-1-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-1.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-1.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-2-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-2.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-2.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-3-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-3.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-3.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-4-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-4.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-4.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-5-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-5.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-5.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/prison.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/skull.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/well.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
