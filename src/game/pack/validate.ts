@@ -283,6 +283,7 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
   const derived = manifest.base !== undefined;
   if (manifest.base && manifest.base.id === manifest.id) problems.error(FILES.pack, 'base.id', 'base_same_id', { id: manifest.id });
   checkText(problems, FILES.pack, 'name', manifest.name, lang, true);
+  if (manifest.subtitle !== undefined) checkText(problems, FILES.pack, 'subtitle', manifest.subtitle, lang, true);
   if (manifest.description !== undefined) checkText(problems, FILES.pack, 'description', manifest.description, lang, false);
 
   const themePaths = [...readable].filter(p => THEME_FILE.test(p)).sort();

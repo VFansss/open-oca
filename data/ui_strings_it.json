@@ -1,5 +1,7 @@
 {
   "loading_download": "Carico il gioco…",
+  "loading_packs": "Cerco i pack…",
+  "loading_pack": "Scarico il pack {current} di {total} ({name})…",
   "loading_table": "Preparo il tavolo…",
   "loading_failed": "Il gioco non si è caricato. Controlla la connessione.",
   "loading_retry": "Riprova",

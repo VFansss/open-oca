@@ -339,6 +339,7 @@ export interface PlaylistView {
 export interface MenuView {
   /** The pack's name, the title when it is not the game's own pack. */
   readonly packName: string;
+  readonly subtitle?: string;
   /** True for a pack other than the game's own: "Open Oca presents" over its name. */
   readonly presents: boolean;
   readonly packs: readonly { readonly id: string; readonly name: string }[];
@@ -946,7 +947,7 @@ export class Hud {
       : '';
     setHtml(this.screen, html`
       <div class="panel title mainmenu">
-        <header class="lid"><canvas class="lidphoto" aria-hidden="true"></canvas>${title}<p class="sub">${t('title_subtitle')}</p></header>
+        <header class="lid"><canvas class="lidphoto" aria-hidden="true"></canvas>${title}<p class="sub">${view.subtitle ?? t('title_subtitle')}</p></header>
         <div class="menubody">
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>

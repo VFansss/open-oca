@@ -57,7 +57,7 @@ import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './p
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
 import { fetchLocalPacks } from './play/local-packs';
-import { endLoading } from './ui/loading';
+import { endLoading, loadingStatus } from './ui/loading';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
@@ -619,8 +619,11 @@ function versionTap(): void {
 }
 
 function menuView(): MenuView {
+  const { manifest } = pack;
+  const presents = manifest.id !== config.pack;
   return {
-    packName: read(pack.manifest.name), presents: pack.manifest.id !== config.pack,
+    packName: read(manifest.name), presents,
+    subtitle: presents && manifest.subtitle !== undefined ? read(manifest.subtitle) : undefined,
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems: packProblems.map(say => say()),
     debug: settings.value.debug,
     notes: menuNotesNow(),
@@ -1009,7 +1012,7 @@ applyUiTheme();
 applyAccess();
 
 /** Plays `p` from now on: its themes and colours in the lobby, its board behind it (GDD 3, GDD 31). */
-function usePack(p: Pack): void {
+function usePack(p: Pack, booting = false): void {
   pack = p;
   tablePhotos?.clear();
   hud.setPack(p);
@@ -1021,6 +1024,7 @@ function usePack(p: Pack): void {
   setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, { ...setup, theme: RANDOM_THEME }, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
   limits = limitsOf(p, ruleset, setup.playlist);
   dressTable(false);
+  if (booting) return;
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
@@ -1089,8 +1093,16 @@ function addPackZip(bytes: Uint8Array, label = ''): Pack | Trouble[] {
  * chosen from a file, the last valid one in play (request of 2026-12-20). The others stay in
  * the menu's pack chooser; the problems of one that does not load show in the menu.
  */
-async function loadLocalPacks(): Promise<void> {
-  const { packs: found, missing } = await fetchLocalPacks(url => fetch(url));
+async function loadLocalPacks(): Promise<Pack | null> {
+  loadingStatus(i18n.t('loading_packs'), 80);
+  const { packs: found, missing } = await fetchLocalPacks(
+    url => fetch(url, { signal: AbortSignal.timeout(120_000) }),
+    'local-packs/',
+    (current, total, fraction, name) => {
+      const progress = (current - 1 + (fraction ?? 0)) / total;
+      loadingStatus(i18n.t('loading_pack', { current, total, name }), 80 + 15 * progress);
+    },
+  );
   const problems: Trouble[] = missing.map(name => () => `${name}: not served`);
   let last: Pack | null = null;
   for (const { name, bytes } of found) {
@@ -1100,8 +1112,7 @@ async function loadLocalPacks(): Promise<void> {
   }
   console.info(`[local packs] ${found.length} found, ${last ? `playing ${last.manifest.id}` : 'none valid'}`);
   packProblems = problems;
-  if (last) usePack(last);
-  else if (scene === 'menu') hud.showMainMenu(menuView());
+  return last;
 }
 
 /**
@@ -3118,34 +3129,44 @@ install({
 });
 
 // ---- Boot ----------------------------------------------------------------------------------
-if (!checked.ok) {
-  // AC-20: the problems, readable, and the game's version; the match does not start.
-  const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
-  showFatal(i18n.t('pack_error_title', { pack: packId }), [
-    ...checked.problems.filter(p => p.severity === 'error').map(p => `• ${p.message}${where(p) ? `  (${where(p)})` : ''}`),
-    '', i18n.t('game_version', { version: config.gameVersion }),
-  ]);
-} else {
-  // A table behind the lobby, so the first screen already shows the board.
-  applyTheme(true);
-  if (board) {
-    // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
-    const asked = hashRoom(location.hash), ghost = hashGhost(location.hash);
-    if (ghost) toGhost(ghost);
-    else if (/^#ghost=/i.test(location.hash)) toBrokenGhost();
-    else if (asked === 'old') toOldInvite();
-    else if (asked) toJoin(asked.code);
-    else if (params.get('scene') === 'lobby') toLobby();
-    // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
-    else if (params.get('scene') === 'online-lobby') { lobbyOnline = true; openRoom(); backToLobby(); }
-    else toMenu();
-    resizer.fit();
+async function boot(): Promise<void> {
+  if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') {
+    const localPack = await loadLocalPacks();
+    loadingStatus(i18n.t('loading_table'), 98, true);
+    if (localPack) usePack(localPack, true);
+    hit.clear();
   }
+
+  if (!checked.ok) {
+    // AC-20: the problems, readable, and the game's version; the match does not start.
+    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
+    showFatal(i18n.t('pack_error_title', { pack: packId }), [
+      ...checked.problems.filter(p => p.severity === 'error').map(p => `• ${p.message}${where(p) ? `  (${where(p)})` : ''}`),
+      '', i18n.t('game_version', { version: config.gameVersion }),
+    ]);
+  } else {
+    // A table behind the lobby, so the first screen already shows the board.
+    applyTheme(true);
+    if (board) {
+      // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
+      const asked = hashRoom(location.hash), ghost = hashGhost(location.hash);
+      if (ghost) toGhost(ghost);
+      else if (/^#ghost=/i.test(location.hash)) toBrokenGhost();
+      else if (asked === 'old') toOldInvite();
+      else if (asked) toJoin(asked.code);
+      else if (params.get('scene') === 'lobby') toLobby();
+      // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
+      else if (params.get('scene') === 'online-lobby') { lobbyOnline = true; openRoom(); backToLobby(); }
+      else toMenu();
+      resizer.fit();
+    }
+  }
+  if (manual) { draw(); endLoading(true); }
+  else { loop.start(); requestAnimationFrame(() => requestAnimationFrame(() => endLoading(still()))); }
+  // A challenge opened from its link while the page is already open changes the address only.
+  addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
+  // What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
+  if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
 }
-if (manual) { draw(); endLoading(true); }
-else { loop.start(); requestAnimationFrame(() => requestAnimationFrame(() => endLoading(still()))); }
-// A challenge opened from its link while the page is already open changes the address only.
-addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
-// What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
-if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
-if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();
+
+void boot();

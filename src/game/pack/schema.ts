@@ -89,6 +89,7 @@ export const Manifest = z.strictObject({
   id: z.string().check(z.regex(/^[a-z0-9_-]{3,40}$/)),
   version: semver,
   name: Text,
+  subtitle: z.optional(Text),
   description: z.optional(Text),
   authors: z.optional(z.array(z.string())),
   license: z.string().check(z.minLength(1)),

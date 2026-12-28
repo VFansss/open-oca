@@ -3,18 +3,20 @@
 //                         inlined, which every check opens from disk
 // Vitest reads the test block; Playwright has its own config.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 /**
  * `py build.py dev`: serves this machine's packs under /local-packs/, as build.py's own server
- * does for `serve`. build.py lists them in .local-packs/index.json (served name, path on disk);
- * nothing is copied into a build.
+ * does for `serve`. build.py writes the index (served name, path on disk) in .local-packs/
+ * or OPEN_OCA_LOCAL_PACKS_DIR. Nothing is copied into a build.
  */
 function localPacks(): Plugin {
+  const indexPath = join(process.env.OPEN_OCA_LOCAL_PACKS_DIR || '.local-packs', 'index.json');
   const index = (): { name: string; path: string }[] => {
-    try { return existsSync('.local-packs/index.json') ? JSON.parse(readFileSync('.local-packs/index.json', 'utf8')) : []; } catch { return []; }
+    try { return JSON.parse(readFileSync(indexPath, 'utf8')); } catch { return []; }
   };
   return {
     name: 'open-oca-local-packs',
@@ -31,8 +33,10 @@ function localPacks(): Plugin {
         }
         const hit = list.find(e => e.name === name);
         if (!hit || !existsSync(hit.path)) { res.statusCode = 404; res.end(); return; }
+        const zip = readFileSync(hit.path);
         res.setHeader('Content-Type', 'application/zip');
-        res.end(readFileSync(hit.path));
+        res.setHeader('Content-Length', zip.byteLength);
+        res.end(zip);
       });
     },
   };
@@ -51,7 +55,7 @@ function trackBytes(): Record<string, number> {
  * that file, to count it, and only then runs it; everywhere else the script tag stays as it is.
  */
 function loadingScreen(single: boolean): Plugin {
-  const KEYS = ['loading_download', 'loading_table', 'loading_failed', 'loading_retry'];
+  const KEYS = ['loading_download', 'loading_packs', 'loading_table', 'loading_failed', 'loading_retry'];
   const words = Object.fromEntries(['en', 'it'].map(lang => {
     const all = JSON.parse(readFileSync(`data/ui_strings_${lang}.json`, 'utf8')) as Record<string, string>;
     return [lang, Object.fromEntries(KEYS.map(k => [k.replace('loading_', ''), all[k]]))];
@@ -70,7 +74,7 @@ function loadingScreen(single: boolean): Plugin {
           entry = { url: tag[1], bytes: Buffer.byteLength(chunk.code) };
           page = html.replace(tag[0], () => '');
         }
-        return page.replace('/*LOADING*/null', () => json({ words, entry }));
+        return page.replace('/*LOADING*/null', () => json({ words, entry, packs: process.env.VITE_LOCAL_PACKS === '1' }));
       },
     },
   };
@@ -83,7 +87,7 @@ export default defineConfig(({ mode }) => ({
   // so Vite hashes them and the single file inlines them. A public folder would
   // not be inlined, so there is none.
   publicDir: false,
-  plugins: mode === 'single' ? [loadingScreen(true), viteSingleFile()] : [localPacks(), loadingScreen(false)],
+  plugins: mode === 'single' ? [loadingScreen(true), viteSingleFile()] : [process.env.VITE_LOCAL_PACKS === '1' && localPacks(), loadingScreen(false)],
   define: { __TRACK_BYTES__: JSON.stringify(trackBytes()) },
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.

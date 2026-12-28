@@ -45,4 +45,32 @@ describe('fetchLocalPacks', () => {
     expect(r.packs.map(p => p.name)).toEqual(['here.zip']);
     expect(r.missing).toEqual(['gone.zip']);
   });
+
+  it('reports the byte progress of a streamed zip', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Uint8Array.of(1));
+        controller.enqueue(Uint8Array.of(2, 3));
+        controller.close();
+      },
+    });
+    const progress: unknown[] = [];
+    const r = await fetchLocalPacks(async url => url.endsWith('index.json')
+      ? Response.json(['one.zip'])
+      : new Response(body, { headers: { 'Content-Length': '3' } }),
+    'local-packs/', (current, total, fraction, name) => progress.push([current, total, fraction, name]));
+    expect(r.packs[0].bytes).toEqual(Uint8Array.of(1, 2, 3));
+    expect(progress).toEqual([[1, 1, null, 'one.zip'], [1, 1, 1 / 3, 'one.zip'], [1, 1, 1, 'one.zip']]);
+  });
+
+  it('keeps downloading when reading a zip fails after the server has replied', async () => {
+    const get: Fetch = async url => {
+      if (url.endsWith('index.json')) return Response.json(['cut.zip', 'good.zip']);
+      if (url.endsWith('good.zip')) return new Response(Uint8Array.of(7));
+      return new Response(new ReadableStream({ start: controller => controller.error(new Error('disconnected')) }));
+    };
+    const r = await fetchLocalPacks(get);
+    expect(r.missing).toEqual(['cut.zip']);
+    expect(r.packs).toEqual([{ name: 'good.zip', bytes: Uint8Array.of(7) }]);
+  });
 });

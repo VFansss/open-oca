@@ -27,7 +27,7 @@
   #loading .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transform: translateX(-100%); transition: transform .25s linear; }
   /* The last stretch, while the page is busy setting up the table: the movement needs no script. */
   #loading .bar i.table { transition: transform 5s cubic-bezier(.1, .7, .2, 1); }
-  #loading p { margin: 0; min-height: 1.35em; font-variant-numeric: tabular-nums; }
+  #loading p { margin: 0; min-height: 1.35em; max-width: 100%; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   #loading button { margin-top: 18px; min-height: 48px; padding: 8px 26px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 800; font-size: 17px; box-shadow: 0 4px 0 #a9505c; cursor: pointer; }
   #loading button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   #loading.failed .bar, #loading:not(.failed) button { display: none; }
@@ -76,6 +76,11 @@
 
   // The download is four fifths of the bar, and the number is the bar's; setting up the table, which cannot be counted, the rest.
   function table() {
+    if (info.packs) {
+      line.textContent = words.packs || '';
+      show(.8);
+      return;
+    }
     line.textContent = words.table || '';
     fill.classList.add('table');
     show(.98);

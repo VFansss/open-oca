@@ -1,5 +1,7 @@
 {
   "loading_download": "Loading the game…",
+  "loading_packs": "Checking for packs…",
+  "loading_pack": "Downloading pack {current} of {total} ({name})…",
   "loading_table": "Setting up the table…",
   "loading_failed": "The game did not load. Check the connection.",
   "loading_retry": "Try again",

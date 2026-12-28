@@ -8,23 +8,54 @@ export interface LocalPack {
   readonly bytes: Uint8Array;
 }
 
-/** What this module needs of `fetch`: a response with ok, json and arrayBuffer. */
-export type Fetch = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+type PackResponse = Pick<Response, 'ok' | 'json' | 'arrayBuffer'> & Partial<Pick<Response, 'headers' | 'body'>>;
+export type Fetch = (url: string) => Promise<PackResponse>;
+type PackProgress = (current: number, total: number, fraction: number | null, name: string) => void;
+
+/** Count bytes when the server gives their size, and still report completion without it. */
+async function zipBytes(response: PackResponse, progress?: (fraction: number) => void): Promise<Uint8Array> {
+  const size = Number(response.headers?.get('Content-Length'));
+  if (!progress || !response.body || !Number.isSafeInteger(size) || size <= 0 || response.headers?.get('Content-Encoding')) {
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      chunks.push(part.value);
+      received += part.value.byteLength;
+      if (received < size) progress(received / size);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
 
 /**
  * The local packs in the order of local-packs.txt. No list (the server has none) gives none;
  * a zip that does not come is left out and said in `missing`.
  */
-export async function fetchLocalPacks(get: Fetch, base = 'local-packs/'): Promise<{ packs: LocalPack[]; missing: string[] }> {
+export async function fetchLocalPacks(get: Fetch, base = 'local-packs/', progress?: PackProgress): Promise<{ packs: LocalPack[]; missing: string[] }> {
   const index = await get(`${base}index.json`).catch(() => null);
   if (!index?.ok) return { packs: [], missing: [] };
-  const names = await index.json().catch(() => null);
-  if (!Array.isArray(names)) return { packs: [], missing: [] };
+  const listed = await index.json().catch(() => null);
+  if (!Array.isArray(listed)) return { packs: [], missing: [] };
+  const names = listed.filter((n): n is string => typeof n === 'string');
   const packs: LocalPack[] = [], missing: string[] = [];
-  for (const name of names.filter((n): n is string => typeof n === 'string')) {
+  for (const [i, name] of names.entries()) {
+    const report = (fraction: number | null): void => progress?.(i + 1, names.length, fraction, name);
+    report(null);
     const r = await get(`${base}${encodeURIComponent(name)}`).catch(() => null);
-    if (r?.ok) packs.push({ name, bytes: new Uint8Array(await r.arrayBuffer()) });
+    const bytes = r?.ok ? await zipBytes(r, progress ? report : undefined).catch(() => null) : null;
+    if (bytes) packs.push({ name, bytes });
     else missing.push(name);
+    report(1);
   }
   return { packs, missing };
 }
