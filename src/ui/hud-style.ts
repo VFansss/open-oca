@@ -89,7 +89,8 @@ export const HUD_CSS = `
 .card .who.waiting { font-style: italic; }
 .side .watchers, .lobby .watchers { font-size: 12px; color: var(--muted); margin: 0; padding-left: 4px; }
 .lobby .watchers { text-align: left; margin-top: 4px; }
-.side { position: absolute; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+/* Isolated: the YOU and NOW tags stack over the rows only, never over the die, the messages or the cards (playtest of 2026-12-28). */
+.side { position: absolute; isolation: isolate; top: 64px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .players { display: flex; flex-direction: column; gap: 6px; }
 .side .turbo[hidden] { display: none; }
 .side .turbo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line);

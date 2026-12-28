@@ -58,6 +58,10 @@ sinistra sul telefono (dove la lista sta a destra).
   schermo (0,35 s; fermo con il movimento ridotto). Sulla riga di "Tu" si
   appoggia sopra "Tu", un po' più in alto e di lato: si leggono tutti e due, ed
   è il tuo turno.
+Le due etichette stanno sopra le righe e **sotto** tutto ciò che compare sul
+tavolo: dado, messaggi e carte (playtest del 2026-12-28; per la carta già dal
+2026-12-25).
+
 Contrasto forte in ogni tema: "Tu" chiaro con bordo scuro, "Ora" scuro con testo
 chiaro.
 

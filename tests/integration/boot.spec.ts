@@ -510,6 +510,41 @@ test('on a phone the event log is not shown and the messages stay on top, in the
   await expect(page.locator('.eventlog')).toBeHidden();
 });
 
+// Playtest of 2026-12-28: the die rolled under the NOW tag. The card had its own fix (2026-12-25), the die and the messages did not.
+for (const [size, viewport] of [['307', { width: 307, height: 683 }], ['360', { width: 360, height: 740 }]] as const) {
+  test(`on a phone ${size} px wide the die is over the YOU and NOW tags (GDD 21 rule 2)`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=3&lang=it');
+    const top = await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      const die = document.querySelector<HTMLElement>('.die')!, seen: string[] = [];
+      for (let i = 0; i < 20000 && seen.length < 3; i++) {
+        if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+        (document.querySelector('.actions .act.opt') as HTMLElement | null)?.click();
+        g.step(1, false);
+        if (die.classList.contains('hidden')) continue;
+        const d = die.getBoundingClientRect();
+        for (const mark of document.querySelectorAll<HTMLElement>('.mark:not(.hidden)')) {
+          const m = mark.getBoundingClientRect();
+          const l = Math.max(d.left, m.left), r = Math.min(d.right, m.right), t = Math.max(d.top, m.top), b = Math.min(d.bottom, m.bottom);
+          if (r - l < 4 || b - t < 4) continue;
+          die.style.pointerEvents = mark.style.pointerEvents = 'auto'; // so that the page can say which is on top
+          // Both must be at the point: a rolling die is tilted, and its rectangle has empty corners.
+          const at = document.elementsFromPoint((l + r) / 2, (t + b) / 2).filter(x => x === die || x === mark);
+          if (at.length === 2) seen.push(at[0] === die ? 'die' : 'mark');
+          die.style.pointerEvents = mark.style.pointerEvents = '';
+        }
+      }
+      g.step(1, true);
+      return seen;
+    });
+    await page.screenshot({ path: `production/qa/evidence/die-over-tags-phone-${size}-2026-12-28.png` });
+    expect(top.length).toBeGreaterThan(0); // they do cross at this width
+    expect([...new Set(top)]).toEqual(['die']);
+  });
+}
+
 // Playtest of 2026-12-28: "Alex · The gull" alone did not say what the gull does.
 test('on a phone the message of a special tile says under its name what the tile does (GDD 21 rule 7)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
