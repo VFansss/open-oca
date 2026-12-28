@@ -19,7 +19,7 @@ interface DenCard { option: number; resting: boolean; loses: number[]; wins: num
 interface DenState { scene: string; humanTurn: boolean; enemyLife: number; rage: Record<string, number>; hand: { up: number | null; fury: number; cards: DenCard[] } | null }
 
 /** What a check changes of the den, so that it comes to its point at once: the balance is the simulation's (AC-10). */
-interface Changes { life?: number; rage?: number; seats?: number }
+interface Changes { life?: number; rage?: number; seats?: number; /** Every tile between the ends is this one. */ tile?: string }
 
 async function open(page: Page, o: Changes = {}, settings: Record<string, unknown> = {}, query = 'ai=2'): Promise<string[]> {
   const errors: string[] = [];
@@ -36,6 +36,12 @@ async function open(page: Page, o: Changes = {}, settings: Record<string, unknow
         if (a.id === 'rage' && c.rage !== undefined) a.initial = c.rage;
       }
       out.set(path, new TextEncoder().encode(JSON.stringify(list)));
+      if (c.tile !== undefined) {
+        const at = 'boards/den-40.json';
+        const board = JSON.parse(new TextDecoder().decode(out.get(at)!)) as { length: number; tiles: Record<string, { type: string }> };
+        for (let i = 1; i < board.length; i++) board.tiles[i] = { type: c.tile };
+        out.set(at, new TextEncoder().encode(JSON.stringify(board)));
+      }
       return out;
     };
   }, o);
@@ -45,9 +51,9 @@ async function open(page: Page, o: Changes = {}, settings: Record<string, unknow
 }
 
 /** From the main menu to the den: Local match, the Mode, its Ruleset, Next, Start. */
-async function startDen(page: Page, ruleset = 'Open hand'): Promise<void> {
+async function startDen(page: Page, ruleset = 'Open hand', mode = "The fox's den"): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pick-mode', { hasText: "The fox's den" }).click();
+  await page.locator('.picker .pick-mode', { hasText: mode }).click();
   await page.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   await page.locator('.lobby .start').click();
@@ -90,7 +96,7 @@ test('two taps play a card, and its die rolls by itself (GDD 36 rules 9-10)', { 
   expect(await toHand(page)).toBe(true);
   const cards = page.locator('.hand .pcard');
   await expect(cards).toHaveCount(3);
-  await expect(page.locator('.enemy .life .n')).toHaveText('132/132');
+  await expect(page.locator('.enemy .life .n')).toHaveText('135/135');
   await shot(page, 'fan');
   await cards.nth(1).click();
   await expect(cards.nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -226,6 +232,44 @@ test('charging on, somebody arrives and everybody loses (GDD 36 rules 1, 11, 13)
   await expect(page.locator('.lobby .wins')).toHaveCount(0); // a lost match gives no cup
   expect(errors).toEqual([]);
 });
+
+/** Plays Peck or the first ready card until the screen says the fox is held, or no longer says it. */
+function playUntilHeld(page: Page, held: boolean): Promise<boolean> {
+  return page.evaluate(wanted => {
+    const g = window.game!;
+    for (let n = 0; n < 20000; n++) {
+      const label = document.querySelector('.enemy .held');
+      if (label && label.classList.contains('hidden') !== wanted) { g.step(2); return true; }
+      const h = (g.state as unknown as DenState).hand;
+      if (h) g.press(`Digit${(h.cards.find(c => c.option === 1 && !c.resting) ?? h.cards.find(c => !c.resting)!).option + 1}`);
+      g.step(1, false);
+    }
+    return false;
+  }, held);
+}
+
+for (const [size, viewport, look] of [['desktop', { width: 1280, height: 720 }, 'light'], ['phone', { width: 307, height: 683 }, 'dark'], ['handheld', { width: 853, height: 480 }, 'light']] as const) {
+  test.describe(`the fox in the brambles, ${size}`, () => {
+    test.use({ viewport });
+    test('she is held until the attack she misses (GDD 35 rule 6b)', async ({ page }) => {
+      const errors = await open(page, { tile: 'brambles', life: 900 }, { ui_theme: look, language: 'it' });
+      await startDen(page, 'Mano aperta', 'La tana della volpe');
+      const held = page.locator('.enemy .held');
+      await expect(held).toBeHidden();
+      expect(await playUntilHeld(page, true)).toBe(true);
+      await expect(held).toBeVisible();
+      const box = (await held.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `production/qa/evidence/den-held-${size}-2026-12-28.png` });
+      expect(await playUntilHeld(page, false)).toBe(true);
+      await expect(page.locator('body')).toContainText("La volpe salta l'attacco.");
+      await page.screenshot({ path: `production/qa/evidence/den-missed-${size}-2026-12-28.png` });
+      expect(errors).toEqual([]);
+    });
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

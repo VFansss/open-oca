@@ -21,8 +21,8 @@ export type Text = z.infer<typeof Text>;
 /** GDD 35 rule 27g: the statues the game builds itself (a pack's GLB may come later). */
 export const STATUE_FIGURES = ['fox'] as const;
 
-/** The engine's closed effect vocabulary (rule 4; GDD 35 rule 15 adds `flood` and `drain`, GDD 36 rule 4 `strike` and `deal`). */
-export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question', 'flood', 'drain', 'strike', 'deal'] as const;
+/** The engine's closed effect vocabulary (rule 4; GDD 35 rule 15 adds `flood` and `drain`, GDD 36 rule 4 `strike` and `deal`, GDD 35 rule 6b `hold`). */
+export const EFFECT_TYPES = ['attribute', 'move', 'move_to', 'move_again', 'skip', 'trap', 'release', 'reroll', 'event', 'question', 'flood', 'drain', 'strike', 'deal', 'hold'] as const;
 
 /** GDD 36 rule 3: the drawings a card of a hand can wear (built by the game, never files). */
 export const CARD_ARTS = ['feet', 'beak', 'charge'] as const;
@@ -66,6 +66,8 @@ export const Effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('strike'), hit: z.number().check(z.minimum(0), z.maximum(10), z.multipleOf(0.5)), steps: int(0, 5) }),
   // GDD 36 rule 6: every card the player used is back in the hand.
   z.strictObject({ type: z.literal('deal'), ...who }),
+  // GDD 35 rule 6b: that actor misses its next `times` moves, the one already planned included.
+  z.strictObject({ type: z.literal('hold'), actor: id, times: int(1, 9) }),
 ]);
 export type Effect = z.infer<typeof Effect>;
 

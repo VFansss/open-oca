@@ -60,7 +60,7 @@ describe('openoca in the library format (GDD 14 rule 29)', () => {
   it('the counted hand has a fox with less life than the open one, at every number of players (GDD 36 rule 8)', () => {
     const pack = openoca();
     const life = (ruleset: string, players: number) => resolveSetup(pack, { ruleset, theme: 'openoca', players }).pack.attributes.get('life')!;
-    expect(life('den', 3)).toMatchObject({ initial: 132, max: 132 });
+    expect(life('den', 3)).toMatchObject({ initial: 135, max: 135 });
     expect(life('den-count', 3)).toMatchObject({ initial: 119, max: 119 });
     for (let n = 1; n <= 6; n++) expect(life('den-count', n).initial).toBeLessThan(life('den', n).initial!);
   });

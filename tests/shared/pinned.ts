@@ -51,10 +51,12 @@ export const RNG_VECTORS: Readonly<Record<number, readonly string[]>> = {
  * (words only: without them the hash 0dc1c0cef9988429 comes back, and the same 1800 matches are identical); re-pinned
  * 2026-12-27 for the four playlists (pack content only: with the two old ones the hash d5996e76b1047e24 comes back); re-pinned
  * 2026-12-28 for the night run in 4 minutes (pack content only: with 12 the hash 183c63b3ebdac615 comes back);
- * re-pinned the same day for its start at 17:00 (the same: with 19:00 the hash 14d3ecc3b516a7fa comes back). A change of
+ * re-pinned the same day for its start at 17:00 (the same: with 19:00 the hash 14d3ecc3b516a7fa comes back), and for the
+ * brambles that hold the fox of the den (GDD 35 rule 6b: pack content and the effect `hold`; the log entries without
+ * their hashes are identical for seeds 1–20 on every Ruleset and theme outside the den). A change of
  * the engine's rules changes it: update it only together with the game version (ADR-0001, Consequences).
  */
-export const PINNED_SEED7_HASH = '5c664e093d57701e';
+export const PINNED_SEED7_HASH = 'db2575d93efd07c4';
 
 /**
  * GDD 35 AC-15: the final log hash of the cooperative check match, seed 7, four AIs on "All for goose"
@@ -67,6 +69,7 @@ export const PINNED_SEED7_HASH = '5c664e093d57701e';
  * same day for its own "How to play" (words only: without them the hash 0e53387d3e532ab0 comes back);
  * re-pinned 2026-12-27 for the four playlists (pack content only: with the two old ones the hash a6ee47842cbd4570 comes back);
  * re-pinned 2026-12-28 for the night run in 4 minutes (pack content only: with 12 the hash 967323a6967ab722 comes back),
- * and the same day for its start at 17:00 (the same: with 19:00 the hash 417a7fb736329a0b comes back).
+ * and the same day for its start at 17:00 (the same: with 19:00 the hash 417a7fb736329a0b comes back), and for the
+ * den's brambles (pack content only for this match).
  */
-export const PINNED_COOP_SEED7_HASH = '0865dde50be3d538';
+export const PINNED_COOP_SEED7_HASH = '93e8bfe2193107b8';

@@ -6,7 +6,7 @@ import type { Rng } from '../game/rng';
 
 /** The moments that have a sound. */
 export type SoundMoment = 'start' | 'roll' | 'step' | 'land' | 'card' | 'gain' | 'lose' | 'ask' | 'right' | 'wrong'
-  | 'play' | 'hit' | 'fury' | 'button' | 'join' | 'arrive' | 'win' | 'defeat';
+  | 'play' | 'hit' | 'rage' | 'fury' | 'button' | 'join' | 'arrive' | 'win' | 'defeat';
 
 /** A moment's files (their names in assets/openoca/sounds/, without `.ogg`) and its volume. */
 export interface MomentSound {

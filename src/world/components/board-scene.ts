@@ -412,6 +412,9 @@ export class BoardScene {
     this.pill(at.setY(s.height * 0.3), { text: `−${damage}`, good: false }, { kind: 'attribute', name: 'heart' }, fury ? 2.1 : 1.6);
   }
 
+  /** The statue's actor is held (GDD 35 rule 6b): it reels, with no number over it. */
+  statueCaught(): void { if (!this.still) this.statue?.hit(1); }
+
   /** The statue's actor is beaten: it topples (GDD 36 rule 12). */
   statueFall(): void { this.statue?.fall(); }
 

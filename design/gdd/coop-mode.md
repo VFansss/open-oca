@@ -135,6 +135,15 @@ secondi: è da giocare tra una partita seria e l'altra.
 6. **Cambiare l'attributo di un altro attore**: `attribute` ha il campo
    facoltativo `actor` (`{ "type": "attribute", "actor": "flood", "attribute":
    "level", "delta": -1 }`). Così il contadino abbassa il livello della piena.
+6b. **Fermare un attore** (richiesta dell'utente del 2026-12-28): l'effetto `hold`
+   (`{ "type": "hold", "actor": "fox", "times": 1 }`) fa saltare all'attore le
+   prossime `times` mosse (1–9), compresa quella già in coda. La mossa arriva e
+   **pesca come sempre**, poi non fa nulla: così la fortuna dopo resta la stessa
+   qualunque cosa scelgano i giocatori, e la sfida del fantasma resta possibile
+   (ADR-0015). Due `hold` insieme **non si sommano**: vale il più lungo. Nel log
+   `actorHeld { actor, left }` quando è fermato e `actorMissed { actor, left }`
+   per ogni mossa saltata; se è il nemico delle carte, sotto la sua vita c'è
+   scritto "Salta il prossimo attacco" finché non lo ha saltato.
 7. **Il log.** `directorPresence { presence, fired, launched }` diventa
    `actorPresence { actor, presence, fired, launched }`. L'interfaccia dice
    "{nome} prepara qualcosa…".
@@ -547,7 +556,9 @@ conta come 6 (la partita finisce), `s = 2,5`, e l'IA spinge.
 - **`who: chosen` in un evento di un attore** o con un `among` diverso nella
   stessa opzione: errore del validatore (`chosen_in_actor_event`,
   `chosen_among_mismatch`).
-- **Validatore**: `unknown_actor`, `duplicate_actor`, `actor_presence_range`
+- **Un attore fermato mentre il suo evento è in corso** (la volpe spinge qualcuno
+  sui Rovi): quell'evento finisce, salta il prossimo.
+- **Validatore**: `unknown_actor` (anche per `hold`), `duplicate_actor`, `actor_presence_range`
   (`min > max`), `actor_never` (avviso: presenza `max 0` e nessun innesco
   lancia il suo gruppo), `director_renamed` (avviso), `director_and_actors`,
   `coop_without_team_win`, `team_win_in_pvp`, `flood_without_rules` (`flood`
@@ -671,6 +682,7 @@ non le caselle sparite (abbassare `per_level` cambiava poco).
 | AC-18 | La statua della volpe sta al centro, la sua testa è nell'inquadratura su desktop e telefono, guarda il giocatore del turno, e una pedina dietro di lei si vede attraverso il buco | e2e + screenshot in 9 temi, giorno e notte |
 | AC-19 | Una carta della piena dice dove è arrivata l'acqua "su" la soglia del Regolamento, e avvisa a 2 passi (giallo) e a 1 (rosso); dice le caselle cambiate, chi è stato spostato, chi è in trappola | unit `card-outcome.test.ts` + e2e + screenshot giorno e notte, desktop e telefono |
 | AC-20 | Ogni Mode del pack openoca ha il suo "Come si gioca" in inglese e in italiano, che si apre dalla lobby e dalla "i"; quello cooperativo nomina la squadra, la piena, le caselle, la volpe, il contadino e gli aiuti | unit `bundled-pack.test.ts` + e2e `how-to-play.spec.ts` + screenshot |
+| AC-21 | Un attore fermato da `hold` salta la mossa già in coda o la prossima, una sola volta anche con due `hold`, e le estrazioni della partita non cambiano | unit `cards.test.ts` + e2e `den.spec.ts` + screenshot |
 | AC-22 | Dopo una vittoria di squadra ogni posto ha una 🏆 in più nei risultati e nella lobby; dopo una sconfitta nessuna | e2e `den.spec.ts` + screenshot |
 
 ## Open Questions

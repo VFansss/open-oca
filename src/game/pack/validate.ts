@@ -672,6 +672,7 @@ function checkMode(src: ModeSource, docs: ReadonlyMap<string, JsonValue>, readab
     wrap: board?.wrap === true,
     tileChanges: new Set(),
     cardUses: new Set(),
+    heldActors: [],
   };
   // GDD 14 decision 6: an event id is one event, in every group and file the Mode uses.
   const seen = new Set<string>();
@@ -1242,6 +1243,8 @@ interface Context {
   readonly tileChanges: Set<string>;
   /** GDD 36: what of the Mode's content needs the rules' `cards` block (`strike`, `deal`, a hand). */
   readonly cardUses: Set<string>;
+  /** GDD 35 rule 6b: the actors a `hold` names, with where. */
+  readonly heldActors: { readonly file: string; readonly path: string; readonly actor: string }[];
 }
 
 /** Checks one list of effects; `entity` is who receives them (`player` for tiles and events). */
@@ -1293,6 +1296,9 @@ function checkEffects(ctx: Context, file: string, path: string, effects: readonl
         break;
       case 'deal':
         ctx.cardUses.add('deal');
+        break;
+      case 'hold':
+        ctx.heldActors.push({ file, path: joinPath(at, 'actor'), actor: e.actor });
         break;
       default:
         break;
@@ -1474,6 +1480,7 @@ function checkFlood(ctx: Context, file: string, rules: Rules, events: Readonly<R
   if (events) for (const a of rules.actors ?? []) {
     if (a.presence && (events[a.group] ?? []).some(e => e.options !== undefined)) problems.error(file, 'actors', 'actor_event_options', { id: a.id, group: a.group });
   }
+  for (const h of ctx.heldActors) if (!(rules.actors ?? []).some(a => a.id === h.actor)) problems.error(h.file, h.path, 'unknown_actor', { id: h.actor });
   if (ctx.cardUses.size > 0 && !rules.cards) problems.error(file, 'cards', 'cards_without_rules');
   checkCards(rules, ctx.attributes, problems, file);
   const win = rules.win;

@@ -122,6 +122,7 @@ stesso volume, Ogg Vorbis. Quali file ha un momento e quanto forte lo dice
 | `ask` | si apre una domanda del quiz | domanda (Kenney) |
 | `right`, `wrong` | risposta giusta, sbagliata | conferma, errore (Kenney) |
 | `gain`, `lose` | un attributo visibile di un giocatore sale, scende | manciata di gettoni, discesa (Kenney) |
+| `rage` | sale la Rabbia nella tana della volpe (prima suonava come monete) | il tonfo di `fury`, più piano (codice) |
 | `play` | si gioca una carta dalla mano | 2 carte (Kenney) |
 | `hit`, `fury` | colpo al boss, colpo furioso | bip grave di prima, tonfo (codice) |
 | `button` | si preme un pulsante qualsiasi | clic (Kenney) |

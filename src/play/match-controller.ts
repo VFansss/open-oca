@@ -472,7 +472,7 @@ export class MatchController {
         return this.messageSeconds([tile.name, tile.text ?? '']);
       }
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
-      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined': case 'questionSkipped':
+      case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined': case 'questionSkipped': case 'actorMissed':
         return t.eventSeconds;
       default: return 0;
     }

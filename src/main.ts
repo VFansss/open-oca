@@ -1337,10 +1337,13 @@ function enemyView(d: Director): EnemyView | null {
   const of = p.board.length, at = first?.pos ?? 0;
   return {
     name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group), color: actor?.color ?? hud.groupColor(group),
-    value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
+    held: enemyHeld, value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
     lead: { name: first ? nameOf(first.id) : null, at, of, danger: of - at <= config.hud.dangerTiles },
   };
 }
+
+/** True from the moment the enemy is held (GDD 35 rule 6b) until the last move it misses, as the screen has shown it. */
+let enemyHeld = false;
 
 /** The card match on the screen, from what it has shown: the bars, and each pawn's rage (GDD 36 rules 7, 11). */
 function showCardMatch(d: Director): void {
@@ -1353,6 +1356,7 @@ function showCardMatch(d: Director): void {
 function followEnemy(e: GameEvent): void {
   const win = (played ?? pack).rules.win;
   if (win.type !== 'defeat') return;
+  if ((e.type === 'actorHeld' || e.type === 'actorMissed') && e.actor === win.actor) enemyHeld = e.left > 0;
   if (e.type === 'strike') enemyLife = Math.max(0, enemyLife - e.damage);
   if (e.type === 'attribute' && e.entity === `actor:${win.actor}` && e.attribute === win.attribute) enemyLife = e.value;
 }
@@ -1490,6 +1494,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   started();
   shownRows = new ShownRows(rows());
   handSent = 0;
+  enemyHeld = false;
   if (played.rules.win.type === 'defeat') enemyLife = played.attributes.get(played.rules.win.attribute)?.initial ?? 0;
   showCardMatch(d);
   frameWatch.restart();
@@ -2613,10 +2618,14 @@ function show(e: GameEvent): void {
       if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) {
         b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
         // Turbo 2 rushes the others' turns: only what happens to a player here sounds.
-        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied > 0 ? 'gain' : 'lose');
+        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied < 0 ? 'lose' : def.icon === 'flame' ? 'rage' : 'gain');
       }
       break;
     }
+    case 'actorHeld':
+      // GDD 35 rule 6b: its statue reels, caught.
+      if ((played ?? pack).rules.actors?.find(a => a.id === e.actor)?.statue) b.statueCaught();
+      break;
     case 'kicked':
       b.removePawn(e.playerId);
       break;
