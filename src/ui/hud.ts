@@ -1698,8 +1698,12 @@ export class Hud {
     setHtml(this.players, html`${shown.map((r, k) => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
-      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
-      const attrs = html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label && !c.gauge ? html`<span class="lb">${c.label}</span> ` : ''}${c.gauge ? attributeGauge(c.value, c.gauge, t('attribute_gauge', { label: c.label ?? this.read(this.pack.attributes.get(c.id)!.label), value: c.value, max: c.gauge.max })) : html`<b>${c.value}</b>`}${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
+      const { chips, more } = this.raceShown
+        ? { chips: [], more: 0 }
+        : attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
+      const attrs = this.raceShown
+        ? ''
+        : html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label && !c.gauge ? html`<span class="lb">${c.label}</span> ` : ''}${c.gauge ? attributeGauge(c.value, c.gauge, t('attribute_gauge', { label: c.label ?? this.read(this.pack.attributes.get(c.id)!.label), value: c.value, max: c.gauge.max })) : html`<b>${c.value}</b>`}${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
@@ -2195,7 +2199,7 @@ export class Hud {
     } else {
       const r = this.rows.find(x => x.id === it.subject);
       const state = it.skipped ? t('turn_skipped') : it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
-      const attrs = r ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${attributeLabel(this.pack, a.id, this.read)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
+      const attrs = r && !this.raceShown ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${attributeLabel(this.pack, a.id, this.read)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
       body = html`<h3>${t('turn_of', { name: label })}</h3><p>${t('event_round', { round: it.round })} · ${state}</p>${r ? html`<p>${t('tile_label', { pos: r.pos })}${attrs ? ` · ${attrs}` : ''}</p>` : ''}`;
     }
     this.detail.style.setProperty('--c', color);

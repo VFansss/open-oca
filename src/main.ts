@@ -1449,6 +1449,7 @@ function followEnemy(e: GameEvent): void {
 /** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
 /** GDD 34 rules 15b, 17b: the line a question on a token already held shows: what a right and a wrong answer do. */
 function heldNote(d: Director, loopId: number | null): string | null {
+  if (race) return null;
   const q = d.questionOf(loopId);
   const held = q?.held;
   if (!held) return null;
@@ -2709,7 +2710,7 @@ function show(e: GameEvent): void {
       if (e.won && (played ?? pack).rules.win.type === 'defeat') b.statueFall();
       break;
     case 'attribute': {
-      if (e.cause === 'fury') break; // spent on the blow the screen just showed
+      if (e.cause === 'fury' || race) break; // spent on the blow the screen just showed, or hidden in an async ghost challenge
       const activePack = played ?? pack;
       const def = activePack.attributes.get(e.attribute);
       let showedCollectible = false;
@@ -2753,8 +2754,8 @@ function show(e: GameEvent): void {
   shownRows.show(e);
   followEnemy(e);
   showCardMatch(d);
-  // Alone against the ghosts there is no die to read, nor a place on a table of one (GDD 33 rules 4 and 10).
-  if (!race || !(e.type === 'rolled' || e.type === 'finished' || e.type === 'matchOver')) say(e, line, quiet);
+  // Alone against the ghosts there is no die to read, no token/attribute chase, nor a place on a table of one (GDD 33 rules 4 and 10).
+  if (!race || !(e.type === 'rolled' || e.type === 'attribute' || e.type === 'finished' || e.type === 'matchOver')) say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
   showTeamMeter(d);
   updateTimeline();
