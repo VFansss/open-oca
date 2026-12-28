@@ -193,4 +193,7 @@ export function pencilSvg(): SafeHtml {
 }
 
 /** "Back" at the top left of a screen: an arrow and its word (on a phone the arrow alone). */
-export const backButton = (label: string): SafeHtml => html`<button class="entry back backbtn" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg><span>${label}</span></button>`;
+const backButton = (label: string): SafeHtml => html`<button class="entry back backbtn" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg><span>${label}</span></button>`;
+
+/** The bar at the top of a framed menu (GDD 22 rule 5h): "Back" at the left, then the screen's title. */
+export const topBar = (back: string, title: string): SafeHtml => html`<header class="topbar pinned">${backButton(back)}<h1>${title}</h1></header>`;

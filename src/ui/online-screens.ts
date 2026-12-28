@@ -7,7 +7,7 @@ import type { Translator } from '../game/i18n';
 import type { RoomGuest, RoomSeat } from '../game/net';
 import type { LookPickerView } from './hud';
 import { copyText, pageCopyWays } from './clipboard';
-import { backButton, pawnIcon } from './icons';
+import { pawnIcon, topBar } from './icons';
 import { html, setHtml, type SafeHtml } from './safe-html';
 import { setupExplain, type SetupInfo } from './setup-explain';
 
@@ -333,13 +333,12 @@ export function showPublicRooms(screen: HTMLElement, tr: Translator, view: Publi
       <button class="entry go" data-code="${r.code}">${t('lobbies_join')}</button></li>`)}</ul>`;
   const readAt = view.state === 'ok' ? html`<span class="readat">${t('lobbies_read_at', { time: view.readAt })}</span>` : '';
   setHtml(screen, html`
-    <div class="panel publicrooms">
-      <h2>${t('lobbies_title')}</h2>
+    <div class="panel framed publicrooms">
+      ${topBar(t('back'), t('lobbies_title'))}
       <div class="manual" role="note"><p>${t('lobbies_manual')}</p>
         <div class="refreshrow"><button class="primary refresh"${view.state === 'reading' ? html` disabled` : ''}>⟳ ${t('lobbies_refresh')}</button>${readAt}</div>
         <label class="mine"><input type="checkbox" class="minebox"${view.mine ? html` checked` : ''}> ${t('lobbies_mine')}</label></div>
       ${body}
-      <button class="entry back">${t('back')}</button>
     </div>`);
   screen.querySelectorAll<HTMLButtonElement>('.publicrooms .go').forEach(b => b.addEventListener('click', () => on.onJoin(b.dataset.code!)));
   screen.querySelector('.publicrooms .refresh')!.addEventListener('click', () => on.onRefresh());
@@ -369,8 +368,8 @@ export function showHostRoom(screen: HTMLElement, tr: Translator, seats: readonl
     return html`<li class="seat k-${s.kind}${s.away ? ' away' : ''}${s.standIn ? ' standin' : ''}" style="--c:${s.color}">${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<b class="who">${s.name}</b><span class="status">${status}</span>${give}${tools}</li>`;
   });
   setHtml(screen, html`
-    <div class="panel lobby room overmatch">
-      <header class="topbar pinned">${backButton(t('room_to_match'))}<h1>${t('room_title')}</h1></header>
+    <div class="panel lobby framed room overmatch">
+      ${topBar(t('room_to_match'), t('room_title'))}
       ${roomBar(bar, t)}
       ${chosenRow(chosen, t)}
       <p class="sub">${t('room_in_match')}</p>
@@ -435,8 +434,8 @@ export function showJoin(screen: HTMLElement, tr: Translator, view: JoinView, on
       <button class="primary go">${t('join_go')}</button>`;
   }
   setHtml(screen, html`
-    <div class="panel lobby join${view.inMatch ? ' overmatch' : ''}">
-      <header class="topbar pinned">${backButton(t(view.inMatch ? 'room_to_match' : 'back'))}<h1>${t(view.state === 'room' ? 'room_title' : 'join_title')}</h1></header>
+    <div class="panel lobby framed join${view.inMatch ? ' overmatch' : ''}">
+      ${topBar(t(view.inMatch ? 'room_to_match' : 'back'), t(view.state === 'room' ? 'room_title' : 'join_title'))}
       ${body}
       ${netLog(view.log, t)}
     </div>`);
@@ -508,13 +507,13 @@ export const ONLINE_CSS = `
 .room .seat .status, .join .seat .status { margin-left: auto; text-align: right; }
 .room .status, .join .status, .roombar .status { font-size: 13px; color: var(--muted); margin: 0; }
 .room .seat.away .status { color: #b23a48; font-weight: 700; }
-.publicrooms { width: min(640px, 94vw); }
-.publicrooms .manual { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; text-align: left; }
+.publicrooms.framed { width: min(720px, calc(var(--vw) - 24px)); }
+.publicrooms .manual { background: var(--field); border: 2px solid var(--line2); border-radius: 14px; padding: 10px 14px; margin: 4px 0 12px; }
 .publicrooms .manual p { margin: 0 0 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
 .publicrooms .refreshrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .publicrooms .refresh { min-width: 10em; }
 .publicrooms .readat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.publicrooms .rooms { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50dvh; overflow-y: auto; pointer-events: auto; }
+.publicrooms .rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .publicrooms .pubroom { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "what state go" "what seats go"; align-items: center; gap: 2px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; text-align: left; }
 .publicrooms .what { grid-area: what; display: flex; flex-direction: column; min-width: 0; }
 .publicrooms .what .host { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -523,9 +522,17 @@ export const ONLINE_CSS = `
 .publicrooms .mine { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink); cursor: pointer; pointer-events: auto; }
 .publicrooms .mine input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-edge); }
 .publicrooms .state { grid-area: state; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: right; }
-.publicrooms .state.on { color: var(--accent-edge); }
+.publicrooms .state.on { color: var(--ink); }
 .publicrooms .seats { grid-area: seats; font-size: 13px; color: var(--ink2); text-align: right; white-space: nowrap; }
 .publicrooms .go { grid-area: go; }
+/* On a phone who hosts and what they play take the whole width, over the seats and the button. */
+@media (max-width: 560px) {
+  .publicrooms .pubroom { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what what" "state go" "seats go"; gap: 2px 12px; }
+  .publicrooms .what { margin-bottom: 6px; }
+  .publicrooms :is(.state, .seats) { text-align: left; }
+  .publicrooms .state { align-self: end; }
+  .publicrooms .seats { align-self: start; }
+}
 .publicrooms .empty, .publicrooms .reading { margin: 8px 0 14px; }
 .room .seat.standin .status { color: var(--ink2); }
 .room .seattools { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

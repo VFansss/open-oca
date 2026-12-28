@@ -38,7 +38,7 @@ test.describe('in an English browser', () => {
     await shot(page, 'options-desktop');
 
     await list.selectOption('it');
-    await expect(page.locator('.optionspanel h2')).toHaveText('Opzioni');
+    await expect(page.locator('.optionspanel h1')).toHaveText('Opzioni');
     await expect(list.locator('option').first()).toHaveText('Come il browser (English)');
     await expect(list).toHaveValue('it');
     await expect(list).toBeFocused();
@@ -54,7 +54,7 @@ test.describe('in an English browser', () => {
     // Back to the browser's: nothing is chosen any more.
     await page.locator('.mainmenu .tooptions').click();
     await list.selectOption('');
-    await expect(page.locator('.optionspanel h2')).toHaveText('Options');
+    await expect(page.locator('.optionspanel h1')).toHaveText('Options');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     expect((await saved(page)).language).toBeNull();
     expect(errors).toEqual([]);

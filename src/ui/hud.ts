@@ -23,7 +23,7 @@ import { HUD_CSS } from './hud-style';
 import { MAIN_MENU_CSS, titleLength } from './main-menu-style';
 import { PICKER_CSS, setNetStatus, setTablePhotos, showOnlineEntry, showPicker, kindTag, tablePicture, type ModeKind, type NetStatusView, type OnlineEntryHandlers, type PhotoOf, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, backButton, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pencilSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pencilSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg, topBar } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -736,29 +736,31 @@ export class Hud {
     const toggle = (kind: GraphicsKind, label: string, hint: string): SafeHtml =>
       html`<label class="toggle"><input type="checkbox" data-kind="${kind}"${view[kind] ? ' checked' : ''}><span>${label}<small>${hint}</small></span></label>`;
     setHtml(this.screen, html`
-      <div class="panel optionspanel" role="dialog" aria-modal="true">
-        <h2>${t('options_title')}</h2>
-        <h3 class="lang">${globeSvg()}${t('options_language')}</h3>
+      <div class="panel framed optionspanel" role="dialog" aria-modal="true" aria-label="${t('options_title')}">
+        ${topBar(t('back'), t('options_title'))}
+        <div class="optcols"><div class="optcol">
+        <section><h2 class="lang">${globeSvg()}${t('options_language')}</h2>
         <label class="langpick pick"><span>${t('options_language_pick')}</span><select><option value=""${view.language.chosen === null ? ' selected' : ''}>${t('options_language_auto', { language: view.language.browser })}</option>${view.language.all.map(l =>
-          html`<option value="${l.id}" lang="${l.id}"${l.id === view.language.chosen ? ' selected' : ''}>${l.name}</option>`)}</select></label>
-        <h3>${t('options_audio')}</h3>
+          html`<option value="${l.id}" lang="${l.id}"${l.id === view.language.chosen ? ' selected' : ''}>${l.name}</option>`)}</select></label></section>
+        <section><h2>${t('options_audio')}</h2>
         ${row('volume', t('options_volume'))}
         ${row('music_volume', t('options_music'))}
         ${row('sfx_volume', t('options_sfx'))}
-        <label class="mute"><input type="checkbox"${view.muted ? ' checked' : ''}><span>${t('options_mute')}</span><kbd>${t('options_mute_hint')}</kbd></label>
-        <h3>${t('options_graphics')}</h3>
+        <label class="mute"><input type="checkbox"${view.muted ? ' checked' : ''}><span>${t('options_mute')}</span><kbd>${t('options_mute_hint')}</kbd></label></section>
+        <section><h2>${t('options_graphics')}</h2>
         ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
         <label class="shotpick pick"><span>${t('options_shots')}<small>${t('options_shots_hint')}</small></span><select>${SHOT_FREQUENCIES.map(f =>
-          html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label>
-        <h3>${t('options_access')}</h3>
-        ${this.accessRows(view)}
-        <h3>${t('options_pad')}</h3>
+          html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label></section>
+        </div><div class="optcol">
+        <section><h2>${t('options_access')}</h2>
+        ${this.accessRows(view)}</section>
+        <section><h2>${t('options_pad')}</h2>
         <label class="padpick pick"><span>${t('options_pad_style')}</span><select>${(['auto', 'xbox', 'playstation', 'nintendo'] as const).map(s =>
           html`<option value="${s}"${s === view.pad.style ? ' selected' : ''}>${t(`pad_style_${s}`)}</option>`)}</select></label>
         <div class="padseen"></div>
-        <ul class="padlegend bypad">${['confirm', 'back', 'move', 'answers', 'turbo', 'log', 'info', 'start', 'view', 'focus'].map(k => html`<li>${padText(t(`pad_does_${k}`))}</li>`)}</ul>
-        <button class="entry back">${t('back')}</button>
+        <ul class="padlegend bypad">${['confirm', 'back', 'move', 'answers', 'turbo', 'log', 'info', 'start', 'view', 'focus'].map(k => html`<li>${padText(t(`pad_does_${k}`))}</li>`)}</ul></section>
+        </div></div>
         <p class="help">${keyText(t('options_help'), t('options_help_pad'))}</p>
       </div>`);
     this.screen.querySelectorAll<HTMLInputElement>('.vol input').forEach(input => input.addEventListener('input', () => {
@@ -1008,22 +1010,21 @@ export class Hud {
   showLoadPack(): void {
     const t = this.tr.t.bind(this.tr);
     setHtml(this.screen, html`
-      <div class="panel loadpackpanel">
-        <h2>${t('loadpack_title')}</h2>
+      <div class="panel framed loadpackpanel">
+        ${topBar(t('back'), t('loadpack_title'))}
         <p class="sub">${t('loadpack_intro')}</p>
         <div class="ways">
           <section class="fromdisk">
-            <h3>${t('loadpack_disk_title')}</h3>
+            <h2>${t('loadpack_disk_title')}</h2>
             <p>${t('loadpack_disk_body')}</p>
             <button class="primary pickzip">${t('loadpack_disk_pick')}</button>
             <input type="file" accept=".zip,application/zip" aria-label="${t('loadpack_disk_pick')}">
           </section>
           <section class="fromurl">
-            <h3>${t('loadpack_url_title')} <span class="soon">${t('loadpack_soon')}</span></h3>
+            <h2>${t('loadpack_url_title')} <span class="soon">${t('loadpack_soon')}</span></h2>
             <p>${t('loadpack_url_body')}</p><code>${t('loadpack_url_example')}</code>
           </section>
         </div>
-        <button class="entry back">${t('back')}</button>
         <p class="help">${keyText(t('credits_help'), t('credits_help_pad'))}</p>
       </div>`);
     const column = this.screen.querySelector<HTMLElement>('.fromdisk')!;
@@ -1064,24 +1065,23 @@ export class Hud {
     // under the other on a phone. The pack's soundtrack runs under both, in two columns of its
     // own: with nine tracks (2026-12-21) the panel would not fit a 720 px screen otherwise.
     setHtml(this.screen, html`
-      <div class="panel creditspanel">
-        <h2>${t('credits_title')}</h2>
+      <div class="panel framed creditspanel">
+        ${topBar(t('back'), t('credits_title'))}
         <div class="creditcols">
-          <section class="game"><h3>Open Oca</h3>
+          <section class="game"><h2>Open Oca</h2>
             <p class="readme">${t('credits_readme')}</p>
             <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
             <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span><br>${t('credits_font')}</p>
             <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
           </section>
-          <section class="pack"><h3>${t('credits_pack_title')}</h3>
+          <section class="pack"><h2>${t('credits_pack_title')}</h2>
             <p class="packname"><b>${pack.name}</b> <small>${t('credits_pack_version', { version: pack.version })}</small></p>
             ${pack.authors.length ? html`<p class="authors">${t('credits_authors', { names: pack.authors.join(', ') })}</p>` : ''}
             ${pack.description ? html`<p class="about">${pack.description}</p>` : ''}
             <p class="license">${t('credits_license', { license: pack.license })}</p>
           </section>
-          ${tracks.length ? html`<section class="soundtrack"><h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul></section>` : ''}
+          ${tracks.length ? html`<section class="soundtrack"><h2>${t('credits_music')}</h2><ul class="music">${tracks}</ul></section>` : ''}
         </div>
-        <button class="entry back">${t('back')}</button>
         <p class="help">${keyText(t('credits_help'), t('credits_help_pad'))}</p>
       </div>`);
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
@@ -1146,8 +1146,8 @@ export class Hud {
     const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby:not(.picker)') !== null;
     const controls = view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls';
     const draw = (): void => setHtml(this.screen, html`
-      <div class="panel lobby">
-        <header class="topbar pinned">${backButton(t('back'))}<h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1></header>
+      <div class="panel lobby framed">
+        ${topBar(t('back'), t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title'))}
         ${view.room ? roomBar(view.room.bar, t) : ''}
         <div class="chosenrow">${tablePicture(view.chosen.tables, view.photo)}<div class="chosenwords"><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''} ${view.chosen.kind ? kindTag(view.chosen.kind, t) : html`<span class="kindtag">${t('pick_playlist')}</span>`}
             <p class="packrow"><span>${t('lobby_pack')}</span> <b>${view.packName}</b></p></div>

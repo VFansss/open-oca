@@ -1320,11 +1320,11 @@ test('the main menu opens "Load a pack": a file column with "Choose a zip", a li
     await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // the menu has no file input of its own
     await page.locator('.mainmenu .toloadpack').click();
     const panel = page.locator('.loadpackpanel');
-    await expect(panel.locator('h2')).toHaveText('Load a pack');
-    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file');
+    await expect(panel.locator('h1')).toHaveText('Load a pack');
+    await expect(panel.locator('.fromdisk h2')).toHaveText('From a file');
     await expect(panel.locator('.fromdisk .pickzip')).toHaveText('Choose a zip');
     await expect(panel.locator('.fromdisk input[type=file]')).toHaveCount(1);
-    await expect(panel.locator('.fromurl h3')).toHaveText('From a link (coming soon)');
+    await expect(panel.locator('.fromurl h2')).toHaveText('From a link (coming soon)');
     await expect(panel.locator('.fromurl code')).toContainText('?pack=https://');
     await expect(panel.locator('.fromurl input, .fromurl button, a')).toHaveCount(0); // the link way has nothing to use yet
     const tops = await panel.locator('.ways section').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
