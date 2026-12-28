@@ -167,7 +167,6 @@ export const Actor = z.strictObject({
   name: Text,
   icon: id,
   icon_image: z.optional(z.string().check(z.regex(/^actors\/[a-z0-9_-]+\.png$/))),
-  collapse_models: z.optional(z.array(z.string().check(z.regex(/^actors\/[a-z0-9_-]+\.glb$/))).check(z.length(3))),
   color: z.optional(z.string().check(z.regex(/^#[0-9a-fA-F]{6}$/))),
   presence: z.optional(ActorPresence),
   group: id,

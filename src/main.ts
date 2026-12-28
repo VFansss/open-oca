@@ -1463,7 +1463,6 @@ function teamMeter(d: Director): { icon: string; label: string; value: number; m
 function showTeamMeter(d: Director): void {
   const meter = teamMeter(d);
   hud.setTeamMeter(meter);
-  if (meter) board?.setSceneryDamage(meter.value, meter.max);
 }
 
 /** GDD 35 rule 13: per option of the pending card, the players it may be given to, by name. */

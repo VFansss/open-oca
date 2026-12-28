@@ -359,7 +359,6 @@ function run(files: PackFiles, opts: ValidateOptions, problems: ProblemList): Va
     for (const actor of rules.actors ?? []) {
       checkArt(actor.icon_image);
       checkArt(actor.statue?.model);
-      actor.collapse_models?.forEach(checkArt);
     }
   }
   for (const path of [...readable].sort()) if (!path.endsWith('.json') && !cited.has(path)) problems.warn(path, '', 'unused_asset');

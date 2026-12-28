@@ -214,12 +214,8 @@ export class BoardScene {
     this.spots = spiralLayout(pack.board.length + 1 + (pack.board.wrap ? 1 : 0), cfg.layout);
     const radius = layoutRadius(this.spots);
     this.radius = radius;
-    if ((pack.categories.length && pack.manifest.collectible_model) || pack.rules.actors?.some(actor => actor.collapse_models)) {
-      const first = this.spots[0];
-      const site = new THREE.Vector3(first.x, 0, first.z).setLength(radius + 2.8)
-        .applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.49);
-      site.y = -0.08;
-      this.props = new PackProps(pack, this.scene, site, shadows, !this.lent, () => { this.viewChanged = true; });
+    if (!this.lent && pack.categories.length && pack.manifest.collectible_model) {
+      this.props = new PackProps(pack, this.scene, shadows, () => { this.viewChanged = true; });
     }
     this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
     this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8 * Math.max(1, cfg.camera.zoomMax));
@@ -649,8 +645,6 @@ export class BoardScene {
     return this.shot !== null || this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged
       || (this.props?.busy ?? false) || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || (this.ghosts?.busy ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
   }
-
-  setSceneryDamage(value: number, limit: number): void { this.props?.setDamage(value, limit); }
 
   awardCollectible(player: string, color: string): boolean {
     const pawn = this.pawns.get(player);

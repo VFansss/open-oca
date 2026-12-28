@@ -422,15 +422,6 @@
             "type": "string",
             "pattern": "^actors\\/[a-z0-9_-]+\\.png$"
           },
-          "collapse_models": {
-            "minItems": 3,
-            "maxItems": 3,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^actors\\/[a-z0-9_-]+\\.glb$"
-            }
-          },
           "color": {
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
