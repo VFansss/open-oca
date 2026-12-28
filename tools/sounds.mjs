@@ -95,9 +95,9 @@ function save(name, x) {
   }
   const k = Math.min(LOUDNESS / Math.sqrt(best / w), PEAK / peak);
   const pcm = Buffer.from(Float32Array.from(x, v => v * k).buffer);
-  const file = join(OUT, `${name}.ogg`);
-  writeFileSync(file, ffmpeg(['-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', 'pipe:0', '-map_metadata', '-1', '-fflags', '+bitexact', '-c:a', 'libvorbis', '-q:a', '2', '-f', 'ogg', 'pipe:1'], pcm));
-  console.log(`${name}.ogg  ${(x.length / RATE).toFixed(2)} s  ${statSync(file).size} B`);
+  const file = join(OUT, `${name}.mp3`);
+  writeFileSync(file, ffmpeg(['-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', 'pipe:0', '-map_metadata', '-1', '-fflags', '+bitexact', '-c:a', 'libmp3lame', '-q:a', '5', '-f', 'mp3', 'pipe:1'], pcm));
+  console.log(`${name}.mp3  ${(x.length / RATE).toFixed(2)} s  ${statSync(file).size} B`);
 }
 
 const folder = process.argv[2];

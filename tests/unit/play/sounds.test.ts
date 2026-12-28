@@ -84,9 +84,13 @@ describe('the sound effects (GDD 23 rule 10)', () => {
     expect(started.map(s => s.file)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
   });
 
-  it('every file the config names ships, is an Ogg, and none is left over', () => {
+  it('every file the config names ships, is an MP3, and none is left over', () => {
     const named = Object.values(config.sounds.moments).flatMap(m => m.files);
     expect([...new Set(named)].sort()).toEqual(soundNames());
-    for (const f of named) expect(new TextDecoder().decode(soundBytes(f)!.slice(0, 4)), f).toBe('OggS');
+    for (const f of named) {
+      const b = soundBytes(f)!;
+      const isMp3 = (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0);
+      expect(isMp3, f).toBe(true);
+    }
   });
 });

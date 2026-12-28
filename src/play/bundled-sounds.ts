@@ -3,17 +3,17 @@
 
 import { dataUrlBytes } from './bundled-pack';
 
-const FILES = import.meta.glob('../../assets/openoca/sounds/*.ogg', {
+const FILES = import.meta.glob('../../assets/openoca/sounds/*.mp3', {
   query: '?inline', import: 'default', eager: true,
 }) as Record<string, string>;
 
-/** The bytes of a sound by its name (without `.ogg`), or null when the game has none. */
+/** The bytes of a sound by its name (without `.mp3`), or null when the game has none. */
 export function soundBytes(name: string): Uint8Array | null {
-  const url = FILES[`../../assets/openoca/sounds/${name}.ogg`];
+  const url = FILES[`../../assets/openoca/sounds/${name}.mp3`];
   return url === undefined ? null : dataUrlBytes(url);
 }
 
 /** The names of every sound shipped with the game. */
 export function soundNames(): string[] {
-  return Object.keys(FILES).map(p => p.slice(p.lastIndexOf('/') + 1, -'.ogg'.length)).sort();
+  return Object.keys(FILES).map(p => p.slice(p.lastIndexOf('/') + 1, -'.mp3'.length)).sort();
 }
