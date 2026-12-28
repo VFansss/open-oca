@@ -127,6 +127,8 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
     case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
     case 'actorPresence': return e.fired ? t('event_actor_plans', { name: actorName(pack, e.actor, read, t) }) : null;
+    // GDD 35 rule 6b: an enemy of the cards says it under its life, and the tile that holds it has its text.
+    case 'actorHeld': return pack.rules.win.type === 'defeat' ? null : t('event_actor_held', { name: actorName(pack, e.actor, read, t) });
     case 'actorMissed': return t('event_actor_missed', { name: actorName(pack, e.actor, read, t) });
     // GDD 36 rule 10: the blow in numbers; the enemy's life and the fury spent on it are the same news.
     case 'strike': return t(e.fury ? 'event_strike_fury' : 'event_strike', {

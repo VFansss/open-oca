@@ -52,6 +52,9 @@
         },
         {
           "label": "Ripesca un compagno"
+        },
+        {
+          "label": "Distrai la volpe: salta il prossimo attacco"
         }
       ]
     }

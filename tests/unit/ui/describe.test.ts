@@ -131,6 +131,15 @@ suite('describe: short lines', () => {
 
 suite('describe: the cooperative mode (GDD 35)', () => {
   const team = resolveSetup(classicPack(), { ruleset: 'coop-all', theme: 'openoca', players: 2 }).pack;
+
+  it('says the fox is held and misses; against an enemy of the cards only that it misses, its bar says the rest (rule 6b)', () => {
+    const den = resolveSetup(classicPack(), { ruleset: 'den-count', theme: 'openoca', players: 2 }).pack;
+    const said = (p: Pack, type: string): string | null => describeEvent(ev({ type, actor: 'fox', left: 1 }), name, p, i18n, read);
+    expect(said(team, 'actorHeld')).toBe('La volpe will miss the next attack.');
+    expect(said(team, 'actorMissed')).toBe('La volpe misses the attack.');
+    expect(said(den, 'actorHeld')).toBeNull();
+    expect(said(den, 'actorMissed')).toBe('La volpe misses the attack.');
+  });
   const say = (e: object, p: Pack = team, short = false): string | null => describeEvent(ev(e), name, p, i18n, read, short);
 
   it('tells a tile at risk, gone and safe again by its number, in a few signs too', () => {

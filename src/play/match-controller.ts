@@ -474,6 +474,8 @@ export class MatchController {
       case 'skipped': case 'stuck': case 'trapped': case 'released': case 'trapReleased': case 'trapEscaped':
       case 'finished': case 'reroll': case 'skipNext': case 'chainStopped': case 'kicked': case 'joined': case 'questionSkipped': case 'actorMissed':
         return t.eventSeconds;
+      // The same line `describe` writes: none against an enemy of the cards.
+      case 'actorHeld': return this.director.enemy ? 0 : t.eventSeconds;
       default: return 0;
     }
   }

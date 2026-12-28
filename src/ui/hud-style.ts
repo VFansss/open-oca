@@ -168,12 +168,15 @@ export const HUD_CSS = `
 /* The action zone (art bible, Zona azioni): the main button at the bottom right, the others stacked above it, bottom up. */
 .actions { position: absolute; right: 18px; bottom: 96px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px;
   max-width: min(380px, calc(var(--vw) - 36px)); pointer-events: auto; }
-.actions .act { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 44px; padding: 0 20px;
+.actions .act { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 44px; padding: 7px 20px;
   background: var(--panel); color: var(--ink); font: 700 16px system-ui, sans-serif; text-align: left; cursor: pointer;
   box-shadow: inset 0 0 0 3px var(--c), 0 4px 0 rgba(70,55,60,.25), 0 8px 18px rgba(70,55,60,.2); }
 .actions .act.main { min-height: 56px; font-size: 18px; background: var(--c); color: #fff; text-shadow: 0 1px 2px rgba(40,35,50,.45);
   box-shadow: 0 4px 0 rgba(70,55,60,.35), 0 8px 18px rgba(70,55,60,.25); }
 .actions .act:active { transform: translateY(2px); }
+/* An option nobody can take now: it stays in its place, for its number, and looks off as on the card. */
+.actions .act:disabled { cursor: default; transform: none; color: color-mix(in srgb, var(--ink) 55%, var(--panel));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 25%, var(--panel)); }
 .actions .act kbd { font: 700 12px system-ui, sans-serif; font-variant: small-caps; opacity: .85; }
 .roll { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; min-height: 56px;
   background: var(--roll); color: var(--roll-ink); font-size: 20px; font-weight: 700; padding: 0 24px; box-shadow: 0 4px 0 var(--roll-edge), 0 8px 18px rgba(70,55,60,.25); }

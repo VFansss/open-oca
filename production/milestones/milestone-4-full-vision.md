@@ -59,6 +59,7 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [x] **(Claude)** Coop più svelta: la carta "Il tuo turno" degli altri passa in fretta, una partita dura meno della metà (2026-12-27)
 - [x] **(Claude)** Una vittoria di squadra dà la 🏆 a tutta la squadra, nei risultati e nella lobby (GDD 35 regola 25; richiesta dell'utente 2026-12-28)
 - [x] **(Claude)** Tana della volpe: i Rovi fermano il prossimo attacco della volpe invece di dare Rabbia, bilanciamento rimisurato; la Rabbia non suona più come monete (GDD 35 regola 6b, GDD 36; richiesta dell'utente 2026-12-28)
+- [x] **(Claude)** Stagno: il contadino può distrarre la volpe, che salta il prossimo attacco (GDD 35 regole 6b e 27; richiesta dell'utente 2026-12-28)
 - [ ] **(tu)** I Rovi che fermano la volpe convincono in partita
 
 ### Codice
