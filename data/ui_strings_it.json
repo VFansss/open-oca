@@ -134,6 +134,7 @@
   "look_figures": "Figura",
   "look_color": "Colore {n}",
   "look_taken": "Ce l'ha già un altro giocatore",
+  "look_loading": "Caricamento…",
   "look_done": "Fatto",
   "lobby_level": "Livello",
   "lobby_theme": "Tema",

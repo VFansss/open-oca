@@ -442,7 +442,9 @@ export const HUD_CSS = `
 /* "Done" stays in sight at the card's foot, with room under it, however many figures a pack has; dvh: a phone's
    browser bars do not hide it (playtest of 2026-12-25). */
 .lookcard .lookdone { position: sticky; bottom: 12px; margin: 12px 0 14px; }
-.lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); }
+.lookcard h4 { margin: 8px 0 6px; font-size: 13px; text-align: left; color: var(--ink2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lookloading { font-size: 11px; font-weight: 600; color: var(--faint); animation: lookpulse 1.1s ease-in-out infinite; }
+@keyframes lookpulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 .lookbody { display: flex; gap: 14px; align-items: flex-start; }
 .lookpreview { width: 180px; height: 180px; flex-shrink: 0; border-radius: 12px; background: var(--surface); }
 .lookgrids { flex: 1; min-width: 0; }

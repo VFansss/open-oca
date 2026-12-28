@@ -484,6 +484,7 @@ export class Hud {
   /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
   private lookSeat: number | null = null;
   private stopPreview: (() => number) | null = null;
+  private lookLoadCancel: (() => void) | null = null;
   /** How far the preview had turned when a choice redrew the panel: the new one goes on from there. */
   private previewAngle: number | undefined;
   /** What the look panel works on: the lobby's seats, or the guest's own seat in its room. */
@@ -1270,11 +1271,12 @@ export class Hud {
       const taken = seat.takenColors.includes(k), on = k === seat.color;
       return html`<button class="swatch${on ? ' on' : ''}" data-k="${k}" style="--c:${c.color};--d:${c.dark}" aria-pressed="${String(on)}" aria-label="${t('look_color', { n: k + 1 })}"${taken ? ` disabled title="${t('look_taken')}"` : ''}></button>`;
     });
+    const c = picker.colors[seat.color];
+    const packFigs = picker.figures.filter(f => f.styleIndex === null);
     const figures = picker.figures.map(f => {
       const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
-      const c = picker.colors[seat.color];
       const icon = f.styleIndex === null
-        ? ((photo => (photo ? pawnIcon(0, c.color, c.dark, photo) : html`<span class="packfig" aria-hidden="true">★</span>`))(seat.photo(f.ref)))
+        ? html`<span class="packfig" aria-hidden="true">★</span>`
         : pawnSvg(f.styleIndex, c.color, c.dark);
       return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
     });
@@ -1289,23 +1291,55 @@ export class Hud {
           <canvas class="lookpreview" width="180" height="180"></canvas>
           <div class="lookgrids">
             <h4>${t('look_colors')}</h4><div class="swatches">${colors}</div>
-            <h4>${t('look_figures')}</h4><div class="figs">${figures}</div>
+            <h4><span>${t('look_figures')}</span>${packFigs.length > 0 ? html`<span class="lookloading" aria-live="polite">${t('look_loading')}</span>` : ''}</h4><div class="figs">${figures}</div>
           </div>
         </div>
         <button class="primary lookdone">${t('look_done')}</button>
       </div>`);
     lobby.append(box);
     this.lookSeat = i;
-    this.stopPreview = target.preview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i, this.previewAngle);
     box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { color: Number(b.dataset.k) })));
     box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { figure: b.dataset.ref! })));
     box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
     box.addEventListener('click', e => { if (e.target === box) this.closeLook(); }); // a click outside the card
     box.querySelector<HTMLButtonElement>('.swatch.on, .lookdone')?.focus({ preventScroll: true });
+
+    // Defer WebGL preview & pack figure thumbnails across animation frames so the panel paints immediately.
+    let cancelled = false, raf = 0, nextIdx = 0;
+    this.lookLoadCancel = () => { cancelled = true; cancelAnimationFrame(raf); };
+    const loadNext = (): void => {
+      if (cancelled || !box.isConnected) return;
+      if (!this.stopPreview) {
+        const canvas = box.querySelector<HTMLCanvasElement>('.lookpreview');
+        if (canvas) this.stopPreview = target.preview(canvas, i, this.previewAngle);
+      }
+      const end = Math.min(nextIdx + 3, packFigs.length);
+      for (; nextIdx < end; nextIdx++) {
+        const f = packFigs[nextIdx];
+        const photo = seat.photo(f.ref);
+        if (!photo) continue;
+        const btn = box.querySelector<HTMLButtonElement>(`.fig[data-ref="${CSS.escape(f.ref)}"]`);
+        const slot = btn?.querySelector('.packfig');
+        if (slot) {
+          const tmp = document.createElement('span');
+          setHtml(tmp, pawnIcon(0, c.color, c.dark, photo));
+          if (tmp.firstElementChild) slot.replaceWith(tmp.firstElementChild);
+        }
+      }
+      if (nextIdx < packFigs.length) {
+        raf = requestAnimationFrame(loadNext);
+      } else {
+        box.querySelector('.lookloading')?.remove();
+        this.lookLoadCancel = null;
+      }
+    };
+    raf = requestAnimationFrame(loadNext);
   }
 
   /** Closes the look panel; `forget` false keeps which seat it was on, for the redraw that reopens it. */
   closeLook(forget = true): void {
+    this.lookLoadCancel?.();
+    this.lookLoadCancel = null;
     const angle = this.stopPreview?.();
     this.stopPreview = null;
     // A redraw keeps the turn (playtest of 2026-12-20); closing the panel starts the next one afresh.
