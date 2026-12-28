@@ -283,8 +283,9 @@ secondi: è da giocare tra una partita seria e l'altra.
     trappola" (playtest del 2026-12-25: "ho perso e non so perché"). Senza posti: per ogni giocatore "In salvo", "In trappola
     sulla casella N" o la casella dove si è fermato. Niente titoli né numeri
     della partita (versione snella). Il log ha `teamResult { won }`, e in coop
-    la riga "vince X" non c'è; le vittorie per posto della lobby non contano
-    la partita di squadra.
+    la riga "vince X" non c'è; una vittoria di squadra dà una 🏆 a
+    ciascuno che è ancora in partita, IA comprese (richiesta dell'utente del
+    2026-12-28; GDD 31 regola 13); una sconfitta non ne dà.
 26. **L'IA in squadra** (GDD 12) sceglie l'opzione di `help` con il punteggio
     più alto (formula C4): in *Oca per tutti* spinge chi è più avanti, in *Tutti
     per oca* ripesca e aiuta chi è più indietro. L'IA facile sceglie a caso tra
@@ -670,6 +671,7 @@ non le caselle sparite (abbassare `per_level` cambiava poco).
 | AC-18 | La statua della volpe sta al centro, la sua testa è nell'inquadratura su desktop e telefono, guarda il giocatore del turno, e una pedina dietro di lei si vede attraverso il buco | e2e + screenshot in 9 temi, giorno e notte |
 | AC-19 | Una carta della piena dice dove è arrivata l'acqua "su" la soglia del Regolamento, e avvisa a 2 passi (giallo) e a 1 (rosso); dice le caselle cambiate, chi è stato spostato, chi è in trappola | unit `card-outcome.test.ts` + e2e + screenshot giorno e notte, desktop e telefono |
 | AC-20 | Ogni Mode del pack openoca ha il suo "Come si gioca" in inglese e in italiano, che si apre dalla lobby e dalla "i"; quello cooperativo nomina la squadra, la piena, le caselle, la volpe, il contadino e gli aiuti | unit `bundled-pack.test.ts` + e2e `how-to-play.spec.ts` + screenshot |
+| AC-22 | Dopo una vittoria di squadra ogni posto ha una 🏆 in più nei risultati e nella lobby; dopo una sconfitta nessuna | e2e `den.spec.ts` + screenshot |
 
 ## Open Questions
 

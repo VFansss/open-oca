@@ -1461,7 +1461,7 @@ export class Hud {
         const home = safe && r.finishedRank !== null;
         const at = home ? t('results_team_home') : r.trapped !== null ? t('results_team_trapped', { pos: r.pos }) : t('tile_label', { pos: r.pos });
         const where = did.has(id) ? `${did.get(id)} · ${at}` : at;
-        return html`<li style="--c:${s.color}"${home ? html` class="home"` : ''}><b>${home ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}</span>
+        return html`<li style="--c:${s.color}"${home ? html` class="home"` : ''}><b>${home ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${where}</em></li>`;
       }
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>

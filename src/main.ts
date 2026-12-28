@@ -1805,14 +1805,15 @@ function seatKey(i: number): string {
   return x?.kind === 'online' && x.guest ? `g:${x.guest}` : `s:${i}`;
 }
 
-/** Counts the match's winner once (GDD 31 rule 13). */
+/** Counts the match's win once (GDD 31 rule 13): its winner's, or everybody's still in the team that won (GDD 35 rule 25). */
 function countWin(d: Director): void {
-  const id = d.ranking?.[0];
-  // A team's match has no winner of its own to count (GDD 35 rule 25).
-  if (!id || countedWin === d || d.team) return;
+  if (!d.ranking || countedWin === d) return;
   countedWin = d;
-  const key = seatKey(Number(id.slice(1)));
-  wins.set(key, (wins.get(key) ?? 0) + 1);
+  const winners = d.team ? (d.teamWon ? d.players.filter(p => !p.left).map(p => p.id) : []) : d.ranking.slice(0, 1);
+  for (const id of winners) {
+    const key = seatKey(Number(id.slice(1)));
+    wins.set(key, (wins.get(key) ?? 0) + 1);
+  }
 }
 let countedWin: Director | null = null;
 

@@ -224,7 +224,7 @@ Dopo la classifica "Torna alla lobby" tiene aperta la stanza con gli ospiti sui
 loro posti; il primo passo ("Cambia") e la lobby restano della stessa stanza.
 
 **13. Vittorie** *(richiesta dell'utente del 2026-12-13)*. Chi resta nella lobby
-tiene il conto delle partite vinte (il primo della classifica): un 🏆 con il
+tiene il conto delle partite vinte (il primo della classifica; nelle modalità cooperative, tutta la squadra che vince): un 🏆 con il
 numero accanto al posto, nella barra della stanza e nella classifica. Serve solo
 a vantarsi: non dà nessun vantaggio. Il conto è del giocatore, non del posto: un
 ospite lo porta con sé se cambia posto; un posto di questo dispositivo lo tiene

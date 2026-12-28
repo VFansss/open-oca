@@ -205,6 +205,12 @@ test('the fox falls on the last blow and the team wins (GDD 36 rules 1, 12-13)',
   expect(await playOut(page)).toBe(true);
   await expect(page.locator('.results')).toContainText('The fox is down');
   await shot(page, 'won');
+  // A team's win is everybody's: each seat has its cup, in the results and back in the lobby (GDD 31 rule 13).
+  await expect(page.locator('.results .wins')).toHaveText(['🏆 1', '🏆 1', '🏆 1']);
+  await page.locator('.results .tolobby').click();
+  await expect(page.locator('.lobby .seat .wins')).toHaveText(['🏆 1', '🏆 1', '🏆 1']);
+  await page.evaluate(() => window.game!.step(20));
+  await page.screenshot({ path: 'production/qa/evidence/den-lobby-cups-2026-12-28.png' });
   expect(errors).toEqual([]);
 });
 
@@ -215,6 +221,9 @@ test('charging on, somebody arrives and everybody loses (GDD 36 rules 1, 11, 13)
   const result = await page.evaluate(() => window.game!.events.find(e => (e as { type: string }).type === 'teamResult'));
   expect(result).toMatchObject({ won: false });
   await shot(page, 'lost');
+  await page.locator('.results .tolobby').click();
+  await expect(page.locator('.lobby .seat').first()).toBeVisible();
+  await expect(page.locator('.lobby .wins')).toHaveCount(0); // a lost match gives no cup
   expect(errors).toEqual([]);
 });
 

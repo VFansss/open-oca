@@ -55,6 +55,7 @@ posto di quelli disegnati via codice; spenta, resta il gioco di oggi (decisione 
 - [ ] **(tu)** I suoni convincono in partita, su telefono
 - [x] **(Claude)** Quattro playlist con temi a caso: Giro completo, Coop bonanza, Partite brevi, Amici mai (2026-12-27)
 - [x] **(Claude)** Coop più svelta: la carta "Il tuo turno" degli altri passa in fretta, una partita dura meno della metà (2026-12-27)
+- [x] **(Claude)** Una vittoria di squadra dà la 🏆 a tutta la squadra, nei risultati e nella lobby (GDD 35 regola 25; richiesta dell'utente 2026-12-28)
 
 ### Codice
 - [x] **(Claude)** Il regista diviso in parti (QQ-09), senza cambiare una partita: 792 partite di confronto identiche prima e dopo (2026-12-27)
