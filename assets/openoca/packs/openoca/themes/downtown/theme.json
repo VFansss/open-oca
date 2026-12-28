@@ -167,62 +167,61 @@
         "text": "You cannot find the way out of the car park: you get out with an even number, or when another player comes in and frees you."
       }
     },
-    "tiles": {
-      "6": {
-        "name": "The metro",
-        "text": "You take the metro to tile 12."
-      },
-      "8": {
-        "name": "The deal",
-        "text": "You close a deal in the meeting room: +50 shares."
-      },
-      "11": {
-        "name": "The green wave",
-        "text": "Every light turns green: forward 3."
-      },
-      "16": {
-        "name": "The traffic jam",
-        "text": "You are stuck in traffic: back 3."
-      },
-      "19": {
-        "name": "The aperitivo",
-        "text": "You stop for an aperitivo: skip a turn."
-      },
-      "22": {
-        "name": "The congestion charge",
-        "text": "You pay to drive into the centre: -30 shares."
-      },
-      "34": {
-        "name": "The bonus",
-        "text": "Your boss gives you a bonus of 20 shares."
-      },
-      "38": {
-        "name": "The roadworks",
-        "text": "The roadworks send you back 1-4 tiles."
-      },
-      "42": {
-        "name": "The one-way streets",
-        "text": "You get lost among the one-way streets and go back to tile 39."
-      },
-      "47": {
-        "name": "The bike lane",
-        "text": "You speed along the bike lane: forward 1-3 tiles."
-      },
-      "49": {
-        "name": "The parking fine",
-        "text": "The traffic warden gives you a fine: -40 shares."
-      },
-      "52": {
-        "name": "The meeting",
-        "text": "A meeting that never ends: skip a turn."
-      },
-      "58": {
-        "name": "The crash",
-        "text": "The stock market crashes: back to the start."
-      }
-    },
     "boards": {
-      "sprint-40": {}
+      "classic-63": {
+        "6": {
+          "name": "The metro",
+          "text": "You take the metro to tile 12."
+        },
+        "8": {
+          "name": "The deal",
+          "text": "You close a deal in the meeting room: +50 shares."
+        },
+        "11": {
+          "name": "The green wave",
+          "text": "Every light turns green: forward 3."
+        },
+        "16": {
+          "name": "The traffic jam",
+          "text": "You are stuck in traffic: back 3."
+        },
+        "19": {
+          "name": "The aperitivo",
+          "text": "You stop for an aperitivo: skip a turn."
+        },
+        "22": {
+          "name": "The congestion charge",
+          "text": "You pay to drive into the centre: -30 shares."
+        },
+        "34": {
+          "name": "The bonus",
+          "text": "Your boss gives you a bonus of 20 shares."
+        },
+        "38": {
+          "name": "The roadworks",
+          "text": "The roadworks send you back 1-4 tiles."
+        },
+        "42": {
+          "name": "The one-way streets",
+          "text": "You get lost among the one-way streets and go back to tile 39."
+        },
+        "47": {
+          "name": "The bike lane",
+          "text": "You speed along the bike lane: forward 1-3 tiles."
+        },
+        "49": {
+          "name": "The parking fine",
+          "text": "The traffic warden gives you a fine: -40 shares."
+        },
+        "52": {
+          "name": "The meeting",
+          "text": "A meeting that never ends: skip a turn."
+        },
+        "58": {
+          "name": "The crash",
+          "text": "The stock market crashes: back to the start."
+        }
+      }
     },
     "attributes": {
       "money": {

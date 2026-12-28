@@ -185,6 +185,32 @@ test('in a dark theme the question tiles keep their category colours (GDD 34 rul
   expect(errors).toEqual([]);
 });
 
+// Playtest of 2026-12-28: tile 22 said "You pay the toll", the words that theme has for tile 22 of the classic board.
+test('on a phone, in a theme with its own tile names, a question tile still says it is a question (GDD 32 rule 12b)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=3');
+  await startQuiz(page, 'cyberpunk');
+  const said = await page.evaluate(() => {
+    const g = window.game!, on = new Map<number, string>();
+    let tile = 0;
+    // Until tiles 6 and 22, renamed on the classic board, have both been landed on.
+    for (let n = 0; n < 60000 && g.scene === 'play' && !(on.has(6) && on.has(22)); n++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) { g.press('Space'); g.press('Digit1'); }
+      g.step(1, false);
+      const effect = document.querySelector('.toast:not(.hidden) .effect')?.textContent;
+      const last = (g.events as { type: string; index?: number }[]).filter(e => e.type === 'landed').at(-1);
+      if (last?.index !== undefined && last.index !== tile) { tile = last.index; }
+      if (effect && !on.has(tile)) on.set(tile, effect);
+    }
+    g.step(1, true);
+    return [...on];
+  });
+  const text = new Map(said);
+  expect([text.get(6), text.get(22)]).toEqual(['A question of nature.', 'A question of history.']);
+  await page.screenshot({ path: 'production/qa/evidence/quiz-toast-cyberpunk-phone-2026-12-28.png' });
+  expect(errors).toEqual([]);
+});
+
 test('a right answer turns green, gives the feather and its line in the log (GDD 34 rules 15–16, AC-14, AC-15)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&seed=3&ai=2');
   await startQuiz(page);

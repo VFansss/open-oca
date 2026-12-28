@@ -79,6 +79,24 @@ describe('bundled packs', () => {
     expect([...new Set(silent)]).toEqual([]);
   });
 
+  it('GDD 32 rule 12b: a theme never puts the words of one board on another: only the kind of tile is renamed there', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
+    if (!r.ok) throw new Error('openoca does not validate');
+    const wrong: string[] = [];
+    for (const ruleset of r.pack.rulesets.values()) for (const theme of ruleset.themes) {
+      const setup = resolveSetup(r.pack, { ruleset: ruleset.id, theme, players: 2 }).pack;
+      const plain = resolveSetup(r.pack, { ruleset: ruleset.id, theme: 'openoca', players: 2 }).pack.board;
+      const texts = r.pack.themes.get(theme)!.texts;
+      for (const [i, tile] of setup.board.tiles) {
+        const own = texts?.boards?.[plain.id]?.[String(i)], kind = texts?.tile_types?.[tile.type], was = plain.tiles.get(i)!;
+        for (const k of ['name', 'text'] as const) {
+          if (![own?.[k], kind?.[k], was[k]].includes(tile[k])) wrong.push(`${ruleset.id} ${theme} ${i}: ${textIn(tile[k]!, 'en', 'en')}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it('GDD 14 rule 20b: every openoca Mode has its "How to play", in English and in Italian, paragraph by paragraph', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'en' });
     expect(r.problems).toEqual([]);

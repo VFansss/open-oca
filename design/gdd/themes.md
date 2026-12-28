@@ -182,8 +182,11 @@ non è la casella 8 dello sprint. `boards.<id del tabellone>` (il nome del file 
 se c'è, prende il posto di `tiles` su quel tabellone; `"boards": { "sprint-40": {} }`
 vuol dire "su questo tabellone nessun nome per numero, solo quelli per tipo".
 Un tabellone che il pack non ha è `theme_text_unknown`; ogni numero si controlla
-sul tabellone a cui appartiene. I temi di openoca hanno `sprint-40` vuoto: i nomi
-a tema delle caselle dello sprint sono un lavoro di scrittura ancora da fare.
+sul tabellone a cui appartiene. **Un pack con più tabelloni non usa `tiles`**, ma
+`boards`: `tiles` vale su ogni tabellone senza una voce sua, anche su quelli
+aggiunti dopo. I temi di openoca hanno solo `boards.classic-63` (fino al 2026-12-28
+usavano `tiles`, e nel quiz e nella tana la casella 22 diceva "Paghi il pedaggio");
+sugli altri tabelloni cambia solo il nome del tipo di casella.
 
 **13. Musica** (`music`, facoltativa, 2026-12-07). La colonna sonora del tema:
 tracce in `themes/<id>/music/`, ordine `sequence` o `shuffle`, e i crediti di
