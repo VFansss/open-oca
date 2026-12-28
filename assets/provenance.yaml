@@ -645,3 +645,145 @@
   licence: {id: CC0-1.0}
   date: 2026-12-28
   ships: true
+
+# Themed finish, inn, and bridge miniatures (Meshy 7.5 + Meshy 7, optimized WebP GLB).
+- path: assets/openoca/miniatures/finish-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-sol-y-socarrat.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-sol-y-socarrat.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
