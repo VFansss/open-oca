@@ -126,6 +126,8 @@
   "pawn_3": "King",
   "pawn_4": "Explorer",
   "pawn_5": "Monk",
+  "pawn_6": "Bard",
+  "pawn_7": "Alchemist",
   "look_open": "Choose {name}'s pawn",
   "look_title": "{name}'s pawn",
   "look_colors": "Colour",

@@ -26,7 +26,7 @@ describe('the default look of a seat (GDD 31 rule 6b)', () => {
   });
 
   it('lists the pack figures first, then the archetypes', () => {
-    expect(ONE_FIGURE.figures).toEqual(['pack:stick-1', 'arch:0', 'arch:1', 'arch:2', 'arch:3', 'arch:4', 'arch:5']);
+    expect(ONE_FIGURE.figures).toEqual(['pack:stick-1', 'arch:0', 'arch:1', 'arch:2', 'arch:3', 'arch:4', 'arch:5', 'arch:6', 'arch:7']);
   });
 });
 

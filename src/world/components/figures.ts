@@ -40,7 +40,7 @@ function group(...children: THREE.Object3D[]): THREE.Group {
 const SKIN = '#f3d3b8';
 
 /** The names of the pawn silhouettes, in seat order. */
-export const PAWN_NAMES = ['Cavaliere', 'Maga', 'Contadina', 'Re', 'Esploratore', 'Monaco'] as const;
+export const PAWN_NAMES = ['Cavaliere', 'Maga', 'Contadina', 'Re', 'Esploratore', 'Monaco', 'Bardo', 'Alchimista'] as const;
 
 /**
  * The base every pawn stands on (GDD 13 rule 7, "ben visibile"): a full disc of the player's
@@ -117,11 +117,27 @@ function archetypeBody(index: number, color: string, dark: string): THREE.Group 
         mesh(new THREE.SphereGeometry(0.13, 8, 6), SKIN, 0, 0.6, 0),
         mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 8), dark, 0, 0.7, 0),
         mesh(new THREE.BoxGeometry(0.16, 0.02, 0.12), dark, 0, 0.67, 0.12));
-    default: // Monaco: wide habit, hood
+    case 5: // Monaco: wide habit, hood
       return group(base,
         mesh(new THREE.ConeGeometry(0.3, 0.5, 6), color, 0, 0.3, 0),
         mesh(new THREE.SphereGeometry(0.16, 8, 6, 0, Math.PI * 2, 0, Math.PI / 1.6), dark, 0, 0.6, 0),
         mesh(new THREE.SphereGeometry(0.1, 8, 6), SKIN, 0, 0.59, 0.05));
+    case 6: // Bardo: tunic, feathered beret, wooden lute
+      return group(base,
+        mesh(new THREE.CylinderGeometry(0.14, 0.21, 0.44, 8), color, 0, 0.3, 0),
+        mesh(new THREE.SphereGeometry(0.125, 8, 6), SKIN, 0, 0.62, 0),
+        mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.08, 10), dark, 0, 0.74, 0),
+        mesh(new THREE.ConeGeometry(0.035, 0.22, 5), '#f2d36b', 0.12, 0.85, -0.02),
+        mesh(new THREE.SphereGeometry(0.09, 7, 6), '#9e6234', 0.13, 0.33, 0.13),
+        mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 5), '#6e4020', 0.13, 0.48, 0.13));
+    default: // Alchimista: coat, brass goggles, glowing potion flask
+      return group(base,
+        mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.46, 8), color, 0, 0.31, 0),
+        mesh(new THREE.SphereGeometry(0.125, 8, 6), SKIN, 0, 0.63, 0),
+        mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 8), '#d4a64a', -0.055, 0.7, 0.09),
+        mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 8), '#d4a64a', 0.055, 0.7, 0.09),
+        mesh(new THREE.SphereGeometry(0.075, 7, 6), '#4ad87a', 0.19, 0.31, 0.08),
+        mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.07, 6), '#c9cdd6', 0.19, 0.4, 0.08));
   }
 }
 

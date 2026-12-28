@@ -62,8 +62,11 @@ export function detailedPawn(index: number): Promise<THREE.Group | null> {
   const model = Promise.all([read(`${name}.glb`), read(`${name}-mask.png`)])
     .then(async ([bytes, png]) => {
       const mask = await maskTexture(png);
-      try { return await buildFigure(bytes, { color: '#315fbd', mask }); }
-      catch (err) { mask.dispose(); throw err; }
+      try {
+        const figure = await buildFigure(bytes, { color: '#315fbd', mask });
+        centerOnFeet(figure);
+        return figure;
+      } catch (err) { mask.dispose(); throw err; }
     }).catch(err => { console.warn(`Keeping the classic pawn ${style}`, err); return null; });
   pawns.set(style, model);
   return model;
@@ -123,6 +126,36 @@ function disposeMaterials(materials: THREE.Material | THREE.Material[]): void {
   for (const material of [materials].flat()) {
     for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
     material.dispose();
+  }
+}
+
+/** Shifts a pawn's model horizontally so the midpoint of its feet sits over (0, 0) on the base. */
+function centerOnFeet(holder: THREE.Group): void {
+  const model = holder.children[0];
+  if (!model) return;
+  holder.updateMatrixWorld(true);
+  const full = new THREE.Box3().setFromObject(model);
+  if (full.isEmpty()) return;
+  const footTop = full.min.y + (full.max.y - full.min.y) * 0.15;
+  const v = new THREE.Vector3();
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  model.traverse(obj => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const pos = obj.geometry.getAttribute('position');
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+      if (v.y <= footTop) {
+        if (v.x < minX) minX = v.x;
+        if (v.x > maxX) maxX = v.x;
+        if (v.z < minZ) minZ = v.z;
+        if (v.z > maxZ) maxZ = v.z;
+      }
+    }
+  });
+  if (Number.isFinite(minX)) {
+    model.position.x -= (minX + maxX) / 2;
+    model.position.z -= (minZ + maxZ) / 2;
   }
 }
 

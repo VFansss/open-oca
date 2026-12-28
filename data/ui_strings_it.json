@@ -126,6 +126,8 @@
   "pawn_3": "Re",
   "pawn_4": "Esploratore",
   "pawn_5": "Monaco",
+  "pawn_6": "Bardo",
+  "pawn_7": "Alchimista",
   "look_open": "Scegli la pedina di {name}",
   "look_title": "La pedina di {name}",
   "look_colors": "Colore",

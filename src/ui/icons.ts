@@ -9,7 +9,7 @@ const SKIN = '#f3d3b8';
 export function pawnSvg(index: number, color: string, dark: string): SafeHtml {
   const base = html`<ellipse cx="16" cy="29" rx="9" ry="2.5" fill="${dark}"/>`;
   let body: SafeHtml;
-  switch (index % 6) {
+  switch (index % 8) {
     case 0: body = html`<path d="M10 28 L12 14 H20 L22 28Z" fill="${color}"/><circle cx="16" cy="10" r="5" fill="#c9cdd6"/>
       <rect x="15" y="2" width="2" height="5" fill="${dark}"/><rect x="21" y="15" width="4" height="8" rx="1" fill="${dark}"/>`; break;
     case 1: body = html`<path d="M9 28 L16 12 L23 28Z" fill="${color}"/><circle cx="16" cy="11" r="4" fill="${SKIN}"/>
@@ -20,8 +20,14 @@ export function pawnSvg(index: number, color: string, dark: string): SafeHtml {
       <path d="M11 7 L11 3 L13.5 5 L16 2 L18.5 5 L21 3 L21 7Z" fill="#e8c14d"/>`; break;
     case 4: body = html`<rect x="10" y="14" width="12" height="14" rx="2" fill="${color}"/><rect x="21" y="15" width="4" height="10" rx="1" fill="${dark}"/>
       <circle cx="16" cy="10" r="4.5" fill="${SKIN}"/><path d="M11 7 Q16 2 21 7 L24 8 H11Z" fill="${dark}"/>`; break;
-    default: body = html`<path d="M7 28 L16 12 L25 28Z" fill="${color}"/><path d="M10 12 Q16 1 22 12Z" fill="${dark}"/>
-      <circle cx="16" cy="11" r="3.5" fill="${SKIN}"/>`;
+    case 5: body = html`<path d="M7 28 L16 12 L25 28Z" fill="${color}"/><path d="M10 12 Q16 1 22 12Z" fill="${dark}"/>
+      <circle cx="16" cy="11" r="3.5" fill="${SKIN}"/>`; break;
+    case 6: body = html`<path d="M10 28 L12 14 H20 L22 28Z" fill="${color}"/><circle cx="16" cy="11" r="4" fill="${SKIN}"/>
+      <ellipse cx="16" cy="7" rx="6" ry="2.5" fill="${dark}"/><path d="M20 7 L25 1 L22 7Z" fill="#f2d36b"/>
+      <circle cx="21" cy="21" r="3.2" fill="#9e6234"/><rect x="20.2" y="13" width="1.6" height="6" fill="#6e4020"/>`; break;
+    default: body = html`<path d="M9 28 L12 14 H20 L23 28Z" fill="${color}"/><circle cx="16" cy="11" r="4.2" fill="${SKIN}"/>
+      <circle cx="14" cy="8.2" r="2" fill="#d4a64a"/><circle cx="18" cy="8.2" r="2" fill="#d4a64a"/>
+      <circle cx="22.5" cy="21" r="3" fill="#4ad87a"/><rect x="21.5" y="16.5" width="2" height="2" fill="#c9cdd6"/>`;
   }
   return html`<svg viewBox="0 0 32 32" class="pawn" aria-hidden="true">${base}${body}</svg>`;
 }

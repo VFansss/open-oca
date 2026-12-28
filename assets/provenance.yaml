@@ -618,3 +618,30 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-28
   ships: true
+
+- path: assets/openoca/miniatures/pawn-6.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-6-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-6.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-7.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-7-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-7.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true

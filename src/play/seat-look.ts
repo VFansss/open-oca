@@ -22,7 +22,7 @@ export interface LookChoices {
 }
 
 /** The archetype pawns the game draws (figures.ts, PAWN_NAMES). */
-export const ARCHETYPE_COUNT = 6;
+export const ARCHETYPE_COUNT = 8;
 
 /** The choices of a pack with `packFigures` (ids, in pack order). */
 export function lookChoices(packFigures: readonly string[], colors: number, archetypes = ARCHETYPE_COUNT): LookChoices {
