@@ -128,6 +128,18 @@ export function settleLooks(s: MatchSetup, c: LookChoices): MatchSetup {
   return seats.every((x, i) => x === s.seats[i]) ? s : { ...s, seats };
 }
 
+/**
+ * Assigns seat `i` a random pack figure not currently held by any other occupied seat, when the
+ * pack offers one; returns `s` unchanged when there are no free pack figures.
+ */
+export function pickRandomPackFigure(s: MatchSetup, i: number, c: LookChoices, random: () => number): MatchSetup {
+  const taken = takenFor(s, i, c).figures;
+  const free = c.figures.filter(f => f.startsWith('pack:') && !taken.has(f));
+  if (free.length === 0) return s;
+  const figure = free[Math.min(free.length - 1, Math.floor(random() * free.length))];
+  return withLook(s, i, { color: lookOf(s, i, c).color, figure });
+}
+
 function firstFree<T>(order: readonly T[], used: Set<T>): T {
   return order.find(v => !used.has(v)) ?? order[0];
 }

@@ -1,8 +1,8 @@
 // design/gdd/lobby.md rule 6b (AC-27, AC-28) and design/gdd/players.md rules 6–7: each seat's
 // colour and figure, never one another occupied seat holds.
 import { describe, expect, it } from 'vitest';
-import { addSeat, defaultSetup, restoreSetup, type MatchSetup, type SetupLimits } from '../../../src/play/match-setup';
-import { defaultLook, lookChoices, lookOf, parseLook, setLook, settleLooks, takenFor } from '../../../src/play/seat-look';
+import { addSeat, defaultSetup, restoreSetup, seatGuest, settleNames, type MatchSetup, type SetupLimits } from '../../../src/play/match-setup';
+import { defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor } from '../../../src/play/seat-look';
 
 const LIMITS: SetupLimits = { names: ['Ada', 'Bruna', 'Carlo', 'Dora', 'Elio', 'Fede'], minPlayers: 2 };
 const ONE_FIGURE = lookChoices(['stick-1'], 12);
@@ -100,5 +100,35 @@ describe('a look in the saved lobby', () => {
     expect(parseLook({ color: 3, figure: 'arch:x' })).toBeUndefined();
     expect(parseLook({ color: 1.5, figure: 'arch:1' })).toBeUndefined();
     expect(parseLook(null)).toBeUndefined();
+  });
+});
+
+describe('random pack figure on new seats', () => {
+  const PACK = lookChoices(['alpha', 'beta', 'gamma', 'delta'], 12);
+
+  it('picks a random unused pack figure for an added local seat and inherits its name', () => {
+    let s = settleLooks(two(), PACK); // seat 0: pack:alpha, seat 1: pack:beta
+    s = addSeat(s, LIMITS); // seat 2 added as AI
+    s = pickRandomPackFigure(s, 2, PACK, () => 0.9); // free: ['pack:gamma', 'pack:delta'] -> 'pack:delta'
+    s = settleLooks(s, PACK);
+    s = settleNames(s, i => packFigureOf(lookOf(s, i, PACK).figure) ?? `pawn_${i}`);
+    expect(lookOf(s, 2, PACK).figure).toBe('pack:delta');
+    expect(s.seats[2].name).toBe('delta');
+  });
+
+  it('picks a random unused pack figure for an online guest while keeping the guest name', () => {
+    let s = settleLooks(two(), PACK);
+    s = seatGuest(s, LIMITS, 2, 'g1', 'Marco');
+    s = pickRandomPackFigure(s, 2, PACK, () => 0.0); // free: ['pack:gamma', 'pack:delta'] -> 'pack:gamma'
+    s = settleLooks(s, PACK);
+    s = settleNames(s, i => packFigureOf(lookOf(s, i, PACK).figure) ?? `pawn_${i}`);
+    expect(lookOf(s, 2, PACK).figure).toBe('pack:gamma');
+    expect(s.seats[2].name).toBe('Marco');
+  });
+
+  it('does nothing when the pack has no free pack figures', () => {
+    const s = settleLooks(addSeat(two(), LIMITS), ONE_FIGURE);
+    expect(pickRandomPackFigure(s, 2, ONE_FIGURE, () => 0.5)).toBe(s);
+    expect(pickRandomPackFigure(s, 2, NO_FIGURES, () => 0.5)).toBe(s);
   });
 });

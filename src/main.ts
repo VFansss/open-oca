@@ -18,7 +18,7 @@ import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from 
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, firstEmptySeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
 import { detailedPawn, hasLocalMiniatures } from './world/components/detailed-miniatures';
 import { colorblindPalette } from './play/accessibility';
@@ -64,7 +64,7 @@ import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
 import type { EnemyView } from './ui/hand-view';
-import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
+import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
 import { TablePhotos, type TableShot } from './world/components/table-photos';
@@ -364,7 +364,18 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onStart: () => requestStart(),
   onSeatKind: i => changeSetup(toggleSeatKind(setup, i)),
   onSeatClear: i => changeSetup(clearSeat(setup, i)),
-  onSeatAdd: () => changeSetup(addSeat(setup, limits)),
+  onSeatAdd: () => {
+    const i = firstEmptySeat(setup);
+    let next = addSeat(setup, limits);
+    if (next !== setup && i >= 0) {
+      next = pickRandomPackFigure(next, i, lookChoicesNow(), figureRng);
+      if (next.seats[i]?.named) {
+        const { named: _named, ...seat } = next.seats[i];
+        next = { ...next, seats: next.seats.map((x, k) => (k === i ? seat : x)) };
+      }
+    }
+    changeSetup(next);
+  },
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
@@ -561,6 +572,9 @@ let setup: MatchSetup = (() => {
 
 /** The setup a match starts with: in a ghost challenge the player's seat alone (GDD 33 rule 1). */
 const atTable = (): MatchSetup => (!setup.playlist && isChallenge(pack, setup.ruleset) ? soloSetup(setup) : setup);
+
+/** Random draws for new seats' pack figures (crypto-backed). */
+const figureRng = (): number => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 /** "Random"'s draws (GDD 31 rule 8): really random; in a check the first theme, or `?themeseed=`'s. */
 const themeRng = !manual ? () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
@@ -1847,7 +1861,10 @@ const roomHooks: RoomHooks = {
       if (!d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: seat, name: g.name, controller: 'human' } } })) return false;
       onlineHost?.note('late_join');
     }
-    changeSetup(seatGuest(setup, limits, i, guest, g.name, inPlay));
+    const wasEmpty = setup.seats[i]?.kind === 'empty';
+    let next = seatGuest(setup, limits, i, guest, g.name, inPlay);
+    if (wasEmpty) next = pickRandomPackFigure(next, i, lookChoicesNow(), figureRng);
+    changeSetup(next);
     return true;
   },
   stand: guest => changeSetup(freeGuest(setup, limits, guest, inPlay)),
