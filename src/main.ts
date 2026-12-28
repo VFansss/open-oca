@@ -142,12 +142,12 @@ let groups: Theme['event_groups'];
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const cheap = params.get('cheap') === '1';
 const localMiniatures = hasLocalMiniatures && !cheap;
-let automaticDetail = false;
+let automaticDetail = true;
 let autoDecided = false;
 let detailSeconds = 0, detailFrames = 0, slowDetailFrames = 0;
 
 function resetMiniatureQuality(): void {
-  automaticDetail = false;
+  automaticDetail = true;
   autoDecided = false;
   detailSeconds = detailFrames = slowDetailFrames = 0;
 }
@@ -3063,22 +3063,20 @@ function performanceOn(): void {
   resizer.fit();
 }
 
-/** Sample animated frames. Once detailed rendering is too slow, keep classic for this board. */
+/** Sample animated frames: start detailed and only step down to classic if sustained animation drops under ~30 FPS. */
 function sampleMiniatureQuality(dt: number): void {
   if (!board || !localMiniatures || autoDecided || settings.value.performance || settings.value.miniatures !== 'auto') return;
+  if (dt > 0.25) return; // ignore tab-switch or asset-decode pauses
   detailSeconds += dt;
   detailFrames++;
-  if (dt > (automaticDetail ? 0.020 : 0.018)) slowDetailFrames++;
-  if (detailSeconds < 4) return;
-  const smooth = slowDetailFrames / detailFrames <= 0.05;
+  if (dt > 0.034) slowDetailFrames++;
+  if (detailSeconds < 6 || detailFrames < 60) return;
+  const tooSlow = slowDetailFrames / detailFrames > 0.35;
   detailSeconds = detailFrames = slowDetailFrames = 0;
-  if (smooth === automaticDetail) {
-    if (!smooth) autoDecided = true;
-    return;
-  }
-  automaticDetail = smooth;
-  autoDecided = !smooth;
-  board.setDetailedMiniatures(smooth);
+  if (!tooSlow) return;
+  automaticDetail = false;
+  autoDecided = true;
+  board.setDetailedMiniatures(false);
 }
 
 /**
