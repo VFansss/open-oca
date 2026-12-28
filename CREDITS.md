@@ -14,17 +14,22 @@ Deck the Halls di Dizzy Crow e Mountain Peak di tcarisland sono sotto
 Jonathan Shaw sotto [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) e
 la licenza della sua raccolta (vedi le note sotto).
 
-I file sono nel pack `openoca` così come gli autori li hanno pubblicati, tranne:
+I file sono nel pack `openoca` tutti in MP3 (per compatibilità anche con
+Safari/iOS), partendo dalle sorgenti originali ad alta qualità e livellati
+attorno a -16 LUFS:
 
 - Town Theme RPG: abbassata di 2,5 dB (da -13 a -15,5 LUFS) perché suonava più
   forte delle altre.
-- Market on the Sea, Urban Theme, Mountain Peak e OMW to beat the big bad:
-  ricodificate in Ogg Vorbis (qualità 0, circa 64 kbit/s) per stare nel peso
-  massimo del gioco; Urban Theme abbassata di 4 dB, Mountain Peak di 5,2 dB e
-  OMW to beat the big bad ricampionata a 48 kHz, alzata di 1 dB e tagliata
-  sull'attacco ripetuto (`0:02,06–3:54,05`, con 50 ms di crossfade al punto di
-  giunzione) per togliere il conteggio iniziale e il fade-out finale e renderla
-  loopabile senza stacchi. Note, tempi e arrangiamento sono quelli originali.
+- Orient Peace Valley: alzata di 9,8 dB (da -25,8 a -16,0 LUFS) e convertita in
+  MP3 (`libmp3lame -q:a 6`).
+- Deck the Halls, Weltherrscher Theme 1, Market on the Sea, Urban Theme,
+  Mountain Peak e OMW to beat the big bad: convertite in MP3
+  (`libmp3lame -q:a 7`, ~85–100 kbit/s VBR); Urban Theme abbassata di 4 dB,
+  Mountain Peak di 5,2 dB e OMW to beat the big bad ricampionata a 48 kHz,
+  alzata di 1,9 dB (con limiter a -1 dBTP) e tagliata sull'attacco ripetuto
+  (`0:02,06–3:54,05`, con 50 ms di crossfade al punto di giunzione) per togliere
+  il conteggio iniziale e il fade-out finale e renderla loopabile senza stacchi.
+  Note, tempi e arrangiamento sono quelli originali.
 
 | Tema | Traccia | Artista | Album | Licenza | Pagina | Download originale |
 |---|---|---|---|---|---|---|

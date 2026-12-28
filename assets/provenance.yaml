@@ -34,46 +34,46 @@
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
-- path: assets/openoca/packs/openoca/themes/japan/music/orient-peace-valley.ogg
+- path: assets/openoca/packs/openoca/themes/japan/music/orient-peace-valley.mp3
   origin: cc0
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/orien1_0.ogg"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/orien1_0.ogg; ffmpeg 9.1 volume=+9.8dB, libmp3lame -q:a 6 (from -25.8 to -16.0 LUFS)"
   source: {vendor: "Tozan", product: "Orient Peace Valley", url: "https://opengameart.org/content/orient-peace-valley"}
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
-- path: assets/openoca/packs/openoca/themes/christmas/music/deck-the-halls.ogg
+- path: assets/openoca/packs/openoca/themes/christmas/music/deck-the-halls.mp3
   origin: licensed
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg; ffmpeg 9.1 libmp3lame -q:a 7 (-15.9 LUFS, unchanged level)"
   source: {vendor: "Dizzy Crow", product: "Deck the Halls (Christmas Song)", url: "https://opengameart.org/content/deck-the-halls-christmas-song-203"}
   licence: {id: CC-BY-4.0}
   date: 2026-12-12
   ships: true
-- path: assets/openoca/packs/openoca/themes/space/music/weltherrscher-theme-1.ogg
+- path: assets/openoca/packs/openoca/themes/space/music/weltherrscher-theme-1.mp3
   origin: cc0
-  tool: "the .ogg of https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip (the LMMS project left out)"
+  tool: "the .ogg of https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip (the LMMS project left out); ffmpeg 9.1 libmp3lame -q:a 7 (-16.3 LUFS, unchanged level)"
   source: {vendor: "yd (YD)", product: "Weltherrscher Theme 1", url: "https://opengameart.org/content/weltherrscher"}
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
 # The soundtrack of Marina, Downtown and Mountain city (2026-12-21): licences read on each page and,
 # for Market on the Sea, in the EULA inside the original zip. Re-encoded to stay in the 15 MB build.
-- path: assets/openoca/packs/openoca/themes/marina/music/market-on-the-sea.ogg
+- path: assets/openoca/packs/openoca/themes/marina/music/market-on-the-sea.mp3
   origin: licensed
-  tool: "\"Market on the Sea - MP3.mp3\" from https://opengameart.org/sites/default/files/market_on_the_sea_mp3.zip; ffmpeg 9.1 libvorbis -q:a 0, tags dropped (-16.1 LUFS, unchanged level)"
+  tool: "\"Market on the Sea - MP3.mp3\" from https://opengameart.org/sites/default/files/market_on_the_sea_mp3.zip; ffmpeg 9.1 libmp3lame -q:a 7 (-16.1 LUFS, unchanged level)"
   source: {vendor: "Jonathan Shaw (www.jshaw.co.uk)", product: "Market on the Sea (RPG Orchestral Essentials)", url: "https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music"}
   licence: {id: CC-BY-3.0}
   date: 2026-12-21
   ships: true
-- path: assets/openoca/packs/openoca/themes/downtown/music/urban-theme.ogg
+- path: assets/openoca/packs/openoca/themes/downtown/music/urban-theme.mp3
   origin: cc0
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/urban_theme_bpm115_0.ogg; ffmpeg 9.1 volume=-4.0dB, libvorbis -q:a 0 (from -12.0 to -16.0 LUFS)"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/urban_theme_bpm115_0.ogg; ffmpeg 9.1 volume=-4.0dB, libmp3lame -q:a 7 (from -12.0 to -16.0 LUFS)"
   source: {vendor: "MintoDog", product: "Urban Theme", url: "https://opengameart.org/content/urban-theme"}
   licence: {id: CC0-1.0}
   date: 2026-12-21
   ships: true
-- path: assets/openoca/packs/openoca/themes/mountain/music/mountain-peak.ogg
+- path: assets/openoca/packs/openoca/themes/mountain/music/mountain-peak.mp3
   origin: licensed
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/mountain_peak_0.mp3; ffmpeg 9.1 volume=-5.2dB, libvorbis -q:a 0 (from -10.8 to -16.0 LUFS)"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/mountain_peak_0.mp3; ffmpeg 9.1 volume=-5.2dB, libmp3lame -q:a 7 (from -10.8 to -16.0 LUFS)"
   source: {vendor: "tcarisland", product: "Mountain Peak (The Nine Lives of Er The Cat)", url: "https://opengameart.org/content/mountain-peak"}
   licence: {id: CC-BY-4.0}
   date: 2026-12-21
@@ -85,9 +85,9 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-28
   ships: true
-- path: assets/openoca/packs/openoca/themes/sol-y-socarrat/music/omw-to-beat-the-big-bad.ogg
+- path: assets/openoca/packs/openoca/themes/sol-y-socarrat/music/omw-to-beat-the-big-bad.mp3
   origin: cc0
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/omw-to-beat-the-big-badmix_0.ogg; trimmed 2.060s–234.048s (50ms wrap-around crossfade on exact phrase repeat for seamless loop), ffmpeg 9.1 -ar 48000 volume=+1.0dB, libvorbis -q:a 0, tags dropped (~-17 LUFS)"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/omw-to-beat-the-big-badmix_0.ogg; trimmed 2.060s–234.048s (50ms wrap-around crossfade on exact phrase repeat for seamless loop), ffmpeg 9.1 -ar 48000 volume=+1.9dB + alimiter (-1 dBTP, level=disabled), libmp3lame -q:a 7 (to -16.1 LUFS)"
   source: {vendor: "glitchart (Fupi, outer123, Santiago Sánchez)", product: "OMW to beat the big bad (Fupi vs Outer123 vs Santiago Sánchez)", url: "https://opengameart.org/content/omw-to-beat-the-big-bad-fupi-vs-outer123-vs-santiago-s%C3%A1nchez"}
   licence: {id: CC0-1.0}
   date: 2026-12-28
