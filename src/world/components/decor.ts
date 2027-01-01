@@ -5,10 +5,11 @@
 // points where a glow casts a halo. Same seed, same landscape.
 
 import * as THREE from 'three';
+import type { ThemeScene } from '../../game/pack';
 import { mat } from './figures';
 
 /** The landscapes the engine knows; the theme names one (`scene.decor`). */
-export type DecorKind = 'meadow' | 'city' | 'deadwood' | 'sakura' | 'asteroids' | 'christmas' | 'marina' | 'downtown' | 'mountains';
+export type DecorKind = NonNullable<ThemeScene['decor']>;
 
 /** What a landscape adds to the table. */
 export interface Decor {
@@ -20,6 +21,8 @@ export interface Decor {
   readonly halos: { readonly at: THREE.Vector3; readonly color: string }[];
   /** Things that stay apart from the bake: stars, a planet. Drawn without fog. */
   readonly sky: THREE.Object3D[];
+  /** Existing props that can take a detailed model at the same spot. */
+  readonly landmarks: { body: THREE.Object3D; light?: THREE.Group }[];
 }
 
 /** The colours a landscape takes: main, second, accent, and the neon colours for what glows. */
@@ -51,7 +54,7 @@ function ring(rng: () => number, radius: number, near: number, far: number): { x
 
 /** Builds the landscape `kind` around a table of `radius`, from `rng` (the decor's own seed). */
 export function makeDecor(kind: DecorKind, radius: number, rng: () => number, c: DecorColors): Decor {
-  const d: Decor = { solid: new THREE.Group(), glow: new THREE.Group(), halos: [], sky: [] };
+  const d: Decor = { solid: new THREE.Group(), glow: new THREE.Group(), halos: [], sky: [], landmarks: [] };
   const neon = (k: number): string => c.neon[k % c.neon.length];
   switch (kind) {
     case 'meadow': meadow(d, radius, rng, c); break;
@@ -63,8 +66,47 @@ export function makeDecor(kind: DecorKind, radius: number, rng: () => number, c:
     case 'marina': marina(d, radius, rng, c, neon); break;
     case 'downtown': downtown(d, radius, rng, c, neon); break;
     case 'mountains': mountains(d, radius, rng, c, neon); break;
+    case 'patio': patio(d, radius, rng, c); break;
   }
   return d;
+}
+
+/** Whitewashed arcades and orange trees around a sun-baked plaza. */
+function patio(d: Decor, radius: number, rng: () => number, c: DecorColors): void {
+  const arch = new THREE.Shape();
+  arch.moveTo(-0.88, 0);
+  arch.lineTo(-0.88, 1.15);
+  arch.absarc(0, 1.15, 0.88, Math.PI, 0, true);
+  arch.lineTo(0.88, 0);
+  arch.lineTo(0.60, 0);
+  arch.lineTo(0.60, 1.15);
+  arch.absarc(0, 1.15, 0.60, 0, Math.PI, false);
+  arch.lineTo(-0.60, 0);
+  arch.closePath();
+  const stone = new THREE.ExtrudeGeometry(arch, { depth: 0.35, bevelEnabled: false, curveSegments: 8 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + 0.22, r = radius + 4.7;
+    const arcade = new THREE.Group();
+    arcade.position.set(Math.sin(a) * r, -0.07, Math.cos(a) * r);
+    arcade.rotation.y = a;
+    arcade.add(mesh(stone, c.second, -0.9), mesh(stone, c.second, 0.9),
+      mesh(new THREE.BoxGeometry(3.7, 0.14, 0.62), c.accent, 0, 2.03, 0.17));
+    d.solid.add(arcade);
+  }
+  for (let i = 0; i < 14; i++) {
+    const { x, z } = ring(rng, radius, 1.5, 0.36);
+    const tree = new THREE.Group();
+    tree.add(mesh(new THREE.CylinderGeometry(0.31, 0.23, 0.36, 8), c.accent, 0, 0.10),
+      mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.82, 6), '#79513a', 0, 0.50),
+      mesh(new THREE.IcosahedronGeometry(0.57, 1), c.main, 0, 1.12));
+    for (let j = 0; j < 5; j++) {
+      const a = j * Math.PI * 0.4;
+      tree.add(mesh(new THREE.IcosahedronGeometry(0.085, 0), '#ee842c', Math.cos(a) * 0.50, 0.99 + (j % 2) * 0.22, Math.sin(a) * 0.50));
+    }
+    tree.position.set(x, 0, z);
+    tree.rotation.y = rng() * Math.PI;
+    d.solid.add(tree);
+  }
 }
 
 function meadow(d: Decor, radius: number, rng: () => number, c: DecorColors): void {
@@ -79,6 +121,7 @@ function meadow(d: Decor, radius: number, rng: () => number, c: DecorColors): vo
     tree.position.set(p.x, -0.1, p.z);
     tree.rotation.y = rng() * Math.PI;
     d.solid.add(tree);
+    d.landmarks.push({ body: tree });
   }
   rocks(d, radius, rng, c.second, 14);
 }
@@ -129,6 +172,7 @@ function city(d: Decor, radius: number, rng: () => number, c: DecorColors, neon:
     }
     d.solid.add(tower);
     d.glow.add(lit);
+    d.landmarks.push({ body: tower, light: lit });
     lit.updateMatrixWorld(true);
     lit.traverse(o => { if (o.userData.halo !== undefined) o.getWorldPosition(d.halos[o.userData.halo as number].at); });
     if (rng() < 0.5) d.halos.push({ at: new THREE.Vector3(p.x, h * 0.6, p.z), color });
@@ -161,6 +205,7 @@ function deadwood(d: Decor, radius: number, rng: () => number, c: DecorColors, n
     tree.position.set(p.x, -0.1, p.z);
     tree.rotation.z = (rng() - 0.5) * 0.25;
     d.solid.add(tree);
+    d.landmarks.push({ body: tree });
   }
   for (let i = 0; i < 16; i++) { // tombstones and standing stones
     const p = ring(rng, radius, 1.6, 1);
@@ -193,6 +238,7 @@ function sakura(d: Decor, radius: number, rng: () => number, c: DecorColors, neo
     tree.scale.setScalar(s);
     tree.position.set(p.x, -0.1, p.z);
     d.solid.add(tree);
+    d.landmarks.push({ body: tree });
   }
   for (let i = 0; i < 10; i++) { // stone lanterns
     const a = (i / 10) * Math.PI * 2 + 0.2, r = radius + 1.6;
@@ -234,6 +280,7 @@ function asteroids(d: Decor, radius: number, rng: () => number, c: DecorColors, 
     r.scale.set(s, s * (0.6 + rng() * 0.5), s);
     r.rotation.set(rng() * 3, rng() * 3, rng() * 3);
     d.solid.add(r);
+    d.landmarks.push({ body: r });
   }
   for (let i = 0; i < 14; i++) { // crystal clusters
     const p = ring(rng, radius, 1.7, 1.1);
@@ -296,6 +343,7 @@ function fir(d: Decor, x: number, z: number, s: number, rng: () => number, c: De
   }
   d.solid.add(tree);
   d.glow.add(lit);
+  d.landmarks.push({ body: tree, light: lit });
   if (halo) d.halos.push({ at: new THREE.Vector3(x, -0.1 + 1.62 * s, z), color: c.accent });
 }
 
@@ -368,10 +416,11 @@ function slab(shape: THREE.Shape, depth: number, color: string, y: number): THRE
 /**
  * One boat, bow toward local +x: a white hull with a coloured stripe and a teak deck, then
  * either a cabin and a mast with its boom (a sailing boat) or two decks of cabin with dark
- * windows (a yacht); a light on top at night.
+ * windows (a yacht); a light on top at night. `name` tells the moored ones from those at anchor.
  */
-function boat(d: Decor, x: number, z: number, a: number, s: number, yacht: boolean, rng: () => number, c: DecorColors, neon: (k: number) => string): void {
+function boat(d: Decor, name: 'moored' | 'anchored', x: number, z: number, a: number, s: number, yacht: boolean, rng: () => number, c: DecorColors, neon: (k: number) => string): void {
   const g = new THREE.Group();
+  g.name = name;
   const len = yacht ? 1.6 : 1.15, beam = yacht ? 0.52 : 0.4, white = c.second;
   const stripe = rng() < 0.5 ? c.main : c.accent;
   g.add(slab(hullShape(len * 0.94, beam * 0.86), 0.12, white, -0.12),
@@ -399,7 +448,8 @@ function boat(d: Decor, x: number, z: number, a: number, s: number, yacht: boole
 
 /**
  * A marina: the sea all round (the theme's ground), wooden piers with bollards and lifebuoys,
- * sailing boats and yachts moored, buoys, and a lighthouse with its lamp.
+ * sailing boats and yachts moored, buoys, and a lighthouse with its lamp. What floats free (boats
+ * at anchor, buoys) stays off the piers with their moored boats, the lighthouse and each other.
  */
 function marina(d: Decor, radius: number, rng: () => number, c: DecorColors, neon: (k: number) => string): void {
   // The quay round the table, and piers out to sea with boats at their sides.
@@ -409,21 +459,38 @@ function marina(d: Decor, radius: number, rng: () => number, c: DecorColors, neo
   ring2.position.y = 0.01;
   ring2.receiveShadow = true;
   d.solid.add(ring2);
+  // Water already taken: strips from (x, z) to (x2, z2), `r` wide on each side.
+  const taken: { x: number; z: number; x2: number; z2: number; r: number }[] = [];
+  /** A free spot for something reaching `r` from its middle; each miss looks a little further out, so there is always one. */
+  const afloat = (r: number, near: number, far: number): { x: number; z: number } => {
+    for (let miss = 0; ; miss++) {
+      const p = ring(rng, radius, near + miss * 0.1, far);
+      const hit = taken.some(t => {
+        const dx = t.x2 - t.x, dz = t.z2 - t.z, along = Math.min(1, Math.max(0, ((p.x - t.x) * dx + (p.z - t.z) * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(p.x - t.x - along * dx, p.z - t.z - along * dz) < t.r + r + 0.15;
+      });
+      if (hit) continue;
+      taken.push({ x: p.x, z: p.z, x2: p.x, z2: p.z, r });
+      return p;
+    }
+  };
   const piers = 6;
   for (let i = 0; i < piers; i++) {
     const a = (i / piers) * Math.PI * 2 + 0.3, len = radius * (0.9 + rng() * 0.4), r0 = radius + 1.8;
     const pier = new THREE.Group();
+    pier.name = 'pier';
     pier.add(mesh(new THREE.BoxGeometry(len, 0.06, 0.5), '#a88a66', len / 2, 0, 0));
     for (let k = 0; k <= len; k += 0.9) pier.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 6), WOOD, k, -0.12, 0.24), mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 6), WOOD, k, -0.12, -0.24));
     pier.position.set(Math.cos(a) * r0, -0.04, Math.sin(a) * r0);
     pier.rotation.y = -a;
     d.solid.add(pier);
+    taken.push({ x: Math.cos(a) * r0, z: Math.sin(a) * r0, x2: Math.cos(a) * (r0 + len), z2: Math.sin(a) * (r0 + len), r: 1.6 }); // with the longest boat moored at its side
     // Boats moored stern to the pier on both sides, bows out; none right by the table, under the camera.
     for (let k = 1.4; k < len - 0.3; k += 0.62 + rng() * 0.2) for (const side of [-1, 1]) {
       if (rng() < 0.2) continue;
-      const yacht = rng() < 0.35, sc = 0.62 + rng() * 0.2, off = side * (0.28 + (yacht ? 0.8 : 0.58) * sc);
+      const yacht = rng() < 0.35, sc = 0.62 + rng() * 0.2, off = side * (0.3 + (yacht ? 0.8 : 0.58) * sc);
       const r = r0 + k, ca = Math.cos(a), sa = Math.sin(a);
-      boat(d, ca * r - sa * off, sa * r + ca * off, -a + Math.PI / 2 + (side > 0 ? Math.PI : 0), sc, yacht, rng, c, neon);
+      boat(d, 'moored', ca * r - sa * off, sa * r + ca * off, -a + Math.PI / 2 + (side > 0 ? Math.PI : 0), sc, yacht, rng, c, neon);
     }
     // A light at the end of each pier: green or red, as in a harbour.
     const end = r0 + len;
@@ -444,23 +511,30 @@ function marina(d: Decor, radius: number, rng: () => number, c: DecorColors, neo
       d.solid.add(post);
     }
   }
-  // Buoys out at sea.
-  for (let i = 0; i < 12; i++) {
-    const p = ring(rng, radius, 3, 1.4);
-    d.solid.add(mesh(new THREE.SphereGeometry(0.14, 8, 6), i % 3 ? c.accent : '#f0c040', p.x, -0.08, p.z));
-  }
+  // The lighthouse, on a rock behind the table, midway between two piers.
+  const a = 0.3 - (2.5 / piers) * Math.PI * 2, r = radius + 5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  taken.push({ x, z, x2: x, z2: z, r: 1.45 });
   // Some boats at anchor further out.
   for (let i = 0; i < 6; i++) {
-    const p = ring(rng, radius, 3.5, 1.3);
-    boat(d, p.x, p.z, rng() * Math.PI * 2, 1 + rng() * 0.4, rng() < 0.5, rng, c, neon);
+    const s = 1 + rng() * 0.4, yacht = rng() < 0.5, p = afloat((yacht ? 0.85 : 0.62) * s, 3.5, 1.3);
+    boat(d, 'anchored', p.x, p.z, rng() * Math.PI * 2, s, yacht, rng, c, neon);
   }
-  // The lighthouse, on a rock behind the table.
-  const a = -Math.PI / 2 - 0.5, r = radius + 5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  // Buoys out at sea.
+  for (let i = 0; i < 12; i++) {
+    const p = afloat(0.14, 3, 1.4);
+    const buoy = mesh(new THREE.SphereGeometry(0.14, 8, 6), i % 3 ? c.accent : '#f0c040', p.x, -0.08, p.z);
+    buoy.name = 'buoy';
+    d.solid.add(buoy);
+  }
   const rock = mesh(new THREE.DodecahedronGeometry(1.1, 0), '#8a8680', x, -0.3, z);
   rock.scale.set(1.3, 0.6, 1.3);
+  rock.name = 'rock';
   d.solid.add(rock);
-  for (let k = 0; k < 5; k++) d.solid.add(mesh(new THREE.CylinderGeometry(0.34 - k * 0.03, 0.37 - k * 0.03, 0.5, 12), k % 2 ? c.accent : '#f4f0e8', x, 0.4 + k * 0.5, z));
-  d.solid.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12), '#2e3a44', x, 2.68, z), mesh(new THREE.ConeGeometry(0.3, 0.3, 12), c.accent, x, 3.12, z));
+  const lighthouse = new THREE.Group();
+  for (let k = 0; k < 5; k++) lighthouse.add(mesh(new THREE.CylinderGeometry(0.34 - k * 0.03, 0.37 - k * 0.03, 0.5, 12), k % 2 ? c.accent : '#f4f0e8', x, 0.4 + k * 0.5, z));
+  lighthouse.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12), '#2e3a44', x, 2.68, z), mesh(new THREE.ConeGeometry(0.3, 0.3, 12), c.accent, x, 3.12, z));
+  d.solid.add(lighthouse);
+  d.landmarks.push({ body: lighthouse });
   lamp(d, new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10), neon(0), x, 2.84, z);
 }
 
@@ -543,6 +617,7 @@ function downtown(d: Decor, radius: number, rng: () => number, c: DecorColors, n
     tower.name = 'tower';
     d.solid.add(tower);
     d.glow.add(lit);
+    d.landmarks.push({ body: tower, light: lit });
     if (rng() < 0.35) d.halos.push({ at: new THREE.Vector3(x, h * 0.5, z), color: neon(i) });
   }
   // Parking lots between the road and the towers: two rows of bays, nose to nose, and cars in most of them.
@@ -637,6 +712,7 @@ function palazzo(d: Decor, x: number, z: number, a: number, s: number, rng: () =
   for (const o of [g, lit]) { o.scale.setScalar(s); o.position.set(x, 0, z); o.rotation.y = a; }
   d.solid.add(g);
   d.glow.add(lit);
+  d.landmarks.push({ body: g, light: lit });
 }
 
 /** A roundabout: a ring of road, a green island with a small tree or a fountain. */

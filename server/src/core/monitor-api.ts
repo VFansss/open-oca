@@ -32,6 +32,7 @@ const MAX_EVENTS = 1000;
 const MAX_GHOSTS = 500;
 const GHOST = /^\/monitor\/api\/ghosts\/([2-9A-HJKMNP-Z]{4,12})$/;
 const RUN = /^\/monitor\/api\/ghosts\/([2-9A-HJKMNP-Z]{4,12})\/runs\/([0-9]{1,16}-[0-9]{1,16})$/;
+const RUN_VISIBILITY = /^\/monitor\/api\/ghosts\/([2-9A-HJKMNP-Z]{4,12})\/runs\/([0-9]{1,16}-[0-9]{1,16})\/(hide|show)$/;
 const ROOM = /^\/monitor\/api\/rooms\/([2-9A-HJKMNP-Z]{4,12})$/;
 
 /** Closes an open room, which only the adapter can reach; false when nothing answers for it. */
@@ -98,6 +99,16 @@ export function monitorRequest(path: string, query: (name: string) => string | n
  */
 export async function monitorCall(method: string, path: string, query: (name: string) => string | null, auth: string | null, hub: () => Hub, token: string | undefined, closeRoom: CloseRoom): Promise<ApiAnswer | null> {
   if (method === 'GET') return monitorRequest(path, query, auth, hub, token);
+  if (method === 'PATCH') {
+    const vis = RUN_VISIBILITY.exec(path);
+    if (!vis) return null;
+    const door = monitorGate(path, auth, token);
+    if (door) return door;
+    const h = hub();
+    h.monitor.add({ requests: 1 });
+    const hidden = vis[3] === 'hide';
+    return h.ghosts.setRunHidden(vis[1], vis[2], hidden) ? json(200, { hidden }) : json(404, { error: 'not_found' });
+  }
   if (method !== 'DELETE' || !path.startsWith('/monitor/api/')) return null;
   const door = monitorGate(path, auth, token);
   if (door) return door;

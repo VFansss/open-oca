@@ -20,8 +20,9 @@ z.config({ jitless: true });
  * Version 7 (2026-12-25): the hand of cards (GDD 36): a guest of version 6 does not know its
  * effects and log entries. The `banned` reason (GDD 28 rule 11, 2026-12-26) came without a new
  * version: a guest of another game version is refused before it could hear of it.
+ * Version 8 (2026-12-28): the `hold` effect and its `actorHeld` and `actorMissed` entries (GDD 35 rule 6b).
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 /** Why the host turned a guest away, or closed the room. */
 export type RefuseReason = 'version' | 'game_version' | 'seat_taken' | 'bad_message' | 'not_your_turn' | 'room_closed' | 'banned';

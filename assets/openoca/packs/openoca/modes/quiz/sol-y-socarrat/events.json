@@ -1,0 +1,59 @@
+{
+  "quiz_chance": [
+    {
+      "id": "tailwind",
+      "title": {
+        "en": "A breeze at last",
+        "it": "Finalmente un filo d’aria"
+      },
+      "text": {
+        "en": "You pick up the pace as a breeze comes through. Forward 3 tiles.",
+        "it": "Si alza un filo d’aria e riparti di slancio. Avanti di 3 caselle."
+      }
+    },
+    {
+      "id": "shortcut",
+      "title": {
+        "en": "The shady arcade",
+        "it": "Il portico all’ombra"
+      },
+      "text": {
+        "en": "Slip through the arcade and go forward 2 tiles.",
+        "it": "Passi sotto il portico e avanzi di 2 caselle."
+      }
+    },
+    {
+      "id": "wrong-turn",
+      "title": {
+        "en": "The wrong patio",
+        "it": "Il patio sbagliato"
+      },
+      "text": {
+        "en": "The gate leads into a private courtyard. Back 2 tiles.",
+        "it": "Il cancello porta in un cortile privato. Indietro di 2 caselle."
+      }
+    },
+    {
+      "id": "downpour",
+      "title": {
+        "en": "Break in the shade",
+        "it": "Pausa all’ombra"
+      },
+      "text": {
+        "en": "You stop until the heat eases. Skip a turn.",
+        "it": "Ti fermi finché non cala il caldo. Salti un turno."
+      }
+    },
+    {
+      "id": "lucky-feather",
+      "title": {
+        "en": "A lucky fan",
+        "it": "Il ventaglio portafortuna"
+      },
+      "text": {
+        "en": "You catch the goose’s fan. Roll again.",
+        "it": "Afferri il ventaglio dell’oca al volo. Tira ancora."
+      }
+    }
+  ]
+}

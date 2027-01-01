@@ -23,6 +23,11 @@ describe('themeCss', () => {
     expect(dark).toContain('--panel: #1e1c28;');
   });
 
+  it('the main menu keeps its own rounded lettering unless the theme brings another font', () => {
+    expect(themeCss({ font: 'mono', light: PALETTE })).toContain(`--menu-font: ${FONT_STACKS.mono};`);
+    expect(themeCss({ font: 'rounded', light: PALETTE })).not.toContain('--menu-font');
+  });
+
   it('mixes two colours channel by channel', () => {
     expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080');
     expect(mixHex('#102030', '#102030', 0.7)).toBe('#102030');

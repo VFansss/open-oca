@@ -4,14 +4,15 @@
 // Look and references, and the camera answer ("fissa... Torna al focus").
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameConfig } from '../../config';
 import type { Pack, SceneLight, Theme } from '../../game/pack';
 import { makeRng } from '../../game/rng';
 import { luminance } from '../../game/pack';
 import { CameraShot, planShot, roomAt, type Arena, type Point, type Pose } from './camera-shot';
 import type { ShotCue } from '../../play/camera-shots';
-import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors } from './decor';
-import { createRenderer, pixelRatio } from '../systems/renderer';
+import { haloTexture, makeDecor, MEADOW_COLORS, type DecorColors, type DecorKind } from './decor';
+import { createRenderer, pixelRatio, type RendererSetup } from '../systems/renderer';
 import { Ghosts, type GhostStep, type GhostView } from './ghosts';
 import { dangerColor, makeArchetype, makeMarker, makePawn, mat, sharedMaterials, tileColor, wrapArrowMarker } from './figures';
 import { RageFx, type RagePawn } from './rage-fx';
@@ -22,6 +23,8 @@ import { drawPill, pillLook, type PillIcon, type PillLook } from './pill';
 import { zoomBy } from './zoom';
 import { TileStates, type TileLook } from './tile-state';
 import { holeFor, Statue, type Hole } from './statue';
+import { buildPackMiniature, detailedPawn, freeMiniature, hasDetailedFox, hasMiniature, hasSceneryMiniature, loadMiniature, loadSceneryMiniature, MARKER_SIZES, pawnArchetype, type MarkerKind, type Miniature } from './detailed-miniatures';
+import { PackProps } from './pack-props';
 
 /** A tile's top: its radius and its height (the tile is a short octagonal drum centred on the ground). */
 const TILE_TOP_RADIUS = 0.52;
@@ -56,6 +59,7 @@ interface Pawn {
   readonly seat: SeatView;
   /** The light of its colour on the ground around the base, by night (request of 2026-12-20). */
   readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  model: THREE.Object3D | null;
   tile: number;
   hops: Hop[];
   /** How far this player's rage is, 0–1 (GDD 36 rule 7). */
@@ -70,19 +74,24 @@ export interface SceneOptions {
   cheap: boolean;
   /** The pack theme (GDD 32): tiles, sky, landscape, lights, neon. The art bible's diorama when absent. */
   theme?: Theme;
+  themeId?: string;
   /** The performance mode (GDD 25, GDD 27 rule 5): a lower pixel ratio and a smaller shadow map. */
   performance?: boolean;
+  localMiniatures?: boolean;
   /** The pack's figures by id, fitted to a base (pack-figures.ts); null for one that did not load. */
   figures?: ReadonlyMap<string, THREE.Object3D | null>;
   /** Told the sky's colour (`#rrggbb`) when it is set and each time day and night move it. */
   onSky?: (hex: string) => void;
   /** Told each time a pawn comes down on a tile: the sound of its step (GDD 23 rule 10). */
   onStep?: () => void;
+  /** A renderer lent for a picture (table-photos.ts): the scene draws with it and leaves it to its owner. */
+  studio?: RendererSetup;
 }
 
 /** The 3D view of a match. */
 export class BoardScene {
   readonly renderer: THREE.WebGLRenderer;
+  private readonly lent: boolean;
   private readonly scene = new THREE.Scene();
   private readonly onSky?: (hex: string) => void;
   private readonly onStep?: () => void;
@@ -90,6 +99,29 @@ export class BoardScene {
   private readonly spots: TileSpot[];
   /** The landing pulse, read by the shaders of the baked table (static-batch.ts). */
   private readonly lift = makePulse();
+  private readonly markerSets = new Map<MarkerKind, {
+    classic: THREE.Mesh;
+    places: { tile: number; matrix: THREE.Matrix4; sinks: boolean; tint?: THREE.Color }[];
+    detail?: THREE.InstancedMesh;
+  }>();
+  private classicMarkers: THREE.Mesh | null = null;
+  private readonly themedGoose?: Uint8Array;
+  private readonly themedGooseReady?: Promise<void>;
+  private performance: boolean;
+  private landmark?: {
+    kind: DecorKind;
+    classic: THREE.Mesh;
+    classicLight?: THREE.Mesh;
+    bounds: THREE.Box3;
+    detail?: Miniature;
+  };
+  private readonly localMiniatures: boolean;
+  private readonly themeId?: string;
+  private readonly shadows: boolean;
+  private wantsDetail = false;
+  private readonly detailedPawns = new Map<number, THREE.Object3D | null>();
+  private detailRequested = false;
+  private disposed = false;
   private readonly tilePlain: string;
   /** The theme's scene (GDD 32 rule 10): landscape, tile colours, lights, neon. */
   private readonly look: NonNullable<Theme['scene']>;
@@ -120,6 +152,9 @@ export class BoardScene {
   private readonly tileStates: TileStates;
   /** The actor's statue at the centre (GDD 35 rules 27g–27j); null when no actor has one. */
   private readonly statue: Statue | null = null;
+  private readonly customStatue: boolean;
+  private readonly customStatueReady?: Promise<void>;
+  private readonly props?: PackProps;
   /** The ghosts of a ghost challenge (GDD 33 rule 9); null in any other match. */
   private ghosts: Ghosts | null = null;
   /** The pawns' smoke and flames (GDD 36 rule 7); null in a match without fury. */
@@ -152,13 +187,22 @@ export class BoardScene {
     seats: SeatView[],
     opts: SceneOptions,
   ) {
-    const { renderer, shadows } = createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
+    this.lent = opts.studio !== undefined;
+    const { renderer, shadows } = opts.studio ?? createRenderer(canvas, cfg.graphics, opts.cheap, opts.performance ? cfg.performance : undefined);
     this.renderer = renderer;
+    this.shadows = shadows;
+    this.localMiniatures = opts.localMiniatures ?? false;
+    this.themeId = opts.themeId;
+    this.performance = opts.performance ?? false;
     this.cheap = opts.cheap;
     this.figures = opts.figures ?? new Map();
     const theme = opts.theme;
     this.tilePlain = theme?.colors.tile_plain ?? '#f3e7cf';
     this.look = theme?.scene ?? {};
+    if (this.themeId && this.look.goose_model) {
+      const file = pack.file(`themes/${this.themeId}/${this.look.goose_model}`);
+      if (file instanceof Uint8Array) this.themedGoose = file;
+    }
     this.lights = sceneLights(theme);
     const sky = this.lights.day.sky;
     this.scene.background = new THREE.Color(sky);
@@ -170,6 +214,9 @@ export class BoardScene {
     this.spots = spiralLayout(pack.board.length + 1 + (pack.board.wrap ? 1 : 0), cfg.layout);
     const radius = layoutRadius(this.spots);
     this.radius = radius;
+    if (!this.lent && pack.categories.length && pack.manifest.collectible_model) {
+      this.props = new PackProps(pack, this.scene, shadows, () => { this.viewChanged = true; });
+    }
     this.scene.fog = new THREE.Fog(sky, radius * 2.2, radius * 4.5);
     this.camera = new THREE.PerspectiveCamera(cfg.camera.fov, 16 / 9, 0.1, radius * 8 * Math.max(1, cfg.camera.zoomMax));
 
@@ -178,21 +225,32 @@ export class BoardScene {
     const still = new THREE.Group();
     this.addGround(still, radius);
     const labels = this.addTiles(still);
+    if (this.themedGoose && this.markerSets.has('goose')) {
+      this.themedGooseReady = this.loadMarker('goose', this.themedGoose);
+    }
     const glow = new THREE.Group();
     this.addDecor(still, glow, radius, opts.cheap);
     this.bake(still, labels, shadows);
     this.tileStates = new TileStates(this.scene, TILE_TOP_RADIUS, TILE_TOP + 0.002, cfg.screenTiming.tileRiskBlinkHz, renderer.capabilities.getMaxAnisotropy());
     this.bakeGlow(glow);
     const statueOf = pack.rules.actors?.find(a => a.statue)?.statue;
+    const statueModel = statueOf?.model ? pack.file(statueOf.model) : undefined;
+    this.customStatue = statueModel instanceof Uint8Array;
     if (statueOf) {
       // GDD 35 rule 27g: the pedestal keeps off the innermost ring of tiles.
       const rings = this.spots.map(s => Math.hypot(s.x, s.z));
       const inner = Math.min(...rings), outer = Math.max(...rings);
       // Rule 27g: never taller than the follow camera shows from the farthest tile, so its head is always in view.
       const fit = statueFit(cfg.camera, outer) * cfg.statue.frameShare;
-      this.statue = new Statue(Math.min(statueOf.height, fit), inner - TILE_TOP_RADIUS - 0.12, cfg.statue);
-      this.statue.setShadows(shadows);
-      this.scene.add(this.statue.object);
+      const statue = new Statue(Math.min(statueOf.height, fit), inner - TILE_TOP_RADIUS - 0.12, cfg.statue, !this.customStatue);
+      this.statue = statue;
+      statue.setShadows(shadows);
+      this.scene.add(statue.object);
+      if (statueModel instanceof Uint8Array) this.customStatueReady = buildPackMiniature(statueModel, statue.foxSize).then(model => {
+        if (this.disposed) { freeMiniature(model); return; }
+        statue.setDetailedFox(model);
+        this.syncMiniatures();
+      }).catch(err => console.warn('Could not draw the pack statue', err));
     }
     const inmost = Math.min(...this.spots.map(s => Math.hypot(s.x, s.z)));
     this.arena = { radius, fov: cfg.camera.fov, statue: this.statue ? { radius: Math.max(0.2, inmost - TILE_TOP_RADIUS), height: this.statue.height } : null };
@@ -408,6 +466,9 @@ export class BoardScene {
     this.pill(at.setY(s.height * 0.3), { text: `−${damage}`, good: false }, { kind: 'attribute', name: 'heart' }, fury ? 2.1 : 1.6);
   }
 
+  /** The statue's actor is held (GDD 35 rule 6b): it reels, with no number over it. */
+  statueCaught(): void { if (!this.still) this.statue?.hit(1); }
+
   /** The statue's actor is beaten: it topples (GDD 36 rule 12). */
   statueFall(): void { this.statue?.fall(); }
 
@@ -477,6 +538,8 @@ export class BoardScene {
    * materials of figures.ts stay, the next table uses them again.
    */
   dispose(): void {
+    this.disposed = true;
+    this.props?.dispose();
     this.tileStates.dispose();
     this.statue?.dispose();
     this.ghosts?.dispose();
@@ -486,6 +549,8 @@ export class BoardScene {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
       if (isPackFigure(o)) { freeDressed(o); return; } // the pack's figures are shared with the next table (pack-figures.ts)
       o.geometry.dispose();
+      if (o instanceof THREE.InstancedMesh) o.dispose();
+      if (o instanceof THREE.Mesh) o.customDepthMaterial?.dispose();
       for (const m of ([] as THREE.Material[]).concat(o.material)) {
         if (shared.has(m)) continue;
         (m as THREE.MeshBasicMaterial).map?.dispose();
@@ -493,13 +558,97 @@ export class BoardScene {
       }
     });
     this.sun.shadow.map?.dispose();
-    this.renderer.dispose();
+    if (!this.lent) this.renderer.dispose();
+  }
+
+  setDetailedMiniatures(on: boolean): void {
+    if (!this.localMiniatures || this.wantsDetail === on) return;
+    this.wantsDetail = on;
+    for (const pawn of this.pawns.values()) {
+      this.refreshPawnFigure(pawn);
+      if (on) this.watchDetailedPawn(pawn.seat);
+    }
+    this.syncMiniatures();
+    if (!on || this.detailRequested) return;
+    this.detailRequested = true;
+    const landmark = this.landmark;
+    if (landmark) {
+      const { kind, bounds } = landmark;
+      const at = bounds.getCenter(new THREE.Vector3());
+      const yaw = Math.atan2(-at.x, -at.z);
+      void loadSceneryMiniature(kind, bounds.getSize(new THREE.Vector3()), yaw).then(model => {
+        if (this.disposed) { freeMiniature(model); return; }
+        model.position.set(at.x, bounds.min.y, at.z);
+        model.castShadow = model.receiveShadow = this.shadows;
+        model.name = `detailed-decor-${kind}`;
+        landmark.detail = model;
+        this.scene.add(model);
+        this.syncMiniatures();
+      }).catch(err => console.warn(`Keeping the classic ${kind} scenery`, err));
+    }
+    for (const kind of this.markerSets.keys()) {
+      if (kind !== 'goose' || !this.themedGoose) void this.loadMarker(kind);
+    }
+    const statue = this.statue;
+    if (statue && hasDetailedFox && !this.customStatue) void loadMiniature('fox', statue.foxSize).then(model => {
+      if (this.disposed) { freeMiniature(model); return; }
+      statue.setDetailedFox(model);
+      this.syncMiniatures();
+    }).catch(err => console.warn('Keeping the classic fox miniature', err));
+  }
+
+  private loadMarker(kind: MarkerKind, bytes?: Uint8Array): Promise<void> {
+    const set = this.markerSets.get(kind)!;
+    const size = new THREE.Vector3(...MARKER_SIZES[kind]);
+    return (bytes ? buildPackMiniature(bytes, size) : loadMiniature(kind, size, this.themeId)).then(model => {
+      if (this.disposed) { freeMiniature(model); return; }
+      const mesh = new THREE.InstancedMesh(model.geometry, withPulse(model.material, this.lift), set.places.length);
+      set.places.forEach(({ matrix, tint }, i) => {
+        mesh.setMatrixAt(i, matrix);
+        if (tint) mesh.setColorAt(i, tint);
+      });
+      mesh.geometry.setAttribute('tileId', new THREE.InstancedBufferAttribute(Float32Array.from(set.places, p => p.tile), 1));
+      mesh.geometry.setAttribute('marker', new THREE.InstancedBufferAttribute(Float32Array.from(set.places, p => Number(p.sinks)), 1));
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.name = `detailed-${kind}`;
+      mesh.castShadow = mesh.receiveShadow = this.shadows;
+      mesh.customDepthMaterial = withPulse(new THREE.MeshDepthMaterial(), this.lift);
+      set.detail = mesh;
+      this.scene.add(mesh);
+      this.syncMiniatures();
+    }).catch(err => console.warn(`Keeping the classic ${kind} miniature`, err));
+  }
+
+  private syncMiniatures(): void {
+    if (this.landmark?.detail) {
+      this.landmark.detail.visible = this.wantsDetail;
+      this.landmark.classic.visible = !this.wantsDetail;
+      if (this.landmark.classicLight) this.landmark.classicLight.visible = !this.wantsDetail;
+    }
+    const showDetail = (kind: MarkerKind): boolean => kind === 'goose' && this.themedGoose
+      ? this.lent || (!this.cheap && !this.performance)
+      : this.wantsDetail;
+    const usingDetail = [...this.markerSets].some(([kind, set]) => set.detail && showDetail(kind));
+    if (this.classicMarkers) this.classicMarkers.visible = !usingDetail;
+    for (const [kind, { classic, detail }] of this.markerSets) {
+      const visible = Boolean(detail && showDetail(kind));
+      classic.visible = usingDetail && !visible;
+      if (detail) detail.visible = visible;
+    }
+    this.statue?.showDetailedFox(this.customStatue || this.wantsDetail);
+    this.viewChanged = true;
   }
 
   /** True while anything on the table moves: a hop, a pill, a pulse, the camera (GDD 27, rule 8). */
   get busy(): boolean {
     return this.shot !== null || this.gliding || this.returning || this.viewChanged || this.pulse !== null || (this.tileStates.blinking && !this.still) || this.floaters.length > 0 || this.nightNow !== this.nightWant || this.lightChanged
-      || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || (this.ghosts?.busy ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
+      || (this.props?.busy ?? false) || (this.statue?.moving ?? false) || ((this.rage?.busy ?? false) && !this.still) || (this.ghosts?.busy ?? false) || [...this.pawns.values()].some(p => p.hops.length > 0);
+  }
+
+  awardCollectible(player: string, color: string): boolean {
+    const pawn = this.pawns.get(player);
+    return pawn ? this.props?.award(pawn.group.position, color) ?? false : false;
   }
 
   /**
@@ -507,6 +656,8 @@ export class BoardScene {
    * smaller shadow map; off, the graphics' own (GDD 27 rule 5). A cheap table stays cheap.
    */
   setPerformance(on = true): void {
+    this.performance = on;
+    if (this.themedGoose) this.syncMiniatures();
     if (!this.cheap) this.renderer.setPixelRatio(pixelRatio(this.cfg.graphics, on ? this.cfg.performance : undefined));
     const s = Math.min(this.cfg.graphics.shadowMapSize, on ? this.cfg.performance.modeShadowMapSize : Infinity);
     this.sun.shadow.mapSize.set(s, s);
@@ -557,6 +708,9 @@ export class BoardScene {
     if (instant) { this.nightNow = this.nightWant; this.applyNight(); }
   }
 
+  /** True when the table looks different since the last frame drawn: another light, figure or state. */
+  get changed(): boolean { return this.lightChanged || this.viewChanged; }
+
   /** How far toward night the scene is (0 day, 1 night). */
   get night(): number { return this.nightNow; }
 
@@ -573,6 +727,7 @@ export class BoardScene {
     for (const p of this.pawns.values()) this.updatePawn(p, dt);
     this.ghosts?.update(dt);
     this.tileStates.update(dt, this.still);
+    this.props?.update(dt, this.still);
     if (this.pulse) {
       this.pulse.t += dt;
       const len = this.cfg.screenTiming.tilePulseSeconds;
@@ -630,6 +785,75 @@ export class BoardScene {
     this.viewChanged = false;
   }
 
+  /**
+   * The table's photograph for the main menu's lid (GDD 22 rule 5): the pawns at the start, seen
+   * from close by, drawn into `target` at its size on the page, their feet at `feet` (0 the top,
+   * 1 the bottom of the picture), where the title's lettering begins. It uses a corner of the game's own
+   * canvas, so call it right before `render`, which draws the frame over it. False when `target`
+   * has no size yet.
+   */
+  photograph(target: HTMLCanvasElement, feet: number): boolean {
+    const w = target.clientWidth, h = target.clientHeight;
+    if (w === 0 || h === 0 || this.pawns.size === 0) return false;
+    const c = this.cfg.menuPhoto, size = this.renderer.getSize(new THREE.Vector2()), ratio = this.renderer.getPixelRatio();
+    const fit = Math.min(1, size.x / w, size.y / h);
+    const pw = Math.floor(w * fit * ratio), ph = Math.floor(h * fit * ratio);
+    const at = new THREE.Vector3();
+    for (const p of this.pawns.values()) at.add(p.group.position);
+    at.divideScalar(this.pawns.size);
+    const yaw = this.outwardYaw(at) + c.turn;
+    const eye = new THREE.PerspectiveCamera(c.fov, w / h, this.camera.near, this.camera.far);
+    eye.position.set(at.x + Math.sin(yaw) * c.distance, c.height, at.z + Math.cos(yaw) * c.distance);
+    eye.lookAt(at.x, c.lookHeight, at.z);
+    eye.updateMatrixWorld();
+    // The picture slides, the angle stays: the pawns are never under the title or the corner's buttons.
+    const stand = new THREE.Vector3(at.x, 0, at.z).project(eye);
+    eye.setViewOffset(w, h, ((stand.x + 1) / 2 - c.pawnsX) * w, ((1 - stand.y) / 2 - feet) * h, w, h);
+    const fog = this.scene.fog as THREE.Fog, { near, far } = fog;
+    fog.near = c.distance + this.radius * 0.8;
+    fog.far = c.distance + this.radius * 3.5;
+    const soft = this.hemi.intensity;
+    this.hemi.intensity = soft + (Math.max(soft, c.nightLight) - soft) * this.nightNow;
+    // The statue stands at the table's centre, where the picture would cut it: it stays out.
+    if (this.statue) this.statue.object.visible = false;
+    this.renderer.setViewport(0, 0, pw / ratio, ph / ratio);
+    this.renderer.setScissor(0, 0, pw / ratio, ph / ratio);
+    this.renderer.setScissorTest(true);
+    this.renderer.render(this.scene, eye);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, size.x, size.y);
+    Object.assign(fog, { near, far });
+    this.hemi.intensity = soft;
+    if (this.statue) this.statue.object.visible = true;
+    target.width = pw;
+    target.height = ph;
+    const canvas = this.renderer.domElement;
+    target.getContext('2d')!.drawImage(canvas, 0, canvas.height - ph, pw, ph, 0, 0, pw, ph);
+    return true;
+  }
+
+  /**
+   * Draws the whole table seen from its side, `w` × `h` pixels, on the canvas: a Mode's picture (GDD 31
+   * rule 1b). The shaders get ready first without holding the page, where the browser can do so.
+   */
+  async overview(w: number, h: number): Promise<void> {
+    // A one-shot photograph cannot use the provisional figure while the pack's GLB decodes.
+    if (this.customStatueReady) await this.customStatueReady;
+    if (this.props) await this.props.ready;
+    if (this.themedGooseReady) await this.themedGooseReady;
+    const c = this.cfg.tablePhoto, k = this.radius, eye = new THREE.PerspectiveCamera(c.fov, w / h, 0.1, 200);
+    eye.position.set(Math.sin(c.turn) * c.distance * k, c.eyeHeight * k, Math.cos(c.turn) * c.distance * k);
+    eye.lookAt(0, 0, 0);
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = c.distance * k * 1.6;
+    fog.far = c.distance * k * 4;
+    this.hemi.intensity += (Math.max(this.hemi.intensity, c.nightLight) - this.hemi.intensity) * this.nightNow;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    await this.renderer.compileAsync(this.scene, eye);
+    this.renderer.render(this.scene, eye);
+  }
+
   // ── Building ─────────────────────────────────────────────────────────────────────
 
   private addLights(radius: number, shadows: boolean, performance: boolean): void {
@@ -681,6 +905,20 @@ export class BoardScene {
     const len = this.pack.board.length;
     const geo = new THREE.CylinderGeometry(TILE_TOP_RADIUS, 0.56, TILE_TOP * 2, 8);
     const labels: LabelSpot[] = [];
+    const alternate = new Map<MarkerKind, THREE.Group>();
+    const place = (tile: THREE.Mesh, marker: THREE.Group, kind?: string, tint?: THREE.Color): void => {
+      if (!(kind === 'goose' && this.themedGoose) && !(this.localMiniatures && hasMiniature(kind, this.themeId))) {
+        tile.add(marker);
+        return;
+      }
+      const modelKind = kind as MarkerKind;
+      let group = alternate.get(modelKind);
+      if (!group) { group = new THREE.Group(); alternate.set(modelKind, group); }
+      marker.position.add(tile.position);
+      marker.userData.tileId = tile.userData.tileId;
+      marker.userData.detailTint = tint;
+      group.add(marker);
+    };
     this.spots.forEach((s, i) => {
       const def = this.pack.board.tiles.get(i);
       const arrow = this.pack.board.wrap && i === len + 1;
@@ -703,7 +941,7 @@ export class BoardScene {
         const a = wrapArrowMarker();
         const one = this.spots[1];
         a.rotation.y = Math.atan2(one.x - s.x, one.z - s.z);
-        tile.add(a);
+        place(tile, a, 'arrow', new THREE.Color('#70ac67'));
         return;
       }
       labels.push({ matrix: label.matrix.clone(), tile: i });
@@ -712,26 +950,56 @@ export class BoardScene {
         marker.userData.marker = true;
         marker.position.set(-Math.sin(outward) * 0.08, 0.06, -Math.cos(outward) * 0.08);
         marker.rotation.y = s.heading + (marker.userData.alongPath === -1 ? Math.PI : 0);
-        tile.add(marker);
+        const kind = i === this.finish ? 'finish' : def?.look;
+        let tint: THREE.Color | undefined;
+        if (kind === 'arrow') tint = new THREE.Color(def?.relief === 'bonus' ? '#70ac67' : '#db7777');
+        if (kind === 'coins') tint = new THREE.Color(def?.relief === 'bonus' ? '#ffffff' : '#ff8583');
+        place(tile, marker, kind, tint);
       }
     });
+    for (const [kind, group] of alternate) {
+      const classic = this.bakeBody(group, this.shadows);
+      classic.visible = false;
+      const places = group.children.map(marker => {
+        const sinks = marker.userData.marker === true;
+        const matrix = marker.matrix.clone();
+        if (!sinks) matrix.setPosition(marker.position.x, TILE_TOP, marker.position.z);
+        return { tile: marker.userData.tileId as number, matrix, sinks, tint: marker.userData.detailTint as THREE.Color | undefined };
+      });
+      this.markerSets.set(kind, { classic, places });
+    }
+    if (this.markerSets.size > 0) {
+      this.classicMarkers = this.addBakedBody(mergeGeometries(
+        [...this.markerSets.values()].map(({ classic }) => classic.geometry),
+      ), this.shadows);
+    }
     return labels;
   }
 
   /** Bakes the still table into one shaded mesh and the tile numbers into one textured mesh. */
   private bake(still: THREE.Group, labels: LabelSpot[], shadows: boolean): void {
-    const body = new THREE.Mesh(bakeColored(still), withPulse(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), this.lift));
-    body.castShadow = shadows;
-    body.receiveShadow = shadows;
-    body.customDepthMaterial = withPulse(new THREE.MeshDepthMaterial(), this.lift); // a sunk object casts no shadow
-    this.scene.add(body);
+    this.bakeBody(still, shadows);
     const perRow = Math.ceil(Math.sqrt(this.spots.length));
     const numbers = new THREE.Mesh(
       bakeLabels(labels, 0.62, perRow),
       withPulse(new THREE.MeshBasicMaterial({ map: numberAtlas(this.spots.length, perRow, n => numberInk(this.tint(n))), transparent: true }), this.lift),
     );
     this.scene.add(numbers);
-    still.traverse(o => { if (o instanceof THREE.Mesh && o.geometry !== body.geometry) o.geometry.dispose(); });
+  }
+
+  private bakeBody(still: THREE.Group, shadows: boolean): THREE.Mesh {
+    const body = this.addBakedBody(bakeColored(still), shadows);
+    still.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    return body;
+  }
+
+  private addBakedBody(geometry: THREE.BufferGeometry, shadows: boolean): THREE.Mesh {
+    const body = new THREE.Mesh(geometry, withPulse(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), this.lift));
+    body.castShadow = shadows;
+    body.receiveShadow = shadows;
+    body.customDepthMaterial = withPulse(new THREE.MeshDepthMaterial(), this.lift); // a sunk object casts no shadow
+    this.scene.add(body);
+    return body;
   }
 
   /** The theme's landscape (GDD 32 rule 10), and its neon: table and tile rims, halos, coloured lights. */
@@ -740,7 +1008,23 @@ export class BoardScene {
     const neon = this.look.neon;
     const dc = this.look.decor_colors;
     const colors: DecorColors = dc ? { main: dc[0], second: dc[1], accent: dc[2], neon: neon?.colors ?? [dc[2]] } : MEADOW_COLORS;
-    const decor = makeDecor(this.look.decor ?? 'meadow', radius, rng, colors);
+    const kind = this.look.decor ?? 'meadow';
+    const decor = makeDecor(kind, radius, rng, colors);
+    if (this.localMiniatures && hasSceneryMiniature(kind)) {
+      const start = this.spots[0];
+      // Pick scenery near the opening camera, within the footprint of an existing prop.
+      const foreground = new THREE.Vector3(start.x, 0, start.z).setLength(radius + 2.5);
+      const selected = decor.landmarks.reduce<{ body: THREE.Object3D; light?: THREE.Group; bounds: THREE.Box3; distance: number } | null>((best, prop) => {
+        const bounds = new THREE.Box3().setFromObject(prop.body);
+        const distance = bounds.distanceToPoint(foreground);
+        return !best || distance < best.distance ? { ...prop, bounds, distance } : best;
+      }, null);
+      if (selected) {
+        const classic = this.bakeBody(new THREE.Group().add(selected.body), this.shadows);
+        const classicLight = selected.light ? this.bakeGlow(new THREE.Group().add(selected.light)) : undefined;
+        this.landmark = { kind, classic, classicLight, bounds: selected.bounds };
+      }
+    }
     still.add(decor.solid);
     glow.add(decor.glow);
     for (const o of decor.sky) this.scene.add(o);
@@ -791,13 +1075,14 @@ export class BoardScene {
   }
 
   /** The glowing parts in one unlit mesh: bright by day, brighter against the night. */
-  private bakeGlow(glow: THREE.Group): void {
+  private bakeGlow(glow: THREE.Group): THREE.Mesh | undefined {
     let any = false;
     glow.traverse(o => { if (o instanceof THREE.Mesh) any = true; });
     if (!any) return;
     const m = new THREE.Mesh(bakeColored(glow), withPulse(new THREE.MeshBasicMaterial({ vertexColors: true }), this.lift));
     this.scene.add(m);
     glow.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    return m;
   }
 
   /** Sets sky, fog, lights and neon between day and night (`nightNow`). */
@@ -844,6 +1129,12 @@ export class BoardScene {
     const p = this.pawns.get(id);
     if (!p) return;
     if (this.focusId === id) { this.focus.copy(p.group.position); this.focusId = null; }
+    p.group.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      if (isPackFigure(o)) freeDressed(o);
+      else o.geometry.dispose();
+    });
+    p.glow.material.dispose();
     this.scene.remove(p.group);
     this.pawns.delete(id);
     this.restAll();
@@ -856,7 +1147,7 @@ export class BoardScene {
   get figurePawnIds(): string[] {
     return [...this.pawns].filter(([, p]) => {
       const f = p.group.getObjectByName('body')?.getObjectByName('figure');
-      return f !== undefined && isPackFigure(f);
+      return p.seat.figure !== undefined && f !== undefined && isPackFigure(f);
     }).map(([id]) => id);
   }
 
@@ -871,7 +1162,8 @@ export class BoardScene {
   }
 
   private addPawn(seat: SeatView): void {
-    const g = makePawn(seat.styleIndex, seat.color, seat.dark, this.figureFor(seat), seat.lift);
+    const model = this.pawnModel(seat);
+    const g = makePawn(seat.styleIndex, seat.color, seat.dark, model ? dressFigure(model, seat.color) : null, seat.lift);
     // By night a light of the pawn's colour on the ground around its base, so it is found at a
     // glance on the board (request of 2026-12-20). It travels with the pawn.
     this.glowMap ??= haloTexture();
@@ -884,16 +1176,44 @@ export class BoardScene {
     g.add(glow);
     setGlow(glow, this.nightNow);
     this.scene.add(g);
-    this.pawns.set(seat.id, { group: g, seat, glow, tile: 0, hops: [], rage: 0 });
+    this.pawns.set(seat.id, { group: g, seat, glow, model, tile: 0, hops: [], rage: 0 });
+    if (this.wantsDetail) this.watchDetailedPawn(seat);
   }
 
   /**
-   * A copy of the pack figure this seat wears, in the seat's colour where the figure takes it
-   * (GDD 2 rule 13), or null for its archetype (also when the figure did not load).
+   * A custom pack figure takes precedence. The detailed set provides the built-in archetypes.
    */
-  private figureFor(seat: SeatView): THREE.Object3D | null {
-    const f = seat.figure ? this.figures.get(seat.figure) : null;
-    return f ? dressFigure(f, seat.color) : null;
+  private pawnModel(seat: SeatView): THREE.Object3D | null {
+    if (seat.figure) return this.figures.get(seat.figure) ?? null;
+    return this.wantsDetail ? this.detailedPawns.get(pawnArchetype(seat.styleIndex)) ?? null : null;
+  }
+
+  private watchDetailedPawn(seat: SeatView): void {
+    const style = pawnArchetype(seat.styleIndex);
+    if (seat.figure || this.detailedPawns.has(style)) return;
+    this.detailedPawns.set(style, null);
+    void detailedPawn(style).then(model => {
+      if (this.disposed || !model) return;
+      this.detailedPawns.set(style, model);
+      for (const pawn of this.pawns.values()) {
+        if (pawnArchetype(pawn.seat.styleIndex) === style) this.refreshPawnFigure(pawn);
+      }
+    });
+  }
+
+  private refreshPawnFigure(pawn: Pawn): void {
+    const model = this.pawnModel(pawn.seat);
+    if (model === pawn.model) return;
+    const body = pawn.group.getObjectByName('body')!;
+    const old = body.getObjectByName('figure')!;
+    body.remove(old);
+    old.traverse(o => { if (!(o instanceof THREE.Mesh)) return; if (isPackFigure(o)) freeDressed(o); else o.geometry.dispose(); });
+    const { styleIndex, color, dark } = pawn.seat;
+    const next = model ? dressFigure(model, color) : makeArchetype(styleIndex, color, dark);
+    next.name = 'figure';
+    body.add(next);
+    pawn.model = model;
+    this.viewChanged = true;
   }
 
   /**
@@ -902,16 +1222,8 @@ export class BoardScene {
    */
   setFigures(figures: ReadonlyMap<string, THREE.Object3D | null>): void {
     this.figures = figures;
-    for (const p of this.pawns.values()) {
-      const body = p.group.getObjectByName('body');
-      const old = body?.getObjectByName('figure');
-      if (!body || !old) continue;
-      body.remove(old);
-      old.traverse(o => { if (!(o instanceof THREE.Mesh)) return; if (isPackFigure(o)) freeDressed(o); else o.geometry.dispose(); });
-      const next = this.figureFor(p.seat) ?? makeArchetype(p.seat.styleIndex, p.seat.color, p.seat.dark);
-      next.name = 'figure';
-      body.add(next);
-    }
+    this.viewChanged = true;
+    for (const pawn of this.pawns.values()) this.refreshPawnFigure(pawn);
     this.ghosts?.dress(id => this.ghostFigure(id));
   }
 

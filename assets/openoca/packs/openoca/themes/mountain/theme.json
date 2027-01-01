@@ -166,62 +166,61 @@
         "text": "You stop to count the spouts of the fountain: you get out with an even number, or when another player comes in and frees you."
       }
     },
-    "tiles": {
-      "6": {
-        "name": "The cable car",
-        "text": "The cable car takes you up to tile 12."
-      },
-      "8": {
-        "name": "The saffron fair",
-        "text": "You sell saffron at the fair: +50 arrosticini."
-      },
-      "11": {
-        "name": "The castle road",
-        "text": "The road goes down from the castle: forward 3."
-      },
-      "16": {
-        "name": "The black ice",
-        "text": "You slip on a patch of black ice: back 3."
-      },
-      "19": {
-        "name": "The café under the arcades",
-        "text": "You warm up with a coffee under the arcades: skip a turn."
-      },
-      "22": {
-        "name": "The firewood",
-        "text": "You buy firewood for the stove: -30 arrosticini."
-      },
-      "34": {
-        "name": "Grandma",
-        "text": "Grandma slips you 20 arrosticini."
-      },
-      "38": {
-        "name": "The wind from the peaks",
-        "text": "An icy gust from the peaks pushes you back 1-4 tiles."
-      },
-      "42": {
-        "name": "The roundabouts",
-        "text": "One roundabout too many: you go back to tile 39."
-      },
-      "47": {
-        "name": "The steep street",
-        "text": "The steep street sends you forward 1-3 tiles."
-      },
-      "49": {
-        "name": "The heating bill",
-        "text": "The heating bill arrives: -40 arrosticini."
-      },
-      "52": {
-        "name": "The frozen pipes",
-        "text": "The pipes freeze: you wait for the plumber and skip a turn."
-      },
-      "58": {
-        "name": "The closed pass",
-        "text": "The road over the pass is closed: back to the start."
-      }
-    },
     "boards": {
-      "sprint-40": {}
+      "classic-63": {
+        "6": {
+          "name": "The cable car",
+          "text": "The cable car takes you up to tile 12."
+        },
+        "8": {
+          "name": "The saffron fair",
+          "text": "You sell saffron at the fair: +50 arrosticini."
+        },
+        "11": {
+          "name": "The castle road",
+          "text": "The road goes down from the castle: forward 3."
+        },
+        "16": {
+          "name": "The black ice",
+          "text": "You slip on a patch of black ice: back 3."
+        },
+        "19": {
+          "name": "The café under the arcades",
+          "text": "You warm up with a coffee under the arcades: skip a turn."
+        },
+        "22": {
+          "name": "The firewood",
+          "text": "You buy firewood for the stove: -30 arrosticini."
+        },
+        "34": {
+          "name": "Grandma",
+          "text": "Grandma slips you 20 arrosticini."
+        },
+        "38": {
+          "name": "The wind from the peaks",
+          "text": "An icy gust from the peaks pushes you back 1-4 tiles."
+        },
+        "42": {
+          "name": "The roundabouts",
+          "text": "One roundabout too many: you go back to tile 39."
+        },
+        "47": {
+          "name": "The steep street",
+          "text": "The steep street sends you forward 1-3 tiles."
+        },
+        "49": {
+          "name": "The heating bill",
+          "text": "The heating bill arrives: -40 arrosticini."
+        },
+        "52": {
+          "name": "The frozen pipes",
+          "text": "The pipes freeze: you wait for the plumber and skip a turn."
+        },
+        "58": {
+          "name": "The closed pass",
+          "text": "The road over the pass is closed: back to the start."
+        }
+      }
     },
     "attributes": {
       "money": {
@@ -236,7 +235,7 @@
     "order": "sequence",
     "tracks": [
       {
-        "file": "music/mountain-peak.ogg",
+        "file": "music/mountain-peak.mp3",
         "title": "Mountain Peak",
         "artist": "tcarisland",
         "album": "The Nine Lives of Er The Cat",

@@ -96,8 +96,13 @@
             "christmas",
             "marina",
             "downtown",
-            "mountains"
+            "mountains",
+            "patio"
           ]
+        },
+        "goose_model": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]+\\.glb$"
         },
         "decor_colors": {
           "type": "array",

@@ -22,7 +22,7 @@ export interface LookChoices {
 }
 
 /** The archetype pawns the game draws (figures.ts, PAWN_NAMES). */
-export const ARCHETYPE_COUNT = 6;
+export const ARCHETYPE_COUNT = 8;
 
 /** The choices of a pack with `packFigures` (ids, in pack order). */
 export function lookChoices(packFigures: readonly string[], colors: number, archetypes = ARCHETYPE_COUNT): LookChoices {
@@ -126,6 +126,35 @@ export function settleLooks(s: MatchSetup, c: LookChoices): MatchSetup {
     return x.look?.color === color && x.look.figure === figure ? x : { ...x, look: { color, figure } };
   });
   return seats.every((x, i) => x === s.seats[i]) ? s : { ...s, seats };
+}
+
+/**
+ * Assigns seat `i` a random pack figure not currently held by any other occupied seat, when the
+ * pack offers one; returns `s` unchanged when there are no free pack figures.
+ */
+export function pickRandomPackFigure(s: MatchSetup, i: number, c: LookChoices, random: () => number): MatchSetup {
+  const taken = takenFor(s, i, c).figures;
+  const free = c.figures.filter(f => f.startsWith('pack:') && !taken.has(f));
+  if (free.length === 0) return s;
+  const figure = free[Math.min(free.length - 1, Math.floor(random() * free.length))];
+  return withLook(s, i, { color: lookOf(s, i, c).color, figure });
+}
+
+/**
+ * Gives every occupied seat that does not already hold a valid pack figure of `c` a random
+ * unused pack figure (while any remain). Seats that already hold a valid pack figure keep it.
+ */
+export function assignRandomPackFigures(s: MatchSetup, c: LookChoices, random: () => number): MatchSetup {
+  const packSet = new Set(c.figures.filter(f => f.startsWith('pack:')));
+  if (packSet.size === 0) return s;
+  let next = s;
+  for (let i = 0; i < next.seats.length; i++) {
+    const seat = next.seats[i];
+    if (seat.kind === 'empty') continue;
+    if (seat.look && packSet.has(seat.look.figure)) continue;
+    next = pickRandomPackFigure(next, i, c, random);
+  }
+  return next;
 }
 
 function firstFree<T>(order: readonly T[], used: Set<T>): T {

@@ -61,3 +61,20 @@ describe('downtown (GDD 32 rule 10)', () => {
     }
   });
 });
+
+describe('the marina (GDD 32 rule 10)', () => {
+  it.each([4, 6, 10])('on a table of radius %i no boat runs into another boat, a pier, a buoy or the lighthouse', radius => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const d = makeDecor('marina', radius, makeRng(seed), MEADOW_COLORS);
+      const [moored, anchored, piers, buoys, rock] = ['moored', 'anchored', 'pier', 'buoy', 'rock'].map(n => footprints(d.solid, n));
+      expect([anchored.length, piers.length, buoys.length, rock.length]).toEqual([6, 6, 12, 1]);
+      expect(moored.length).toBeGreaterThan(10);
+      const still = [...piers, ...buoys, ...rock], boats = [...anchored, ...moored];
+      boats.forEach((b, i) => {
+        const who = `seed ${seed}, ${i < anchored.length ? 'anchored' : 'moored'} boat ${i}`;
+        expect(boats.slice(i + 1).some(o => overlap(b, o)), `${who} and a boat`).toBe(false);
+        expect(still.some(o => overlap(b, o)), `${who} and a pier, a buoy or the lighthouse`).toBe(false);
+      });
+    }
+  });
+});

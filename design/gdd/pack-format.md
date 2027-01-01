@@ -88,6 +88,7 @@ Pilastro 3) e ogni versione derivata richiederebbe di toccare il motore
 | `id` | sì | `[a-z0-9_-]`, da 3 a 40 caratteri |
 | `version` | sì | semver del pack, per esempio `"1.2.0"`; cresce a ogni rilascio |
 | `name` | sì | Testo |
+| `subtitle` | no | Testo localizzabile mostrato sotto il titolo nel menu principale dei pack custom. Se assente, il menu usa il sottotitolo del gioco |
 | `description` | no | Testo: stringa nella lingua di default oppure `{ "it": "…", "en": "…" }`, traducibile anche da un pack derivato |
 | `authors` | no | lista di stringhe |
 | `license` | sì | identificativo della licenza oppure `proprietary` (GDD 26) |

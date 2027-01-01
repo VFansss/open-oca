@@ -52,8 +52,8 @@ async function open(page: Page, query: string, settings: Record<string, unknown>
 /** From the main menu to a coop match: Local match, the Mode, its Ruleset, Next, the theme, Start. */
 async function startCoop(page: Page, ruleset = 'All for goose', theme?: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
-  await page.locator('.picker .pill.ruleset', { hasText: ruleset }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: ruleset }).click();
   await page.locator('.picker .next').click();
   if (theme) await page.locator('.lobby select.theme').selectOption(theme);
   await page.locator('.lobby .start').click();
@@ -95,11 +95,11 @@ function playUntil(page: Page, want: 'states' | 'risk' | 'target' | 'over'): Pro
 test('the first step marks each Mode PvP or Coop (GDD 35 AC-10)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu');
   await page.locator('.mainmenu .newlocal').click();
-  const coop = page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' });
+  const coop = page.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' });
   await expect(coop.locator('.kindtag.coop')).toHaveText('Coop');
-  await expect(page.locator('.picker .pill.mode', { hasText: 'Classic' }).locator('.kindtag.pvp')).toHaveText('PvP');
+  await expect(page.locator('.picker .pick-mode', { hasText: 'Classic' }).locator('.kindtag.pvp')).toHaveText('PvP');
   await coop.click();
-  await expect(page.locator('.picker .group').nth(3).locator('.pill.ruleset')).toHaveText(['All for goose', 'Goose for all']);
+  await expect(page.locator('.picker .pick-ruleset b')).toHaveText(['All for goose', 'Goose for all']);
   await shot(page, 'pick-mode');
   expect(errors).toEqual([]);
 });
@@ -107,8 +107,8 @@ test('the first step marks each Mode PvP or Coop (GDD 35 AC-10)', async ({ page 
 test('a coop match may be played alone (GDD 35 AC-10)', async ({ page }) => {
   const errors = await open(page, 'manual=1&cheap=1&lang=en&scene=menu&ai=0', { lobby: { seats: [{ kind: 'human' }] } });
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
-  await page.locator('.picker .pill.ruleset', { hasText: 'All for goose' }).click();
+  await page.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: 'All for goose' }).click();
   await page.locator('.picker .next').click();
   // Down to one seat: Start stays offered.
   await expect(page.locator('.lobby .seat').first()).toBeVisible();
@@ -486,6 +486,69 @@ test('a flood card says where the water went and warns when the defeat is near, 
     }
   }
 });
+
+for (const [size, viewport, look] of [['desktop', { width: 1280, height: 720 }, 'light'], ['phone', { width: 307, height: 683 }, 'dark'], ['handheld', { width: 853, height: 480 }, 'light']] as const) {
+  test.describe(`the farmer keeps the fox busy, ${size}`, () => {
+    test.use({ viewport });
+    test('his fourth help makes her miss her next attack (GDD 35 rules 6b, 27)', async ({ page }) => {
+      // The farmer comes at every turn and the fox at every round, so the help and the miss come at once.
+      await page.addInitScript(() => {
+        window.GAME_PACK_PATCH = (files, id) => {
+          if (id !== 'openoca') return files;
+          const out = new Map(files);
+          const path = 'rules/coop.json';
+          const rules = JSON.parse(new TextDecoder().decode(out.get(path) as Uint8Array)) as {
+            triggers: { id: string; group: string }[]; actors: { id: string; from_round?: number; presence?: { chance: { min: number; max: number } } }[];
+          };
+          rules.triggers.find(t => t.id === 'help')!.group = 'farmer';
+          const fox = rules.actors.find(a => a.id === 'fox')!;
+          fox.from_round = 1;
+          fox.presence!.chance = { min: 100, max: 100 };
+          out.set(path, new TextEncoder().encode(JSON.stringify(rules)));
+          return out;
+        };
+      });
+      const errors = await open(page, 'manual=1&cheap=1&scene=menu&seed=5&ai=1', { ui_theme: look, language: 'it' });
+      await page.locator('.mainmenu .newlocal').click();
+      await page.locator('.picker .pick-mode', { hasText: 'Tutti contro la volpe' }).click();
+      await page.locator('.picker .pick-ruleset', { hasText: 'Tutti per oca' }).click();
+      await page.locator('.picker .next').click();
+      await page.locator('.lobby .start').click();
+      await page.evaluate(() => window.game!.step(1, false));
+      const until = (text: string): Promise<boolean> => page.evaluate(wanted => {
+        const g = window.game!;
+        for (let n = 0; n < 20000; n++) {
+          if (document.querySelector<HTMLElement>('.hud')!.innerText.includes(wanted)) { g.step(2); return true; }
+          if ((g.state as CoopState).humanTurn) { g.press('Space'); g.press('Digit4'); }
+          g.step(1, false);
+        }
+        return false;
+      }, text);
+      // In the action zone, on every screen (a big one has them on the card too).
+      const card = page.locator('.actions .act:visible');
+      expect(await until('Distrai la volpe')).toBe(true);
+      await expect(card).toHaveCount(4);
+      const last = (await card.last().boundingBox())!;
+      expect(last.y + last.height, 'the fourth help is on the screen').toBeLessThanOrEqual(viewport.height);
+      // Nobody to fish out: that help looks off here as on the card, and two lines of words keep some air.
+      const looks = await card.evaluateAll(list => list.map(b => {
+        const words = document.createRange();
+        words.selectNodeContents(b);
+        const box = b.getBoundingClientRect(), text = words.getBoundingClientRect();
+        return { off: (b as HTMLButtonElement).disabled, color: getComputedStyle(b).color, air: Math.min(text.top - box.top, box.bottom - text.bottom) };
+      }));
+      expect(looks.map(l => l.off)).toEqual([false, false, true, false]);
+      expect(looks[2].color).not.toBe(looks[1].color);
+      for (const l of looks) expect(l.air).toBeGreaterThanOrEqual(5);
+      await page.screenshot({ path: `production/qa/evidence/coop-farmer-${size}-2026-12-28.png` });
+      expect(await until(size === 'phone' ? 'La volpe: un attacco in meno' : 'La volpe salterà')).toBe(true);
+      await page.screenshot({ path: `production/qa/evidence/coop-fox-held-${size}-2026-12-28.png` });
+      expect(await until(size === 'phone' ? 'La volpe: niente attacco' : "La volpe salta l'attacco")).toBe(true);
+      await page.screenshot({ path: `production/qa/evidence/coop-fox-missed-${size}-2026-12-28.png` });
+      expect(errors).toEqual([]);
+    });
+  });
+}
 
 /** Steps until this screen's human has a card with choices, read from the action zone. */
 function untilOwnChoice(page: Page): Promise<boolean> {

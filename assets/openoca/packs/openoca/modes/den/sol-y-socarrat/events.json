@@ -1,0 +1,18 @@
+{
+  "hand": [
+    {
+      "id": "hand"
+    }
+  ],
+  "hunt": [
+    {
+      "id": "fox-chase"
+    },
+    {
+      "id": "fox-ambush"
+    },
+    {
+      "id": "fox-growl"
+    }
+  ]
+}

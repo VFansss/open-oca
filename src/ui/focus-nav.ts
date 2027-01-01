@@ -86,7 +86,11 @@ export function moveFocus(root: HTMLElement, dir: Dir): void {
   const across = dir === 'left' || dir === 'right';
   if (across && change(list[at], dir === 'right' ? 1 : -1)) return;
   const boxes = list.map(boxOf);
-  let to = focusTowards(boxes, at, dir, false);
+  // The bars that stay at the top and the bottom cover what scrolls: up and down go through all of that first.
+  const pinned = (e: HTMLElement): boolean => e.closest('.pinned') !== null;
+  const flow = across || pinned(list[at]) ? [] : list.map((e, i) => i).filter(i => !pinned(list[i]));
+  const inFlow = flow.length ? flow[focusTowards(flow.map(i => boxes[i]), flow.indexOf(at), dir, false)] : at;
+  let to = inFlow !== at ? inFlow : focusTowards(boxes, at, dir, false);
   if (to === at && !across) {
     // No control that way: the panel may have more to read.
     const s = scrollerOf(scope), was = s?.scrollTop;

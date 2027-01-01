@@ -1,7 +1,7 @@
 // The packs of this machine that `py build.py dev|serve` serves under local-packs/ (request of
 // 2026-12-20): the game fetches the list, then each zip in its order.
 import { describe, expect, it } from 'vitest';
-import { fetchLocalPacks, type Fetch } from '../../../src/play/local-packs';
+import { fetchLocalPacks, fetchRemotePack, remotePackUrl, type Fetch } from '../../../src/play/local-packs';
 
 /** A server holding `files`: url → JSON value or bytes; anything else is a 404. */
 function server(files: Record<string, unknown>): { get: Fetch; asked: string[] } {
@@ -44,5 +44,56 @@ describe('fetchLocalPacks', () => {
     const r = await fetchLocalPacks(get);
     expect(r.packs.map(p => p.name)).toEqual(['here.zip']);
     expect(r.missing).toEqual(['gone.zip']);
+  });
+
+  it('reports the byte progress of a streamed zip', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Uint8Array.of(1));
+        controller.enqueue(Uint8Array.of(2, 3));
+        controller.close();
+      },
+    });
+    const progress: unknown[] = [];
+    const r = await fetchLocalPacks(async url => url.endsWith('index.json')
+      ? Response.json(['one.zip'])
+      : new Response(body, { headers: { 'Content-Length': '3' } }),
+    'local-packs/', (current, total, fraction, name) => progress.push([current, total, fraction, name]));
+    expect(r.packs[0].bytes).toEqual(Uint8Array.of(1, 2, 3));
+    expect(progress).toEqual([[1, 1, null, 'one.zip'], [1, 1, 1 / 3, 'one.zip'], [1, 1, 1, 'one.zip']]);
+  });
+
+  it('keeps downloading when reading a zip fails after the server has replied', async () => {
+    const get: Fetch = async url => {
+      if (url.endsWith('index.json')) return Response.json(['cut.zip', 'good.zip']);
+      if (url.endsWith('good.zip')) return new Response(Uint8Array.of(7));
+      return new Response(new ReadableStream({ start: controller => controller.error(new Error('disconnected')) }));
+    };
+    const r = await fetchLocalPacks(get);
+    expect(r.missing).toEqual(['cut.zip']);
+    expect(r.packs).toEqual([{ name: 'good.zip', bytes: Uint8Array.of(7) }]);
+  });
+});
+
+describe('remotePackUrl & fetchRemotePack', () => {
+  it('accepts https, same-origin http and localhost, and rejects other schemes', () => {
+    expect(remotePackUrl('https://packs.example/a/my%20pack.zip', 'https://u.github.io/oca/')).toBe('https://packs.example/a/my%20pack.zip');
+    expect(remotePackUrl('http://localhost:8080/p.zip', 'https://u.github.io/oca/')).toBe('http://localhost:8080/p.zip');
+    expect(remotePackUrl('http://evil.example/p.zip', 'https://u.github.io/oca/')).toBeNull();
+    expect(remotePackUrl('javascript:alert(1)', 'https://u.github.io/oca/')).toBeNull();
+    expect(remotePackUrl(null, 'https://u.github.io/oca/')).toBeNull();
+  });
+
+  it('fetches a remote zip with its filename and progress, or null on error', async () => {
+    const progress: unknown[] = [];
+    const ok = await fetchRemotePack(
+      async () => new Response(Uint8Array.of(4, 5), { headers: { 'Content-Length': '2' } }),
+      'https://packs.example/secret/custom-pack.zip',
+      (f, name) => progress.push([f, name]),
+    );
+    expect(ok).toEqual({ name: 'custom-pack.zip', bytes: Uint8Array.of(4, 5) });
+    expect(progress[0]).toEqual([null, 'custom-pack.zip']);
+    expect(progress[progress.length - 1]).toEqual([1, 'custom-pack.zip']);
+    expect(await fetchRemotePack(async () => new Response(null, { status: 404 }), 'https://packs.example/missing.zip')).toBeNull();
   });
 });

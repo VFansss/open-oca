@@ -143,6 +143,16 @@
               "among": "trapped"
             }
           ]
+        },
+        {
+          "label": "Keep the fox busy: she misses her next attack",
+          "effects": [
+            {
+              "type": "hold",
+              "actor": "fox",
+              "times": 1
+            }
+          ]
         }
       ]
     }

@@ -4,6 +4,7 @@
 import type { GameEvent } from '../game/director';
 import { isTeamWin, type Pack, type Text } from '../game/pack';
 import type { Translator } from '../game/i18n';
+import { categoryTokenIcon } from './attribute-chips';
 
 /** The prefix of an actor's entity id (GDD 35 rule 6). */
 const ACTOR_PREFIX = 'actor:';
@@ -79,6 +80,15 @@ export function causeLabel(cause: string, pack: Pack, read: ReadText): string | 
 }
 
 /**
+ * What an event does, in the pack's own words, for the second line of a message whose first is the
+ * short form (GDD 21 rule 7): the text of the tile landed on. Null when there is nothing to add.
+ */
+export function effectText(e: GameEvent, pack: Pack, read: ReadText): string | null {
+  const text = e.type === 'landed' ? pack.board.tiles.get(e.index)?.text : undefined;
+  return text === undefined ? null : read(text);
+}
+
+/**
  * The line shown for an event, or null when the event shows nothing by itself
  * (bookkeeping events, or ones another part of the screen already shows). `short` gives the
  * game's short form (playtest of 2026-12-15): the player, the cause, the effect, without the
@@ -118,6 +128,9 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
     case 'trapEscaped': return t('event_trap_escaped', { name: name(e.playerId), total: e.total });
     case 'reroll': return t('event_reroll', { name: name(e.playerId) });
     case 'actorPresence': return e.fired ? t('event_actor_plans', { name: actorName(pack, e.actor, read, t) }) : null;
+    // GDD 35 rule 6b: an enemy of the cards says it under its life, and the tile that holds it has its text.
+    case 'actorHeld': return pack.rules.win.type === 'defeat' ? null : t('event_actor_held', { name: actorName(pack, e.actor, read, t) });
+    case 'actorMissed': return t('event_actor_missed', { name: actorName(pack, e.actor, read, t) });
     // GDD 36 rule 10: the blow in numbers; the enemy's life and the fury spent on it are the same news.
     case 'strike': return t(e.fury ? 'event_strike_fury' : 'event_strike', {
       name: name(e.playerId), damage: tr.t(e.damage === 1 ? 'strike_damage_one' : 'strike_damage', { n: e.damage }),
@@ -130,12 +143,20 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
       const label = card?.cards ? card.options?.[e.option]?.label : undefined;
       return label === undefined ? null : t('event_chose', { name: name(e.playerId), label: read(label) });
     }
-    case 'attribute':
+    case 'attribute': {
       if (e.cause === 'strike' || e.cause === 'fury') return null;
       // A hidden attribute (the quiz's laps, GDD 34 rule 4) has no line of its own.
-      return e.applied === 0 || pack.attributes.get(e.attribute)?.visible === false ? null : t('event_attribute', {
-        name: name(e.entity), delta: signed(e.applied), label: attributeLabel(pack, e.attribute, read).toLowerCase(),
-      });
+      const def = pack.attributes.get(e.attribute);
+      if (def?.visible === false) return null;
+      const label = attributeLabel(pack, e.attribute, read).toLowerCase();
+      if (e.applied === 0) {
+        if (e.requested < 0 && def?.min !== undefined && e.value <= def.min) {
+          return t('event_attribute_at_min', { name: name(e.entity), label, value: e.value });
+        }
+        return null;
+      }
+      return t('event_attribute', { name: name(e.entity), delta: signed(e.applied), label });
+    }
     case 'trapReleased': return t(e.reason === 'effect' ? 'event_released_effect' : 'event_released_alone', { name: name(e.playerId) });
     case 'kicked': return t('event_kicked', { name: name(e.playerId) });
     case 'joined': return t('event_joined', { name: e.name });
@@ -154,7 +175,8 @@ export function describe(e: GameEvent, nameOf: NameOf, pack: Pack, tr: Translato
       return t(key, { name: name(e.playerId), category });
     }
     case 'lapped': return t('event_lapped', { name: name(e.playerId), laps: e.laps });
-    case 'questionSkipped': return t('event_question_skipped', { name: name(e.subject), category: categoryName(pack, e.category, read) });
+    case 'questionSkipped': return t(categoryTokenIcon(pack, e.category) === 'car' ? 'event_question_skipped_car' : 'event_question_skipped',
+      { name: name(e.subject), category: categoryName(pack, e.category, read) });
     case 'deckReshuffled': return t('event_deck_reshuffled', { category: categoryName(pack, e.category, read) });
     case 'chainStopped': return t('event_chain_stopped', { name: name(e.playerId) });
     // A team match ends on its team result, not on a winner (GDD 35 rule 18).

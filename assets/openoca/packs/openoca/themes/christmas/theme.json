@@ -169,62 +169,61 @@
         "text": "You get stuck in the chimney: you get out with an even number, or when another player falls in and frees you."
       }
     },
-    "tiles": {
-      "6": {
-        "name": "The sledding run",
-        "text": "You sled down to tile 12."
-      },
-      "8": {
-        "name": "The Christmas market",
-        "text": "You sell your cookies at the Christmas market: +50 nougats."
-      },
-      "11": {
-        "name": "The snowy slope",
-        "text": "The road goes downhill: forward 3."
-      },
-      "16": {
-        "name": "The frozen puddle",
-        "text": "You slip on the ice: back 3."
-      },
-      "19": {
-        "name": "The hot chocolate",
-        "text": "You stop for a hot chocolate: skip a turn."
-      },
-      "22": {
-        "name": "The cable car",
-        "text": "You pay for the cable car ticket: -30 nougats."
-      },
-      "34": {
-        "name": "The gift",
-        "text": "An elf leaves you 20 nougats."
-      },
-      "38": {
-        "name": "The avalanche",
-        "text": "An avalanche pushes you back 1-4 tiles."
-      },
-      "42": {
-        "name": "The ice maze",
-        "text": "You get lost in the ice maze and go back to tile 39."
-      },
-      "47": {
-        "name": "The North wind",
-        "text": "The wind pushes you forward 1-3 tiles."
-      },
-      "49": {
-        "name": "The Grinch",
-        "text": "The Grinch steals 40 nougats from you."
-      },
-      "52": {
-        "name": "The elves' cottage",
-        "text": "The elves put you to wrapping presents: skip a turn."
-      },
-      "58": {
-        "name": "The coal",
-        "text": "There is coal in your stocking: back to the start."
-      }
-    },
     "boards": {
-      "sprint-40": {}
+      "classic-63": {
+        "6": {
+          "name": "The sledding run",
+          "text": "You sled down to tile 12."
+        },
+        "8": {
+          "name": "The Christmas market",
+          "text": "You sell your cookies at the Christmas market: +50 nougats."
+        },
+        "11": {
+          "name": "The snowy slope",
+          "text": "The road goes downhill: forward 3."
+        },
+        "16": {
+          "name": "The frozen puddle",
+          "text": "You slip on the ice: back 3."
+        },
+        "19": {
+          "name": "The hot chocolate",
+          "text": "You stop for a hot chocolate: skip a turn."
+        },
+        "22": {
+          "name": "The cable car",
+          "text": "You pay for the cable car ticket: -30 nougats."
+        },
+        "34": {
+          "name": "The gift",
+          "text": "An elf leaves you 20 nougats."
+        },
+        "38": {
+          "name": "The avalanche",
+          "text": "An avalanche pushes you back 1-4 tiles."
+        },
+        "42": {
+          "name": "The ice maze",
+          "text": "You get lost in the ice maze and go back to tile 39."
+        },
+        "47": {
+          "name": "The North wind",
+          "text": "The wind pushes you forward 1-3 tiles."
+        },
+        "49": {
+          "name": "The Grinch",
+          "text": "The Grinch steals 40 nougats from you."
+        },
+        "52": {
+          "name": "The elves' cottage",
+          "text": "The elves put you to wrapping presents: skip a turn."
+        },
+        "58": {
+          "name": "The coal",
+          "text": "There is coal in your stocking: back to the start."
+        }
+      }
     },
     "attributes": {
       "money": {
@@ -239,7 +238,7 @@
     "order": "sequence",
     "tracks": [
       {
-        "file": "music/deck-the-halls.ogg",
+        "file": "music/deck-the-halls.mp3",
         "title": "Deck the Halls (Christmas Song)",
         "artist": "Dizzy Crow",
         "license": "CC-BY 4.0",

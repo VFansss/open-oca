@@ -141,7 +141,8 @@ catalogo del motore (`meadow` prato, `city` città al neon, `deadwood` bosco
 morto, `sakura` ciliegi e lanterne, `asteroids` campo di asteroidi con stelle e
 pianeta, `christmas` abeti innevati con le lucine e la stella in cima, regali e
 pupazzi di neve, 2026-12-12; dal 2026-12-21 `marina` il mare con pontili, barche a vela e
-yacht, salvagenti, boe e un faro, `downtown` una città d'affari con la circonvallazione,
+yacht, salvagenti, boe e un faro (barche all'ancora e boe solo sull'acqua libera, mai
+sopra un pontile o un'altra barca, 2026-12-28), `downtown` una città d'affari con la circonvallazione,
 semafori, lampioni, parcheggi con le auto (mai una dentro l'altra o dentro un palazzo) e grattacieli sempre più alti verso l'esterno,
 `mountains` una città d'inverno senza neve, con palazzi signorili di pietra e tetti di
 coppi, la strada con le rotonde, pini e alberi spogli e le montagne che chiudono
@@ -181,8 +182,11 @@ non è la casella 8 dello sprint. `boards.<id del tabellone>` (il nome del file 
 se c'è, prende il posto di `tiles` su quel tabellone; `"boards": { "sprint-40": {} }`
 vuol dire "su questo tabellone nessun nome per numero, solo quelli per tipo".
 Un tabellone che il pack non ha è `theme_text_unknown`; ogni numero si controlla
-sul tabellone a cui appartiene. I temi di openoca hanno `sprint-40` vuoto: i nomi
-a tema delle caselle dello sprint sono un lavoro di scrittura ancora da fare.
+sul tabellone a cui appartiene. **Un pack con più tabelloni non usa `tiles`**, ma
+`boards`: `tiles` vale su ogni tabellone senza una voce sua, anche su quelli
+aggiunti dopo. I temi di openoca hanno solo `boards.classic-63` (fino al 2026-12-28
+usavano `tiles`, e nel quiz e nella tana la casella 22 diceva "Paghi il pedaggio");
+sugli altri tabelloni cambia solo il nome del tipo di casella.
 
 **13. Musica** (`music`, facoltativa, 2026-12-07). La colonna sonora del tema:
 tracce in `themes/<id>/music/`, ordine `sequence` o `shuffle`, e i crediti di

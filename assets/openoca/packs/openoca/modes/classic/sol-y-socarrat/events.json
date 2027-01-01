@@ -1,0 +1,434 @@
+{
+  "events": [
+    {
+      "id": "wishing-well",
+      "title": {
+        "en": "The icy fountain",
+        "it": "La fontana gelata"
+      },
+      "text": {
+        "en": "Drop in 10 coins for a cooling splash and a shortcut.",
+        "it": "Con 10 monete ti rinfreschi alla fontana e prendi una scorciatoia."
+      },
+      "options": [
+        {
+          "en": "Cool off (-10, forward 2)",
+          "it": "Rinfrescati (-10, avanti di 2)"
+        },
+        {
+          "en": "Keep going",
+          "it": "Prosegui"
+        }
+      ]
+    },
+    {
+      "id": "peddler",
+      "title": {
+        "en": "Seats in the shade",
+        "it": "Posti all’ombra"
+      },
+      "text": {
+        "en": "The terrace keeper sells a pass through the shady arcades for 40 coins.",
+        "it": "Il barista vende un pass per i portici all’ombra a 40 monete."
+      },
+      "options": [
+        {
+          "en": "Buy a pass (-40, forward 4)",
+          "it": "Compra il pass (-40, avanti di 4)"
+        },
+        {
+          "en": "No, thanks",
+          "it": "No, grazie"
+        }
+      ]
+    },
+    {
+      "id": "sudden-rain",
+      "title": {
+        "en": "High noon",
+        "it": "Mezzogiorno di fuoco"
+      },
+      "text": {
+        "en": "The stones feel like a hot pan. Cool down in the shade and skip a turn.",
+        "it": "La piazza è una padella rovente. Ti ripari all’ombra e salti un turno."
+      }
+    },
+    {
+      "id": "lost-purse",
+      "title": {
+        "en": "The secret of socarrat",
+        "it": "Il segreto del socarrat"
+      },
+      "text": {
+        "en": "Your crispy paella crust wins the cook-off: collect 30 coins.",
+        "it": "La crosticina della tua paella vince la gara: incassi 30 monete."
+      }
+    },
+    {
+      "id": "innkeeper-bet",
+      "title": {
+        "en": "Sangria on the house",
+        "it": "Sangria offerta"
+      },
+      "text": {
+        "en": "The host bets you 20 coins that you won’t dare roll again.",
+        "it": "L’oste scommette 20 monete che non avrai il coraggio di rilanciare."
+      },
+      "options": [
+        {
+          "en": "Take the bet (-20, roll again)",
+          "it": "Accetta (-20, ritira il dado)"
+        },
+        {
+          "en": "Decline",
+          "it": "Rifiuta"
+        }
+      ]
+    },
+    {
+      "id": "broken-bridge",
+      "title": {
+        "en": "Scorching flagstones",
+        "it": "Lastricato rovente"
+      },
+      "text": {
+        "en": "The pavement is too hot to cross. Back 3 tiles.",
+        "it": "Il lastricato scotta. Torna indietro di 3 caselle."
+      }
+    },
+    {
+      "id": "village-feast",
+      "title": {
+        "en": "Paella for the plaza",
+        "it": "Paella in piazza"
+      },
+      "text": {
+        "en": "Every player gets 20 coins for helping at the communal paella.",
+        "it": "La paella si cucina in piazza. Tutti danno una mano e ricevono 20 monete."
+      }
+    },
+    {
+      "id": "goose-tax",
+      "title": {
+        "en": "No room at the terrace",
+        "it": "Terrazza al completo"
+      },
+      "text": {
+        "en": "The last tables in the shade cost everyone 15 coins.",
+        "it": "Gli ultimi tavoli all’ombra costano 15 monete a testa."
+      }
+    },
+    {
+      "id": "forest-shortcut",
+      "title": {
+        "en": "Through the orange grove",
+        "it": "Tra gli aranci"
+      },
+      "text": {
+        "en": "The gardener offers a shortcut through the orange grove for 25 coins.",
+        "it": "Il giardiniere ti fa passare tra gli aranci per 25 monete."
+      },
+      "options": [
+        {
+          "en": "Take the shortcut (-25, forward 5)",
+          "it": "Prendi la scorciatoia (-25, avanti di 5)"
+        },
+        {
+          "en": "Go around",
+          "it": "Fai il giro"
+        }
+      ]
+    },
+    {
+      "id": "tailwind",
+      "title": {
+        "en": "A breeze at last",
+        "it": "Finalmente un filo d’aria"
+      },
+      "text": {
+        "en": "You catch a breeze in the arcade. Roll again.",
+        "it": "Sotto i portici tira un filo d’aria. Ritira il dado."
+      }
+    },
+    {
+      "id": "guard-dog",
+      "title": {
+        "en": "The goose on guard",
+        "it": "L’oca di guardia"
+      },
+      "text": {
+        "en": "A goose snaps its fan shut at the patio gate.",
+        "it": "Un’oca chiude di scatto il ventaglio davanti al cancello del patio."
+      },
+      "options": [
+        {
+          "en": "Back away (back 2)",
+          "it": "Fai marcia indietro (indietro di 2)"
+        },
+        {
+          "en": "Pay the keeper (-20)",
+          "it": "Paga il custode (-20)"
+        }
+      ]
+    },
+    {
+      "id": "fortune-teller",
+      "title": {
+        "en": "A lucky orange",
+        "it": "Un’arancia portafortuna"
+      },
+      "text": {
+        "en": "A market vendor swears an orange will change your luck for 10 coins.",
+        "it": "Al mercato ti vendono per 10 monete un’arancia che promette di cambiare la tua fortuna."
+      },
+      "options": [
+        {
+          "en": "Buy it (-10, roll again)",
+          "it": "Comprala (-10, ritira il dado)"
+        },
+        {
+          "en": "Walk away",
+          "it": "Lascia perdere"
+        }
+      ]
+    },
+    {
+      "id": "buried-treasure",
+      "title": {
+        "en": "Under the azulejo",
+        "it": "Sotto l’azulejo"
+      },
+      "text": {
+        "en": "A loose painted tile hides 50 coins.",
+        "it": "Sotto una mattonella dipinta si nascondono 50 monete."
+      }
+    },
+    {
+      "id": "worn-shoes",
+      "title": {
+        "en": "Siesta",
+        "it": "Siesta"
+      },
+      "text": {
+        "en": "Even your sandals need a break. Skip a turn.",
+        "it": "Anche i sandali hanno bisogno di riposo. Salti un turno."
+      }
+    },
+    {
+      "id": "passing-cart",
+      "title": {
+        "en": "The ice cart",
+        "it": "Il carretto del ghiaccio"
+      },
+      "text": {
+        "en": "Pay 10 coins to hitch a ride on the ice cart.",
+        "it": "Con 10 monete il carretto del ghiaccio ti dà un passaggio."
+      },
+      "options": [
+        {
+          "en": "Hop on (-10, forward 3)",
+          "it": "Sali (-10, avanti di 3)"
+        },
+        {
+          "en": "Walk",
+          "it": "Vai a piedi"
+        }
+      ]
+    },
+    {
+      "id": "toll-keeper",
+      "title": {
+        "en": "The broken jug",
+        "it": "La caraffa rotta"
+      },
+      "text": {
+        "en": "You break the sangria jug. A new one costs 25 coins.",
+        "it": "Rompi la caraffa della sangria. Sostituirla costa 25 monete."
+      }
+    },
+    {
+      "id": "last-spoon-of-socarrat",
+      "target": "current",
+      "title": {
+        "en": "The last spoon of socarrat",
+        "it": "L’ultimo cucchiaio di socarrat"
+      },
+      "text": {
+        "en": "The cook pays anyone willing to scrape the big paella pan. The rest of the party is already moving on.",
+        "it": "Il cuoco paga chi raschia il fondo della padella. Il resto della festa si è già messo in marcia."
+      },
+      "options": [
+        {
+          "label": {
+            "en": "Scrape the pan (+20 coins, back 1)",
+            "it": "Raschia la padella (+20 monete, indietro di 1)"
+          },
+          "effects": [
+            {
+              "type": "attribute",
+              "attribute": "money",
+              "delta": 20
+            },
+            {
+              "type": "move",
+              "by": -1
+            }
+          ]
+        },
+        {
+          "label": {
+            "en": "Catch up (forward 2)",
+            "it": "Raggiungi la festa (avanti di 2)"
+          },
+          "effects": [
+            {
+              "type": "move",
+              "by": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sangria-ice-run",
+      "target": "current",
+      "title": {
+        "en": "Ice for the sangria",
+        "it": "Ghiaccio per la sangria"
+      },
+      "text": {
+        "en": "The ice seller is about to leave. You can pay to ride along or take a break in the shade.",
+        "it": "Il venditore di ghiaccio sta per partire. Puoi pagargli un passaggio o fermarti all’ombra."
+      },
+      "options": [
+        {
+          "label": {
+            "en": "Pay for a ride (-15 coins, forward 3)",
+            "it": "Paga il passaggio (-15 monete, avanti di 3)"
+          },
+          "effects": [
+            {
+              "type": "attribute",
+              "attribute": "money",
+              "delta": -15
+            },
+            {
+              "type": "move",
+              "by": 3
+            }
+          ]
+        },
+        {
+          "label": {
+            "en": "Wait in the shade",
+            "it": "Aspetta all’ombra"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ],
+  "director": [
+    {
+      "id": "lucky-find",
+      "title": {
+        "en": "The saffron harvest",
+        "it": "La raccolta dello zafferano"
+      },
+      "text": {
+        "en": "The harvest is generous: 20 coins each.",
+        "it": "Il raccolto è abbondante: 20 monete a testa."
+      }
+    },
+    {
+      "id": "headwind",
+      "title": {
+        "en": "The heat wave",
+        "it": "L’ondata di caldo"
+      },
+      "text": {
+        "en": "The heat drives everyone back 2 tiles.",
+        "it": "Il caldo rispedisce tutti indietro di 2 caselle."
+      }
+    },
+    {
+      "id": "market-day",
+      "title": {
+        "en": "Market under the arcades",
+        "it": "Mercato sotto i portici"
+      },
+      "text": {
+        "en": "Business is brisk in the shade: 10 coins each.",
+        "it": "Gli affari sotto i portici vanno bene: 10 monete a testa."
+      }
+    },
+    {
+      "id": "stroke-of-luck",
+      "title": {
+        "en": "Sweet oranges",
+        "it": "Arance dolcissime"
+      },
+      "text": {
+        "en": "The orange seller shares the takings: 15 coins each.",
+        "it": "Il venditore di arance divide l’incasso: 15 monete a testa."
+      }
+    },
+    {
+      "id": "chicken-thief",
+      "title": {
+        "en": "The last bag of ice",
+        "it": "L’ultimo sacco di ghiaccio"
+      },
+      "text": {
+        "en": "Ice is sold out everywhere else: everyone pays 20 coins.",
+        "it": "Il ghiaccio è finito ovunque: tutti pagano 20 monete."
+      }
+    },
+    {
+      "id": "carriage-ride",
+      "title": {
+        "en": "The evening procession",
+        "it": "La sfilata della sera"
+      },
+      "text": {
+        "en": "The procession carries everyone forward 2 tiles.",
+        "it": "La sfilata porta tutti avanti di 2 caselle."
+      }
+    },
+    {
+      "id": "director-toast",
+      "title": {
+        "en": "A toast at sunset",
+        "it": "Brindisi al tramonto"
+      },
+      "text": {
+        "en": "Raise a glass of sangria: 5 coins each.",
+        "it": "Si brinda con la sangria: 5 monete a testa."
+      }
+    },
+    {
+      "id": "pothole",
+      "title": {
+        "en": "The loose azulejo",
+        "it": "L’azulejo traballante"
+      },
+      "text": {
+        "en": "A loose tile trips everyone. Back 1 tile.",
+        "it": "Una mattonella traballante fa inciampare tutti: indietro di 1 casella."
+      }
+    }
+  ],
+  "bankruptcy": [
+    {
+      "id": "bankrupt",
+      "title": {
+        "en": "An empty tab",
+        "it": "Il conto in sospeso"
+      },
+      "text": {
+        "en": "Start over with 100 coins.",
+        "it": "Riparti da zero con 100 monete."
+      }
+    }
+  ]
+}

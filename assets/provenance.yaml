@@ -34,211 +34,770 @@
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
-- path: assets/openoca/packs/openoca/themes/japan/music/orient-peace-valley.ogg
+- path: assets/openoca/packs/openoca/themes/japan/music/orient-peace-valley.mp3
   origin: cc0
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/orien1_0.ogg"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/orien1_0.ogg; ffmpeg 9.1 volume=+9.8dB, libmp3lame -q:a 6 (from -25.8 to -16.0 LUFS)"
   source: {vendor: "Tozan", product: "Orient Peace Valley", url: "https://opengameart.org/content/orient-peace-valley"}
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
-- path: assets/openoca/packs/openoca/themes/christmas/music/deck-the-halls.ogg
+- path: assets/openoca/packs/openoca/themes/christmas/music/deck-the-halls.mp3
   origin: licensed
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/Deck%20the%20Halls_0.ogg; ffmpeg 9.1 libmp3lame -q:a 7 (-15.9 LUFS, unchanged level)"
   source: {vendor: "Dizzy Crow", product: "Deck the Halls (Christmas Song)", url: "https://opengameart.org/content/deck-the-halls-christmas-song-203"}
   licence: {id: CC-BY-4.0}
   date: 2026-12-12
   ships: true
-- path: assets/openoca/packs/openoca/themes/space/music/weltherrscher-theme-1.ogg
+- path: assets/openoca/packs/openoca/themes/space/music/weltherrscher-theme-1.mp3
   origin: cc0
-  tool: "the .ogg of https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip (the LMMS project left out)"
+  tool: "the .ogg of https://opengameart.org/sites/default/files/WeltHerrschererTheme1.zip (the LMMS project left out); ffmpeg 9.1 libmp3lame -q:a 7 (-16.3 LUFS, unchanged level)"
   source: {vendor: "yd (YD)", product: "Weltherrscher Theme 1", url: "https://opengameart.org/content/weltherrscher"}
   licence: {id: CC0-1.0}
   date: 2026-12-07
   ships: true
 # The soundtrack of Marina, Downtown and Mountain city (2026-12-21): licences read on each page and,
 # for Market on the Sea, in the EULA inside the original zip. Re-encoded to stay in the 15 MB build.
-- path: assets/openoca/packs/openoca/themes/marina/music/market-on-the-sea.ogg
+- path: assets/openoca/packs/openoca/themes/marina/music/market-on-the-sea.mp3
   origin: licensed
-  tool: "\"Market on the Sea - MP3.mp3\" from https://opengameart.org/sites/default/files/market_on_the_sea_mp3.zip; ffmpeg 9.1 libvorbis -q:a 0, tags dropped (-16.1 LUFS, unchanged level)"
+  tool: "\"Market on the Sea - MP3.mp3\" from https://opengameart.org/sites/default/files/market_on_the_sea_mp3.zip; ffmpeg 9.1 libmp3lame -q:a 7 (-16.1 LUFS, unchanged level)"
   source: {vendor: "Jonathan Shaw (www.jshaw.co.uk)", product: "Market on the Sea (RPG Orchestral Essentials)", url: "https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music"}
   licence: {id: CC-BY-3.0}
   date: 2026-12-21
   ships: true
-- path: assets/openoca/packs/openoca/themes/downtown/music/urban-theme.ogg
+- path: assets/openoca/packs/openoca/themes/downtown/music/urban-theme.mp3
   origin: cc0
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/urban_theme_bpm115_0.ogg; ffmpeg 9.1 volume=-4.0dB, libvorbis -q:a 0 (from -12.0 to -16.0 LUFS)"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/urban_theme_bpm115_0.ogg; ffmpeg 9.1 volume=-4.0dB, libmp3lame -q:a 7 (from -12.0 to -16.0 LUFS)"
   source: {vendor: "MintoDog", product: "Urban Theme", url: "https://opengameart.org/content/urban-theme"}
   licence: {id: CC0-1.0}
   date: 2026-12-21
   ships: true
-- path: assets/openoca/packs/openoca/themes/mountain/music/mountain-peak.ogg
+- path: assets/openoca/packs/openoca/themes/mountain/music/mountain-peak.mp3
   origin: licensed
-  tool: "downloaded with curl from https://opengameart.org/sites/default/files/mountain_peak_0.mp3; ffmpeg 9.1 volume=-5.2dB, libvorbis -q:a 0 (from -10.8 to -16.0 LUFS)"
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/mountain_peak_0.mp3; ffmpeg 9.1 volume=-5.2dB, libmp3lame -q:a 7 (from -10.8 to -16.0 LUFS)"
   source: {vendor: "tcarisland", product: "Mountain Peak (The Nine Lives of Er The Cat)", url: "https://opengameart.org/content/mountain-peak"}
   licence: {id: CC-BY-4.0}
   date: 2026-12-21
   ships: true
+- path: assets/openoca/packs/openoca/themes/sol-y-socarrat/goose.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/packs/openoca/themes/sol-y-socarrat/music/omw-to-beat-the-big-bad.mp3
+  origin: cc0
+  tool: "downloaded with curl from https://opengameart.org/sites/default/files/omw-to-beat-the-big-badmix_0.ogg; trimmed 2.060s–234.048s (50ms wrap-around crossfade on exact phrase repeat for seamless loop), ffmpeg 9.1 -ar 48000 volume=+1.9dB + alimiter (-1 dBTP, level=disabled), libmp3lame -q:a 7 (to -16.1 LUFS)"
+  source: {vendor: "glitchart (Fupi, outer123, Santiago Sánchez)", product: "OMW to beat the big bad (Fupi vs Outer123 vs Santiago Sánchez)", url: "https://opengameart.org/content/omw-to-beat-the-big-bad-fupi-vs-outer123-vs-santiago-s%C3%A1nchez"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+# The main menu's lettering (design/art/art-bible.md, section 7): the variable font's Latin subset, as
+# published in @fontsource-variable/nunito 5.3.1 (files/nunito-latin-wght-normal.woff2); licence text beside it.
+- path: assets/openoca/fonts/nunito-latin.woff2
+  origin: open-licence
+  tool: "nunito-latin-wght-normal.woff2 of the npm package @fontsource-variable/nunito 5.3.1, unchanged"
+  source: {vendor: "The Nunito Project Authors", product: "Nunito", url: "https://github.com/googlefonts/nunito"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-27
+  ships: true
+- path: assets/openoca/fonts/OFL-nunito.txt
+  origin: open-licence
+  tool: "LICENSE of the npm package @fontsource-variable/nunito 5.3.1, unchanged"
+  source: {vendor: "The Nunito Project Authors", product: "Nunito", url: "https://github.com/googlefonts/nunito"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-27
+  ships: false
 # The sound effects (design/gdd/audio.md, rule 10), all made by tools/sounds.mjs. Kenney's: CC0, read on
 # each page and in the License.txt of each zip on 2026-12-27; thanks in CREDITS.md, the README and the game.
-- path: assets/openoca/sounds/roll_1.ogg
+- path: assets/openoca/sounds/roll_1.mp3
   origin: cc0
-  tool: "die-throw-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "die-throw-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/roll_2.ogg
+- path: assets/openoca/sounds/roll_2.mp3
   origin: cc0
-  tool: "die-throw-4.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "die-throw-4.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/roll_3.ogg
+- path: assets/openoca/sounds/roll_3.mp3
   origin: cc0
-  tool: "dice-throw-3.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "dice-throw-3.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/step_1.ogg
+- path: assets/openoca/sounds/step_1.mp3
   origin: cc0
-  tool: "chip-lay-1.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "chip-lay-1.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/step_2.ogg
+- path: assets/openoca/sounds/step_2.mp3
   origin: cc0
-  tool: "chip-lay-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "chip-lay-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/step_3.ogg
+- path: assets/openoca/sounds/step_3.mp3
   origin: cc0
-  tool: "chip-lay-3.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "chip-lay-3.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/card.ogg
+- path: assets/openoca/sounds/card.mp3
   origin: cc0
-  tool: "card-place-1.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "card-place-1.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/gain.ogg
+- path: assets/openoca/sounds/gain.mp3
   origin: cc0
-  tool: "chips-handle-5.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "chips-handle-5.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/play_1.ogg
+- path: assets/openoca/sounds/play_1.mp3
   origin: cc0
-  tool: "card-slide-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "card-slide-2.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/play_2.ogg
+- path: assets/openoca/sounds/play_2.mp3
   origin: cc0
-  tool: "card-shove-4.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "card-shove-4.ogg of https://opengameart.org/sites/default/files/kenney_casino-audio.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Casino Audio", url: "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/land.ogg
+- path: assets/openoca/sounds/land.mp3
   origin: cc0
-  tool: "select_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "select_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/lose.ogg
+- path: assets/openoca/sounds/lose.mp3
   origin: cc0
-  tool: "minimize_006.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "minimize_006.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/ask.ogg
+- path: assets/openoca/sounds/ask.mp3
   origin: cc0
-  tool: "question_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "question_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/right.ogg
+- path: assets/openoca/sounds/right.mp3
   origin: cc0
-  tool: "confirmation_002.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "confirmation_002.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/wrong.ogg
+- path: assets/openoca/sounds/wrong.mp3
   origin: cc0
-  tool: "error_006.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "error_006.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/button.ogg
+- path: assets/openoca/sounds/button.mp3
   origin: cc0
-  tool: "click_001.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "click_001.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/join.ogg
+- path: assets/openoca/sounds/join.mp3
   origin: cc0
-  tool: "maximize_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libvorbis -q:a 2"
+  tool: "maximize_003.ogg of https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip; tools/sounds.mjs: mono, common loudness, libmp3lame -q:a 5"
   source: {vendor: "Kenney (kenney.nl)", product: "Interface Sounds", url: "https://opengameart.org/content/interface-sounds"}
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
 # Drawn in code, by the same script.
-- path: assets/openoca/sounds/start.ogg
+- path: assets/openoca/sounds/start.mp3
   origin: code
   tool: "tools/sounds.mjs"
   model: "claude-opus-5-6"
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/hit.ogg
+- path: assets/openoca/sounds/hit.mp3
   origin: code
   tool: "tools/sounds.mjs"
   model: "claude-opus-5-6"
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/fury.ogg
+- path: assets/openoca/sounds/fury.mp3
   origin: code
   tool: "tools/sounds.mjs"
   model: "claude-opus-5-6"
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/arrive.ogg
+- path: assets/openoca/sounds/arrive.mp3
   origin: code
   tool: "tools/sounds.mjs"
   model: "claude-opus-5-6"
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/win.ogg
+- path: assets/openoca/sounds/win.mp3
   origin: code
   tool: "tools/sounds.mjs"
   model: "claude-opus-5-6"
   licence: {id: CC0-1.0}
   date: 2026-12-27
   ships: true
-- path: assets/openoca/sounds/defeat.ogg
+- path: assets/openoca/sounds/defeat.mp3
   origin: code
   tool: "tools/sounds.mjs"
   model: "claude-opus-5-6"
   licence: {id: CC0-1.0}
   date: 2026-12-27
+  ships: true
+
+# Detailed board miniatures (Meshy T3 Preview + Meshy N1, optimized WebP GLB + pawn tint masks).
+- path: assets/openoca/miniatures/arrow.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/brambles.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/cards.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/chance.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/coins.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-asteroids.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-city.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-deadwood.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-meadow.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-mountains.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-patio.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/decor-sakura.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/fox.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/goose.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-sol-y-socarrat.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/lucky_die.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/maze.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-0-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-0.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-0.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-1-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-1.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-1.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-2-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-2.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-2.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-3-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-3.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-3.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-4-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-4.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-4.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-5-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-5.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-5.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/prison.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/skull.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/well.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+
+- path: assets/openoca/miniatures/pawn-6.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-6-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-6.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-7.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy T3 Preview with Meshy N1
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/pawn-7-mask.png
+  origin: code
+  tool: "tint mask generated for detailed pawn pawn-7.glb"
+  licence: {id: CC0-1.0}
+  date: 2026-12-28
+  ships: true
+
+# Themed finish, inn, and bridge miniatures (Meshy 7.5 + Meshy 7, optimized WebP GLB).
+- path: assets/openoca/miniatures/finish-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-japan.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-sol-y-socarrat.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/finish-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/inn-space.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-christmas.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-cyberpunk.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-fantasy.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-marina.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-sol-y-socarrat.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-downtown.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: true
+- path: assets/openoca/miniatures/bridge-mountain.glb
+  origin: ai
+  tool: Meshy
+  model: Meshy 7.5 with Meshy 7
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
   ships: true

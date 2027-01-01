@@ -26,8 +26,8 @@ async function open(page: Page, query: string, settings: Record<string, unknown>
 /** From the main menu to the lobby of a Mode, with the Ruleset named. */
 async function toLobby(page: Page, mode: string, ruleset: string): Promise<void> {
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: mode }).click();
-  await page.locator('.picker .pill.ruleset', { hasText: ruleset }).first().click();
+  await page.locator('.picker .pick-mode', { hasText: mode }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: ruleset }).first().click();
   await page.locator('.picker .next').click();
   await expect(page.locator('.lobby')).toBeVisible();
 }

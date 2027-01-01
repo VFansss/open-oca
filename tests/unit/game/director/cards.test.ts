@@ -105,6 +105,49 @@ describe('the fury (GDD 36 rule 7)', () => {
   });
 });
 
+describe('a held actor (GDD 35 rule 6b)', () => {
+  const ROUNDS = 5;
+  /** How many times the fox attacks in each round of three players who walk 1 a turn, but `seat` in round 2, who walks 5 onto a tile that holds her `times` moves. */
+  const attacks = (seat: number | null, times = 1): { d: Director; heard: number[] } => {
+    let face = 1;
+    const d = play(cardPack({ hunts: true, life: 900, length: 60, rest: 0, tiles: { 6: [{ type: 'hold', actor: 'fox', times }] } }), 3, () => die(face));
+    const round = (): number => d.log.at(-1)!.round;
+    while (round() <= ROUNDS) {
+      face = round() === 2 && seat !== null && d.actor!.id === seats(3)[seat].id ? 5 : 1;
+      turn(d, PECK);
+    }
+    const heard = new Array<number>(ROUNDS).fill(0);
+    for (const e of of(d, 'eventShown')) if (e.eventId === 'growl' && e.round <= ROUNDS) heard[e.round - 1]++;
+    return { d, heard };
+  };
+
+  it('attacks every round from the second when nobody holds her', () => {
+    expect(attacks(null).heard).toEqual([0, 1, 1, 1, 1]);
+  });
+
+  it('held by the first player, the attack already planned for the round falls', () => {
+    const { d, heard } = attacks(0);
+    expect(heard).toEqual([0, 0, 1, 1, 1]);
+    expect(of(d, 'actorHeld')).toMatchObject([{ round: 2, actor: 'fox', left: 1 }]);
+    expect(of(d, 'actorMissed')).toMatchObject([{ round: 2, actor: 'fox', left: 0 }]);
+  });
+
+  it.each([1, 2])('held by player %i after her attack, she misses the whole next round', seat => {
+    const { d, heard } = attacks(seat);
+    expect(heard).toEqual([0, 1, 0, 1, 1]);
+    expect(of(d, 'actorMissed')).toMatchObject([{ round: 3, actor: 'fox', left: 0 }]);
+  });
+
+  it('two moves missed: the planned one, then the next', () => {
+    expect(attacks(0, 2).heard).toEqual([0, 0, 0, 1, 1]);
+  });
+
+  it('the missed move is drawn all the same, so the luck of the match does not change (ADR-0015)', () => {
+    const drawn = (seat: number | null): number => of(attacks(seat).d, 'eventDrawn').filter(e => e.group === 'hunt' && e.round <= ROUNDS).length;
+    expect(drawn(0)).toBe(drawn(null));
+  });
+});
+
 describe('the enemy down, or somebody home (GDD 36 rule 1)', () => {
   it('the team wins when the enemy falls', () => {
     const d = play(cardPack({ life: 5 }), 2, scriptedRng([0, die(5)]));

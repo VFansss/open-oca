@@ -37,11 +37,14 @@ export interface FanView {
 
 /** The enemy and the danger, over the table (GDD 36 rule 11). */
 export interface EnemyView {
+  readonly portrait?: string;
   readonly name: string;
   readonly icon: string;
   readonly color: string;
   readonly value: number;
   readonly max: number;
+  /** It misses its next move (GDD 35 rule 6b). */
+  readonly held: boolean;
   /** The player nearest the end: their name (null while all are at the start), tile and the last tile. */
   readonly lead: { readonly name: string | null; readonly at: number; readonly of: number; readonly danger: boolean };
 }
@@ -62,6 +65,7 @@ export class HandView {
   private readonly table: HTMLElement;
   private readonly enemy: HTMLElement;
   private view: FanView | null = null;
+  private playedArt: CardArt | null = null;
   /** The option of the card raised, waiting for the second tap. */
   private raised: number | null = null;
   /** When a key last tapped the focused card, and when a key last clicked one: the same press never counts twice. */
@@ -166,6 +170,7 @@ export class HandView {
    */
   play(who: { readonly name: string; readonly color: string; readonly dark: string }, card: { readonly name: string; readonly art: CardArt | null } | null): void {
     const t = this.tr.t.bind(this.tr);
+    this.playedArt = card?.art ?? null;
     this.table.style.setProperty('--c', who.color);
     this.table.style.setProperty('--d', who.dark);
     this.table.classList.toggle('down', card === null);
@@ -180,7 +185,7 @@ export class HandView {
     if (!did) return;
     const t = this.tr.t.bind(this.tr);
     setHtml(did as HTMLElement, html`${fury > 1 ? html`<span class="fire">${attributeSvg('flame')}${t('strike_fury', { times: fury })}</span>` : ''}
-      <span class="dmg">${blowSvg()}${t(damage === 1 ? 'strike_damage_one' : 'strike_damage', { n: damage })}</span><span class="stp">${stepsSvg()}${steps === 0 ? t('strike_steps_none') : t(steps === 1 ? 'strike_steps_one' : 'strike_steps', { n: steps })}</span>`);
+      <span class="dmg">${blowSvg()}${t(damage === 1 ? 'strike_damage_one' : 'strike_damage', { n: damage })}</span><span class="stp">${stepsSvg(this.playedArt)}${steps === 0 ? t('strike_steps_none') : t(steps === 1 ? 'strike_steps_one' : 'strike_steps', { n: steps })}</span>`);
     did.classList.add('in');
   }
 
@@ -193,13 +198,15 @@ export class HandView {
     if (!view) { this.enemyKey = ''; return; }
     const t = this.tr.t.bind(this.tr);
     // The bars are made once and then only move, so that their width glides.
-    const made = `${view.name}|${view.icon}|${view.color}|${view.max}|${view.lead.of}`;
+    const made = `${view.name}|${view.icon}|${view.portrait ?? ''}|${view.color}|${view.max}|${view.lead.of}`;
     if (this.enemyKey !== made) {
       this.enemyKey = made;
       this.enemy.style.setProperty('--e', view.color);
-      setHtml(this.enemy, html`<div class="life" role="meter" aria-valuemin="0"><span class="ic">${groupSvg(view.icon, view.color)}</span><b>${view.name}</b><span class="gauge"><i class="lost"></i><i class="fill"></i></span><span class="n"></span></div>
-        <div class="lead" role="meter" aria-valuemin="0"><span class="ic">${flagSvg('#c0392b')}</span><b></b><span class="gauge"><i class="fill"></i></span><span class="n"></span></div>`);
+      setHtml(this.enemy, html`<div class="life" role="meter" aria-valuemin="0"><span class="ic">${groupSvg(view.icon, view.color, view.portrait)}</span><b>${view.name}</b><span class="gauge"><i class="lost"></i><i class="fill"></i></span><span class="n"></span></div>
+        <div class="lead" role="meter" aria-valuemin="0"><span class="ic">${flagSvg('#c0392b')}</span><b></b><span class="gauge"><i class="fill"></i></span><span class="n"></span></div><p class="held hidden" role="status"></p>`);
     }
+    const held = this.enemy.querySelector<HTMLElement>('.held')!;
+    if (held.classList.toggle('hidden', !view.held) === false) held.textContent = t('enemy_held');
     const value = Math.max(0, Math.min(view.max, view.value));
     this.row('.life', value, view.max, t('enemy_life', { name: view.name, value, max: view.max }));
     const lead = this.enemy.querySelector<HTMLElement>('.lead')!;
@@ -237,7 +244,7 @@ export class HandView {
   private face(c: FanCard, fury: number): SafeHtml {
     const t = this.tr.t.bind(this.tr);
     return html`${optionHint(c.option)}<b class="nm">${c.name}</b>${cardArtSvg(c.art)}
-      <span class="stats"><span class="dmg">${blowSvg()}<b>${c.damage}</b><small>${t('card_damage')}${fury > 1 ? ` ×${fury}` : ''}</small></span><span class="stp">${stepsSvg()}<b>${c.steps}</b><small>${t('card_steps')}</small></span></span>
+      <span class="stats"><span class="dmg">${blowSvg()}<b>${c.damage}</b><small>${t('card_damage')}${fury > 1 ? ` ×${fury}` : ''}</small></span><span class="stp">${stepsSvg(c.art)}<b>${c.steps}</b><small>${t('card_steps')}</small></span></span>
       ${c.wins || c.loses ? html`<span class="odds">${c.wins ? html`<i class="win">${c.wins}</i>` : ''}${c.loses ? html`<i class="lose">${c.loses}</i>` : ''}</span>` : ''}<span class="go">${t('card_play')}</span>`;
   }
 
@@ -327,6 +334,7 @@ export const HAND_CSS = `
 .enemy .lead.danger .fill { background: #d2331f; }
 .enemy .lead.danger .n { color: #b02a1c; }
 .hud[data-ui="dark"] .enemy .lead.danger .n { color: #ff9c8a; }
+.enemy .held { position: absolute; top: calc(100% - 7px); left: 10px; margin: 0; padding: 2px 10px; border-radius: 999px; background: #2f7a43; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(70,55,60,.25); }
 .enemy .life.hit { animation: hit .32s linear; }
 @keyframes hit { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
 /* The die is thrown beside the card. */

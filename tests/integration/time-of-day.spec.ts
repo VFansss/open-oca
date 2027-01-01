@@ -102,15 +102,16 @@ test('a Ruleset that fixes the clock shows it in the lobby and keeps it in the m
   // GDD 31 rule 1b: the Ruleset is chosen in the first step, its description says the hours;
   // the lobby shows only what can be changed, so no clock row.
   await page.locator('.lobby .change').click();
-  await page.locator('.picker .pill.ruleset', { hasText: 'Night run' }).click();
-  await expect(page.locator('.picker .about-ruleset p')).toContainText('19:00 to 23:30 in 12 minutes');
+  await page.locator('.picker .pick-mode', { hasText: 'Sprint' }).click();
+  await page.locator('.picker .pick-ruleset', { hasText: 'Night run' }).click();
+  await expect(page.locator('.picker .pick-ruleset.chosen')).toContainText('17:00 to 23:30 in 4 minutes');
   await page.locator('.picker .next').click();
   await expect(page.locator('.lobby .clockfixed')).toHaveCount(0);
   await expect(page.locator('.lobby .clockkind')).toHaveCount(0);
   await page.screenshot({ path: 'production/qa/evidence/lobby-clock-fixed-2026-12-13.png' });
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(4, true); });
-  expect(await time(page)).toMatchObject({ minute: 1140, period: 'dusk' });
-  await expect(page.locator('.clockchip')).toContainText('19:00');
+  expect(await time(page)).toMatchObject({ minute: 1020, period: 'day' });
+  await expect(page.locator('.clockchip')).toContainText('17:00');
   expect(errors).toEqual([]);
 });
 

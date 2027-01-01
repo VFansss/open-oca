@@ -218,27 +218,31 @@ test('a guest sees the host choice live, the start countdown explains the match,
   const seatList = (await host.locator('.lobby .players-col .seats').boundingBox())!;
   expect(present.y + present.height).toBeLessThanOrEqual(seatList.y + 1);
   // The menu's corner in the room, for the host and the guest: music, sun/moon, full screen.
-  for (const [page, panel] of [[host, '.panel.lobby'], [guest, '.panel.join']] as const) {
+  for (const [page, panel] of [[host, '.lobby > .topbar'], [guest, '.panel.join > .topbar']] as const) {
     for (const b of ['.musicbtn', '.uitoggle', '.fsbtn.corner']) await expect(page.locator(`${panel} > ${b}`)).toBeVisible();
   }
+  // Back is where the lobby has it, at the top left beside the title (GDD 31 rule 1).
+  const guestBack = (await guest.locator('.panel.join > .topbar > .back').boundingBox())!, guestTitle = (await guest.locator('.panel.join h1').boundingBox())!;
+  expect(guestBack.x + guestBack.width).toBeLessThanOrEqual(guestTitle.x);
+  expect(Math.abs(guestBack.y + guestBack.height / 2 - guestTitle.y - guestTitle.height / 2)).toBeLessThan(4);
   const before = await guest.locator('.hud').getAttribute('data-ui');
-  await guest.locator('.panel.join > .uitoggle').click();
+  await guest.locator('.panel.join > .topbar > .uitoggle').click();
   await expect(guest.locator('.hud')).not.toHaveAttribute('data-ui', before!);
-  await guest.locator('.panel.join > .uitoggle').click();
+  await guest.locator('.panel.join > .topbar > .uitoggle').click();
   await expect(guest.locator('.hud')).toHaveAttribute('data-ui', before!);
-  await host.locator('.panel.lobby > .musicbtn').click();
-  await expect(host.locator('.panel.lobby > .musicpop')).toBeVisible();
-  await host.locator('.panel.lobby > .musicbtn').click();
+  await host.locator('.lobby .musicbtn').click();
+  await expect(host.locator('.lobby .musicpop')).toBeVisible();
+  await host.locator('.lobby .musicbtn').click();
   await host.screenshot({ path: 'production/qa/evidence/online-host-share-slots-2026-12-15.png' });
 
   // The host picks another Mode and Ruleset: the guest's room shows them with their descriptions.
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'Sprint' }).click();
-  await host.locator('.picker .pill.ruleset', { hasText: 'Night run' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'Sprint' }).click();
+  await host.locator('.picker .pick-ruleset', { hasText: 'Night run' }).click();
   await host.locator('.picker .next').click();
   await expect(guest.locator('.join .explain .mode b')).toHaveText('Sprint');
   await expect(guest.locator('.join .explain .ruleset b')).toHaveText('Night run');
-  await expect(guest.locator('.join .explain .ruleset p')).toContainText('19:00');
+  await expect(guest.locator('.join .explain .ruleset p')).toContainText('17:00');
   await guest.screenshot({ path: evidence('online-guest-room-setup') });
 
   // "Play": a countdown on both screens, the match explained beside it; nothing under it moves.
@@ -789,8 +793,8 @@ test('on a phone the room over the match fits the screen, the copy buttons copy 
   // The link is copied, not shown: a note at the top says what was copied (playtest of 2026-12-14).
   await expect(host.locator('.lobby .roombar .link')).toBeHidden();
   // On a phone the title clears the corner's three buttons.
-  const title = (await host.locator('.lobby > h1').boundingBox())!;
-  const corner = await host.locator('.panel.lobby > .musicbtn, .panel.lobby > .uitoggle, .panel.lobby > .fsbtn.corner').all();
+  const title = (await host.locator('.lobby h1').boundingBox())!;
+  const corner = await host.locator('.lobby .musicbtn, .lobby .uitoggle, .lobby .fsbtn.corner').all();
   expect(corner.length).toBeGreaterThanOrEqual(2);
   for (const b of corner) {
     const box = (await b.boundingBox())!;
@@ -831,12 +835,16 @@ test('on a phone the room over the match fits the screen, the copy buttons copy 
   await host.screenshot({ path: shot('online-pause-phone') });
   await host.locator('.menu .openroom').click();
   await expect(host.locator('.room')).toBeVisible();
-  // The panel scrolls inside the screen: its title at the top, "Back to the match" reachable at the bottom.
+  // The panel scrolls inside the screen: its title and "Back to the match" stay at the top while it scrolls.
   const panel = await host.locator('.room').boundingBox();
   expect(panel!.y).toBeGreaterThanOrEqual(0);
   expect(panel!.y + panel!.height).toBeLessThanOrEqual(664);
-  await host.locator('.room .back').scrollIntoViewIfNeeded();
-  await expect(host.locator('.room .back')).toBeInViewport();
+  for (const top of [0, 9999]) {
+    await host.locator('.room').evaluate((e, y) => { e.scrollTop = y; }, top);
+    await expect(host.locator('.room .back')).toBeInViewport({ ratio: 1 });
+    expect((await host.locator('.room .back').boundingBox())!.y).toBeLessThan(panel!.y + 40);
+  }
+  await expect(host.locator('.room .back')).toHaveAccessibleName('Back to the match');
   await host.screenshot({ path: shot('online-room-phone') });
   await ctx.close();
 });
@@ -883,6 +891,22 @@ test('on a narrow phone in Italian every online screen holds what is in it, side
   await guest.locator('.join .sit[data-seat="p3"]').click();
   await expect.poll(async () => (await seatOf(host, 'p3'))?.kind, { timeout: 10_000 }).toBe('guest');
   await look(guest, 'room, seated');
+  // The way back stays at the top left while the room scrolls, as in the lobby (GDD 31 AC-33).
+  for (const top of [9999, 0]) {
+    await guest.locator('.join').evaluate((e, y) => { e.scrollTop = y; }, top);
+    await expect(guest.locator('.join .back')).toBeInViewport({ ratio: 1 });
+  }
+  await expect(guest.locator('.join .back')).toHaveAccessibleName('Indietro');
+  for (const [size, viewport] of [['narrow-phone', phone.viewport], ['handheld', { width: 854, height: 480 }], ['desktop', { width: 1440, height: 900 }]] as const) {
+    await guest.setViewportSize(viewport);
+    for (const look of ['day', 'night']) {
+      await guest.evaluate(() => window.game!.step(2, true));
+      await guest.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))); // day to night fades
+      await guest.screenshot({ path: `production/qa/evidence/online-guest-back-${size}-${look}-2026-12-28.png` });
+      await guest.locator('.join .uitoggle').click();
+    }
+  }
+  await guest.setViewportSize(phone.viewport);
   await look(host, 'host lobby, guest seated');
 
   await host.locator('.lobby .start').click();
@@ -947,7 +971,7 @@ test('the wise goose online: the same questions on both screens, the guest\'s co
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
   await host.locator('.picker .next').click();
   await expect(host.locator('.lobby .chosenrow')).toContainText('The wise goose');
 
@@ -1030,7 +1054,7 @@ test('the host pauses a quiz for everyone in the middle of a question, a friend 
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'The wise goose' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'The wise goose' }).click();
   await host.locator('.picker .next').click();
   const guest = await joinRoom(browser, link, 'Bea');
   const guestErrors = errorsOf(guest);
@@ -1218,8 +1242,8 @@ test('everyone against the fox online: a guest gives a push to a teammate, both 
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: 'Everyone against the fox' }).click();
-  await host.locator('.picker .pill.ruleset', { hasText: 'Goose for all' }).click();
+  await host.locator('.picker .pick-mode', { hasText: 'Everyone against the fox' }).click();
+  await host.locator('.picker .pick-ruleset', { hasText: 'Goose for all' }).click();
   await host.locator('.picker .next').click();
   await expect(host.locator('.lobby .chosenrow')).toContainText('Everyone against the fox');
 
@@ -1280,8 +1304,8 @@ test("the fox's den online: the guest plays its cards, their dice roll by themse
   await expect.poll(() => host.evaluate(() => typeof window.game?.step)).toBe('function');
   const link = await roomLink(host, '.lobby');
   await host.locator('.lobby .change').click();
-  await host.locator('.picker .pill.mode', { hasText: "The fox's den" }).click();
-  await host.locator('.picker .pill.ruleset', { hasText: 'Open hand' }).click();
+  await host.locator('.picker .pick-mode', { hasText: "The fox's den" }).click();
+  await host.locator('.picker .pick-ruleset', { hasText: 'Open hand' }).click();
   await host.locator('.picker .next').click();
   await expect(host.locator('.lobby .chosenrow')).toContainText("The fox's den");
 

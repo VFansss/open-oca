@@ -144,7 +144,7 @@ export function freeDressed(o: THREE.Object3D): void {
 }
 
 /** A tint mask's PNG as a texture laid on the figure's UVs like its colour texture (glTF: not flipped). */
-async function maskTexture(png: Uint8Array): Promise<THREE.Texture> {
+export async function maskTexture(png: Uint8Array): Promise<THREE.Texture> {
   const bitmap = await createImageBitmap(new Blob([png as BlobPart], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(bitmap);
   t.flipY = false;
@@ -166,10 +166,10 @@ export function packFigures(pack: Pack): Promise<(THREE.Group | null)[]> {
   if (cache) void cache.figures.then(freeFigures);
   const figures = Promise.all(pack.figures.map(async f => {
     const bytes = pack.file(f.model);
-    if (!bytes) return null;
+    if (!(bytes instanceof Uint8Array)) return null;
     try {
       const mask = f.tint && f.tintMask ? pack.file(f.tintMask) : undefined;
-      return await buildFigure(bytes, f.tint && mask ? { color: f.tint, mask: await maskTexture(mask) } : undefined);
+      return await buildFigure(bytes, f.tint && mask instanceof Uint8Array ? { color: f.tint, mask: await maskTexture(mask) } : undefined);
     } catch (err) {
       console.warn(`figure ${f.id}:`, err);
       return null;

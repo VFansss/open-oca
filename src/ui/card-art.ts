@@ -10,6 +10,20 @@ const INK = '#3a2c25', FEATHER = '#fffdf7', SHADE = '#d9cdb8', BEAK = '#e88a2a',
 /** The picture of a card; a card without an art has a plain egg. */
 export function cardArtSvg(art: CardArt | null): SafeHtml {
   switch (art) {
+    case 'pending_order': return frame(html`
+      <path d="M18 12h48l13 13v49H18z" fill="#ffe5ab" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M66 12v13h13M29 32h24m-24 10h19m-19 10h14" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="70" cy="59" r="20" fill="#d0e5ec" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M70 46v13l8 5" fill="none" stroke="${INK}" stroke-width="3.3" stroke-linecap="round"/>`);
+    case 'false_lead': return frame(html`
+      <path d="M12 61V23l38-10 38 10v38z" fill="#e0e9ce" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="m12 26 38 25 38-25M13 60l24-18m50 18L63 42" fill="none" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="71" cy="58" r="18" fill="#f3b39e" stroke="${INK}" stroke-width="2.6"/>
+      <path d="m64 51 14 14m0-14L64 65" stroke="#87392e" stroke-width="4" stroke-linecap="round"/>`);
+    case 'loss_project': return frame(html`
+      <path d="M12 71V14h76v57z" fill="#ffead0" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M24 24v35h53M24 35h53m-53 12h53" fill="none" stroke="#bca495" stroke-width="2" stroke-linecap="round"/>
+      <path d="m28 30 19 10 12-5 18 21m-13-2 13 3-1-12" fill="none" stroke="#aa3b33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
     case 'feet': return frame(html`
       <path d="M4 74 H96" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M14 74 l6 6 M34 75 l-4 7 M66 75 l5 7 M87 74 l-6 6 M50 75 v6" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
@@ -55,7 +69,11 @@ export function blowSvg(): SafeHtml {
 }
 
 /** The sign of the steps: a goose's print. */
-export function stepsSvg(): SafeHtml {
+export function stepsSvg(art?: CardArt | null): SafeHtml {
+  if (art === 'pending_order' || art === 'false_lead' || art === 'loss_project') {
+    return html`<svg viewBox="0 0 32 32" class="sign" aria-hidden="true"><path d="M3 12h14V5l12 11-12 11v-7H3z"
+      fill="#d89a4e" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  }
   return html`<svg viewBox="0 0 32 32" class="sign" aria-hidden="true"><path d="M16 29 L3 8 L10.5 11 L16 2 L21.5 11 L29 8Z" fill="${BEAK}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M16 27 V8 M15 26 L8 13 M17 26 L24 13" stroke="${BEAK_DARK}" stroke-width="1.6"/></svg>`;
 }

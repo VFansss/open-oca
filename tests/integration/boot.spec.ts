@@ -101,14 +101,18 @@ for (const [name, size, sideBySide] of [['desktop', { width: 1280, height: 720 }
     await open(page, 'manual=1&cheap=1');
     const players = (await page.locator('.lobby .players-col').boundingBox())!;
     const options = (await page.locator('.lobby .options-col').boundingBox())!;
-    const start = (await page.locator('.lobby .startrow').boundingBox())!;
     if (sideBySide) {
       expect(options.x).toBeGreaterThanOrEqual(players.x + players.width);
       expect(Math.abs(options.y - players.y)).toBeLessThan(4);
     } else {
       expect(options.y).toBeGreaterThanOrEqual(players.y + players.height);
     }
-    expect(start.y).toBeGreaterThanOrEqual(Math.max(players.y + players.height, options.y + options.height));
+    // "Play" is in view at once; at the end of the list nothing is under its bar (GDD 31 AC-33).
+    await expect(page.locator('.lobby .start')).toBeInViewport({ ratio: 1 });
+    await page.locator('.lobby').evaluate(e => { e.scrollTop = e.scrollHeight; });
+    const start = (await page.locator('.lobby .startrow').boundingBox())!;
+    const ends = await page.locator('.lobby .cols > .col:visible').evaluateAll(cs => cs.map(c => c.getBoundingClientRect().bottom));
+    expect(start.y + 1).toBeGreaterThanOrEqual(Math.max(...ends));
     await page.locator('.lobby').evaluate(e => { e.scrollTop = 0; });
     await page.screenshot({ path: `production/qa/evidence/lobby-${name}-2026-12-06.png` });
   });
@@ -254,6 +258,27 @@ test('the browser bars take the colour of the sky behind the table, light by day
   };
   const day = await bar('light'), night = await bar('dark');
   expect(lum(night)).toBeLessThan(lum(day) - 60);
+});
+
+test('the mobile bottom inset follows the selected theme and leaves the HUD above the gesture bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('open-oca.settings', JSON.stringify({ version: 1, ui_theme: 'light' })));
+  await open(page, 'manual=1&cheap=1&seed=7&ai=1&scene=lobby');
+  // Desktop Chromium's mobile viewport has no native gesture bar.
+  await page.evaluate(() => document.documentElement.style.setProperty('--game-safe-bottom', '28px'));
+  const bar = () => page.evaluate(() => {
+    const bottom = getComputedStyle(document.body, '::after');
+    return {
+      meta: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content,
+      fill: bottom.backgroundColor,
+      height: bottom.height,
+      hudBottom: innerHeight - document.querySelector('.hud')!.getBoundingClientRect().bottom,
+    };
+  });
+  await page.locator('.lobby select.theme').selectOption('sol-y-socarrat');
+  await expect.poll(bar).toEqual({ meta: '#ffd094', fill: 'rgb(255, 208, 148)', height: '28px', hudBottom: 28 });
+  await page.locator('.lobby select.theme').selectOption('marina');
+  await expect.poll(bar).toEqual({ meta: '#cfe6f0', fill: 'rgb(207, 230, 240)', height: '28px', hudBottom: 28 });
 });
 
 // Bug of 2026-12-26: a table built on the canvas of the one before took over its additive blending,
@@ -504,6 +529,66 @@ test('on a phone the event log is not shown and the messages stay on top, in the
   expect(said.some(t => /^\S+ · 🎲 \d+$/.test(t))).toBe(true);
   expect(said.filter(t => / rolls \d| moves (forward|back) /.test(t))).toEqual([]);
   await expect(page.locator('.eventlog')).toBeHidden();
+});
+
+// Playtest of 2026-12-28: the die rolled under the NOW tag. The card had its own fix (2026-12-25), the die and the messages did not.
+for (const [size, viewport] of [['307', { width: 307, height: 683 }], ['360', { width: 360, height: 740 }]] as const) {
+  test(`on a phone ${size} px wide the die is over the YOU and NOW tags (GDD 21 rule 2)`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page, 'manual=1&cheap=1&seed=5&ai=3&lang=it');
+    const top = await page.evaluate(() => {
+      const g = window.game!;
+      g.press('Enter'); g.step(1, false);
+      const die = document.querySelector<HTMLElement>('.die')!, seen: string[] = [];
+      for (let i = 0; i < 20000 && seen.length < 3; i++) {
+        if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+        (document.querySelector('.actions .act.opt') as HTMLElement | null)?.click();
+        g.step(1, false);
+        if (die.classList.contains('hidden')) continue;
+        const d = die.getBoundingClientRect();
+        for (const mark of document.querySelectorAll<HTMLElement>('.mark:not(.hidden)')) {
+          const m = mark.getBoundingClientRect();
+          const l = Math.max(d.left, m.left), r = Math.min(d.right, m.right), t = Math.max(d.top, m.top), b = Math.min(d.bottom, m.bottom);
+          if (r - l < 4 || b - t < 4) continue;
+          die.style.pointerEvents = mark.style.pointerEvents = 'auto'; // so that the page can say which is on top
+          // Both must be at the point: a rolling die is tilted, and its rectangle has empty corners.
+          const at = document.elementsFromPoint((l + r) / 2, (t + b) / 2).filter(x => x === die || x === mark);
+          if (at.length === 2) seen.push(at[0] === die ? 'die' : 'mark');
+          die.style.pointerEvents = mark.style.pointerEvents = '';
+        }
+      }
+      g.step(1, true);
+      return seen;
+    });
+    await page.screenshot({ path: `production/qa/evidence/die-over-tags-phone-${size}-2026-12-28.png` });
+    expect(top.length).toBeGreaterThan(0); // they do cross at this width
+    expect([...new Set(top)]).toEqual(['die']);
+  });
+}
+
+// Playtest of 2026-12-28: "Alex · The gull" alone did not say what the gull does.
+test('on a phone the message of a special tile says under its name what the tile does (GDD 21 rule 7)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, 'manual=1&cheap=1&seed=5&ai=1&lang=en');
+  const said = await page.evaluate(() => {
+    const g = window.game!;
+    g.press('Enter'); g.step(1, false);
+    for (let i = 0; i < 20000; i++) {
+      if ((g.state as { humanTurn: boolean }).humanTurn) g.press('Space');
+      (document.querySelector('.actions .act.opt') as HTMLElement | null)?.click();
+      g.step(1, false);
+      const effect = document.querySelector('.toast:not(.hidden) .effect');
+      if (effect) { g.step(1, true); return [document.querySelector('.toast b')!.textContent, effect.textContent]; }
+    }
+    return null;
+  });
+  expect(said).not.toBeNull();
+  expect(said![0]).toMatch(/^\S+ · \D+$/);
+  expect(said![1]!.length).toBeGreaterThan(5);
+  const box = (await page.locator('.toast').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: 'production/qa/evidence/toast-effect-phone-2026-12-28.png' });
 });
 
 // Playtest of 2026-12-15: the plain button left of the log's switch turns its lines short and back.
@@ -982,7 +1067,8 @@ test('normal shows the cards of every turn, turbo all but the AIs\', Turbo 2 onl
         const who = document.querySelector('.card:not(.hidden) .who')?.textContent ?? '';
         if (open && !wasOpen) { if (who.includes('is choosing')) choices++; else if (who.includes('Director')) director++; }
         wasOpen = open;
-        const now = document.querySelector('.toast:not(.hidden)')?.textContent ?? '';
+        const message = document.querySelector('.toast:not(.hidden)');
+        const now = (message?.querySelector('b') ?? message)?.textContent ?? ''; // without the effect of a tile, on its own line
         if (now !== toast && / · .+: /.test(now)) said++; // "Mage · The fork: Right"
         toast = now;
       }
@@ -1197,7 +1283,9 @@ async function lowContrast(page: Page): Promise<string[]> {
       if (!own || el.closest('.hidden') || el.offsetParent === null) continue;
       const st = getComputedStyle(el);
       if (st.visibility === 'hidden' || Number(st.opacity) < 1 || el.closest('.k-empty, [disabled]')) continue;
-      const fg = rgb(st.color)!, bg = bgOf(el);
+      // An outlined text (the title on the menu's lid) is read against its outline, which surrounds every letter.
+      const outline = parseFloat(st.webkitTextStrokeWidth) >= 2 ? rgb(st.webkitTextStrokeColor) : null;
+      const fg = rgb(st.color)!, bg = outline ?? bgOf(el);
       const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
       const ratio = (hi + 0.05) / (lo + 0.05);
       if (ratio < 4.5) out.push(`${el.className || el.tagName} "${el.textContent!.trim().slice(0, 20)}" ${ratio.toFixed(2)}`);
@@ -1253,11 +1341,11 @@ test('the main menu opens "Load a pack": a file column with "Choose a zip", a li
     await expect(page.locator('.mainmenu input[type=file]')).toHaveCount(0); // the menu has no file input of its own
     await page.locator('.mainmenu .toloadpack').click();
     const panel = page.locator('.loadpackpanel');
-    await expect(panel.locator('h2')).toHaveText('Load a pack');
-    await expect(panel.locator('.fromdisk h3')).toHaveText('From a file');
+    await expect(panel.locator('h1')).toHaveText('Load a pack');
+    await expect(panel.locator('.fromdisk h2')).toHaveText('From a file');
     await expect(panel.locator('.fromdisk .pickzip')).toHaveText('Choose a zip');
     await expect(panel.locator('.fromdisk input[type=file]')).toHaveCount(1);
-    await expect(panel.locator('.fromurl h3')).toHaveText('From a link (coming soon)');
+    await expect(panel.locator('.fromurl h2')).toHaveText('From a link (coming soon)');
     await expect(panel.locator('.fromurl code')).toContainText('?pack=https://');
     await expect(panel.locator('.fromurl input, .fromurl button, a')).toHaveCount(0); // the link way has nothing to use yet
     const tops = await panel.locator('.ways section').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
@@ -1320,6 +1408,32 @@ test('a pack zip loaded from "Load a pack": an invalid one shows its problems an
     return (g.state as { scene: string }).scene;
   });
   expect(scene).toBe('play');
+});
+
+test('the menu counts playable themes after a pack with a restricted theme list is loaded', async ({ page }) => {
+  const { zipSync, strToU8 } = await import('fflate');
+  const { readFileSync } = await import('node:fs');
+  const json = (v: unknown) => strToU8(JSON.stringify(v));
+  const files = {
+    'pack.json': json({
+      game_version: '0.1.0', id: 'two-themes', version: '1.0.0', name: 'Two themes',
+      license: 'CC-BY-4.0', default_language: 'en', base: { id: 'openoca', min_version: '1.0.0' },
+    }),
+    ...Object.fromEntries(['classic', 'quiz', 'coop', 'den'].map(id => [
+      `modes/${id}.json`, json({
+        ...JSON.parse(readFileSync(`assets/openoca/packs/openoca/modes/${id}.json`, 'utf8')),
+        themes: ['themes/openoca/', 'themes/japan/'],
+      }),
+    ])),
+  };
+  await open(page, 'manual=1&cheap=1&seed=7&scene=menu');
+  const facts = page.locator('.mainmenu .inside');
+  await expect(facts).toContainText('10 themes');
+  await loadZip(page, 'two-themes.zip', zipSync(files));
+  await expect(page.locator('.mainmenu .pack')).toHaveValue('two-themes');
+  await expect(facts).toContainText('2 themes');
+  await page.locator('.mainmenu .pack').selectOption('openoca');
+  await expect(facts).toContainText('10 themes');
 });
 
 test('a pack with one stick figure: seat 0 wears it on a base of its colour, the other seat keeps its archetype (GDD 13, AC-08; GDD 3, AC-12)', async ({ page }) => {
@@ -1442,7 +1556,7 @@ test('the lobby lists only the taken seats, pill and ✕ in the same places on e
   await loadZip(page, 'tinted.zip', await tintedStickZip());
   await page.locator('.mainmenu .newlocal').click();
   await page.locator('.picker .next').click();
-  await expect(page.locator('.lobby .lookhint')).toHaveText("Click a player's icon to change their character or colour");
+  await expect(page.locator('.lobby .lookhint')).toHaveText("A player's icon changes their character and colour");
   await expect(page.locator('.lobby .seat')).toHaveCount(2);
   await page.locator('.lobby .addseat').click();
   await expect(page.locator('.lobby .seat')).toHaveCount(3);
@@ -1788,13 +1902,13 @@ test('the sun/moon switch is in the main menu and the pause menu, not in the lob
   await expect(page.locator('.menu .uitoggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('the openoca lobby opens on "Random", first in the list, and offers its nine themes (GDD 31 rule 8, GDD 32 rule 1)', async ({ page }) => {
+test('the openoca lobby opens on "Random", first in the list, and offers its ten themes (GDD 31 rule 8, GDD 32 rule 1)', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear());
   await open(page, 'manual=1&cheap=1&seed=7&ai=3');
   const select = page.locator('.lobby select.theme');
   await expect(select).toHaveValue('*');
-  // GDD 14 rule 17: each theme says how many events it brings, 25 with the director.
-  await expect(select.locator('option')).toHaveText(['Random', ...['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Deep space'].map(n => `${n} · 25 events`)]);
+  // GDD 14 rule 17: each theme says how many events it brings. Sol y Socarrat adds two.
+  await expect(select.locator('option')).toHaveText(['Random', ...['Pastel diorama', 'Christmas in the snow', 'Neon cyberpunk', 'Downtown', 'Dark fantasy', 'Rice paper', 'Marina', 'Mountain city', 'Sol y Socarrat', 'Deep space'].map(n => `${n} · ${n === 'Sol y Socarrat' ? 27 : 25} events`)]);
 });
 
 // GDD 31 rule 8 (playtest of 2026-12-25): the draw is seeded here with ?themeseed=.
@@ -1844,9 +1958,9 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await page.screenshot({ path: 'production/qa/evidence/lobby-ruleset-2026-12-12.png' });
   await page.locator('.lobby .change').click();
   const picker = page.locator('.picker');
-  await expect(picker.locator('.pill.mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
-  await expect(picker.locator('.group').first().locator('.pill.ruleset')).toHaveText(['With the director', 'Original']);
-  await picker.locator('.pill.ruleset', { hasText: 'Original' }).click();
+  await expect(picker.locator('.pick-mode')).toHaveText([/^ClassicPvP$/, /^The fox's denCoop$/, /^The wise goosePvP$/, /^Everyone against the foxCoop$/, /^SprintPvP$/]); // each with its kind, GDD 35 rule 26
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['With the director', 'Original']);
+  await picker.locator('.pick-ruleset', { hasText: 'Original' }).click();
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await expect(page.locator('.lobby select.theme option:checked')).toHaveText('Pastel diorama · 17 events');
@@ -1854,8 +1968,8 @@ test('the first step offers Mode and Ruleset, and the lobby theme counts its eve
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await expect(page.locator('.lobby .chosenrow')).toContainText('Classic · Original');
   await page.locator('.lobby .change').click();
-  await expect(picker.locator('.group').nth(4).locator('.pill.ruleset')).toHaveText(['Sprint', 'Night run']);
-  await picker.locator('.pill.mode', { hasText: 'Sprint' }).click();
+  await picker.locator('.pick-mode', { hasText: 'Sprint' }).click();
+  await expect(picker.locator('.pick-ruleset b')).toHaveText(['Sprint', 'Night run']);
   await picker.locator('.next').click();
   await expect(page.locator('.lobby .chosenrow')).toContainText('Sprint · Sprint');
 });
@@ -1872,7 +1986,7 @@ test.describe('in an Italian browser', () => {
     await expect(page.locator('.lobby .seat .kind')).toHaveText(['Locale', 'IA', 'IA', 'IA']);
     await expect(page.locator('.lobby .addseat')).toHaveText('＋ Aggiungi giocatore');
     await expect(page.locator('.lobby .chosenrow')).toContainText('Classica · Con il regista');
-    await expect(page.locator('.lobby select.theme option')).toHaveText(['Casuale', ...['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Spazio profondo'].map(n => `${n} · 25 eventi`)]);
+    await expect(page.locator('.lobby select.theme option')).toHaveText(['Casuale', ...['Diorama pastello', 'Natale sulla neve', 'Neon cyberpunk', 'Downtown', 'Fantasy oscuro', 'Carta di riso', 'Marina', 'Città di montagna', 'Sol y Socarrat', 'Spazio profondo'].map(n => `${n} · ${n === 'Sol y Socarrat' ? 27 : 25} eventi`)]);
     await expect(page.locator('.lobby .seat .name').nth(1)).toHaveValue('Maga'); // GDD 31 rule 3b: the character's name
     await page.screenshot({ path: 'production/qa/evidence/lobby-italian-2026-12-12.png' });
   });

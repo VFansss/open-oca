@@ -46,8 +46,19 @@ avvio ─┬─ pack non valido ──▶ Errore del pack (fine)
 ```
 
 **2. Avvio.** Carica la configurazione, la tabella delle stringhe e il pack
-(GDD 3), lo valida, costruisce la scena 3D. Nessuna schermata di caricamento
-nell'MVP: tutto è nel bundle (GDD 27: lobby entro 3 s).
+(GDD 3), lo valida, costruisce la scena 3D. Intanto c'è la **schermata di
+caricamento** (richiesta dell'utente 2026-12-28; prima si vedeva una pagina
+azzurra vuota):
+- il nome del gioco con le stesse lettere del menu, una **barra** e una riga con
+  la percentuale, su fondo crema o, con l'interfaccia scura, viola scuro. Anche
+  la barra del browser ha quel colore; poi prende quello del cielo sul tavolo;
+- i primi quattro quinti sono il download del gioco, contato davvero; l'ultimo è
+  "Preparo il tavolo…", che non si può contare e avanza da solo. Con il
+  movimento ridotto la barra va a scatti;
+- sta in `index.html`, con le parole di `data/ui_strings_*.json` messe dalla
+  build (`vite.config.ts`), nella lingua salvata o in quella del browser;
+- se il gioco non arriva o si rompe all'avvio: "Il gioco non si è caricato.
+  Controlla la connessione." e **Riprova**. Mai una barra ferma per sempre.
 
 **3. Errore del pack.** Se la validazione trova errori: "Il pack «openoca» non è
 valido", l'elenco degli errori con file e percorso, e la versione del gioco. La
@@ -57,7 +68,22 @@ partita non parte (GDD 2, AC-20). Nessun pulsante: si corregge il pack.
 non parte" con cosa provare (Chrome o Edge, accelerazione hardware, VM). Mai una
 pagina vuota.
 
-**5. Menu principale** (richiesta dell'utente 2026-12-06). Logo, titolo,
+**5. Menu principale** (richiesta dell'utente 2026-12-06; vestito da **scatola di
+un gioco da tavolo** dal 2026-12-27, richiesta dell'utente: "un main menu classico
+con gli stessi pulsanti"). Tre parti:
+- il **coperchio**: una fotografia del tavolo, con titolo e sottotitolo sopra. La
+  scatta il gioco (`BoardScene.photograph`): le pedine alla partenza, da vicino,
+  con i colori, il paesaggio e la luce del tema. **Chi fa un pack o un tema non deve
+  fornire nulla.** Si rifà quando cambiano tema, pack, figure, giorno/notte o misura
+  dello schermo; prima della foto c'è il colore principale del tema. L'inquadratura
+  è in `data/config.json` `menu_photo`; i piedi delle pedine stanno dove comincia il
+  titolo, quindi un nome lungo non le copre;
+- i **pulsanti**, sotto il coperchio sul telefono in verticale, alla sua sinistra
+  quando lo schermo è più largo che alto;
+- il **fianco della scatola**, in basso: giocatori, modalità e temi del pack in uso
+  (contati, non scritti; "1 modalità" e "1 tema" non si dicono) e la versione.
+
+Su un dispositivo touch la riga "Invio: …" non c'è. Contenuto: titolo,
 sottotitolo, l'interruttore sole/luna in alto a destra (GDD 32, regola 8) con
 accanto la nota della musica (GDD 23 regola 7), e le
 voci una sotto l'altra. **Il pack si sceglie qui**, prima della lobby (richiesta
@@ -65,8 +91,8 @@ dell'utente 2026-12-07: il pack viene "prima" di tutto il resto): sotto le
 voci, staccati da loro di almeno l'altezza di un pulsante, il menu dei pack
 (solo se ce n'è più di uno: il nome del pack è già nel titolo); sotto, i
 problemi di un pack non valido. Con un pack diverso da quello del gioco
-(`config.json` `pack`) il titolo diventa "Open Oca presents" in piccolo e sotto,
-al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
+(`config.json` `pack`) sul coperchio compare "Open Oca presents" in piccolo, nell'angolo in alto a
+sinistra come il marchio di un editore, e nel titolo, al posto di "Open Oca" (il titolo del gioco, anche nella scheda del browser), il nome del pack. Le voci:
 - **Partita locale** (pulsante principale) → primo passo, Modalità (GDD 31 regola 1b);
 - **Gioca online** (pulsante principale) → crea o entra in una stanza (GDD 6 regola 3b);
 - **Le tue sfide** → le sfide a distanza lanciate e giocate (regola 5f); solo se ce n'è almeno una;
@@ -86,7 +112,7 @@ telefono):
 - **Da un link** (`?pack=https://…` nell'indirizzo della pagina, con un
   esempio): dice "(in arrivo)", senza pulsanti né campi.
 
-Sotto, "Indietro"; Esc torna al menu, come nei crediti.
+Esc torna al menu, come nei crediti.
 Sotto: "Invio: nuova partita locale" e la versione del gioco. Tasto: Invio =
 Partita locale, il primo passo (se nessun pulsante ha il fuoco: un pulsante con il fuoco
 risponde da sé a Invio). Le voci future (partita in rete, punteggi, carica un
@@ -131,6 +157,20 @@ partita:
 - **In pausa** si legge che l'orologio di una domanda aperta non si ferma; il primo tocco su
   "Torna al menu principale" dice che cosa si perde, il secondo esce.
 
+**5h. La cornice dei menu** (richieste dell'utente del 2026-12-27 e 2026-12-28). Ogni
+menu tranne il principale ha la stessa cornice, nel carattere del menu principale:
+- **in alto a sinistra "Indietro"**, poi il titolo; su uno schermo stretto (≤ 640 px)
+  "Indietro" è una freccia tonda;
+- **in basso a destra il passo avanti**, dove c'è: Avanti, Gioca, Crea una stanza,
+  Gioca di una sfida ricevuta;
+- le due barre **restano in vista** mentre il resto scorre.
+
+Vale per primo passo, lobby, stanza, Gioca online, Stanze pubbliche, Opzioni, Carica un
+pack, Crediti, sfida ricevuta e Le tue sfide. Le Opzioni sono su due colonne da 701 px;
+con un gamepad in uso restano una colonna sola, perché destra e sinistra cambiano i
+valori. Aperte dalla pausa coprono tutto il tavolo, registro degli eventi compreso. A chi
+tocca lo schermo le righe che nominano i tasti non si mostrano.
+
 **5g. Il conto alla rovescia** (utente, 2026-12-27: "un po' di stacco prima di
 cominciare", e le regole sotto gli occhi di tutti). Prima di **ogni** partita, in
 locale e online: "Gioca", "Nuova partita", la partita dopo di una playlist, una
@@ -154,7 +194,9 @@ stesso conto è su tutti gli schermi (GDD 6 regola 5b).
 
 **5b. Lobby.** GDD 31: due colonne su schermo grande (giocatori a sinistra,
 opzioni partita a destra), una sotto l'altra su telefono, "Gioca" in una riga
-sua in fondo con "Indietro". Tasti: Invio = Gioca (se avviabile), `Esc` =
+sua in fondo, a destra, e "Indietro" in alto a sinistra: restano in vista mentre il
+resto scorre, anche nel primo passo (GDD 31 regola 1b: un elenco che si apre, con le
+foto dei tavoli). Tasti: Invio = Gioca (se avviabile), `Esc` =
 menu principale.
 
 **5c. Crediti & Readme.** Due colonne (playtest del 2026-12-14; una sotto
@@ -163,7 +205,7 @@ il link al codice sorgente (`config.json` `source_url`, oggi
 https://github.com/VFansss/open-oca, aperto in una nuova scheda), "Fatto con
 three.js e Vite", la versione del gioco. A destra **il pack in uso**: nome e
 versione, autori, descrizione, licenza e "Colonna sonora" (ogni traccia del
-pack con artista, licenza e link, GDD 23 regola 8). Sotto, "Indietro". Tasti:
+pack con artista, licenza e link, GDD 23 regola 8). Tasti:
 `Esc` o Invio = menu principale.
 
 **5d. Opzioni** (2026-12-07). Pannello "Opzioni". Per prima la sezione "Lingua" (2026-12-26):
@@ -349,6 +391,22 @@ riprendere").
   l'invito della stanza mostra il diario di rete; 7 tocchi di nuovo la spengono
   (`tests/unit/play/taps.test.ts`; e2e `debug-mode.spec.ts`;
   `production/qa/evidence/debug-menu-2026-12-13.png`).
+- **AC-17** — **GIVEN** la pagina web a metà download su telefono, handheld e
+  desktop, chiaro e scuro, **THEN** si leggono il nome del gioco e la percentuale
+  della barra; **WHEN** il gioco è pronto, **THEN** la schermata se ne va;
+  **GIVEN** il file del gioco che manca, **THEN** lo dice e "Riprova" lo ricarica
+  (e2e `loading.spec.ts`, `loading-*-2026-12-28.png`).
+- **AC-18** — **GIVEN** Opzioni, Crediti, Carica un pack, Gioca online e Stanze pubbliche in
+  italiano a 307, 390, 854×480 e 1440 px, **WHEN** si scorre dall'inizio alla fine, **THEN**
+  "Indietro" resta in alto a sinistra e "Crea una stanza" in basso a destra, niente esce dai
+  lati, e chi tocca lo schermo non legge nomi di tasti; aperte dalla pausa, niente copre un
+  comando delle Opzioni *(e2e `framed-menus.spec.ts`; screenshot `framed-*-2026-12-28.png`)*;
+- **AC-16** — **GIVEN** il menu principale su 412×915, 307×664, 854×480 e
+  1440×900, in italiano, **THEN** il coperchio mostra la foto del tavolo, tutti i
+  pulsanti sono sullo schermo (56 px i due principali, 44 gli altri), gli
+  interruttori dell'angolo non toccano il titolo e niente esce dai lati; **WHEN** si
+  passa alla notte, o si torna da una partita, **THEN** la foto si rifà, con le
+  pedine alla partenza (e2e `main-menu.spec.ts`; prove `menu-box-*-2026-12-27`).
 - **AC-09** — **GIVEN** una partita giocata per 90 s di simulazione e 30 s di
   pausa, **WHEN** si apre la pausa, **THEN** si legge "Durata: 1:30"; la
   classifica mostra la durata finale (`tests/unit/ui/duration.test.ts` per il

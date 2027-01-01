@@ -4,8 +4,8 @@
 
 import { config } from './config';
 import { Director, replay, type GameEvent, type MatchRecord, type PlayerSetup } from './game/director';
-import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, textIn, type ClockSetting, type Pack, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
-import { bundledPackFiles, bundledPackIds } from './play/bundled-pack';
+import { darkVariant, eventCount, PLAYER_COLOR_COUNT, loadPack, musicPath, parseClock, parseSetupCode, problemMessage, resolveSetup, rulesetOf, tableOf, textIn, type ClockSetting, type Pack, type PackFile, type PackFiles, type PackPlaylist, type Problem, type Text, type Theme } from './game/pack';
+import { bundledPackFiles, bundledPackIds, remoteTracks } from './play/bundled-pack';
 import { openZip } from './play/zip';
 import { makeRng } from './game/rng';
 import { audioContext, clock, install, manual, params, patchPack, seedFrom } from './hook';
@@ -18,8 +18,9 @@ import { fetchLobbies, listingOf, LobbyCache, roomsFor, type LobbiesRead } from 
 import { standInAction } from './game/ai';
 import { formatMinute, MatchClock } from './play/clock';
 import { matchAt, nextMatch, startPlaylist, type PlaylistRun } from './play/match-playlist';
-import { addSeat, canAddSeat, canStart, clearSeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
+import { addSeat, canAddSeat, canStart, clearSeat, firstEmptySeat, toggleSeatKind, withoutOnline as localSeats_, defaultSetup, freeGuest, isOnline, matchClock, matchSeed, onlineIds, type MatchSetup, nextSpeed, type Speed, playersOf, renameSeat, restoreSetup, seatGuest, setAiLevel, settleNames, themeOrder, upgradeLobby, pickTheme, LOBBY_VERSION, RANDOM_THEME, soloSetup, type SetupLimits } from './play/match-setup';
 import { browserStore, motionReduced, SettingsStore } from './play/settings';
+import { detailedPawn, hasLocalMiniatures } from './world/components/detailed-miniatures';
 import { colorblindPalette } from './play/accessibility';
 import type { Dir } from './play/gamepad';
 import { FpsMeter } from './play/fps-meter';
@@ -27,14 +28,15 @@ import { drawDue, FrameWatch } from './play/frame-watch';
 import { checkMatch, coopCheckMatch, longestCheck, replayMs, rngValues } from './play/determinism-check';
 import { BoardScene, Loop, Resizer, type SeatView } from './world/world';
 import { pinchZoom, wheelZoom } from './world/components/zoom';
-import { actorName, actorOfEvent, describe } from './ui/describe';
+import { actorName, actorOfEvent, describe, effectText } from './ui/describe';
+import { categoryTokenIcon } from './ui/attribute-chips';
 import { closesCard } from './ui/card-events';
 import { cardLine, logSegments, markedName, nextLogLook, type Segment } from './ui/event-log';
 import { logFits, type ToldLine } from './ui/event-log-view';
 import type { HowToPlayView, SetupInfo } from './ui/setup-explain';
 import { PadInputs } from './pad-input';
 import { moveFocus, overlayOf, usable, useControl } from './ui/focus-nav';
-import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
+import { compactScreen, Hud, type AccessPatch, type CardMode, type CardTarget, type ChosenView, type MenuView, type LookPickerView, type PlayerRow, type SeatInfo, type TrackCredit } from './ui/hud';
 import { ShotPicker, shotFor } from './play/camera-shots';
 import { MusicPlayer, type PlayableTrack } from './play/music';
 import { SoundPlayer } from './play/sounds';
@@ -56,14 +58,16 @@ import type { HookSeat, HostSession, RoomHooks, RoomPack } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
-import { fetchLocalPacks } from './play/local-packs';
+import { fetchLocalPacks, fetchRemotePack, remotePackUrl } from './play/local-packs';
+import { endLoading, loadingStatus } from './ui/loading';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
 import type { EnemyView } from './ui/hand-view';
-import { archetypeOf, ARCHETYPE_COUNT, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
+import { archetypeOf, ARCHETYPE_COUNT, assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
+import { TablePhotos, type TableShot } from './world/components/table-photos';
 
 // ---- Settings: the local profile, read once (design/gdd/settings.md) --------------------
 const settings = new SettingsStore(browserStore(), { name: '', volume: config.volume, musicVolume: config.musicVolume, sfxVolume: config.sfxVolume });
@@ -87,7 +91,7 @@ const packId = params.get('pack') ?? config.pack;
 /** Packs the player loaded from a file this visit, by id (GDD 3, rule 13: never saved). */
 const loadedFiles = new Map<string, PackFiles>();
 /** A bundled pack's files, with the change a check may inject (hook.ts). */
-const bundled = (id: string): PackFiles => patchPack(bundledPackFiles(id), id);
+const bundled = (id: string): PackFiles => new Map<string, PackFile>([...remoteTracks(id), ...patchPack(bundledPackFiles(id), id)]);
 /** Where a derived pack finds its base: loaded this visit, else bundled (GDD 3, rule 4). */
 const baseFiles = (id: string): PackFiles | undefined =>
   loadedFiles.get(id) ?? (bundledPackIds().includes(id) ? bundled(id) : undefined);
@@ -137,6 +141,21 @@ let directorColor = config.directorColor;
 let groups: Theme['event_groups'];
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const cheap = params.get('cheap') === '1';
+const localMiniatures = hasLocalMiniatures && !cheap;
+let automaticDetail = true;
+let autoDecided = false;
+let detailSeconds = 0, detailFrames = 0, slowDetailFrames = 0;
+
+function resetMiniatureQuality(): void {
+  automaticDetail = true;
+  autoDecided = false;
+  detailSeconds = detailFrames = slowDetailFrames = 0;
+}
+
+function detailedMiniatures(): boolean {
+  const { performance, miniatures } = settings.value;
+  return localMiniatures && !performance && (miniatures === 'detailed' || (miniatures === 'auto' && automaticDetail));
+}
 
 // ---- Input: keys by position (event.code), OS key repeat ignored --------------------------
 const hit = new Set<string>();
@@ -208,29 +227,54 @@ function startAudio(): void {
   if (audio.ac.state === 'suspended') void audio.ac.resume();
   // A play refused on an earlier gesture is tried again on this one (BUG-007, Edge).
   if (musicOn) music.resume();
+  if (musicWaits) themeMusic();
 }
 /** Puts the saved volumes on the gains (GDD 23 rule 6): general (or mute), effects, music. */
 function applyVolumes(): void {
   if (audio) { audio.out.gain.value = gain(); audio.sfx.gain.value = settings.value.sfx_volume; }
   music.setVolume(musicOn ? settings.value.music_volume : 0);
+  if (musicWaits) themeMusic();
 }
 /** Blob URLs of the tracks already opened, by pack hash and path: made once each. */
 const trackUrls = new Map<string, string>();
+/** The tracks on their way, by the same key; and whether the theme on screen waits for one (GDD 23 rule 2). */
+const trackLoads = new Set<string>();
+let musicWaits = false;
+/** Downloads a track that is a file beside the page; when it is here the theme's music starts. A failure stays silent: the next gesture tries again. */
+async function loadTrack(key: string, url: string, type: string): Promise<void> {
+  if (trackLoads.has(key)) return;
+  trackLoads.add(key);
+  try {
+    const r = await fetch(url);
+    if (r.ok) trackUrls.set(key, URL.createObjectURL(new Blob([await r.arrayBuffer()], { type })));
+  } catch { /* no network: the game goes on without music */ }
+  trackLoads.delete(key);
+  if (trackUrls.has(key)) themeMusic();
+}
 /** The soundtrack of the theme on screen (GDD 23 rule 3): from the pack's own audio files. */
 function themeMusic(): void {
   const id = pack.themes.has(tableTheme) ? tableTheme : [...pack.themes.keys()][0];
   const theme = pack.themes.get(id);
   const tracks: PlayableTrack[] = [];
+  musicWaits = false;
   for (const t of theme?.music?.tracks ?? []) {
     const path = musicPath(id, t.file), key = `${pack.hash}:${path}`;
     if (!trackUrls.has(key)) {
-      const bytes = pack.audio(path);
-      if (!bytes) continue;
-      trackUrls.set(key, URL.createObjectURL(new Blob([bytes as BlobPart], { type: t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg' })));
+      const file = pack.audio(path), type = t.file.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg';
+      if (!file) continue;
+      if (!(file instanceof Uint8Array)) {
+        // Who keeps the music off downloads none.
+        musicWaits = true;
+        if (musicOn && gain() > 0 && settings.value.music_volume > 0) void loadTrack(key, file.url, type);
+        continue;
+      }
+      trackUrls.set(key, URL.createObjectURL(new Blob([file as BlobPart], { type })));
     }
     tracks.push({ info: { title: t.title, artist: t.artist, album: t.album }, url: trackUrls.get(key)! });
   }
-  music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
+  // The theme before goes silent while this one's track comes.
+  if (musicWaits) music.setTheme(`${pack.hash}:${id}:waits`, [], 'sequence');
+  else music.setTheme(`${pack.hash}:${id}`, tracks, theme?.music?.order ?? 'sequence');
 }
 /** Every track of the pack, once each, for the credits screen (GDD 23 rule 8). */
 function musicCredits(): TrackCredit[] {
@@ -247,6 +291,8 @@ function musicCredits(): TrackCredit[] {
 // ---- The camera's close looks (GDD 18 rule 10) ----------------------------------------------
 /** A manual check has none unless it asks with ?shots=1: its steps and its pictures stay as they were. */
 const shotsOn = !manual || params.get('shots') === '1';
+/** The photos of the Modes' tables (GDD 31 rule 1b); a manual check has them only with ?photos=1. */
+const tablePhotos = !manual || params.get('photos') === '1' ? new TablePhotos(config, cheap, () => hud.setTablePhotos(tablePhoto)) : null;
 const shotPicker = new ShotPicker(config.cameraShots.rarity, makeRng(crypto.getRandomValues(new Uint32Array(1))[0]));
 /**
  * Gives an event its shot, if it deserves one and the player wants it. Never at speed, with reduced
@@ -318,7 +364,18 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onStart: () => requestStart(),
   onSeatKind: i => changeSetup(toggleSeatKind(setup, i)),
   onSeatClear: i => changeSetup(clearSeat(setup, i)),
-  onSeatAdd: () => changeSetup(addSeat(setup, limits)),
+  onSeatAdd: () => {
+    const i = firstEmptySeat(setup);
+    let next = addSeat(setup, limits);
+    if (next !== setup && i >= 0) {
+      next = pickRandomPackFigure(next, i, lookChoicesNow(), figureRng);
+      if (next.seats[i]?.named) {
+        const { named: _named, ...seat } = next.seats[i];
+        next = { ...next, seats: next.seats.map((x, k) => (k === i ? seat : x)) };
+      }
+    }
+    changeSetup(next);
+  },
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
   onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
@@ -365,10 +422,20 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   onMute: on => { muted = on; settings.set({ muted }); applyVolumes(); hud.setMenuNotes(menuNotesNow()); },
   onGraphics: (kind, on) => {
     settings.set({ [kind]: on });
-    if (kind === 'performance') { board?.setPerformance(on); resizer.fit(); }
+    if (kind === 'performance') {
+      board?.setPerformance(on);
+      resetMiniatureQuality();
+      board?.setDetailedMiniatures(detailedMiniatures());
+      resizer.fit();
+    }
     else hud.showFps(on ? fpsMeter.reading : null);
   },
   onShots: frequency => settings.set({ camera_shots: frequency }),
+  onMiniatures: miniatures => {
+    settings.set({ miniatures });
+    resetMiniatureQuality();
+    board?.setDetailedMiniatures(detailedMiniatures());
+  },
   onAccess: patch => changeAccess(patch),
   onPadStyle: style => { settings.set({ pad_style: style }); pads.refresh(); },
   onLanguage: id => changeLanguage(id),
@@ -396,6 +463,7 @@ function openOptions(): void {
       all: LANGUAGES.map(id => ({ id, name: languageName(id) })),
     },
     volume: s.volume, music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted, performance: s.performance, show_fps: s.show_fps, camera_shots: s.camera_shots,
+    miniatures: localMiniatures ? s.miniatures : undefined,
     access: { text_scale: s.text_scale, reduce_motion: s.reduce_motion, colorblind: s.colorblind, reading_scale: s.reading_scale, high_contrast: s.high_contrast },
     choices: config.accessibility,
     pad: { style: s.pad_style, seen: pads.seen() },
@@ -505,6 +573,9 @@ let setup: MatchSetup = (() => {
 /** The setup a match starts with: in a ghost challenge the player's seat alone (GDD 33 rule 1). */
 const atTable = (): MatchSetup => (!setup.playlist && isChallenge(pack, setup.ruleset) ? soloSetup(setup) : setup);
 
+/** Random draws for new seats' pack figures (crypto-backed). */
+const figureRng = (): number => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
 /** "Random"'s draws (GDD 31 rule 8): really random; in a check the first theme, or `?themeseed=`'s. */
 const themeRng = !manual ? () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
   : params.has('themeseed') ? makeRng(seedFrom(Number(params.get('themeseed')))) : null;
@@ -518,6 +589,8 @@ function wantedTheme(now: string, draw: boolean): string {
   return themeRng ? pickTheme(themeIds, now, themeRng) : themeIds[0] ?? now;
 }
 
+/** True once a match has moved the pawns of the table on screen. */
+let tablePlayed = false;
 /** Puts the lobby's theme on the table, a new one with `draw` on "Random"; true when it changed. */
 function dressTable(draw: boolean): boolean {
   const next = wantedTheme(tableTheme, draw);
@@ -572,6 +645,7 @@ function applyTheme(rebuild: boolean): void {
     board?.dispose();
     seats = makeSeats();
     board = makeBoard();
+    tablePlayed = false;
     resizer.fit();
   }
   if (scene === 'lobby') showLobby();
@@ -587,12 +661,24 @@ function versionTap(): void {
 }
 
 function menuView(): MenuView {
+  const { manifest } = pack;
+  const presents = manifest.id !== config.pack;
   return {
-    packName: read(pack.manifest.name), presents: pack.manifest.id !== config.pack,
+    packName: read(manifest.name), presents,
+    subtitle: presents && manifest.subtitle !== undefined ? read(manifest.subtitle) : undefined,
     packs: [...packs.values()].map(p => ({ id: p.manifest.id, name: read(p.manifest.name) })), packId: pack.manifest.id, packProblems: packProblems.map(say => say()),
     debug: settings.value.debug,
     notes: menuNotesNow(),
     myGhosts: ghostStore.entries.length > 0, packWarnings: ghostFit.warnings(pack, lang),
+    inside: packInside(pack),
+  };
+}
+/** What a pack holds, for the menu's box (GDD 22 rule 5): the players its Rulesets allow, its Modes and its themes. */
+function packInside(p: Pack): MenuView['inside'] {
+  const all = [...p.rulesets.keys()].map(id => limitsOf(p, id));
+  return {
+    players: [Math.min(...all.map(l => l.minPlayers)), Math.max(...all.map(l => l.maxPlayers ?? l.names.length))],
+    modes: p.modes.size, themes: new Set([...p.rulesets.values()].flatMap(r => r.themes)).size,
   };
 }
 /** The main menu's note under "Options", in the player's language (GDD 22 rule 5e). */
@@ -602,10 +688,42 @@ function menuNotesNow(): string[] {
 
 
 /** The first step's choice as the lobby and the room show it: the playlist, or Mode · Ruleset (GDD 31 rule 1b). */
-function chosenView(): { title: string; detail: string } {
+function chosenView(): ChosenView {
   const list = setup.playlist ? pack.playlists.get(setup.playlist) : undefined;
-  return list ? { title: read(list.name), detail: '' }
-    : { title: read(pack.modes.get(rulesetOf(pack, setup.ruleset).mode)!.name), detail: `· ${read(rulesetOf(pack, setup.ruleset).name)}` };
+  if (list) return { title: read(list.name), detail: '', kind: null, tables: playlistTables(list) };
+  const ruleset = rulesetOf(pack, setup.ruleset), mode = pack.modes.get(ruleset.mode)!;
+  return { title: read(mode.name), detail: `· ${read(ruleset.name)}`, kind: isChallenge(pack, setup.ruleset) ? 'async' : mode.kind ?? 'pvp', tables: [ruleset.id] };
+}
+
+/** One Ruleset for each Mode the playlist goes to: the tables of its picture. */
+function playlistTables(p: PackPlaylist): string[] {
+  const byMode = new Map(p.entries.map(e => [rulesetOf(pack, e.ruleset).mode, e.ruleset] as const).reverse());
+  return [...new Set(p.entries.map(e => rulesetOf(pack, e.ruleset).mode))].map(m => byMode.get(m)!);
+}
+
+/** A Ruleset's table as it is photographed: in the theme on the table where the Ruleset allows it, by the interface's hour. */
+function tableShot(ruleset: string): TableShot {
+  const allowed = themesOf(pack, ruleset), themeId = allowed.includes(tableTheme) ? tableTheme : allowed[0];
+  return { table: tableOf(pack, ruleset), theme: pack.themes.get(themeId)!, themeId, night: uiDark() };
+}
+
+/** The photo of a Ruleset's table, if it has been taken. */
+const tablePhoto = (ruleset: string): string | undefined => tablePhotos?.photo(tableShot(ruleset));
+
+/** The tables the screen shows, and the hour of their photos. */
+let tablesShown: readonly string[] = [], photosNight: boolean | null = null;
+/** Asks for the photos of these tables, the first ones first; the ones ready go on screen by themselves. */
+function wantTables(rulesets: readonly string[]): void {
+  tablesShown = rulesets;
+  tablePhotos?.request(rulesets.map(tableShot));
+}
+/** Day or night came to the interface: the pictures on screen follow. */
+function photosAtHour(night: boolean): void {
+  if (photosNight === night) return;
+  photosNight = night;
+  if (scene !== 'pick' && scene !== 'lobby') return;
+  hud.setTablePhotos(tablePhoto);
+  wantTables(tablesShown);
 }
 
 /**
@@ -654,7 +772,11 @@ function showLookPreview(canvas: HTMLCanvasElement, i: number, angle?: number): 
   lookPreview = preview;
   const v = seatLook(i);
   preview.show(v.styleIndex, v.color, v.dark, v.figure ? figureModels.get(v.figure) ?? null : null, angle);
-  return () => { const at = preview.angle; preview.dispose(); return at; };
+  let open = true;
+  if (!v.figure && detailedMiniatures()) void detailedPawn(v.styleIndex).then(model => {
+    if (model && open && canvas.isConnected && detailedMiniatures()) preview.show(v.styleIndex, v.color, v.dark, model, preview.angle);
+  });
+  return () => { open = false; const at = preview.angle; preview.dispose(); return at; };
 }
 
 /** The look panel's grids and, per seat, its look and what others hold (GDD 31 rule 6b). */
@@ -695,10 +817,11 @@ function showLobby(): void {
 }
 function drawLobby(): void {
   setup = settleSeats(setup); // a saved lobby or a new pack may hold a clash (GDD 31 rule 6b)
-  const table = atTable();
+  const table = atTable(), chosen = chosenView();
+  wantTables(chosen.tables);
   hud.showLobby(table, {
     // GDD 31 rule 1b: the first step's choice, with "Change"; the theme with its events (GDD 14 F1).
-    chosen: chosenView(),
+    chosen, photo: tablePhoto,
     howToPlay: lobbyHowToPlay(),
     spectators: lobbyOnline ? spectators() : 0,
     online: lobbyOnline,
@@ -913,6 +1036,8 @@ function recolour(): void {
   applyTheme(true);
 }
 reducedMotion.addEventListener('change', applyAccess);
+/** True when the table's light changes without a fade: its animations run only in a match, or motion is reduced. */
+const lightAtOnce = (): boolean => scene !== 'play' || still();
 /**
  * Draws the interface light or dark as the settings say, and the table by day or by night
  * (GDD 32, rule 8). In a match with a clock the table keeps the clock's light (GDD 19 rule 10);
@@ -920,8 +1045,9 @@ reducedMotion.addEventListener('change', applyAccess);
  */
 function applyUiTheme(): void {
   hud.setDark(uiDark());
+  photosAtHour(uiDark());
   if (dayClock && scene === 'play') return;
-  board?.setNight(uiDark(), still());
+  board?.setNight(uiDark(), lightAtOnce());
   if (scene === 'play' && director && !onlineGuest && director.phase !== 'over') {
     const period = uiDark() ? 'night' : 'day';
     if (director.timePeriod !== period) director.act({ type: 'command', by: 'clock', command: { kind: 'time', minute: uiDark() ? 0 : 720, period } });
@@ -932,8 +1058,9 @@ applyUiTheme();
 applyAccess();
 
 /** Plays `p` from now on: its themes and colours in the lobby, its board behind it (GDD 3, GDD 31). */
-function usePack(p: Pack): void {
+function usePack(p: Pack, booting = false): void {
   pack = p;
+  tablePhotos?.clear();
   hud.setPack(p);
   watchFigures(p);
   ghostFit.watch(p);
@@ -941,8 +1068,10 @@ function usePack(p: Pack): void {
   limits = limitsOf(p, ruleset);
   themeIds = themesOf(p, ruleset);
   setup = restoreSetup({ seats: setup.seats, theme: setup.theme, ruleset, clock: setup.clock, playlist: setup.playlist }, { ...setup, theme: RANDOM_THEME }, limits, themeIds, rulesetIds(p, rulesetOf(p, ruleset).mode), [...p.playlists.keys()]);
+  if (p.figures.length > 0) setup = settleSeats(assignRandomPackFigures(setup, lookChoicesNow(), figureRng));
   limits = limitsOf(p, ruleset, setup.playlist);
   dressTable(false);
+  if (booting) return;
   applyTheme(true);
   if (scene === 'menu') hud.showMainMenu(menuView());
 }
@@ -1011,8 +1140,16 @@ function addPackZip(bytes: Uint8Array, label = ''): Pack | Trouble[] {
  * chosen from a file, the last valid one in play (request of 2026-12-20). The others stay in
  * the menu's pack chooser; the problems of one that does not load show in the menu.
  */
-async function loadLocalPacks(): Promise<void> {
-  const { packs: found, missing } = await fetchLocalPacks(url => fetch(url));
+async function loadLocalPacks(): Promise<Pack | null> {
+  loadingStatus(i18n.t('loading_packs'), 80);
+  const { packs: found, missing } = await fetchLocalPacks(
+    url => fetch(url, { signal: AbortSignal.timeout(120_000) }),
+    'local-packs/',
+    (current, total, fraction, name) => {
+      const progress = (current - 1 + (fraction ?? 0)) / total;
+      loadingStatus(i18n.t('loading_pack', { current, total, name }), 80 + 15 * progress);
+    },
+  );
   const problems: Trouble[] = missing.map(name => () => `${name}: not served`);
   let last: Pack | null = null;
   for (const { name, bytes } of found) {
@@ -1022,8 +1159,28 @@ async function loadLocalPacks(): Promise<void> {
   }
   console.info(`[local packs] ${found.length} found, ${last ? `playing ${last.manifest.id}` : 'none valid'}`);
   packProblems = problems;
-  if (last) usePack(last);
-  else if (scene === 'menu') hud.showMainMenu(menuView());
+  return last;
+}
+
+/** A zip named by `?packUrl=…`: fetched at start as if chosen from a file. */
+async function loadRemotePack(url: string): Promise<Pack | null> {
+  loadingStatus(i18n.t('loading_packs'), 80);
+  const found = await fetchRemotePack(
+    u => fetch(u, { signal: AbortSignal.timeout(120_000) }),
+    url,
+    (fraction, name) => loadingStatus(i18n.t('loading_pack', { current: 1, total: 1, name }), 80 + 15 * (fraction ?? 0)),
+  );
+  if (!found) {
+    packProblems = [...packProblems, () => `${url}: could not download`];
+    return null;
+  }
+  const r = addPackZip(found.bytes, found.name);
+  if (Array.isArray(r)) {
+    packProblems = [...packProblems, ...r];
+    return null;
+  }
+  console.info(`[remote pack] playing ${r.manifest.id} (${found.name})`);
+  return r;
 }
 
 /**
@@ -1284,11 +1441,15 @@ function enemyView(d: Director): EnemyView | null {
   const first = shownRows.rows.reduce<PlayerRow | null>((a, r) => (r.pos > (a?.pos ?? 0) ? r : a), null);
   const of = p.board.length, at = first?.pos ?? 0;
   return {
-    name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group), color: actor?.color ?? hud.groupColor(group),
-    value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
+    name: actorName(p, win.actor, read, k => i18n.t(k)), icon: hud.groupIcon(group),
+    portrait: hud.packImage(actor?.icon_image), color: actor?.color ?? hud.groupColor(group),
+    held: enemyHeld, value: enemyLife, max: p.attributes.get(win.attribute)?.max ?? Math.max(1, d.enemy?.left ?? 1),
     lead: { name: first ? nameOf(first.id) : null, at, of, danger: of - at <= config.hud.dangerTiles },
   };
 }
+
+/** True from the moment the enemy is held (GDD 35 rule 6b) until the last move it misses, as the screen has shown it. */
+let enemyHeld = false;
 
 /** The card match on the screen, from what it has shown: the bars, and each pawn's rage (GDD 36 rules 7, 11). */
 function showCardMatch(d: Director): void {
@@ -1301,6 +1462,7 @@ function showCardMatch(d: Director): void {
 function followEnemy(e: GameEvent): void {
   const win = (played ?? pack).rules.win;
   if (win.type !== 'defeat') return;
+  if ((e.type === 'actorHeld' || e.type === 'actorMissed') && e.actor === win.actor) enemyHeld = e.left > 0;
   if (e.type === 'strike') enemyLife = Math.max(0, enemyLife - e.damage);
   if (e.type === 'attribute' && e.entity === `actor:${win.actor}` && e.attribute === win.attribute) enemyLife = e.value;
 }
@@ -1308,9 +1470,12 @@ function followEnemy(e: GameEvent): void {
 /** GDD 34: the colour of a question loop's category, or null when the loop is no question. */
 /** GDD 34 rules 15b, 17b: the line a question on a token already held shows: what a right and a wrong answer do. */
 function heldNote(d: Director, loopId: number | null): string | null {
-  const held = d.questionOf(loopId)?.held;
+  if (race) return null;
+  const q = d.questionOf(loopId);
+  const held = q?.held;
   if (!held) return null;
-  return i18n.t(held.reroll ? (held.lose ? 'question_held_both' : 'question_held_reroll') : held.lose ? 'question_held_lose' : 'question_held');
+  const key = held.reroll ? (held.lose ? 'question_held_both' : 'question_held_reroll') : held.lose ? 'question_held_lose' : 'question_held';
+  return i18n.t(categoryTokenIcon(played ?? pack, q.category) === 'car' ? `${key}_car` : key);
 }
 
 function questionColor(d: Director, loopId: number | null): string | null {
@@ -1330,6 +1495,11 @@ function teamMeter(d: Director): { icon: string; label: string; value: number; m
     icon: def?.icon ?? 'coin', label: def ? read(def.label) : win.lose.attribute,
     value: d.actorAttrs.get(win.lose.actor)?.get(win.lose.attribute) ?? 0, max: win.lose.at_least,
   };
+}
+
+function showTeamMeter(d: Director): void {
+  const meter = teamMeter(d);
+  hud.setTeamMeter(meter);
 }
 
 /** GDD 35 rule 13: per option of the pending card, the players it may be given to, by name. */
@@ -1401,6 +1571,7 @@ function startMatch(): void {
 
 /** Puts a match on the table: the board, the controller and the HUD; `started` runs once the director has started. `run` is the ghost challenge it is, if it is one. */
 function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = () => {}, run: Race | null = null): void {
+  tablePhotos?.stop();
   race = run;
   raceAt = { n: 0, right: 0 };
   raceGhosts = run ? ghostsOnBoard(run.runs, config.ghost.maxOnBoard) : [];
@@ -1413,6 +1584,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   director = d;
   board?.dispose();
   board = makeBoard(played);
+  tablePlayed = true;
   if (!board) return;
   resizer.fit();
   controller = new MatchController(director, config.timing, read, config.ai, makeRng(seed + 1), { show, cardWords: e => outcomeOf(e).reduce((n, l) => n + l.text.split(/\s+/).length, 0) }, net);
@@ -1423,7 +1595,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   hud.setTurbo(speed(), !playingOnline() && !race);
   showRace();
   hud.setSeats(seats);
-  hud.setTeamMeter(teamMeter(director));
+  showTeamMeter(director);
   hud.hideScreen();
   hud.clearLog();
   told = [];
@@ -1436,6 +1608,7 @@ function beginMatch(d: Director, pk: Pack, net: NetHooks, started: () => void = 
   started();
   shownRows = new ShownRows(rows());
   handSent = 0;
+  enemyHeld = false;
   if (played.rules.win.type === 'defeat') enemyLife = played.attributes.get(played.rules.win.attribute)?.initial ?? 0;
   showCardMatch(d);
   frameWatch.restart();
@@ -1711,7 +1884,10 @@ const roomHooks: RoomHooks = {
       if (!d.act({ type: 'command', by: 'host', command: { kind: 'join', player: { id: seat, name: g.name, controller: 'human' } } })) return false;
       onlineHost?.note('late_join');
     }
-    changeSetup(seatGuest(setup, limits, i, guest, g.name, inPlay));
+    const wasEmpty = setup.seats[i]?.kind === 'empty';
+    let next = seatGuest(setup, limits, i, guest, g.name, inPlay);
+    if (wasEmpty) next = pickRandomPackFigure(next, i, lookChoicesNow(), figureRng);
+    changeSetup(next);
     return true;
   },
   stand: guest => changeSetup(freeGuest(setup, limits, guest, inPlay)),
@@ -1751,14 +1927,15 @@ function seatKey(i: number): string {
   return x?.kind === 'online' && x.guest ? `g:${x.guest}` : `s:${i}`;
 }
 
-/** Counts the match's winner once (GDD 31 rule 13). */
+/** Counts the match's win once (GDD 31 rule 13): its winner's, or everybody's still in the team that won (GDD 35 rule 25). */
 function countWin(d: Director): void {
-  const id = d.ranking?.[0];
-  // A team's match has no winner of its own to count (GDD 35 rule 25).
-  if (!id || countedWin === d || d.team) return;
+  if (!d.ranking || countedWin === d) return;
   countedWin = d;
-  const key = seatKey(Number(id.slice(1)));
-  wins.set(key, (wins.get(key) ?? 0) + 1);
+  const winners = d.team ? (d.teamWon ? d.players.filter(p => !p.left).map(p => p.id) : []) : d.ranking.slice(0, 1);
+  for (const id of winners) {
+    const key = seatKey(Number(id.slice(1)));
+    wins.set(key, (wins.get(key) ?? 0) + 1);
+  }
 }
 let countedWin: Director | null = null;
 
@@ -2161,8 +2338,8 @@ function seatView(s: SeatInfo): SeatView {
 }
 
 /**
- * The browser's own bars (Chrome on a phone: the address bar and the one at the bottom) take
- * the colour of the sky behind the table, so they follow the theme and its day and night.
+ * The sky tints the browser toolbar where supported, and the page that extends under the
+ * system gesture bar in edge-to-edge mode. Both follow the theme's day and night.
  */
 let browserBar = '';
 function paintBrowserBar(hex: string): void {
@@ -2178,9 +2355,12 @@ function paintBrowserBar(hex: string): void {
 /** Builds the 3D table of `table`, the pack played (its Mode's board: the quiz's wraps, GDD 34); on a browser that cannot create a WebGL context, shows the error screen and returns null. */
 function makeBoard(table: Pack = pack): BoardScene | null {
   try {
+    resetMiniatureQuality();
     const b = new BoardScene(canvas, config, table, seats.map(seatView), {
-      cheap, performance: settings.value.performance, theme: currentTheme(), figures: figureModels, onSky: paintBrowserBar, onStep: () => sounds.play('step'),
+      cheap, localMiniatures, performance: settings.value.performance, theme: currentTheme(), themeId: tableTheme,
+      figures: figureModels, onSky: paintBrowserBar, onStep: () => sounds.play('step'),
     });
+    b.setDetailedMiniatures(detailedMiniatures());
     b.setNight(uiDark(), true);
     b.setStill(still());
     // A table rebuilt mid-match (a new theme) shows the tiles' states again (GDD 35 rule 27b).
@@ -2201,7 +2381,7 @@ function offTable(): void {
   if (recolourDue && scene !== 'play') recolour();
   hud.hideCard();
   // Off the table the interface's switch is the hour again (GDD 19 rule 10).
-  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), still()); }
+  if (dayClock) { dayClock = null; hud.setClock(null); board?.setNight(uiDark(), lightAtOnce()); }
 }
 
 /** The main menu: the first screen, and where the pause menu's "Torna al menu principale" leads (GDD 22). */
@@ -2217,7 +2397,9 @@ function toMenu(): void {
   const leftMatch = scene === 'play' || scene === 'results';
   scene = 'menu';
   offTable();
-  if (leftMatch) redress();
+  // The lid's photograph wants the pawns at the start, not where the last match left them (GDD 22 rule 5).
+  const redrawn = leftMatch && dressTable(true);
+  if (redrawn || tablePlayed) applyTheme(true);
   hud.showMainMenu(menuView());
 }
 
@@ -2244,12 +2426,15 @@ function toPicker(online: boolean): void {
 /** Draws the picker with the pack's Modes, their Rulesets in lobby order, and the playlists. */
 function showPicker(): void {
   const item = (x: { id: string; name: Text; description?: Text }) => ({ id: x.id, name: read(x.name), description: x.description ? read(x.description) : '' });
+  const modes = [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0);
+  const playlists = [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p), tables: playlistTables(p) }));
+  // The choice's own table first: it is the big picture.
+  wantTables([...(pick.ruleset ? [pick.ruleset] : playlists.find(p => p.id === pick.playlist)?.tables ?? []), ...modes.map(m => m.rulesets[0].id)]);
   hud.showPicker({
-    modes: [...pack.modes.values()].map(m => ({ ...item(m), kind: m.kind ?? 'pvp' as const, rulesets: rulesetIds(pack, m.id, lobbyOnline).map(id => ({ ...item(pack.rulesets.get(id)!), challenge: isChallenge(pack, id) })) })).filter(m => m.rulesets.length > 0),
-    playlists: [...pack.playlists.values()].map(p => ({ ...item(p), ...playlistPlan(p) })),
-    ...pick, online: lobbyOnline,
+    modes, playlists, ...pick, online: lobbyOnline, photo: tablePhoto,
   }, {
-    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : null, playlist: null }; showPicker(); },
+    // A Mode comes with its first Ruleset: one is always chosen.
+    onMode: id => { pick = { mode: id, ruleset: pick.mode === id ? pick.ruleset : rulesetIds(pack, id, lobbyOnline)[0], playlist: null }; showPicker(); },
     onRuleset: id => { pick = { mode: rulesetOf(pack, id).mode, ruleset: id, playlist: null }; showPicker(); },
     onPlaylist: id => { pick = { mode: null, ruleset: null, playlist: id }; showPicker(); },
     onNext: () => pickNext(),
@@ -2443,7 +2628,7 @@ function show(e: GameEvent): void {
       dieTimer = config.timing.rollSeconds;
       dieFace = e.dice[0];
       dieEdge = seats.find(s => s.id === e.playerId)?.color ?? null;
-      hud.showDie(dieFace, true, dieEdge);
+      hud.showDie(dieFace, !still(), dieEdge, detailedMiniatures() ? (still() ? 1 : 0) : undefined);
       sounds.play('roll');
       break;
     case 'moved':
@@ -2546,17 +2731,27 @@ function show(e: GameEvent): void {
       if (e.won && (played ?? pack).rules.win.type === 'defeat') b.statueFall();
       break;
     case 'attribute': {
-      if (e.cause === 'fury') break; // spent on the blow the screen just showed
-      const def = (played ?? pack).attributes.get(e.attribute);
+      if (e.cause === 'fury' || race) break; // spent on the blow the screen just showed, or hidden in an async ghost challenge
+      const activePack = played ?? pack;
+      const def = activePack.attributes.get(e.attribute);
+      let showedCollectible = false;
+      if (activePack.manifest.collectible_model && e.value > 0 && e.value - e.applied <= 0) {
+        const category = activePack.categories.find(c => c.attribute === e.attribute);
+        if (category) showedCollectible = b.awardCollectible(e.entity, category.color);
+      }
       // The long form, with the label, for a human's own pawn on a large screen (GDD 4, UI rules 2–4).
       const own = localHuman(e.entity);
       if (def && def.visible !== false && e.entity !== 'director' && !e.entity.startsWith('actor:')) {
-        b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
+        if (!showedCollectible) b.attributePill(e.entity, e.applied, def.icon ?? 'coin', read(def.label), own && !compactScreen());
         // Turbo 2 rushes the others' turns: only what happens to a player here sounds.
-        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied > 0 ? 'gain' : 'lose');
+        if (e.applied !== 0 && (own || !quiet)) sounds.play(e.applied < 0 ? 'lose' : def.icon === 'flame' ? 'rage' : 'gain');
       }
       break;
     }
+    case 'actorHeld':
+      // GDD 35 rule 6b: its statue reels, caught.
+      if ((played ?? pack).rules.actors?.find(a => a.id === e.actor)?.statue) b.statueCaught();
+      break;
     case 'kicked':
       b.removePawn(e.playerId);
       break;
@@ -2580,10 +2775,10 @@ function show(e: GameEvent): void {
   shownRows.show(e);
   followEnemy(e);
   showCardMatch(d);
-  // Alone against the ghosts there is no die to read, nor a place on a table of one (GDD 33 rules 4 and 10).
-  if (!race || !(e.type === 'rolled' || e.type === 'finished' || e.type === 'matchOver')) say(e, line, quiet);
+  // Alone against the ghosts there is no die to read, no token/attribute chase, nor a place on a table of one (GDD 33 rules 4 and 10).
+  if (!race || !(e.type === 'rolled' || e.type === 'attribute' || e.type === 'finished' || e.type === 'matchOver')) say(e, line, quiet);
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
-  hud.setTeamMeter(teamMeter(d));
+  showTeamMeter(d);
   updateTimeline();
 }
 
@@ -2599,9 +2794,11 @@ function say(e: GameEvent, line: string | null, quiet: boolean): void {
   if (quiet && !happensHere(e)) return;
   const text = skippedCardLine(e) ?? line;
   if (!text) return;
+  // The full line of a tile already ends with what it does; the short one gets it underneath.
+  const effect = hud.logShort || !logFits() ? effectText(e, played ?? pack, read) : null;
   if (e.type === 'rolled') hud.toast(text, config.timing.rollSeconds + config.screenTiming.rollToastExtraSeconds);
   // The message stays as long as the match waits on it: a long tile is never a still, empty screen.
-  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0));
+  else hud.toast(text, Math.max(config.screenTiming.toastSeconds, controller ? controller.duration(e) / controller.pace : 0), effect);
 }
 
 /** True when `e` moves, changes or stops a player of this device. */
@@ -2676,7 +2873,7 @@ function retellMatch(): void {
   for (const w of written.filter(x => x.up())) w.draw();
   hud.retellLog(told.map(e => logLineOf(e)!));
   hud.updatePlayers(shownRows.rows, d.current && controller ? currentViewPlayer() : null);
-  hud.setTeamMeter(teamMeter(d));
+  showTeamMeter(d);
   showCardMatch(d);
   showRace();
   showDayClock(true);
@@ -2842,7 +3039,9 @@ function step(): void {
       dieTimer -= STEP;
       // With reduced motion the die shows its face at once, without tumbling (GDD 24 rule 3).
       const tumbling = dieTimer > 0 && !still();
-      hud.showDie(tumbling ? 1 + Math.floor(fxRng() * 6) : dieFace, tumbling, dieEdge);
+      const progress = detailedMiniatures() ? (tumbling ? 1 - dieTimer / config.timing.rollSeconds : 1) : undefined;
+      const face = tumbling && progress === undefined ? 1 + Math.floor(fxRng() * 6) : dieFace;
+      hud.showDie(face, tumbling, dieEdge, progress);
     }
     if (dieTimer <= 0) flushRoll();
     // A card's die rolls by itself (GDD 36 rule 10): no button for it.
@@ -2881,7 +3080,25 @@ const fpsMeter = new FpsMeter(config.performance.fpsWindowSeconds);
 function performanceOn(): void {
   settings.set({ performance: true });
   board?.setPerformance();
+  resetMiniatureQuality();
+  board?.setDetailedMiniatures(false);
   resizer.fit();
+}
+
+/** Sample animated frames: start detailed and only step down to classic if sustained animation drops under ~30 FPS. */
+function sampleMiniatureQuality(dt: number): void {
+  if (!board || !localMiniatures || autoDecided || settings.value.performance || settings.value.miniatures !== 'auto') return;
+  if (dt > 0.25) return; // ignore tab-switch or asset-decode pauses
+  detailSeconds += dt;
+  detailFrames++;
+  if (dt > 0.034) slowDetailFrames++;
+  if (detailSeconds < 6 || detailFrames < 60) return;
+  const tooSlow = slowDetailFrames / detailFrames > 0.35;
+  detailSeconds = detailFrames = slowDetailFrames = 0;
+  if (!tooSlow) return;
+  automaticDetail = false;
+  autoDecided = true;
+  board.setDetailedMiniatures(false);
 }
 
 /**
@@ -2894,12 +3111,25 @@ function draw(dt = 0): void {
   if (scene === 'play' && !paused && !holding() && !settings.value.performance && frameWatch.add(dt)) hud.showPerfHint();
   sinceDraw += dt;
   const idle = (tableStill() || (!board.busy && dieTimer <= 0)) && dragX === null && touches.size < 2;
+  if (scene === 'play' && !paused && !idle && !document.hidden && dt > 0) sampleMiniatureQuality(dt);
   const due = drawDue(idle, sinceDraw, config.performance.idleFps);
   const reading = dt > 0 ? fpsMeter.add(dt, due) : null;
   if (reading && settings.value.show_fps) hud.showFps(reading);
-  if (!due) return;
+  const lid = lidDue(board);
+  if (!due && !lid) return;
   sinceDraw = 0;
+  if (lid && board.photograph(lid, hud.lidRoom)) lidShot = { lid, table: board, size: framing(lid) };
   board.render();
+}
+
+/** The photograph on the main menu's lid (GDD 22 rule 5): the canvas, the table and the framing it was taken for. */
+let lidShot: { lid: HTMLCanvasElement; table: BoardScene; size: string } | null = null;
+/** What the picture is framed for: the lid's size and the room over its lettering, which a late font moves. */
+const framing = (e: HTMLElement): string => `${e.clientWidth}x${e.clientHeight} ${hud.lidRoom.toFixed(2)}`;
+/** The lid to photograph now: when the menu opens, and again when the table, its light or the lid's framing changes. */
+function lidDue(table: BoardScene): HTMLCanvasElement | null {
+  const lid = scene === 'menu' ? hud.lid : null;
+  return lid && (table.changed || lidShot?.lid !== lid || lidShot.table !== table || lidShot.size !== framing(lid)) ? lid : null;
 }
 
 // ---- Screen size ---------------------------------------------------------------------------
@@ -3009,34 +3239,51 @@ install({
 });
 
 // ---- Boot ----------------------------------------------------------------------------------
-if (!checked.ok) {
-  // AC-20: the problems, readable, and the game's version; the match does not start.
-  const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
-  showFatal(i18n.t('pack_error_title', { pack: packId }), [
-    ...checked.problems.filter(p => p.severity === 'error').map(p => `• ${p.message}${where(p) ? `  (${where(p)})` : ''}`),
-    '', i18n.t('game_version', { version: config.gameVersion }),
-  ]);
-} else {
-  // A table behind the lobby, so the first screen already shows the board.
-  applyTheme(true);
-  if (board) {
-    // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
-    const asked = hashRoom(location.hash), ghost = hashGhost(location.hash);
-    if (ghost) toGhost(ghost);
-    else if (/^#ghost=/i.test(location.hash)) toBrokenGhost();
-    else if (asked === 'old') toOldInvite();
-    else if (asked) toJoin(asked.code);
-    else if (params.get('scene') === 'lobby') toLobby();
-    // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
-    else if (params.get('scene') === 'online-lobby') { lobbyOnline = true; openRoom(); backToLobby(); }
-    else toMenu();
-    resizer.fit();
+async function boot(): Promise<void> {
+  if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') {
+    const localPack = await loadLocalPacks();
+    loadingStatus(i18n.t('loading_table'), 98, true);
+    if (localPack) usePack(localPack, true);
+    hit.clear();
   }
+  const packUrl = checked.ok ? remotePackUrl(params.get('packUrl'), location.href) : null;
+  if (packUrl) {
+    const remotePack = await loadRemotePack(packUrl);
+    loadingStatus(i18n.t('loading_table'), 98, true);
+    if (remotePack) usePack(remotePack, true);
+    hit.clear();
+  }
+
+  if (!checked.ok) {
+    // AC-20: the problems, readable, and the game's version; the match does not start.
+    const where = (p: Problem): string => [p.file, p.path].filter(Boolean).join(' › ');
+    showFatal(i18n.t('pack_error_title', { pack: packId }), [
+      ...checked.problems.filter(p => p.severity === 'error').map(p => `• ${p.message}${where(p) ? `  (${where(p)})` : ''}`),
+      '', i18n.t('game_version', { version: config.gameVersion }),
+    ]);
+  } else {
+    // A table behind the lobby, so the first screen already shows the board.
+    applyTheme(true);
+    if (board) {
+      // ?scene=lobby opens the lobby directly (checks); the game starts at the main menu.
+      const asked = hashRoom(location.hash), ghost = hashGhost(location.hash);
+      if (ghost) toGhost(ghost);
+      else if (/^#ghost=/i.test(location.hash)) toBrokenGhost();
+      else if (asked === 'old') toOldInvite();
+      else if (asked) toJoin(asked.code);
+      else if (params.get('scene') === 'lobby') toLobby();
+      // ?scene=online-lobby opens an online room's lobby with the last choice (checks; GDD 6 rule 3b).
+      else if (params.get('scene') === 'online-lobby') { lobbyOnline = true; openRoom(); backToLobby(); }
+      else toMenu();
+      resizer.fit();
+    }
+  }
+  if (manual) { draw(); endLoading(true); }
+  else { loop.start(); requestAnimationFrame(() => requestAnimationFrame(() => endLoading(still()))); }
+  // A challenge opened from its link while the page is already open changes the address only.
+  addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
+  // What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
+  if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
 }
-if (manual) draw();
-else loop.start();
-// A challenge opened from its link while the page is already open changes the address only.
-addEventListener('hashchange', () => { const code = hashGhost(location.hash); if (code && scene !== 'play' && scene !== 'error') { stopCountdown(); toGhost(code); } });
-// What the server has not taken yet goes now, if it answers (GDD 33 AC-11).
-if (checked.ok) { ghostFit.watch(pack); void challenges.flush(); }
-if (checked.ok && import.meta.env.VITE_LOCAL_PACKS === '1') void loadLocalPacks();
+
+void boot();

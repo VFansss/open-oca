@@ -51,14 +51,16 @@ caratteri), `album` e `source` (un link `https://`) facoltativi. Un file che non
 c'è è un errore `theme_music_missing`; un file che non è `.mp3`/`.ogg`,
 `theme_music_format`.
 
-**2. Tutto in un file** (decisione dell'utente 2026-12-07). Le tracce del pack
-openoca sono dentro la build a file unico. Il peso sale a circa 12 MB gzip e il
-budget del GDD 27 passa a 25 MB (10 MB il 2026-12-07, 15 MB il 2026-12-12 per il
-tema di Natale, 25 MB il 2026-12-21 con i nove temi): un limite accettato per l'MVP. Le tracce di Marina, Downtown e
-Città di montagna (2026-12-21) sono ricodificate in Ogg Vorbis a circa 64 kbit/s
-(circa 2,9 MB in tutto) per restare nei 15 MB di allora. Dopo l'MVP un
-sistema "multipack" caricherà le parti facoltative (musica, temi) a richiesta o
-in modo asincrono (Open Questions).
+**2. Musica a parte** (2026-12-28; prima era tutto in un file, decisione
+dell'utente del 2026-12-07 "per ora"). Sul web le tracce di openoca sono file
+accanto alla pagina: il gioco si apre senza aspettarle e scarica **solo la traccia
+del tema sullo schermo**, dopo il menu. Intanto c'è silenzio; se la rete manca il
+gioco va avanti senza musica e riprova al gesto dopo. **Con la musica a zero non si
+scarica niente.** Nell'hash del pack una traccia conta per nome e lunghezza, che la
+build scrive nella pagina: l'hash è lo stesso, scaricata o no. Nella build in un
+file, e nei pack caricati da un file, le tracce restano dentro. Quelle di Marina,
+Downtown e Città di montagna sono ricodificate in Ogg Vorbis a circa 64 kbit/s.
+Gli effetti sonori (170 kB) restano nella pagina.
 
 **3. Che cosa suona.** Suona la playlist del tema sullo schermo: nel menu e in
 lobby il tema scelto, in partita quello della partita. Cambiare tema fa partire
@@ -122,6 +124,7 @@ stesso volume, Ogg Vorbis. Quali file ha un momento e quanto forte lo dice
 | `ask` | si apre una domanda del quiz | domanda (Kenney) |
 | `right`, `wrong` | risposta giusta, sbagliata | conferma, errore (Kenney) |
 | `gain`, `lose` | un attributo visibile di un giocatore sale, scende | manciata di gettoni, discesa (Kenney) |
+| `rage` | sale la Rabbia nella tana della volpe (prima suonava come monete) | il tonfo di `fury`, più piano (codice) |
 | `play` | si gioca una carta dalla mano | 2 carte (Kenney) |
 | `hit`, `fury` | colpo al boss, colpo furioso | bip grave di prima, tonfo (codice) |
 | `button` | si preme un pulsante qualsiasi | clic (Kenney) |
@@ -241,12 +244,14 @@ della pausa (`pause-music-2026-12-07.png`, `main-menu-music-2026-12-07.png`).
 - **AC-11** — **GIVEN** una partita intera dopo il primo gesto, **WHEN** finisce, **THEN** hanno
   suonato inizio, dado, passi, imprevisti e vittoria, e i Crediti ringraziano Kenney con il
   link (`tests/integration/music.spec.ts`; `credits-sounds-2026-12-27.png`).
+- **AC-12** — **GIVEN** la pagina web, **WHEN** si apre con la musica accesa, **THEN** scarica
+  solo la traccia del tema sullo schermo e dopo il primo gesto la suona; con la musica a zero
+  non ne scarica finché non la si alza (`tests/integration/loading.spec.ts`).
 
 ## Open Questions
 
 | Domanda | Chi | Entro |
 |---|---|---|
 | **Ducking con la chat vocale**: quando ci sarà la chat audio nel gioco, la musica scende da sola al 20 % o meno mentre qualcuno parla (richiesta dell'utente 2026-12-07, da non fare ora) | audio-director, network-programmer | con la chat vocale |
-| **Multipack**: musica e temi caricati a richiesta o in modo asincrono, per tornare sotto i 5 MB (regola 2) | technical-director | dopo l'MVP |
 | Effetti sonori propri dei temi (oggi uguali per tutti, regola 10) | sound-designer | non deciso |
 | Ricomprimere le tracce (oggi sono i file originali, intatti come chiede tebruno99 per i tag ID3) | technical-artist | con il multipack |

@@ -64,7 +64,7 @@ for (let i = 0; i < MATCHES; i++) {
     await expect(host.locator('.lobby .roombar .link')).toHaveValue(/#room=[2-9A-Z]{6}$/, { timeout: 30_000 });
     const link = await host.locator('.lobby .roombar .link').inputValue();
     await host.locator('.lobby .change').click();
-    await host.locator(`.pill.mode[data-id="${mode}"]`).click();
+    await host.locator(`.pick-mode[data-id="${mode}"]`).click();
     await host.locator('.picker .next').click();
     await expect(host.locator('.lobby .start')).toBeVisible();
 

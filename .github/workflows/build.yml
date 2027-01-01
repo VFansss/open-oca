@@ -78,8 +78,6 @@ jobs:
     defaults:
       run:
         working-directory: server
-    env:
-      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,11 +91,11 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: npm ci
-      - run: npm run typecheck
+      # Nothing here runs Cloudflare's tools (the user's decision, 2026-12-27): the Worker's types and
+      # its tests are checked on the developer's machine, before a deploy.
+      - run: npm run typecheck:core
       # The rules of the rooms and the challenges, and the Bun server in its own process.
       - run: npm test
-      # The same server as it runs on Cloudflare: wrangler dev on this machine, no account.
-      - run: npm run test:cloudflare
 
   browser:
     name: Browser tests

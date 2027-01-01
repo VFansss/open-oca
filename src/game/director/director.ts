@@ -65,6 +65,8 @@ export class Director {
   readonly directorAttrs = new Map<string, number>();
   /** GDD 35 rule 1: each actor's attributes (entities: ["actor:<id>"]), by actor id. */
   readonly actorAttrs = new Map<string, Map<string, number>>();
+  /** GDD 35 rule 6b: the moves each held actor still misses. */
+  private readonly heldActors = new Map<string, number>();
   /** GDD 35 rule 14: the tiles that are not healthy. */
   private readonly tileStates = new Map<number, TileState>();
   readonly log: GameEvent[] = [];
@@ -547,6 +549,14 @@ export class Director {
       const index = drawIndex(this.rng(), list.length);
       run.event = list[index];
       this.emit({ type: 'eventDrawn', group: run.group!, eventId: run.event.id, index, subject: run.subject });
+      const held = run.actor === undefined ? 0 : this.heldActors.get(run.actor) ?? 0;
+      if (held > 0) {
+        // GDD 35 rule 6b: the move comes and is drawn as ever, so the luck after it stays the same (ADR-0015), and does nothing.
+        this.heldActors.set(run.actor!, held - 1);
+        this.emit({ type: 'actorMissed', actor: run.actor!, left: held - 1 });
+        this.drop(run, 'actor_held');
+        return;
+      }
       if (run.event.target === 'current' && run.actor === undefined && !this.isRacing(run.subject)) {
         this.drop(run, run.subject === null ? 'no_subject' : 'actor_gone');
         return;
@@ -599,7 +609,7 @@ export class Director {
     }
   }
 
-  private drop(run: Run, reason: 'actor_gone' | 'no_subject' | 'idle_question'): void {
+  private drop(run: Run, reason: Extract<LogBody, { type: 'loopDropped' }>['reason']): void {
     this.emit({ type: 'loopDropped', dropped: run.id, reason });
     this.stack.pop();
     this.history.push(run);
@@ -796,6 +806,12 @@ export class Director {
         if (state === 'ok') this.tileStates.delete(tile); else this.tileStates.set(tile, state);
         this.emit({ type: 'tileState', tile, state });
       }
+      return;
+    }
+    if (e.type === 'hold') {
+      const left = Math.max(this.heldActors.get(e.actor) ?? 0, e.times); // two holds at once do not add up
+      this.heldActors.set(e.actor, left);
+      this.emit({ type: 'actorHeld', actor: e.actor, left });
       return;
     }
     if (e.type === 'attribute' && e.actor !== undefined) {

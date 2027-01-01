@@ -102,6 +102,17 @@ describe('taking things away (ADR-0015 decision 17)', () => {
     expect(await s.call('DELETE', `/monitor/api/ghosts/${s.code}/runs/${s.ghosts.detail(s.code)!.runs[0].id}`)).toBe(409);
   });
 
+  it('hides and shows any ghost (including the launcher) with PATCH and the token', async () => {
+    const s = await setup();
+    const id = s.ghosts.detail(s.code)!.runs[0].id;
+    expect(await s.call('PATCH', `/monitor/api/ghosts/${s.code}/runs/${id}/hide`, null)).toBe(401);
+    expect(await s.call('PATCH', `/monitor/api/ghosts/${s.code}/runs/${id}/hide`)).toBe(200);
+    expect(s.ghosts.detail(s.code)!.runs[0].hidden).toBe(true);
+    expect(await s.call('PATCH', `/monitor/api/ghosts/${s.code}/runs/${id}/show`)).toBe(200);
+    expect(s.ghosts.detail(s.code)!.runs[0].hidden).toBe(false);
+    expect(await s.call('PATCH', `/monitor/api/ghosts/${s.code}/runs/999-0/hide`)).toBe(404);
+  });
+
   it('closes a room that answers; one that does not leaves the monitor and the public list', async () => {
     const s = await setup();
     const report = (room: string) => s.hub.report({ room, at: s.clock.t, counts: { requests: 0, relayed: 0, bytes: 0 }, events: [], live: { guests: 1, direct: 0, relay: 1 } });

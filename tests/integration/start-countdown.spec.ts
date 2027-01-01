@@ -66,7 +66,7 @@ for (const [name, size, scale] of [
     await open(page, 'scene=menu&countdown=1', { text_scale: scale });
     for (const mode of MODES) {
       await page.locator('.mainmenu .newlocal').click();
-      await page.locator('.picker .pill.mode', { hasText: mode }).click();
+      await page.locator('.picker .pick-mode', { hasText: mode }).click();
       await page.locator('.picker .next').click();
       await page.locator('.lobby .start').click();
       await expect(page.locator('.countdown .rules h2')).toContainText(mode);
@@ -94,7 +94,7 @@ test('on a handheld every rule of the longest Mode can be reached', async ({ pag
   await page.setViewportSize({ width: 854, height: 480 });
   await open(page, 'scene=menu&countdown=1');
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.mode', { hasText: MODES[3] }).click();
+  await page.locator('.picker .pick-mode', { hasText: MODES[3] }).click();
   await page.locator('.picker .next').click();
   await page.locator('.lobby .start').click();
   const l = await layout(page);
@@ -124,7 +124,8 @@ test('a new match from the results counts down too', async ({ page }) => {
 test('a playlist shows the rules of the match about to start, and the next one its own', async ({ page }) => {
   await open(page, 'scene=menu&countdown=1');
   await page.locator('.mainmenu .newlocal').click();
-  await page.locator('.picker .pill.playlist').first().click();
+  await page.locator('.picker .pick-lists').click();
+  await page.locator('.picker .pick-playlist').first().click();
   await page.locator('.picker .next').click();
   await page.locator('.lobby .start').click();
   const shown = (): Promise<string | null> => page.locator('.countdown .rules .ruleset b').textContent();

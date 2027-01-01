@@ -169,62 +169,61 @@
         "text": "You fall into the crypt: you get out with an even number, or when another player falls in and frees you."
       }
     },
-    "tiles": {
-      "6": {
-        "name": "The stone bridge",
-        "text": "You cross the stone bridge to tile 12."
-      },
-      "8": {
-        "name": "The loot",
-        "text": "You sell a relic: +50 gold."
-      },
-      "11": {
-        "name": "The downhill",
-        "text": "The path goes downhill: forward 3."
-      },
-      "16": {
-        "name": "The swamp",
-        "text": "You sink into the swamp: back 3."
-      },
-      "19": {
-        "name": "The tavern",
-        "text": "You stop at the tavern: skip a turn."
-      },
-      "22": {
-        "name": "The toll",
-        "text": "You pay the baron's toll: -30 gold."
-      },
-      "34": {
-        "name": "The alms",
-        "text": "A pilgrim leaves you 20 gold."
-      },
-      "38": {
-        "name": "The landslide",
-        "text": "A landslide pushes you back 1-4 tiles."
-      },
-      "42": {
-        "name": "The maze",
-        "text": "You get lost in the bramble maze and go back to tile 39."
-      },
-      "47": {
-        "name": "The wind",
-        "text": "The wind pushes you forward 1-3 tiles."
-      },
-      "49": {
-        "name": "The cutpurse",
-        "text": "A cutpurse steals 40 gold from you."
-      },
-      "52": {
-        "name": "The dungeon",
-        "text": "You end up in the dungeon: skip a turn."
-      },
-      "58": {
-        "name": "The necromancer",
-        "text": "The necromancer sends you back to the start."
-      }
-    },
     "boards": {
-      "sprint-40": {}
+      "classic-63": {
+        "6": {
+          "name": "The stone bridge",
+          "text": "You cross the stone bridge to tile 12."
+        },
+        "8": {
+          "name": "The loot",
+          "text": "You sell a relic: +50 gold."
+        },
+        "11": {
+          "name": "The downhill",
+          "text": "The path goes downhill: forward 3."
+        },
+        "16": {
+          "name": "The swamp",
+          "text": "You sink into the swamp: back 3."
+        },
+        "19": {
+          "name": "The tavern",
+          "text": "You stop at the tavern: skip a turn."
+        },
+        "22": {
+          "name": "The toll",
+          "text": "You pay the baron's toll: -30 gold."
+        },
+        "34": {
+          "name": "The alms",
+          "text": "A pilgrim leaves you 20 gold."
+        },
+        "38": {
+          "name": "The landslide",
+          "text": "A landslide pushes you back 1-4 tiles."
+        },
+        "42": {
+          "name": "The maze",
+          "text": "You get lost in the bramble maze and go back to tile 39."
+        },
+        "47": {
+          "name": "The wind",
+          "text": "The wind pushes you forward 1-3 tiles."
+        },
+        "49": {
+          "name": "The cutpurse",
+          "text": "A cutpurse steals 40 gold from you."
+        },
+        "52": {
+          "name": "The dungeon",
+          "text": "You end up in the dungeon: skip a turn."
+        },
+        "58": {
+          "name": "The necromancer",
+          "text": "The necromancer sends you back to the start."
+        }
+      }
     },
     "attributes": {
       "money": {

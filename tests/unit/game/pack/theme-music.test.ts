@@ -1,6 +1,7 @@
 // design/gdd/audio.md, rule 2 and AC-01, AC-02: a theme's soundtrack in the pack.
 import { describe, expect, it } from 'vitest';
 import { validatePack, type ValidationResult } from '../../../../src/game/pack/validate';
+import type { PackFile } from '../../../../src/game/pack';
 import { files, fixture, type FixtureDocs } from './fixture';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -30,6 +31,19 @@ describe('a theme soundtrack (GDD 23 rule 2)', () => {
     if (!r.ok) return;
     expect(r.pack.audio('themes/classic/music/town.mp3')).toBe(town);
     expect(r.pack.audio('themes/classic/theme.json')).toBeUndefined();
+  });
+
+  it('a track known by its address and length gives the same pack hash as its bytes; any other file must have its bytes', () => {
+    const path = 'themes/classic/music/town.mp3', inside = withMusic({ tracks: [TRACK] }, { [path]: MP3(500) });
+    const remote = { url: './town.mp3', length: 500 };
+    const outside = validatePack(new Map<string, PackFile>([...inside, [path, remote]]), OPTS), whole = check(inside);
+    if (!outside.ok || !whole.ok) throw new Error('the fixture does not validate');
+    expect(outside.hash).toBe(whole.hash);
+    expect(outside.pack.audio(path)).toBe(remote);
+    const other = validatePack(new Map<string, PackFile>([...inside, [path, { ...remote, length: 501 }]]), OPTS);
+    expect(other.ok && other.hash).not.toBe(whole.hash);
+    const broken = validatePack(new Map<string, PackFile>([...inside, ['themes/classic/theme.json', remote]]), OPTS);
+    expect(errors(broken)).toEqual(expect.arrayContaining([['themes/classic/theme.json', '', 'bad_signature']]));
   });
 
   it('a track whose file is not in the pack, and one that is not audio, are errors on their track', () => {

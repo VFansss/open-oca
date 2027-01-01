@@ -2,7 +2,7 @@
 // ADR-0004, Validation Criteria: the Setup, its code and its fingerprint on the shipped pack.
 import { describe, expect, it } from 'vitest';
 import { Director, replay } from '../../../../src/game/director';
-import { eventCount, parseSetupCode, resolveSetup, setupFingerprint } from '../../../../src/game/pack/setup';
+import { eventCount, parseSetupCode, resolveSetup, setupFingerprint, tableOf } from '../../../../src/game/pack/setup';
 import { validatePack, type Pack } from '../../../../src/game/pack/validate';
 import { textIn } from '../../../../src/game/pack/text';
 import { aiAction } from '../../../../src/game/ai';
@@ -20,6 +20,19 @@ function openoca(edit?: (files: Map<string, Uint8Array>) => void): Pack {
   if (!r.ok) throw new Error(JSON.stringify(r.problems));
   return r.pack;
 }
+
+describe('the table of a Ruleset, for its picture (GDD 31 rule 1b)', () => {
+  it('has the rules, the tiles and the board a match of that Ruleset plays on', () => {
+    const pack = openoca();
+    for (const [id, rs] of pack.rulesets) {
+      const table = tableOf(pack, id), match = resolveSetup(pack, { ruleset: id, theme: rs.themes[0], players: 4 }).pack;
+      expect(table.rules, id).toBe(match.rules);
+      expect([table.board.id, table.board.length, table.board.wrap], id).toEqual([match.board.id, match.board.length, match.board.wrap]);
+      expect([...table.board.tiles].map(([i, t]) => [i, t.type]), id).toEqual([...match.board.tiles].map(([i, t]) => [i, t.type]));
+      expect([...table.tileTypes.keys()], id).toEqual([...match.tileTypes.keys()]);
+    }
+  });
+});
 
 /** An AI match on a Setup, to the end. */
 function play(pack: Pack, ruleset: string, theme: string, seed: number): Director {
@@ -47,7 +60,7 @@ describe('openoca in the library format (GDD 14 rule 29)', () => {
   it('the counted hand has a fox with less life than the open one, at every number of players (GDD 36 rule 8)', () => {
     const pack = openoca();
     const life = (ruleset: string, players: number) => resolveSetup(pack, { ruleset, theme: 'openoca', players }).pack.attributes.get('life')!;
-    expect(life('den', 3)).toMatchObject({ initial: 132, max: 132 });
+    expect(life('den', 3)).toMatchObject({ initial: 135, max: 135 });
     expect(life('den-count', 3)).toMatchObject({ initial: 119, max: 119 });
     for (let n = 1; n <= 6; n++) expect(life('den-count', n).initial).toBeLessThan(life('den', n).initial!);
   });
@@ -79,9 +92,9 @@ describe('openoca in the library format (GDD 14 rule 29)', () => {
 });
 
 describe('the setup code (GDD 14 rule 27)', () => {
-  it('reads like openoca@1.0.0:classic:director:japan:p4~<8 hex>', () => {
+  it('reads like openoca@1.1.1:classic:director:japan:p4~<8 hex>', () => {
     const s = resolveSetup(openoca(), { ruleset: 'director', theme: 'japan', players: 4 });
-    expect(s.code).toMatch(/^openoca@1\.0\.0:classic:director:japan:p4~[0-9a-f]{8}$/);
+    expect(s.code).toMatch(/^openoca@1\.1\.1:classic:director:japan:p4~[0-9a-f]{8}$/);
   });
 
   it('AC-08: written and read back, gives the same choice for every Ruleset × theme × 2–6 players of openoca', () => {
@@ -91,10 +104,10 @@ describe('the setup code (GDD 14 rule 27)', () => {
       const s = resolveSetup(pack, { ruleset: rs.id, theme, players });
       const back = parseSetupCode(s.code)!;
       expect(back.choice).toEqual({ ruleset: rs.id, theme, players });
-      expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.0.0' }, mode: rs.mode, fingerprint: s.fingerprint });
+      expect(back).toMatchObject({ pack: { id: 'openoca', version: '1.1.1' }, mode: rs.mode, fingerprint: s.fingerprint });
       n++;
     }
-    expect(n).toBe(11 * 9 * 5); // 11 Rulesets (quiz-risk, coop-all and coop-one on 2026-12-22, den and den-count on 2026-12-25, quiz-challenge on 2026-12-26) × 9 themes (three more on 2026-12-21) × 2–6 players
+    expect(n).toBe(11 * 10 * 5);
   });
 
   it('anything else is not a setup code', () => {
@@ -129,7 +142,7 @@ describe('a record names its Setup (ADR-0004; GDD 14 AC-10)', () => {
     const d = play(pack, 'original', 'christmas', 5);
     const rec = d.record('0.1.0');
     expect(rec.format).toBe(2);
-    expect(rec.setup).toMatch(/^openoca@1\.0\.0:classic:original:christmas:p4~/);
+    expect(rec.setup).toMatch(/^openoca@1\.1\.1:classic:original:christmas:p4~/);
     expect(replay(pack, rec).log).toEqual(d.log);
   });
 

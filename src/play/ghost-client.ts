@@ -41,8 +41,8 @@ export function ghostCodeFrom(text: string): string | null {
  * one the page opens with, and the code. Of the page's own options only the server stays.
  */
 export function ghostLink(pageUrl: string, code: string, pack: string | null): string {
-  const url = new URL(pageUrl), relay = url.searchParams.get('relay');
-  const query = [pack ? `pack=${encodeURIComponent(pack)}` : '', relay ? `relay=${encodeURIComponent(relay)}` : ''].filter(Boolean).join('&');
+  const url = new URL(pageUrl), relay = url.searchParams.get('relay'), packUrl = !pack ? url.searchParams.get('packUrl') : null;
+  const query = [pack ? `pack=${encodeURIComponent(pack)}` : '', packUrl ? `packUrl=${encodeURIComponent(packUrl)}` : '', relay ? `relay=${encodeURIComponent(relay)}` : ''].filter(Boolean).join('&');
   return `${pageUrl.split(/[?#]/)[0]}${query ? `?${query}` : ''}#ghost=${code}`;
 }
 

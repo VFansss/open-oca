@@ -1,6 +1,6 @@
 import { describe as suite, expect, it } from 'vitest';
 import type { GameEvent } from '../../../src/game/director';
-import { describe as describeEvent, signed } from '../../../src/ui/describe';
+import { describe as describeEvent, effectText, signed } from '../../../src/ui/describe';
 import { i18n } from '../../../src/game/i18n';
 import { resolveSetup, textIn, type Pack, type Text } from '../../../src/game/pack';
 import { cardPack, classicPack, makePack } from '../game/fixtures';
@@ -24,6 +24,12 @@ suite('describe', () => {
   it('says nothing for a plain move or a reset with no change', () => {
     expect(describeEvent(ev({ type: 'moved', playerId: 'a', from: 0, to: 3, path: [1, 2, 3], bounced: false, cause: 'roll' }), name, pack, i18n, read)).toBeNull();
     expect(describeEvent(ev({ type: 'attribute', entity: 'a', attribute: 'money', requested: 0, applied: 0, value: 100, cause: 'tile' }), name, pack, i18n, read)).toBeNull();
+  });
+
+  it('says when a reduction could not apply because the attribute is already at its minimum', () => {
+    const coop = resolveSetup(classicPack(), { ruleset: 'coop-all', theme: 'openoca', players: 2 }).pack;
+    expect(describeEvent(ev({ type: 'attribute', entity: 'actor:flood', attribute: 'level', requested: -1, applied: 0, value: 1, cause: 'event' }), name, coop, i18n, read))
+      .toBe('La piena: acqua already at minimum (1)');
   });
 
   it('tells a bounce and a release by name', () => {
@@ -53,6 +59,18 @@ suite('describe: why a pawn moves', () => {
 
   it('landing on the goose names the player, the tile and what it does', () => {
     expect(at({ type: 'landed', playerId: 'a', index: 5, tileType: 'goose' })).toBe('Anna — Oca: Avanzi di nuovo dello stesso numero.');
+  });
+
+  it('the short line leaves the tile\'s text out, and effectText gives it for the line underneath', () => {
+    const goosed = ev({ type: 'landed', playerId: 'a', index: 5, tileType: 'goose' });
+    expect(describeEvent(goosed, name, goose, i18n, read, true)).toBe('Anna · Oca');
+    expect(effectText(goosed, goose, read)).toBe('Avanzi di nuovo dello stesso numero.');
+  });
+
+  it('effectText has nothing for a tile without text, a plain tile or another event', () => {
+    expect(effectText(ev({ type: 'landed', playerId: 'b', index: 7, tileType: 'fx' }), goose, read)).toBeNull();
+    expect(effectText(ev({ type: 'landed', playerId: 'b', index: 2, tileType: 'plain' }), goose, read)).toBeNull();
+    expect(effectText(ev({ type: 'rolled', playerId: 'a', dice: [4], total: 4 }), goose, read)).toBeNull();
   });
 
   it('a tile without text still names the player and the tile', () => {
@@ -119,6 +137,15 @@ suite('describe: short lines', () => {
 
 suite('describe: the cooperative mode (GDD 35)', () => {
   const team = resolveSetup(classicPack(), { ruleset: 'coop-all', theme: 'openoca', players: 2 }).pack;
+
+  it('says the fox is held and misses; against an enemy of the cards only that it misses, its bar says the rest (rule 6b)', () => {
+    const den = resolveSetup(classicPack(), { ruleset: 'den-count', theme: 'openoca', players: 2 }).pack;
+    const said = (p: Pack, type: string): string | null => describeEvent(ev({ type, actor: 'fox', left: 1 }), name, p, i18n, read);
+    expect(said(team, 'actorHeld')).toBe('La volpe will miss the next attack.');
+    expect(said(team, 'actorMissed')).toBe('La volpe misses the attack.');
+    expect(said(den, 'actorHeld')).toBeNull();
+    expect(said(den, 'actorMissed')).toBe('La volpe misses the attack.');
+  });
   const say = (e: object, p: Pack = team, short = false): string | null => describeEvent(ev(e), name, p, i18n, read, short);
 
   it('tells a tile at risk, gone and safe again by its number, in a few signs too', () => {

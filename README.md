@@ -103,6 +103,7 @@ Multiple built-in themes reshape the 3D landscape, tile palette, interface styli
 | **Marina** | *Market on the Sea* — Jonathan Shaw |
 | **Downtown** | *Urban Theme* — MintoDog |
 | **Mountain city** | *Mountain Peak* — tcarisland |
+| **Sol y Socarrat** | *OMW to beat the big bad* — glitchart (Fupi, outer123, Santiago Sánchez) |
 
 Custom packs can add further themes with their own scenery, lighting, and music.
 
@@ -168,7 +169,7 @@ Donations are optional and support ongoing open-source development.
 - **[Vite](https://vite.dev)** (MIT) — Dev server and production bundling (`vite-plugin-singlefile` for single-file builds).
 - **[Zod](https://zod.dev)** (MIT) — Runtime pack schema validation and JSON Schema export.
 - **[fflate](https://github.com/101arrowz/fflate)** (MIT) — Fast in-browser ZIP pack loading.
-- **Soundtrack** — Music by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow**, **YD**, **Jonathan Shaw** ([www.jshaw.co.uk](https://www.jshaw.co.uk)), **MintoDog**, and **tcarisland** via [OpenGameArt](https://opengameart.org). Full per-track licenses and attributions are listed in [`CREDITS.md`](CREDITS.md) and [`assets/provenance.yaml`](assets/provenance.yaml).
+- **Soundtrack** — Music by **cynicmusic**, **Thomas Bruno**, **Tozan**, **Dizzy Crow**, **YD**, **Jonathan Shaw** ([www.jshaw.co.uk](https://www.jshaw.co.uk)), **MintoDog**, **tcarisland**, and **glitchart** (Fupi, outer123, Santiago Sánchez) via [OpenGameArt](https://opengameart.org). Full per-track licenses and attributions are listed in [`CREDITS.md`](CREDITS.md) and [`assets/provenance.yaml`](assets/provenance.yaml).
 - **Sound effects** — Dice, tokens, cards, buttons and quiz sounds by **[Kenney](https://kenney.nl)** (*Casino Audio* and *Interface Sounds*, CC0 1.0). No credit is required; we thank Kenney all the same, for these and for everything else given away for free.
 - **Template origin** — Started from the **[Claude Code Game Studios](Donchitos-Claude-Code-Game-Studios-README.md)** template ([license](Donchitos-Claude-Code-Game-Studios-LICENSE)).
 

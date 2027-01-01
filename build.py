@@ -16,6 +16,7 @@ local-packs.txt (git-ignored, one path per line, # for comments) lists packs of 
 zips or pack folders: dev and serve load them into the game at start, the last one chosen. A
 folder is built first with `npm run pack` into .local-packs/. They are served under
 /local-packs/ and never copied into dist/.
+Set OPEN_OCA_LOCAL_PACKS_DIR to keep the list, built zips and index in an external directory.
 
 --lan listens on every network of this machine (home network, Tailscale), not only on this
 machine: the other devices open the printed address and join a room with its code. The game
@@ -42,8 +43,9 @@ from typing import Callable, Sequence
 ROOT = pathlib.Path(__file__).resolve().parent
 SERVER = ROOT / "server"
 DIST = ROOT / "dist"
-LOCAL_PACKS = ROOT / "local-packs.txt"
-LOCAL_BUILT = ROOT / ".local-packs"
+LOCAL_PACKS_DIR = os.environ.get("OPEN_OCA_LOCAL_PACKS_DIR")
+LOCAL_BUILT = (ROOT / LOCAL_PACKS_DIR).resolve() if LOCAL_PACKS_DIR else ROOT / ".local-packs"
+LOCAL_PACKS = (LOCAL_BUILT if LOCAL_PACKS_DIR else ROOT) / "local-packs.txt"
 LOCAL_INDEX = LOCAL_BUILT / "index.json"
 
 RELAY_PORT = 8787  # LOCAL_RELAY_PORT in src/play/relay.ts
@@ -165,7 +167,7 @@ def prepare_local_packs() -> bool:
     if not LOCAL_PACKS.is_file():
         return False
     entries: list[dict[str, str]] = []
-    for path in read_local_list(LOCAL_PACKS.read_text(encoding="utf-8")):
+    for path in read_local_list(LOCAL_PACKS.read_text(encoding="utf-8"), LOCAL_PACKS.parent):
         name = f"{len(entries) + 1:02d}-{path.stem if path.suffix.lower() == '.zip' else path.name}.zip"
         if path.is_file() and path.suffix.lower() == ".zip":
             entries.append({"name": name, "path": str(path)})
@@ -326,10 +328,10 @@ class ExclusiveServer(http.server.ThreadingHTTPServer):
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    """Serves dist/ with no caching, so a rebuild shows on reload; one log line per error only."""
+    """Serves dist/ asking the browser to check each file again, so a rebuild shows on reload; one log line per error only."""
 
     def end_headers(self) -> None:
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def do_GET(self) -> None:

@@ -10,6 +10,8 @@ const START_ANGLE = 0.5;
 
 /** How fast the preview turns, in radians a second. */
 const TURN_SPEED = 0.9;
+const ZOOM_MIN = 0.85, ZOOM_MAX = 1.85;
+const BASE_CAM_Y = 0.95, BASE_CAM_Z = 2.4, BASE_LOOK_Y = 0.45;
 
 /** A small canvas with one pawn turning on itself; `dispose` frees it. */
 export class PawnPreview {
@@ -20,6 +22,9 @@ export class PawnPreview {
   private frame = 0;
   private last = 0;
   private stopped = false;
+  private zoom = 1;
+  private pinchDist = 0;
+  private readonly unbind: () => void;
 
   /** Draws on `canvas`; `still` draws one frame and does not turn (reduced motion, GDD 24). */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly still = false) {
@@ -30,8 +35,59 @@ export class PawnPreview {
     const sun = new THREE.DirectionalLight('#ffffff', 1.6);
     sun.position.set(2, 4, 3);
     this.scene.add(sun);
-    this.camera.position.set(0, 0.95, 2.4);
-    this.camera.lookAt(0, 0.45, 0);
+    this.applyZoom();
+
+    const onStep = (e: Event): void => {
+      const delta = (e as CustomEvent<{ delta?: number }>).detail?.delta ?? 0;
+      if (delta) this.setZoom(this.zoom + delta);
+    };
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      this.setZoom(this.zoom - Math.sign(e.deltaY) * 0.12);
+    };
+    const touchSpan = (t: TouchList): number => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onTouchStart = (e: TouchEvent): void => {
+      if (e.touches.length === 2) this.pinchDist = touchSpan(e.touches);
+    };
+    const onTouchMove = (e: TouchEvent): void => {
+      if (e.touches.length !== 2 || this.pinchDist <= 0) return;
+      e.preventDefault();
+      const next = touchSpan(e.touches);
+      this.setZoom(this.zoom * (next / this.pinchDist));
+      this.pinchDist = next;
+    };
+    const onTouchEnd = (): void => { this.pinchDist = 0; };
+    canvas.addEventListener('preview-zoom', onStep);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchEnd, { passive: true });
+    canvas.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    this.unbind = () => {
+      canvas.removeEventListener('preview-zoom', onStep);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('touchstart', onTouchStart);
+      canvas.removeEventListener('touchmove', onTouchMove);
+      canvas.removeEventListener('touchend', onTouchEnd);
+      canvas.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }
+
+  /** Sets the preview zoom (gentle range 0.85–1.85), lifting focus slightly toward the face when zoomed in. */
+  setZoom(value: number): number {
+    this.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value));
+    this.applyZoom();
+    if (this.still && this.pawn) this.renderer.render(this.scene, this.camera);
+    return this.zoom;
+  }
+
+  private applyZoom(): void {
+    const lookY = BASE_LOOK_Y + Math.max(0, this.zoom - 1) * 0.16;
+    this.camera.position.set(0, lookY + (BASE_CAM_Y - BASE_LOOK_Y) / this.zoom, BASE_CAM_Z / this.zoom);
+    this.camera.lookAt(0, lookY, 0);
+    this.canvas.dispatchEvent(new CustomEvent('preview-zoom-state', {
+      detail: { zoom: this.zoom, min: this.zoom <= ZOOM_MIN + 1e-3, max: this.zoom >= ZOOM_MAX - 1e-3 },
+    }));
   }
 
   /** Shows a pawn: the base in `color`/`dark` and `figure` on it, dressed in `color` where it takes it, or the archetype `archetype`. */
@@ -61,6 +117,7 @@ export class PawnPreview {
   dispose(): void {
     if (this.stopped) return;
     this.stopped = true;
+    this.unbind();
     cancelAnimationFrame(this.frame);
     if (this.pawn) freeOwn(this.pawn);
     this.renderer.dispose();

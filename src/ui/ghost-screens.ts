@@ -5,6 +5,7 @@
 import type { Translator } from '../game/i18n';
 import type { BoardLine } from '../play/ghost-board';
 import { answerTime } from '../play/ghost-board';
+import { topBar } from './icons';
 import { canShare, copy } from './online-screens';
 import { html, setHtml, type SafeHtml } from './safe-html';
 
@@ -146,7 +147,7 @@ export function showGhost(screen: HTMLElement, tr: Translator, view: GhostView, 
     body = html`<p class="bad" role="alert">${t(view.error)}</p>`;
     buttons = html`<button class="primary retry">${t('ghost_retry')}</button>`;
   } else {
-    title = view.yours ? t('ghost_title_yours') : t('ghost_title', { name: view.by });
+    title = view.yours ? t('ghost_title_yours') : view.by ? t('ghost_title', { name: view.by }) : t('ghost_heading');
     const facts = html`<p class="gfacts"><span>${view.what}</span><span>${t('ghost_questions', { n: view.questions })}</span><span>${t(view.days === 1 ? 'ghost_days_one' : 'ghost_days', { n: view.days })}</span></p>`;
     const turn = view.turn === 'play' || view.turn === 'starting'
       ? html`<div class="gplay"><label class="row"><span>${t('join_name')}</span><input class="name" maxlength="16" autocomplete="nickname" value="${typed ?? view.name}" placeholder="${t('join_name_hint')}"${view.turn === 'starting' ? html` disabled` : ''}></label>
@@ -160,9 +161,9 @@ export function showGhost(screen: HTMLElement, tr: Translator, view: GhostView, 
     if (view.turn === 'play' || view.turn === 'starting') buttons = html`<button class="primary play"${view.turn === 'starting' ? html` disabled aria-busy="true"` : ''}>${t(view.turn === 'starting' ? 'ghost_starting' : 'ghost_play')}</button>`;
     else if (view.turn === 'pack_missing') buttons = html`<button class="primary loadpack">${t('menu_load_pack')}</button>`;
   }
-  setHtml(screen, html`<div class="panel lobby ghost${view.state === 'ready' ? ' wide' : ''}"><h1>${title}</h1>${body}
-      <div class="startrow"><button class="entry back">${t('back')}</button>${buttons}</div>
-      ${view.state === 'ready' && view.turn === 'play' ? html`<p class="help">${t('ghost_privacy', { days: view.days })}</p>` : ''}</div>`);
+  setHtml(screen, html`<div class="panel lobby framed ghost${view.state === 'ready' ? ' wide' : ''}">${topBar(t('back'), title)}${body}
+      ${view.state === 'ready' && view.turn === 'play' ? html`<p class="help privacy">${t('ghost_privacy', { days: view.days })}</p>` : ''}
+      ${buttons ? html`<footer class="startrow pinned">${buttons}</footer>` : ''}</div>`);
   wire(screen, view.state === 'ready' ? view.share : null);
   const name = screen.querySelector<HTMLInputElement>('.ghost .name');
   const play = (): void => {
@@ -199,11 +200,10 @@ export function showGhostResults(screen: HTMLElement, tr: Translator, view: Ghos
 /** GDD 33 rule 12: "Your challenges", the launched and the received, and a field for a friend's code. */
 export function showMyGhosts(screen: HTMLElement, tr: Translator, list: readonly MyGhost[], on: MyGhostsHandlers): void {
   const t = tr.t.bind(tr);
-  setHtml(screen, html`<div class="panel lobby ghost myghosts"><h1>${t('ghost_mine')}</h1>
+  setHtml(screen, html`<div class="panel lobby framed ghost myghosts">${topBar(t('back'), t('ghost_mine'))}
       ${list.length ? html`<ul class="gmine">${list.map(g => html`<li><button class="gitem" data-id="${g.id}"><span class="what"><b>${g.what}</b><small>${t(g.launched ? 'ghost_mine_launched' : 'ghost_mine_played')} · ${t(g.days === 1 ? 'ghost_days_one' : 'ghost_days', { n: g.days })}</small></span>
         <span class="how"><b>${g.score}/${g.questions}</b><small>${g.status}</small></span></button></li>`)}</ul>` : html`<p class="sub">${t('ghost_mine_empty')}</p>`}
-      ${codeField(t)}
-      <div class="startrow"><button class="entry back">${t('back')}</button></div></div>`);
+      ${codeField(t)}</div>`);
   screen.querySelectorAll<HTMLElement>('.myghosts .gitem').forEach(b => b.addEventListener('click', () => on.onOpen(b.dataset.id!)));
   wireCodeField(screen, on.onCode);
   screen.querySelector('.myghosts .back')!.addEventListener('click', () => on.onBack());
@@ -235,7 +235,7 @@ export const GHOST_CSS = `
 .ghost h1 { overflow-wrap: anywhere; }
 .ghost .bad, .lobby .noname, .gcode .bad { color: #b23a48; font-weight: 700; margin: 6px 0; }
 .hud[data-ui="dark"] :is(.ghost .bad, .lobby .noname, .gcode .bad) { color: #f09a8a; }
-.ghost .gfacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin: 0 0 12px; }
+.ghost .gfacts { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 12px; }
 .ghost .gfacts span { background: var(--chip); color: var(--ink2); border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
 .ghost .gcols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; text-align: left; }
 .ghost .gcols h3 { margin: 0 0 6px; font-size: 17px; }

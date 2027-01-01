@@ -6,6 +6,7 @@
 
 import { SHOT_FREQUENCIES, type ShotFrequency } from '../play/camera-shots';
 import type { UiTheme } from '../play/settings';
+import { MINIATURE_STYLES, type MiniatureStyle } from '../play/settings';
 import type { GameConfig } from '../config';
 import type { EventDef, Pack, Text, Theme, ThemeUi } from '../game/pack';
 import { themeCss } from './theme-css';
@@ -14,15 +15,16 @@ import { RANDOM_THEME, type MatchSetup, type Speed } from '../play/match-setup';
 import { crampedRows } from './cramped-rows';
 import { keepPlace, PressGuard } from './keep-place';
 import { fullscreenOffered, isFullscreen, pageFullscreen, toggleFullscreen, type FullscreenHost } from './fullscreen';
-import { attributeChips, tokenSlots } from './attribute-chips';
+import { attributeChips, categoryTokenIcon, tokenSlots } from './attribute-chips';
 import { attributeLabel } from './describe';
 import { attributeGauge, GAUGE_CSS } from './gauge';
 import { HAND_CSS, HandView } from './hand-view';
 import type { Translator } from '../game/i18n';
 import { HUD_CSS } from './hud-style';
-import { PICKER_CSS, setNetStatus, showOnlineEntry, showPicker, type NetStatusView, type OnlineEntryHandlers, type PickerHandlers, type PickerView } from './mode-picker';
+import { MAIN_MENU_CSS, titleLength } from './main-menu-style';
+import { PICKER_CSS, setNetStatus, setTablePhotos, showOnlineEntry, showPicker, kindTag, tablePicture, type ModeKind, type NetStatusView, type OnlineEntryHandlers, type PhotoOf, type PickerHandlers, type PickerView } from './mode-picker';
 import { ONLINE_CSS, copiedNote, presentRow, roomBar, showHostRoom, showJoin, showPublicRooms, winsBadge, type PublicRoomsHandlers, type PublicRoomsView, wireRoomBar, type JoinHandlers, type JoinView, type RoomBarHandlers, type RoomBarView, type RoomHandlers, type RoomSeatView } from './online-screens';
-import { attributeSvg, dieSvg, featherSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg } from './icons';
+import { attributeSvg, dieRotation, dieSvg, flagSvg, fullscreenSvg, globeSvg, groupSvg, infoSvg, moonSvg, noEntrySvg, noteSvg, pencilSvg, physicalDie, speakerSvg, pauseSvg, pawnIcon, pawnSvg, starSvg, sunSvg, tokenSvg, topBar } from './icons';
 import type { TrackInfo } from '../play/music';
 import type { FpsReading } from '../play/fps-meter';
 import { formatDuration } from './duration';
@@ -164,6 +166,7 @@ export interface HudCallbacks {
   onGraphics(kind: GraphicsKind, on: boolean): void;
   /** Options, "Graphics": how often the camera takes a close look (GDD 18 rule 10). */
   onShots(frequency: ShotFrequency): void;
+  onMiniatures(style: MiniatureStyle): void;
   /** Options, "Accessibility": one setting changed (GDD 24). */
   onAccess(patch: AccessPatch): void;
   /** Options, "Gamepad": whose symbols its buttons show (GDD 24 rule 7e). */
@@ -199,6 +202,7 @@ export type VolumeKind = 'volume' | 'music_volume' | 'sfx_volume';
 /** What the options screen shows: the saved volumes and the mute. */
 export interface OptionsView {
   readonly camera_shots: ShotFrequency;
+  readonly miniatures?: MiniatureStyle;
   readonly language: LanguageView;
   readonly volume: number;
   readonly music_volume: number;
@@ -242,10 +246,20 @@ export interface TrackCredit extends TrackInfo {
   readonly source?: string;
 }
 
+/** What is about to be played: its words, how it is played (null for a playlist) and the Rulesets whose tables are its picture. */
+export interface ChosenView {
+  readonly title: string;
+  readonly detail: string;
+  readonly kind: ModeKind | 'async' | null;
+  readonly tables: readonly string[];
+}
+
 /** What the lobby shows besides the setup: the themes, the seat colours, and whether it can start. */
 export interface LobbyView {
   /** What the first step chose (GDD 31 rule 1b): "Classic · With the director", or the playlist's name. */
-  readonly chosen: { readonly title: string; readonly detail: string };
+  readonly chosen: ChosenView;
+  /** The photo of a Ruleset's table, if it is ready. */
+  readonly photo: PhotoOf;
   /** The chosen Mode's "How to play", behind a button beside "Change" (GDD 31 rule 1c); null hides it. */
   readonly howToPlay: HowToPlayView | null;
   /** In an online room, the guests without a seat: they will watch (GDD 6 rule 4b). 0 hides the line. */
@@ -328,6 +342,7 @@ export interface PlaylistView {
 export interface MenuView {
   /** The pack's name, the title when it is not the game's own pack. */
   readonly packName: string;
+  readonly subtitle?: string;
   /** True for a pack other than the game's own: "Open Oca presents" over its name. */
   readonly presents: boolean;
   readonly packs: readonly { readonly id: string; readonly name: string }[];
@@ -342,6 +357,8 @@ export interface MenuView {
   readonly myGhosts: boolean;
   /** The pack's Rulesets that asked for a ghost challenge and get none, and why (GDD 33 AC-14). */
   readonly packWarnings: readonly string[];
+  /** What the pack holds, said on the box's side: the fewest and most players of its Rulesets, its Modes, its themes. */
+  readonly inside: { readonly players: readonly [number, number]; readonly modes: number; readonly themes: number };
 }
 
 /** How a card is shown: for the human to answer, or only to read. */
@@ -379,6 +396,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HT
 /** The HUD. */
 export class Hud {
   private readonly root: HTMLElement;
+  private readonly packImages = new Map<string, string>();
   private readonly side: HTMLElement;
   private readonly players: HTMLElement;
   /** "Spectators: n" under the players, online, when someone watches (GDD 6 rule 4b). */
@@ -466,6 +484,7 @@ export class Hud {
   /** The seat whose look panel is open in the lobby (GDD 31 rule 6b), its preview's stop, and the lobby it belongs to. */
   private lookSeat: number | null = null;
   private stopPreview: (() => number) | null = null;
+  private lookLoadCancel: (() => void) | null = null;
   /** How far the preview had turned when a choice redrew the panel: the new one goes on from there. */
   private previewAngle: number | undefined;
   /** What the look panel works on: the lobby's seats, or the guest's own seat in its room. */
@@ -483,7 +502,7 @@ export class Hud {
     private readonly fs: FullscreenHost = pageFullscreen(),
   ) {
     const style = el('style', '', document.head);
-    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS + PAD_CSS;
+    style.textContent = HUD_CSS + ONLINE_CSS + PICKER_CSS + SETUP_CSS + LOG_CSS + GAUGE_CSS + HAND_CSS + GHOST_CSS + PAD_CSS + MAIN_MENU_CSS;
     this.themeStyle = el('style', '', document.head);
     this.root = el('div', 'hud', host);
     // The left column: the players, and under them the turbo switch (systems-index, request 2).
@@ -723,29 +742,33 @@ export class Hud {
     const toggle = (kind: GraphicsKind, label: string, hint: string): SafeHtml =>
       html`<label class="toggle"><input type="checkbox" data-kind="${kind}"${view[kind] ? ' checked' : ''}><span>${label}<small>${hint}</small></span></label>`;
     setHtml(this.screen, html`
-      <div class="panel optionspanel" role="dialog" aria-modal="true">
-        <h2>${t('options_title')}</h2>
-        <h3 class="lang">${globeSvg()}${t('options_language')}</h3>
+      <div class="panel framed optionspanel" role="dialog" aria-modal="true" aria-label="${t('options_title')}">
+        ${topBar(t('back'), t('options_title'))}
+        <div class="optcols"><div class="optcol">
+        <section><h2 class="lang">${globeSvg()}${t('options_language')}</h2>
         <label class="langpick pick"><span>${t('options_language_pick')}</span><select><option value=""${view.language.chosen === null ? ' selected' : ''}>${t('options_language_auto', { language: view.language.browser })}</option>${view.language.all.map(l =>
-          html`<option value="${l.id}" lang="${l.id}"${l.id === view.language.chosen ? ' selected' : ''}>${l.name}</option>`)}</select></label>
-        <h3>${t('options_audio')}</h3>
+          html`<option value="${l.id}" lang="${l.id}"${l.id === view.language.chosen ? ' selected' : ''}>${l.name}</option>`)}</select></label></section>
+        <section><h2>${t('options_audio')}</h2>
         ${row('volume', t('options_volume'))}
         ${row('music_volume', t('options_music'))}
         ${row('sfx_volume', t('options_sfx'))}
-        <label class="mute"><input type="checkbox"${view.muted ? ' checked' : ''}><span>${t('options_mute')}</span><kbd>${t('options_mute_hint')}</kbd></label>
-        <h3>${t('options_graphics')}</h3>
+        <label class="mute"><input type="checkbox"${view.muted ? ' checked' : ''}><span>${t('options_mute')}</span><kbd>${t('options_mute_hint')}</kbd></label></section>
+        <section><h2>${t('options_graphics')}</h2>
         ${toggle('performance', t('options_performance'), t('options_performance_hint'))}
         ${toggle('show_fps', t('options_show_fps'), t('options_show_fps_hint'))}
+        ${view.miniatures ? html`<label class="miniaturepick pick"><span>${t('options_miniatures')}</span><select>${MINIATURE_STYLES.map(style =>
+          html`<option value="${style}"${style === view.miniatures ? ' selected' : ''}>${t(`options_miniatures_${style}`)}</option>`)}</select></label>` : ''}
         <label class="shotpick pick"><span>${t('options_shots')}<small>${t('options_shots_hint')}</small></span><select>${SHOT_FREQUENCIES.map(f =>
-          html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label>
-        <h3>${t('options_access')}</h3>
-        ${this.accessRows(view)}
-        <h3>${t('options_pad')}</h3>
+          html`<option value="${f}"${f === view.camera_shots ? ' selected' : ''}>${t(`options_shots_${f}`)}</option>`)}</select></label></section>
+        </div><div class="optcol">
+        <section><h2>${t('options_access')}</h2>
+        ${this.accessRows(view)}</section>
+        <section><h2>${t('options_pad')}</h2>
         <label class="padpick pick"><span>${t('options_pad_style')}</span><select>${(['auto', 'xbox', 'playstation', 'nintendo'] as const).map(s =>
           html`<option value="${s}"${s === view.pad.style ? ' selected' : ''}>${t(`pad_style_${s}`)}</option>`)}</select></label>
         <div class="padseen"></div>
-        <ul class="padlegend bypad">${['confirm', 'back', 'move', 'answers', 'turbo', 'log', 'info', 'start', 'view', 'focus'].map(k => html`<li>${padText(t(`pad_does_${k}`))}</li>`)}</ul>
-        <button class="entry back">${t('back')}</button>
+        <ul class="padlegend bypad">${['confirm', 'back', 'move', 'answers', 'turbo', 'log', 'info', 'start', 'view', 'focus'].map(k => html`<li>${padText(t(`pad_does_${k}`))}</li>`)}</ul></section>
+        </div></div>
         <p class="help">${keyText(t('options_help'), t('options_help_pad'))}</p>
       </div>`);
     this.screen.querySelectorAll<HTMLInputElement>('.vol input').forEach(input => input.addEventListener('input', () => {
@@ -765,6 +788,7 @@ export class Hud {
       this.cb.onAccess({ [input.dataset.kind!]: input.checked } as AccessPatch);
     }));
     this.screen.querySelector<HTMLSelectElement>('.shotpick select')!.addEventListener('change', e => this.cb.onShots((e.target as HTMLSelectElement).value as ShotFrequency));
+    this.screen.querySelector<HTMLSelectElement>('.miniaturepick select')?.addEventListener('change', e => this.cb.onMiniatures((e.target as HTMLSelectElement).value as MiniatureStyle));
     this.screen.querySelector<HTMLSelectElement>('.padpick select')!.addEventListener('change', e => this.cb.onPadStyle((e.target as HTMLSelectElement).value as PadChoice));
     this.screen.querySelector<HTMLSelectElement>('.langpick select')!.addEventListener('change', e => this.cb.onLanguage((e.target as HTMLSelectElement).value || null));
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onOptionsBack());
@@ -922,8 +946,8 @@ export class Hud {
     const t = this.tr.t.bind(this.tr);
     this.options = null;
     const title = view.presents
-      ? html`<p class="presents">${t('menu_presents')}</p><h1>${view.packName}</h1>`
-      : html`<h1>Open Oca</h1>`;
+      ? html`<p class="presents">${t('menu_presents')}</p><h1 data-text="${view.packName}" data-long="${titleLength(view.packName)}">${view.packName}</h1>`
+      : html`<h1 data-text="Open Oca" data-long="0">Open Oca</h1>`;
     // The title already names the pack ("Open Oca", or the pack under "Open Oca presents"):
     // a chooser shows only when there is more than one pack to choose from.
     const packs = view.packs.length > 1
@@ -931,9 +955,8 @@ export class Hud {
       : '';
     setHtml(this.screen, html`
       <div class="panel title mainmenu">
-        <div class="logo">${this.titleArt()}</div>
-        ${title}
-        <p class="sub">${t('title_subtitle')}</p>
+        <header class="lid"><canvas class="lidphoto" aria-hidden="true"></canvas>${title}<p class="sub">${view.subtitle ?? t('title_subtitle')}</p></header>
+        <div class="menubody">
         <nav class="entries">
           <button class="primary newlocal">${t('menu_new_local')}</button>
           <button class="primary toonline">${t('menu_online')}</button>
@@ -947,7 +970,11 @@ export class Hud {
         ${view.packProblems.length ? html`<div class="packproblems" role="alert"><b>${t('lobby_pack_invalid')}</b><ul>${view.packProblems.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         ${view.packWarnings.length ? html`<div class="packproblems warnings"><b>${t('pack_warnings')}</b><ul>${view.packWarnings.map(p => html`<li>${p}</li>`)}</ul></div>` : ''}
         <p class="help">${keyText(t('menu_help'), t('menu_help_pad'))}</p>
-        <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
+        </div>
+        <footer class="boxside">
+          <p class="inside">${this.boxFacts(view)}</p>
+          <p class="version">${t('game_version', { version: this.cfg.gameVersion })}${view.debug ? html` · <b class="debugon">${t('debug_on')}</b>` : ''}</p>
+        </footer>
         ${this.uiToggle()}${this.musicQuick()}
       </div>`);
     this.screen.querySelector('.mainmenu .version')!.addEventListener('click', () => this.cb.onVersionTap());
@@ -962,6 +989,17 @@ export class Hud {
     this.screen.querySelector<HTMLSelectElement>('.mainmenu .pack')?.addEventListener('change', e => this.cb.onPack((e.target as HTMLSelectElement).value));
     this.screen.querySelector('.toloadpack')!.addEventListener('click', () => this.cb.onLoadPackScreen());
     this.screen.classList.remove('hidden');
+  }
+
+  /** What the pack holds, for the box's side: players, modes, themes. One mode or one theme is not worth saying. */
+  private boxFacts(view: MenuView): string {
+    const t = this.tr.t.bind(this.tr);
+    const { players: [min, max], modes, themes } = view.inside;
+    return [
+      min === max ? t('menu_box_players_one', { n: max }) : t('menu_box_players', { min, max }),
+      ...(modes > 1 ? [t('menu_box_modes', { n: modes })] : []),
+      ...(themes > 1 ? [t('menu_box_themes', { n: themes })] : []),
+    ].join(' · ');
   }
 
   /** Redraws the main menu's note under "Options" (GDD 22 rule 5e), when the menu is on screen. */
@@ -981,22 +1019,21 @@ export class Hud {
   showLoadPack(): void {
     const t = this.tr.t.bind(this.tr);
     setHtml(this.screen, html`
-      <div class="panel loadpackpanel">
-        <h2>${t('loadpack_title')}</h2>
+      <div class="panel framed loadpackpanel">
+        ${topBar(t('back'), t('loadpack_title'))}
         <p class="sub">${t('loadpack_intro')}</p>
         <div class="ways">
           <section class="fromdisk">
-            <h3>${t('loadpack_disk_title')}</h3>
+            <h2>${t('loadpack_disk_title')}</h2>
             <p>${t('loadpack_disk_body')}</p>
             <button class="primary pickzip">${t('loadpack_disk_pick')}</button>
             <input type="file" accept=".zip,application/zip" aria-label="${t('loadpack_disk_pick')}">
           </section>
           <section class="fromurl">
-            <h3>${t('loadpack_url_title')} <span class="soon">${t('loadpack_soon')}</span></h3>
+            <h2>${t('loadpack_url_title')} <span class="soon">${t('loadpack_soon')}</span></h2>
             <p>${t('loadpack_url_body')}</p><code>${t('loadpack_url_example')}</code>
           </section>
         </div>
-        <button class="entry back">${t('back')}</button>
         <p class="help">${keyText(t('credits_help'), t('credits_help_pad'))}</p>
       </div>`);
     const column = this.screen.querySelector<HTMLElement>('.fromdisk')!;
@@ -1037,24 +1074,23 @@ export class Hud {
     // under the other on a phone. The pack's soundtrack runs under both, in two columns of its
     // own: with nine tracks (2026-12-21) the panel would not fit a 720 px screen otherwise.
     setHtml(this.screen, html`
-      <div class="panel creditspanel">
-        <h2>${t('credits_title')}</h2>
+      <div class="panel framed creditspanel">
+        ${topBar(t('back'), t('credits_title'))}
         <div class="creditcols">
-          <section class="game"><h3>Open Oca</h3>
+          <section class="game"><h2>Open Oca</h2>
             <p class="readme">${t('credits_readme')}</p>
             <p><a class="source" href="${url}" target="_blank" rel="noopener noreferrer">${t('credits_source')}</a><br><small>${url}</small></p>
-            <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span></p>
+            <p class="sub">${t('credits_made')}<br><span class="sounds">${t('credits_sounds')} <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a></span><br>${t('credits_font')}</p>
             <p class="version">${t('game_version', { version: this.cfg.gameVersion })}</p>
           </section>
-          <section class="pack"><h3>${t('credits_pack_title')}</h3>
+          <section class="pack"><h2>${t('credits_pack_title')}</h2>
             <p class="packname"><b>${pack.name}</b> <small>${t('credits_pack_version', { version: pack.version })}</small></p>
             ${pack.authors.length ? html`<p class="authors">${t('credits_authors', { names: pack.authors.join(', ') })}</p>` : ''}
             ${pack.description ? html`<p class="about">${pack.description}</p>` : ''}
             <p class="license">${t('credits_license', { license: pack.license })}</p>
           </section>
-          ${tracks.length ? html`<section class="soundtrack"><h4>${t('credits_music')}</h4><ul class="music">${tracks}</ul></section>` : ''}
+          ${tracks.length ? html`<section class="soundtrack"><h2>${t('credits_music')}</h2><ul class="music">${tracks}</ul></section>` : ''}
         </div>
-        <button class="entry back">${t('back')}</button>
         <p class="help">${keyText(t('credits_help'), t('credits_help_pad'))}</p>
       </div>`);
     this.screen.querySelector('.back')!.addEventListener('click', () => this.cb.onBack());
@@ -1086,7 +1122,7 @@ export class Hud {
         : html`<button class="clear${x.kind === 'online' ? ' free' : ''}" data-i="${i}" aria-label="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}" title="${t(x.kind === 'online' ? 'room_free_seat' : 'lobby_clear_seat', { name: x.name })}">✕</button>`;
       // GDD 31 rule 6b: the pawn opens the look panel of its seat; a guest's seat is the guest's to choose.
       const pawn = view.lookPicker && x.kind !== 'online'
-        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}</button>`
+        ? html`<button class="look" data-i="${i}" aria-label="${t('look_open', { name: x.name })}" title="${t('look_open', { name: x.name })}">${pawnIcon(c.styleIndex, c.color, c.dark, c.photo)}${pencilSvg()}</button>`
         : pawnIcon(c.styleIndex, c.color, c.dark, c.photo);
       // A ghost challenge has one seat, a player's (GDD 33 rule 1): the pawn and the name alone, nothing to switch or to empty.
       return [html`<li class="seat k-${x.kind}${view.challenge ? ' solo' : ''}" style="--c:${c.color}">
@@ -1116,13 +1152,14 @@ export class Hud {
     // Only what the player may change shows: a theme the Ruleset fixes, or one theme alone, is not a choice.
     const themeRow = pl || view.themes.length < 2 ? '' : themes;
     // Redrawn after each change: it stays where the player was working, not back at the top.
-    const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby') !== null;
+    const wasLobby = !this.screen.classList.contains('hidden') && this.screen.querySelector('.lobby:not(.picker)') !== null;
     const controls = view.challenge ? 'ghost_controls' : view.online ? 'title_controls_online' : 'title_controls';
     const draw = (): void => setHtml(this.screen, html`
-      <div class="panel lobby">
-        <h1>${t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title')}</h1>
+      <div class="panel lobby framed">
+        ${topBar(t('back'), t(view.challenge ? 'ghost_new' : view.online ? 'lobby_title_online' : 'lobby_title'))}
         ${view.room ? roomBar(view.room.bar, t) : ''}
-        <div class="chosenrow"><div><small>${t(pl ? 'pick_playlist' : 'lobby_chosen')}</small><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''}${view.challenge ? html` <span class="kindtag async">${t('mode_kind_async')}</span>` : ''}</div>
+        <div class="chosenrow">${tablePicture(view.chosen.tables, view.photo)}<div class="chosenwords"><b class="chosen">${view.chosen.title}</b>${view.chosen.detail ? html` <span>${view.chosen.detail}</span>` : ''} ${view.chosen.kind ? kindTag(view.chosen.kind, t) : html`<span class="kindtag">${t('pick_playlist')}</span>`}
+            <p class="packrow"><span>${t('lobby_pack')}</span> <b>${view.packName}</b></p></div>
           <div class="chosenbtns"><button class="entry change">${t('lobby_change')}</button>${view.howToPlay ? html`<button class="entry howtobtn">${t('howto_open')}</button>` : ''}</div></div>
         <div class="cols${view.howToPlay ? ' withhow' : ''}">
           <section class="col players-col">
@@ -1136,23 +1173,21 @@ export class Hud {
           </section>
           <section class="col options-col">
             <h2>${t('lobby_options')}</h2>
-            <p class="row packrow"><span>${t('lobby_pack')}</span><b>${view.packName}</b></p>
             ${view.online || view.challenge ? '' : html`<div class="row"><span>${t('lobby_turbo')}</span>${turboButton(setup.turbo, t, '', 'speed_normal')}<small class="speedhint">${t(`speed_hint_${setup.turbo}`)}</small></div>`}
             ${rotation}${themeRow}
             ${view.clock.fixed ? '' : clockRows(view.clock, t)}
           </section>
           ${view.howToPlay ? html`<section class="col howto-col"><h2>${t('howto_open')}</h2><div class="howtobox" tabindex="0">${howToPlayList(view.howToPlay.items)}</div></section>` : ''}
         </div>
-        <div class="startrow">
-          <button class="entry back">${t('back')}</button>
-          <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
-        </div>
         ${view.challenge ? html`<p class="help privacy">${t('ghost_privacy', { days: view.challenge.days })}</p>` : ''}
-        <p class="help">${view.canStart ? keyText(t(controls), t(`${controls}_pad`)) : t('lobby_need', { n: view.minPlayers })}</p>
+        <footer class="startrow pinned">
+          <p class="help${view.canStart ? '' : ' need'}">${view.canStart ? keyText(t(controls), t(`${controls}_pad`)) : t('lobby_need', { n: view.minPlayers })}</p>
+          <button class="primary start"${view.canStart ? '' : ' disabled'}>${t('title_play')}</button>
+        </footer>
       </div>`);
     if (wasLobby) keepPlace(this.screen, draw); else draw();
     // The online room has the menu's corner: music, sun/moon, full screen (playtest of 2026-12-15).
-    if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.lobby')!);
+    if (view.online) this.addCorner(this.screen.querySelector<HTMLElement>('.lobby > .topbar')!);
     const each = <T extends HTMLElement>(sel: string, ev: string, f: (el: T, i: number) => void): void =>
       this.screen.querySelectorAll<T>(sel).forEach(e => e.addEventListener(ev, () => f(e, Number(e.dataset.i))));
     each<HTMLButtonElement>('.seat button.kind', 'click', (_, i) => this.cb.onSeatKind(i));
@@ -1236,11 +1271,12 @@ export class Hud {
       const taken = seat.takenColors.includes(k), on = k === seat.color;
       return html`<button class="swatch${on ? ' on' : ''}" data-k="${k}" style="--c:${c.color};--d:${c.dark}" aria-pressed="${String(on)}" aria-label="${t('look_color', { n: k + 1 })}"${taken ? ` disabled title="${t('look_taken')}"` : ''}></button>`;
     });
+    const c = picker.colors[seat.color];
+    const packFigs = picker.figures.filter(f => f.styleIndex === null);
     const figures = picker.figures.map(f => {
       const taken = seat.takenFigures.includes(f.ref), on = f.ref === seat.figure;
-      const c = picker.colors[seat.color];
       const icon = f.styleIndex === null
-        ? ((photo => (photo ? pawnIcon(0, c.color, c.dark, photo) : html`<span class="packfig" aria-hidden="true">★</span>`))(seat.photo(f.ref)))
+        ? html`<span class="packfig" aria-hidden="true">★</span>`
         : pawnSvg(f.styleIndex, c.color, c.dark);
       return html`<button class="fig${on ? ' on' : ''}" data-ref="${f.ref}" aria-pressed="${String(on)}"${taken ? ` disabled title="${t('look_taken')}"` : ''}>${icon}<span>${f.name}</span></button>`;
     });
@@ -1252,26 +1288,74 @@ export class Hud {
       <div class="lookcard">
         <h3>${t('look_title', { name })}</h3>
         <div class="lookbody">
-          <canvas class="lookpreview" width="180" height="180"></canvas>
+          <div class="lookstage">
+            <canvas class="lookpreview" width="180" height="180"></canvas>
+            <div class="lookzoom">
+              <button type="button" class="zoomout" aria-label="${t('look_zoom_out')}">−</button>
+              <button type="button" class="zoomin" aria-label="${t('look_zoom_in')}">+</button>
+            </div>
+          </div>
           <div class="lookgrids">
             <h4>${t('look_colors')}</h4><div class="swatches">${colors}</div>
-            <h4>${t('look_figures')}</h4><div class="figs">${figures}</div>
+            <h4><span>${t('look_figures')}</span>${packFigs.length > 0 ? html`<span class="lookloading" aria-live="polite">${t('look_loading')}</span>` : ''}</h4><div class="figs">${figures}</div>
           </div>
         </div>
         <button class="primary lookdone">${t('look_done')}</button>
       </div>`);
     lobby.append(box);
     this.lookSeat = i;
-    this.stopPreview = target.preview(box.querySelector<HTMLCanvasElement>('.lookpreview')!, i, this.previewAngle);
     box.querySelectorAll<HTMLButtonElement>('.swatch:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { color: Number(b.dataset.k) })));
     box.querySelectorAll<HTMLButtonElement>('.fig:not([disabled])').forEach(b => b.addEventListener('click', () => target.pick(i, { figure: b.dataset.ref! })));
     box.querySelector('.lookdone')!.addEventListener('click', () => this.closeLook());
+    const previewCanvas = box.querySelector<HTMLCanvasElement>('.lookpreview')!;
+    const zoomOut = box.querySelector<HTMLButtonElement>('.zoomout')!;
+    const zoomIn = box.querySelector<HTMLButtonElement>('.zoomin')!;
+    zoomOut.addEventListener('click', () => previewCanvas.dispatchEvent(new CustomEvent('preview-zoom', { detail: { delta: -0.2 } })));
+    zoomIn.addEventListener('click', () => previewCanvas.dispatchEvent(new CustomEvent('preview-zoom', { detail: { delta: 0.2 } })));
+    previewCanvas.addEventListener('preview-zoom-state', e => {
+      const { min, max } = (e as CustomEvent<{ min: boolean; max: boolean }>).detail;
+      zoomOut.disabled = min;
+      zoomIn.disabled = max;
+    });
     box.addEventListener('click', e => { if (e.target === box) this.closeLook(); }); // a click outside the card
     box.querySelector<HTMLButtonElement>('.swatch.on, .lookdone')?.focus({ preventScroll: true });
+
+    // Defer WebGL preview & pack figure thumbnails across animation frames so the panel paints immediately.
+    let cancelled = false, raf = 0, nextIdx = 0;
+    this.lookLoadCancel = () => { cancelled = true; cancelAnimationFrame(raf); };
+    const loadNext = (): void => {
+      if (cancelled || !box.isConnected) return;
+      if (!this.stopPreview) {
+        const canvas = box.querySelector<HTMLCanvasElement>('.lookpreview');
+        if (canvas) this.stopPreview = target.preview(canvas, i, this.previewAngle);
+      }
+      const end = Math.min(nextIdx + 3, packFigs.length);
+      for (; nextIdx < end; nextIdx++) {
+        const f = packFigs[nextIdx];
+        const photo = seat.photo(f.ref);
+        if (!photo) continue;
+        const btn = box.querySelector<HTMLButtonElement>(`.fig[data-ref="${CSS.escape(f.ref)}"]`);
+        const slot = btn?.querySelector('.packfig');
+        if (slot) {
+          const tmp = document.createElement('span');
+          setHtml(tmp, pawnIcon(0, c.color, c.dark, photo));
+          if (tmp.firstElementChild) slot.replaceWith(tmp.firstElementChild);
+        }
+      }
+      if (nextIdx < packFigs.length) {
+        raf = requestAnimationFrame(loadNext);
+      } else {
+        box.querySelector('.lookloading')?.remove();
+        this.lookLoadCancel = null;
+      }
+    };
+    raf = requestAnimationFrame(loadNext);
   }
 
   /** Closes the look panel; `forget` false keeps which seat it was on, for the redraw that reopens it. */
   closeLook(forget = true): void {
+    this.lookLoadCancel?.();
+    this.lookLoadCancel = null;
     const angle = this.stopPreview?.();
     this.stopPreview = null;
     // A redraw keeps the turn (playtest of 2026-12-20); closing the panel starts the next one afresh.
@@ -1290,6 +1374,9 @@ export class Hud {
     this.options = null;
     showPicker(this.screen, this.tr, view, on);
   }
+
+  /** The photos of the tables that are ready now, in the first step or in the lobby on screen (GDD 31 rule 1b). */
+  setTablePhotos(photo: PhotoOf): void { setTablePhotos(this.screen, photo); }
 
   /** "Play online": the player's name, then create a room or join one (GDD 6 rule 3b). */
   showOnlineEntry(name: string, on: OnlineEntryHandlers): void {
@@ -1330,7 +1417,7 @@ export class Hud {
     this.screen.querySelectorAll<HTMLButtonElement>('.join .seat .look').forEach(b => b.addEventListener('click', () => this.openLook(Number(b.dataset.i))));
     if (open !== null && open === mine) this.openLook(open);
     // The room before the match has the menu's corner too; over the match the pause menu has it.
-    if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.panel.join')!);
+    if (!view.inMatch) this.addCorner(this.screen.querySelector<HTMLElement>('.join > .topbar')!);
   }
 
   /** The corner of the main menu (music, sun/moon, full screen), added to `panel` and wired. */
@@ -1356,7 +1443,23 @@ export class Hud {
   }
 
   /** Switches to another pack: its attributes and texts from now on. */
-  setPack(pack: Pack): void { this.pack = pack; }
+  setPack(pack: Pack): void {
+    if (pack === this.pack) return;
+    for (const url of this.packImages.values()) URL.revokeObjectURL(url);
+    this.packImages.clear();
+    this.pack = pack;
+  }
+
+  packImage(path?: string): string | undefined {
+    if (!path) return undefined;
+    const cached = this.packImages.get(path);
+    if (cached) return cached;
+    const bytes = this.pack.file(path);
+    if (!(bytes instanceof Uint8Array)) return undefined;
+    const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'image/png' }));
+    this.packImages.set(path, url);
+    return url;
+  }
 
   /** Draws the interface light or dark (GDD 32, rule 8), and turns the sun/moon switches to match. */
   setDark(dark: boolean): void {
@@ -1401,15 +1504,19 @@ export class Hud {
   }
 
   /**
-   * A quiz's tokens in a row or the results (GDD 34 rules 7 and 24): a feather per category,
+   * A quiz's tokens in a row or the results (GDD 34 rules 7 and 24): one per category,
    * coloured when held; nothing outside the quiz.
    */
-  private tokensStrip(values: Readonly<Record<string, number>>): SafeHtml | '' {
+  private tokensStrip(values: Readonly<Record<string, number>>, results = false): SafeHtml | '' {
     const slots = tokenSlots(this.pack.categories, values, this.read);
     if (slots.length === 0) return '';
     const held = slots.filter(x => x.held).length;
-    const label = this.tr.t('tokens_count', { n: held, total: slots.length });
-    return html`<span class="tokens" role="img" aria-label="${label}" title="${label}">${slots.map(x => html`<span title="${x.name}">${featherSvg(x.color, x.held)}</span>`)}</span>`;
+    const icons = slots.map(x => categoryTokenIcon(this.pack, x.id));
+    const label = this.tr.t(icons.every(icon => icon === 'car') ? 'tokens_count_car' : 'tokens_count', { n: held, total: slots.length });
+    return html`<span class="tokens${results ? ' collection' : ''}" role="img" aria-label="${label}" title="${label}">${slots.map((x, i) => {
+      const picture = results && x.held ? this.packImage(this.pack.categories[i].token_image) : undefined;
+      return html`<span title="${x.name}">${picture ? html`<img src="${picture}" alt="">` : tokenSvg(icons[i], x.color, x.held)}</span>`;
+    })}</span>`;
   }
 
   /** The final ranking; in `debug` mode, an "Event log" button opens the match's log beside it. */
@@ -1427,12 +1534,12 @@ export class Hud {
     const quiz = this.pack.categories.length > 0;
     const list = ranking.map((id, k) => {
       const s = this.seat(id), r = rows.find(x => x.id === id)!;
-      const score = quiz ? this.tokensStrip(r.attrs) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
+      const score = quiz ? this.tokensStrip(r.attrs, true) : attr ? `${r.attrs[attr.id] ?? 0} ${this.read(attr.label).toLowerCase()}` : '';
       if (team) {
         const home = safe && r.finishedRank !== null;
         const at = home ? t('results_team_home') : r.trapped !== null ? t('results_team_trapped', { pos: r.pos }) : t('tile_label', { pos: r.pos });
         const where = did.has(id) ? `${did.get(id)} · ${at}` : at;
-        return html`<li style="--c:${s.color}"${home ? html` class="home"` : ''}><b>${home ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}</span>
+        return html`<li style="--c:${s.color}"${home ? html` class="home"` : ''}><b>${home ? '✓' : '·'}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
         <em>${where}</em></li>`;
       }
       return html`<li style="--c:${s.color}"><b>${k + 1}</b>${pawnIcon(s.styleIndex, s.color, s.dark, s.photo)}<span>${s.name}${s.late ? html` <small class="late">${t('late_join')}</small>` : ''}${winsBadge(wins.get(id) ?? 0, t)}</span>
@@ -1591,8 +1698,12 @@ export class Hud {
     setHtml(this.players, html`${shown.map((r, k) => {
       const s = this.seat(r.id);
       const max = this.expanded.has(r.id) ? Infinity : this.cfg.hud.attributesShown;
-      const { chips, more } = attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
-      const attrs = html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label && !c.gauge ? html`<span class="lb">${c.label}</span> ` : ''}${c.gauge ? attributeGauge(c.value, c.gauge, t('attribute_gauge', { label: c.label ?? this.read(this.pack.attributes.get(c.id)!.label), value: c.value, max: c.gauge.max })) : html`<b>${c.value}</b>`}${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
+      const { chips, more } = this.raceShown
+        ? { chips: [], more: 0 }
+        : attributeChips([...this.pack.attributes.values()], r.attrs, { own: s.human, compact, max }, this.read, this.pack.categories);
+      const attrs = this.raceShown
+        ? ''
+        : html`${this.tokensStrip(r.attrs)}${chips.map(c => html`<span class="attr${c.label ? ' long' : ''}">${c.label && !c.gauge ? html`<span class="lb">${c.label}</span> ` : ''}${c.gauge ? attributeGauge(c.value, c.gauge, t('attribute_gauge', { label: c.label ?? this.read(this.pack.attributes.get(c.id)!.label), value: c.value, max: c.gauge.max })) : html`<b>${c.value}</b>`}${attributeSvg(c.icon)}</span>`)}${more > 0 ? html`<button class="more" data-id="${r.id}" aria-label="${t('more_attributes', { n: more })}">+${more}</button>` : ''}`;
       const status = r.finishedRank ? t('status_finished', { rank: r.finishedRank })
         : r.trapped !== null ? t('status_trapped') : r.skip > 0 ? t('status_skip') : '';
       return html`<div class="player${r.id === turnId ? ' turn' : ''}" data-id="${r.id}" style="--c:${s.color};--d:${s.dark}">
@@ -1709,12 +1820,21 @@ export class Hud {
     this.roll.classList.toggle('hidden', !on);
   }
 
-  /** Shows a die face; `rolling` shakes it; `edge` is the roller's colour on its border. Null hides it. */
-  showDie(face: number | null, rolling = false, edge: string | null = null): void {
+  /** Shows the roller's colour. Progress rotates the detailed die through its six faces. */
+  showDie(face: number | null, rolling = false, edge: string | null = null, progress?: number): void {
     if (face === null) { this.die.classList.add('hidden'); return; }
-    setHtml(this.die, dieSvg(face, '#4a3f52', edge));
+    const physical = progress !== undefined;
+    if (physical) {
+      if (!this.die.classList.contains('physical')) setHtml(this.die, physicalDie());
+      this.die.style.setProperty('--die-seat', edge ?? '#82658c');
+      this.die.querySelector<HTMLElement>('.die-cube')!.style.transform = dieRotation(face, progress);
+      if (!rolling) this.die.querySelector('.die-value')!.textContent = String(face);
+    } else setHtml(this.die, dieSvg(face, '#4a3f52', edge));
+    this.die.classList.toggle('physical', physical);
     this.die.classList.remove('hidden');
     this.die.classList.toggle('rolling', rolling);
+    this.die.setAttribute('role', 'img');
+    this.die.setAttribute('aria-label', rolling ? this.tr.t('die_rolling') : this.tr.t('die_result', { value: face }));
   }
 
   /**
@@ -2019,8 +2139,9 @@ export class Hud {
   /** Empties the log, at a new match. */
   clearLog(): void { this.log?.clear(); }
 
-  toast(text: string, seconds = this.cfg.screenTiming.toastSeconds): void {
-    this.toastEl.textContent = text;
+  /** A message for a few seconds; `effect`, what it brings, on a line of its own under it (GDD 21 rule 7). */
+  toast(text: string, seconds = this.cfg.screenTiming.toastSeconds, effect: string | null = null): void {
+    setHtml(this.toastEl, effect ? html`<b>${text}</b><span class="effect">${effect}</span>` : html`${text}`);
     this.toastEl.classList.remove('hidden');
     this.toastTimer = seconds;
   }
@@ -2078,7 +2199,7 @@ export class Hud {
     } else {
       const r = this.rows.find(x => x.id === it.subject);
       const state = it.skipped ? t('turn_skipped') : it.status === 'past' ? t('status_played') : it.status === 'current' ? t('status_playing') : t('status_waiting');
-      const attrs = r ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${attributeLabel(this.pack, a.id, this.read)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
+      const attrs = r && !this.raceShown ? [...this.pack.attributes.values()].filter(a => a.visible !== false).map(a => `${attributeLabel(this.pack, a.id, this.read)} ${r.attrs[a.id] ?? 0}`).join(' · ') : '';
       body = html`<h3>${t('turn_of', { name: label })}</h3><p>${t('event_round', { round: it.round })} · ${state}</p>${r ? html`<p>${t('tile_label', { pos: r.pos })}${attrs ? ` · ${attrs}` : ''}</p>` : ''}`;
     }
     this.detail.style.setProperty('--c', color);
@@ -2102,11 +2223,13 @@ export class Hud {
       // An event loop shows its group, never its event, until the event is drawn (GDD 20, rule 5).
       if (it.kind === 'event' && it.group !== undefined) {
         const g = this.groupInfo(it.group);
-        return { color: g.color, icon: groupSvg(g.icon, g.color), label: g.label }; // plain text: the html tag escapes it
+        const actor = this.pack.rules.actors?.find(a => a.group === it.group && a.icon_image);
+        const portrait = this.packImage(actor?.icon_image);
+        return { color: g.color, icon: groupSvg(g.icon, g.color, portrait), label: actor && portrait ? this.read(actor.name) : g.label };
       }
-      // A question shows its category: its colour, a feather, its name (GDD 34 rule 7).
+      // A question shows its category's colour, token and name (GDD 34 rule 7).
       const cat = it.category !== undefined ? this.pack.categories.find(c => c.id === it.category) : undefined;
-      if (cat) return { color: cat.color, icon: featherSvg(cat.color, true), label: this.read(cat.name) };
+      if (cat) return { color: cat.color, icon: tokenSvg(categoryTokenIcon(this.pack, cat.id), cat.color, true), label: this.read(cat.name) };
       return { color: grey, icon: starSvg(grey), label: t('director') };
     }
     const s = this.seat(it.subject!);
@@ -2132,9 +2255,14 @@ export class Hud {
     return this.seats.find(s => s.id === id)!;
   }
 
-  private titleArt(): SafeHtml[] {
-    return (this.palette?.players ?? this.cfg.seats).slice(0, 4).map((s, i) => pawnSvg(i, s.color, s.dark));
+  /** The share of the lid over its lettering, where the photograph shows its subject. */
+  get lidRoom(): number {
+    const lid = this.lid?.getBoundingClientRect(), text = this.lid?.parentElement?.querySelector('h1')?.getBoundingClientRect();
+    return lid && text && lid.height > 0 ? (text.top - lid.top) / lid.height : 1;
   }
+
+  /** The main menu's lid, where the table's photograph goes; null on every other screen. */
+  get lid(): HTMLCanvasElement | null { return this.screen.classList.contains('hidden') ? null : this.screen.querySelector<HTMLCanvasElement>('.lidphoto'); }
 }
 
 const BOLT = html`<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7 0 1 9h4l-1 7 6-9H6z" fill="currentColor"/></svg>`;

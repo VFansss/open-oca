@@ -3,6 +3,7 @@
 // without decoding it: the glTF JSON chunk gives the triangles, the extensions and
 // the images; an image's own header gives its size. Pure, no I/O, no three.js.
 
+import { bytesOf, type PackFiles } from './container';
 import { joinPath, readJson, type JsonValue } from './json';
 import type { ProblemList } from './problems';
 import type { Text } from './schema';
@@ -46,7 +47,7 @@ const num = (v: JsonValue | undefined, fallback: number): number => (typeof v ==
  * the figures returned are the ones that passed, in the file's order.
  */
 export function readFigures(
-  docs: ReadonlyMap<string, JsonValue>, files: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>,
+  docs: ReadonlyMap<string, JsonValue>, files: PackFiles, readable: ReadonlySet<string>,
   lang: string, problems: ProblemList,
   parseItem: (value: JsonValue, path: string) => (PackFigure & { readonly tint_mask?: string }) | null,
 ): PackFigure[] {
@@ -66,7 +67,7 @@ export function readFigures(
     if (!MODEL_PATH.test(f.model)) { problems.error(FIGURES_FILE, joinPath(at, 'model'), 'figure_model_path', { model: f.model }); return; }
     if (!files.has(f.model)) { problems.error(FIGURES_FILE, joinPath(at, 'model'), 'figure_model_missing', { model: f.model }); return; }
     if (!readable.has(f.model)) return; // the container already said what is wrong with it
-    if (!checkFigureModel(f.model, files.get(f.model)!, problems)) return;
+    if (!checkFigureModel(f.model, bytesOf(files.get(f.model)), problems)) return;
     const tint = checkTint(f, at, files, readable, problems);
     if (tint === false) return;
     out.push({ id: f.id, name: f.name, model: f.model, ...tint });
@@ -80,7 +81,7 @@ export function readFigures(
  * mask is a warning: the figure keeps its colours (`npm run pack` makes the mask).
  */
 function checkTint(
-  f: PackFigure & { readonly tint_mask?: string }, at: string, files: ReadonlyMap<string, Uint8Array>, readable: ReadonlySet<string>, problems: ProblemList,
+  f: PackFigure & { readonly tint_mask?: string }, at: string, files: PackFiles, readable: ReadonlySet<string>, problems: ProblemList,
 ): { tint?: string; tintMask?: string } | false {
   const mask = f.tint_mask;
   if (mask === undefined) {
@@ -92,7 +93,7 @@ function checkTint(
   if (!MASK_PATH.test(mask)) return err('figure_mask_path', { mask });
   if (!files.has(mask)) return err('figure_mask_missing', { mask });
   if (!readable.has(mask)) return false;
-  const size = imageSize(files.get(mask)!);
+  const size = imageSize(bytesOf(files.get(mask)));
   if (size?.mime !== 'image/png') return err('figure_mask_format', { mask });
   if (Math.max(size.width, size.height) > FIGURE_LIMITS.imageSide) return err('figure_mask_too_big', { mask, width: size.width, height: size.height, max: FIGURE_LIMITS.imageSide });
   return { tint: f.tint.toLowerCase(), tintMask: mask };

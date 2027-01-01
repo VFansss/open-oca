@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../../src/game/pack/validate';
 import { textIn } from '../../../src/game/pack/text';
 import { HOW_TO_PLAY_TEXT_CHARS, HOW_TO_PLAY_TITLE_CHARS } from '../../../src/game/pack/schema';
+import { resolveSetup } from '../../../src/game/pack/setup';
 import { bundledPackFiles, bundledPackIds } from '../../../src/play/bundled-pack';
 
 describe('bundled packs', () => {
@@ -23,35 +24,36 @@ describe('bundled packs', () => {
       'modes/classic/cyberpunk/events.json', 'modes/classic/downtown/events.it.json', 'modes/classic/downtown/events.json',
       'modes/classic/fantasy/events.it.json', 'modes/classic/fantasy/events.json', 'modes/classic/japan/events.it.json',
       'modes/classic/japan/events.json', 'modes/classic/marina/events.it.json', 'modes/classic/marina/events.json',
-      'modes/classic/mountain/events.it.json', 'modes/classic/mountain/events.json', 'modes/classic/openoca/events.json',
-      'modes/classic/space/events.it.json', 'modes/classic/space/events.json', 'modes/coop.it.json', 'modes/coop.json', 'modes/den.it.json', 'modes/den.json', 'modes/quiz.it.json', 'modes/quiz.json',
-      'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
+      'modes/classic/mountain/events.it.json', 'modes/classic/mountain/events.json', 'modes/classic/openoca/events.json', 'modes/classic/sol-y-socarrat/events.json',
+      'modes/classic/space/events.it.json', 'modes/classic/space/events.json', 'modes/coop.it.json', 'modes/coop.json', 'modes/coop/sol-y-socarrat/events.json', 'modes/den.it.json', 'modes/den.json', 'modes/den/sol-y-socarrat/events.json', 'modes/quiz.it.json', 'modes/quiz.json',
+      'modes/quiz/questions.it.json', 'modes/quiz/questions.json', 'modes/quiz/sol-y-socarrat/events.json', 'modes/sprint.it.json', 'modes/sprint.json', 'pack.it.json', 'pack.json',
       'playlists/coop-bonanza.it.json', 'playlists/coop-bonanza.json', 'playlists/grand-tour.it.json', 'playlists/grand-tour.json', 'playlists/quick-mix.it.json', 'playlists/quick-mix.json', 'playlists/rivals.it.json', 'playlists/rivals.json', 'rules/classic.it.json', 'rules/classic.json',
       'rules/coop.it.json', 'rules/coop.json', 'rules/den.it.json', 'rules/den.json', 'rules/quiz.json', 'rules/sprint.it.json', 'rules/sprint.json', 'rulesets/coop-all.it.json', 'rulesets/coop-all.json', 'rulesets/coop-one.it.json', 'rulesets/coop-one.json', 'rulesets/den-count.it.json', 'rulesets/den-count.json', 'rulesets/den.it.json', 'rulesets/den.json', 'rulesets/director.it.json', 'rulesets/director.json', 'rulesets/night-run.it.json',
       'rulesets/night-run.json', 'rulesets/original.it.json', 'rulesets/original.json', 'rulesets/quiz-challenge.it.json', 'rulesets/quiz-challenge.json', 'rulesets/quiz-risk.it.json', 'rulesets/quiz-risk.json', 'rulesets/quiz.it.json', 'rulesets/quiz.json',
-      'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.ogg', 'themes/christmas/theme.it.json',
+      'rulesets/sprint.it.json', 'rulesets/sprint.json', 'themes/christmas/music/deck-the-halls.mp3', 'themes/christmas/theme.it.json',
       'themes/christmas/theme.json', 'themes/cyberpunk/music/the-rush.mp3', 'themes/cyberpunk/theme.it.json', 'themes/cyberpunk/theme.json',
-      'themes/downtown/music/urban-theme.ogg', 'themes/downtown/theme.it.json', 'themes/downtown/theme.json',
+      'themes/downtown/music/urban-theme.mp3', 'themes/downtown/theme.it.json', 'themes/downtown/theme.json',
       'themes/fantasy/music/dark-forest-theme.mp3', 'themes/fantasy/theme.it.json', 'themes/fantasy/theme.json',
-      'themes/japan/music/orient-peace-valley.ogg', 'themes/japan/theme.it.json', 'themes/japan/theme.json',
-      'themes/marina/music/market-on-the-sea.ogg', 'themes/marina/theme.it.json', 'themes/marina/theme.json',
-      'themes/mountain/music/mountain-peak.ogg', 'themes/mountain/theme.it.json', 'themes/mountain/theme.json',
+      'themes/japan/music/orient-peace-valley.mp3', 'themes/japan/theme.it.json', 'themes/japan/theme.json',
+      'themes/marina/music/market-on-the-sea.mp3', 'themes/marina/theme.it.json', 'themes/marina/theme.json',
+      'themes/mountain/music/mountain-peak.mp3', 'themes/mountain/theme.it.json', 'themes/mountain/theme.json',
       'themes/openoca/music/town-theme-rpg.mp3', 'themes/openoca/theme.it.json', 'themes/openoca/theme.json',
-      'themes/space/music/weltherrscher-theme-1.ogg', 'themes/space/theme.it.json', 'themes/space/theme.json', 'tiles/classic.it.json',
+      'themes/sol-y-socarrat/goose.glb', 'themes/sol-y-socarrat/music/omw-to-beat-the-big-bad.mp3', 'themes/sol-y-socarrat/theme.json',
+      'themes/space/music/weltherrscher-theme-1.mp3', 'themes/space/theme.it.json', 'themes/space/theme.json', 'tiles/classic.it.json',
       'tiles/classic.json', 'tiles/coop.it.json', 'tiles/coop.json', 'tiles/den.it.json', 'tiles/den.json', 'tiles/quiz.it.json', 'tiles/quiz.json',
     ]);
   });
 
-  it('GDD 23 AC-01: each openoca theme has its soundtrack, the bytes of the file in the repository', () => {
+  it('GDD 23 AC-01: ships the ten original soundtracks as bytes from the repository', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     if (!r.ok) throw new Error('openoca does not validate');
-    expect(r.pack.themes.size).toBe(9);
+    expect(r.pack.themes.size).toBe(10);
     for (const [id, theme] of r.pack.themes) {
       expect(theme.music?.tracks.length, id).toBe(1);
       const t = theme.music!.tracks[0];
       // GDD 34 rule 4: CC0 or CC-BY (Christmas, Marina and Mountain city, credited in CREDITS.md and in the game).
       expect(['CC0 1.0', 'CC-BY 3.0', 'CC-BY 4.0'], id).toContain(t.license);
-      const bytes = r.pack.audio(`themes/${id}/${t.file}`)!;
+      const bytes = r.pack.audio(`themes/${id}/${t.file}`) as Uint8Array; // in the tests every track is in the page
       expect(bytes.length, id).toBeGreaterThan(500_000);
       expect(String.fromCharCode(...bytes.subarray(0, 3)), id).toMatch(/^(ID3|Ogg|ÿ)/);
     }
@@ -68,6 +70,32 @@ describe('bundled packs', () => {
     expect([...r.pack.events.keys()]).toEqual(['events', 'director', 'bankruptcy']);
     expect(r.pack.board.tiles.get(6)!.relief).toBe('bonus');
     expect(r.pack.board.tiles.get(58)!.relief).toBe('malus');
+  });
+
+  it('GDD 21 rule 7: every special tile of openoca says what it does, in every theme; one that draws a card leaves it to the card', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'en' });
+    if (!r.ok) throw new Error(JSON.stringify(r.problems));
+    const silent = [...r.pack.rulesets].flatMap(([ruleset, rs]) => rs.themes.flatMap(theme =>
+      [...resolveSetup(r.pack, { ruleset, theme, players: 4 }).pack.board.tiles.values()].filter(t => !t.text && !t.effects.some(e => e.type === 'event')).map(t => `${ruleset} ${theme} ${t.type}`)));
+    expect([...new Set(silent)]).toEqual([]);
+  });
+
+  it('GDD 32 rule 12b: a theme never puts the words of one board on another: only the kind of tile is renamed there', () => {
+    const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
+    if (!r.ok) throw new Error('openoca does not validate');
+    const wrong: string[] = [];
+    for (const ruleset of r.pack.rulesets.values()) for (const theme of ruleset.themes) {
+      const setup = resolveSetup(r.pack, { ruleset: ruleset.id, theme, players: 2 }).pack;
+      const plain = resolveSetup(r.pack, { ruleset: ruleset.id, theme: 'openoca', players: 2 }).pack.board;
+      const texts = r.pack.themes.get(theme)!.texts;
+      for (const [i, tile] of setup.board.tiles) {
+        const own = texts?.boards?.[plain.id]?.[String(i)], kind = texts?.tile_types?.[tile.type], was = plain.tiles.get(i)!;
+        for (const k of ['name', 'text'] as const) {
+          if (![own?.[k], kind?.[k], was[k]].includes(tile[k])) wrong.push(`${ruleset.id} ${theme} ${i}: ${textIn(tile[k]!, 'en', 'en')}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it('GDD 14 rule 20b: every openoca Mode has its "How to play", in English and in Italian, paragraph by paragraph', () => {
@@ -112,11 +140,11 @@ describe('bundled packs', () => {
     ]);
   });
 
-  it('GDD 32 AC-07: the openoca pack has nine themes, three of them dark, all passing D2–D6', () => {
+  it('GDD 32 AC-07: the openoca pack has ten themes, three of them dark, all passing D2–D6', () => {
     const r = validatePack(bundledPackFiles('openoca'), { gameVersion: '0.1.0', language: 'it' });
     expect(r.problems).toEqual([]);
     if (!r.ok) return;
-    expect([...r.pack.themes.keys()].sort()).toEqual(['christmas', 'cyberpunk', 'downtown', 'fantasy', 'japan', 'marina', 'mountain', 'openoca', 'space']);
+    expect([...r.pack.themes.keys()].sort()).toEqual(['christmas', 'cyberpunk', 'downtown', 'fantasy', 'japan', 'marina', 'mountain', 'openoca', 'sol-y-socarrat', 'space']);
     expect([...r.pack.themes].filter(([, t]) => t.colors.dark).map(([id]) => id).sort()).toEqual(['cyberpunk', 'fantasy', 'space']);
   });
 });

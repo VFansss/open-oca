@@ -282,6 +282,23 @@ describe('deleted from the monitor (decision 17, AC-19)', () => {
     expect(s.rows(await s.read()).map(r => r.name)).toEqual(['Anna', 'P3']);
   });
 
+  it('hiding a ghost (including the launcher) takes it off the leaderboard and race ghosts, reversibly', async () => {
+    const s = await setup();
+    await s.start(2, 'Bea'); s.clock.advance(60_000); await s.finish(2);
+    const anna = ghostOf(s, 'Anna');
+    expect(s.ghosts.setRunHidden(s.code, anna, true)).toBe(true);
+    expect(s.ghosts.detail(s.code)!.runs.find(r => r.id === anna)?.hidden).toBe(true);
+    // Anna is off the leaderboard and not sent as a ghost to new players, yet still used her attempt and can still read answers.
+    expect(s.rows(await s.read()).map(r => r.name)).toEqual(['Bea']);
+    expect(await s.start(3)).toEqual({ ok: 'start', runs: [{ name: 'Bea', figure: 'fox', ok: '11111', ms: [1, 1, 1, 1, 1], at: s.clock.t }] });
+    expect(await s.start(1)).toEqual({ refused: 'already_played' });
+    expect(s.rows(await s.board(1)).find(r => r.name === 'Bea')?.answers?.moves).toBe(ALL_RIGHT);
+    // Showing Anna again restores her everywhere.
+    expect(s.ghosts.setRunHidden(s.code, anna, false)).toBe(true);
+    expect(s.rows(await s.read()).map(r => r.name)).toEqual(['Anna', 'Bea', 'P3']);
+    expect(s.ghosts.setRunHidden(s.code, '999-0', true)).toBe(false);
+  });
+
   it('past its time nothing is left of who was deleted either (AC-12)', async () => {
     const s = await setup();
     await s.start(2);
