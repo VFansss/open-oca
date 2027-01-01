@@ -62,7 +62,7 @@ Open **[vfansss.github.io/open-oca](https://vfansss.github.io/open-oca/)** in an
 
 ### Local Match & Online Rooms
 
-- **Local match:** 2 to 6 players on one screen, mixing humans and AI (`Easy`, `Normal`, `Hard`). Pick a Mode and Ruleset — or a multi-match Playlist — then choose a theme and time of day.
+- **Local match:** 2 to 8 players on one screen, mixing humans and AI (`Easy`, `Normal`, `Hard`). Pick a Mode and Ruleset — or a multi-match Playlist — then choose a theme and time of day.
 - **Online rooms:** create a room and share its code or direct link, or browse the public lobby list. Latecomers can claim an open seat, disconnected players can reconnect to their seat, and the host can hand an absent seat to the AI in the meantime.
 - **Self-hostable relay:** online rooms use a lightweight WebSocket + WebRTC signaling server that runs on Cloudflare Workers or locally with Bun (see [`server/README.md`](server/README.md)).
 
