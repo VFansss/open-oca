@@ -58,7 +58,7 @@ import type { HookSeat, HostSession, RoomHooks, RoomPack } from './game/net';
 import { formatRoomCode, hashRoom, relayBase, roomCodeFrom, roomLink } from './play/relay';
 import { describeClock } from './ui/clock-controls';
 import { packFigures } from './world/components/pack-figures';
-import { fetchLocalPacks } from './play/local-packs';
+import { fetchLocalPacks, fetchRemotePack, remotePackUrl } from './play/local-packs';
 import { endLoading, loadingStatus } from './ui/loading';
 import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
@@ -1160,6 +1160,27 @@ async function loadLocalPacks(): Promise<Pack | null> {
   console.info(`[local packs] ${found.length} found, ${last ? `playing ${last.manifest.id}` : 'none valid'}`);
   packProblems = problems;
   return last;
+}
+
+/** A zip named by `?packUrl=…`: fetched at start as if chosen from a file. */
+async function loadRemotePack(url: string): Promise<Pack | null> {
+  loadingStatus(i18n.t('loading_packs'), 80);
+  const found = await fetchRemotePack(
+    u => fetch(u, { signal: AbortSignal.timeout(120_000) }),
+    url,
+    (fraction, name) => loadingStatus(i18n.t('loading_pack', { current: 1, total: 1, name }), 80 + 15 * (fraction ?? 0)),
+  );
+  if (!found) {
+    packProblems = [...packProblems, () => `${url}: could not download`];
+    return null;
+  }
+  const r = addPackZip(found.bytes, found.name);
+  if (Array.isArray(r)) {
+    packProblems = [...packProblems, ...r];
+    return null;
+  }
+  console.info(`[remote pack] playing ${r.manifest.id} (${found.name})`);
+  return r;
 }
 
 /**
@@ -3223,6 +3244,13 @@ async function boot(): Promise<void> {
     const localPack = await loadLocalPacks();
     loadingStatus(i18n.t('loading_table'), 98, true);
     if (localPack) usePack(localPack, true);
+    hit.clear();
+  }
+  const packUrl = checked.ok ? remotePackUrl(params.get('packUrl'), location.href) : null;
+  if (packUrl) {
+    const remotePack = await loadRemotePack(packUrl);
+    loadingStatus(i18n.t('loading_table'), 98, true);
+    if (remotePack) usePack(remotePack, true);
     hit.clear();
   }
 

@@ -139,6 +139,8 @@ describe('the calls to the server (ADR-0015 decisions 6–9)', () => {
     expect(ghostCodeFrom('hello')).toBeNull();
     expect(ghostLink('https://x.example/oca/?lang=it&manual=1#ghost=AAAAAA', 'K7Q2MF', null)).toBe('https://x.example/oca/#ghost=K7Q2MF');
     expect(ghostLink('https://x.example/oca/?relay=http://h:1', 'K7Q2MF', 'other')).toBe('https://x.example/oca/?pack=other&relay=http%3A%2F%2Fh%3A1#ghost=K7Q2MF');
+    expect(ghostLink('https://x.example/oca/?packUrl=https://p.example/k/a.zip', 'K7Q2MF', null)).toBe('https://x.example/oca/?packUrl=https%3A%2F%2Fp.example%2Fk%2Fa.zip#ghost=K7Q2MF');
+    expect(ghostLink('https://x.example/oca/?packUrl=https://p.example/k/a.zip', 'K7Q2MF', 'other')).toBe('https://x.example/oca/?pack=other#ghost=K7Q2MF');
   });
 });
 

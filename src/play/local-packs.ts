@@ -59,3 +59,25 @@ export async function fetchLocalPacks(get: Fetch, base = 'local-packs/', progres
   }
   return { packs, missing };
 }
+
+/** A remote pack URL from `?packUrl=…`: only https, or http on localhost / the same origin. */
+export function remotePackUrl(raw: string | null, pageUrl: string): string | null {
+  if (!raw) return null;
+  let url: URL, page: URL;
+  try { url = new URL(raw.trim(), pageUrl); page = new URL(pageUrl); } catch { return null; }
+  if (url.protocol === 'https:') return url.href;
+  if (url.protocol === 'http:' && (url.origin === page.origin || url.hostname === 'localhost' || url.hostname === '127.0.0.1')) return url.href;
+  return null;
+}
+
+/** One zip fetched from a URL (`?packUrl=…`), with byte progress; null when it does not come. */
+export async function fetchRemotePack(get: Fetch, url: string, progress?: (fraction: number | null, name: string) => void): Promise<LocalPack | null> {
+  const seg = new URL(url).pathname.split('/').filter(Boolean).pop() ?? '';
+  let name = 'pack.zip';
+  try { if (seg) name = decodeURIComponent(seg); } catch { name = seg || 'pack.zip'; }
+  progress?.(null, name);
+  const r = await get(url).catch(() => null);
+  const bytes = r?.ok ? await zipBytes(r, progress ? f => progress(f, name) : undefined).catch(() => null) : null;
+  progress?.(1, name);
+  return bytes ? { name, bytes } : null;
+}

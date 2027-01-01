@@ -1,7 +1,7 @@
 // The packs of this machine that `py build.py dev|serve` serves under local-packs/ (request of
 // 2026-12-20): the game fetches the list, then each zip in its order.
 import { describe, expect, it } from 'vitest';
-import { fetchLocalPacks, type Fetch } from '../../../src/play/local-packs';
+import { fetchLocalPacks, fetchRemotePack, remotePackUrl, type Fetch } from '../../../src/play/local-packs';
 
 /** A server holding `files`: url → JSON value or bytes; anything else is a 404. */
 function server(files: Record<string, unknown>): { get: Fetch; asked: string[] } {
@@ -72,5 +72,28 @@ describe('fetchLocalPacks', () => {
     const r = await fetchLocalPacks(get);
     expect(r.missing).toEqual(['cut.zip']);
     expect(r.packs).toEqual([{ name: 'good.zip', bytes: Uint8Array.of(7) }]);
+  });
+});
+
+describe('remotePackUrl & fetchRemotePack', () => {
+  it('accepts https, same-origin http and localhost, and rejects other schemes', () => {
+    expect(remotePackUrl('https://packs.example/a/my%20pack.zip', 'https://u.github.io/oca/')).toBe('https://packs.example/a/my%20pack.zip');
+    expect(remotePackUrl('http://localhost:8080/p.zip', 'https://u.github.io/oca/')).toBe('http://localhost:8080/p.zip');
+    expect(remotePackUrl('http://evil.example/p.zip', 'https://u.github.io/oca/')).toBeNull();
+    expect(remotePackUrl('javascript:alert(1)', 'https://u.github.io/oca/')).toBeNull();
+    expect(remotePackUrl(null, 'https://u.github.io/oca/')).toBeNull();
+  });
+
+  it('fetches a remote zip with its filename and progress, or null on error', async () => {
+    const progress: unknown[] = [];
+    const ok = await fetchRemotePack(
+      async () => new Response(Uint8Array.of(4, 5), { headers: { 'Content-Length': '2' } }),
+      'https://packs.example/secret/custom-pack.zip',
+      (f, name) => progress.push([f, name]),
+    );
+    expect(ok).toEqual({ name: 'custom-pack.zip', bytes: Uint8Array.of(4, 5) });
+    expect(progress[0]).toEqual([null, 'custom-pack.zip']);
+    expect(progress[progress.length - 1]).toEqual([1, 'custom-pack.zip']);
+    expect(await fetchRemotePack(async () => new Response(null, { status: 404 }), 'https://packs.example/missing.zip')).toBeNull();
   });
 });
