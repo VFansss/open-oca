@@ -7,7 +7,7 @@ Original visual material for **Open Oca**: the master logo, `README.md` header b
 | [`logo.svg`](logo.svg) | `256×256` master logo: an octagonal gold-rimmed game tile medallion with a stylized ivory goose, golden crown accent, and the four player-seat color pips. Also used as the browser SVG favicon in [`index.html`](../index.html). |
 | [`banner.svg`](banner.svg) | `1280×440` `README.md` header banner framing the logo medallion, tabletop title card, four signature pawns, feature pills, and pastel octagonal spiral tiles inside a dark plum-and-brass game-box bezel. |
 | [`social-preview.svg`](social-preview.svg) → [`social-preview.png`](social-preview.png) | `1280×640` GitHub social preview (exact 2:1 ratio; upload `social-preview.png` in **Settings → General → Social preview**). Same visual identity composed edge-to-edge for GitHub's social card dimensions. |
-| [`screenshots/`](screenshots) | `README.md` gallery (`screenshot-1.png` … `screenshot-4.png`, `1280×720`): main menu, a match with a Director card, Neon cyberpunk by night, and the lobby. Captured from the single-file build (`npm run build:single`), English, seed 7, three AI players. |
+| [`screenshots/`](screenshots) | `README.md` gallery (`screenshot-1.png` … `screenshot-6.png`, `1280×720`): main menu, a match with a Director card, Neon cyberpunk by night, the lobby, The fox's den with cards on Sol y Socarrat, and The wise goose quiz on the Marina board. |
 
 ## Regenerating `social-preview.png`
 

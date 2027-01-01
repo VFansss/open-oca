@@ -18,6 +18,8 @@
 | ![The main menu over the pastel 3D board](media/screenshots/screenshot-1.png) | ![A match: the fortune teller's card, the players on the left, the turn timeline at the bottom](media/screenshots/screenshot-2.png) |
 | Neon cyberpunk, by night | The lobby |
 | ![The neon cyberpunk theme at night, with the barman's bet](media/screenshots/screenshot-3.png) | ![The lobby: players, AI levels, theme and time of day](media/screenshots/screenshot-4.png) |
+| Against the fox, in Sol y Socarrat | Quiz by the marina |
+| ![The fox's den mode on the Sol y Socarrat patio, choosing a card from the hand](media/screenshots/screenshot-5.png) | ![The wise goose quiz mode on the Marina board, with a Nature question open](media/screenshots/screenshot-6.png) |
 
 *Screenshots of **Open Oca** running directly in the browser.*
 
