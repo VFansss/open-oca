@@ -93,6 +93,18 @@ export function setLook(s: MatchSetup, i: number, change: Partial<SeatLook>, c: 
 }
 
 /**
+ * Seat 0's look in a solo lobby (ghost challenge): no other seat is at the table, so every valid
+ * colour and figure is free. Any hidden seat in `s` that held the same one is settled onto a free
+ * one so switching back to a multi-seat mode keeps every seat distinct.
+ */
+export function setSoloLook(s: MatchSetup, change: Partial<SeatLook>, c: LookChoices): MatchSetup {
+  const now = lookOf(s, 0, c);
+  const next: SeatLook = { color: change.color ?? now.color, figure: change.figure ?? now.figure };
+  if (!valid(next, c)) return s;
+  return settleLooks(withLook(s, 0, next), c);
+}
+
+/**
  * Every occupied seat with a look of its own, none shared (rule 6b). First the seats whose own
  * colour or figure is still valid keep it, in seat order; then each other seat takes its
  * default, or the first free one in grid order when the default is held. A seat that lost

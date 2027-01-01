@@ -64,7 +64,7 @@ import { menuNotes } from './ui/menu-notes';
 import { cardEntries, cardOutcome, type OutcomeLine } from './play/card-outcome';
 import { handOf, rollsText, spanText } from './play/hand';
 import type { EnemyView } from './ui/hand-view';
-import { archetypeOf, ARCHETYPE_COUNT, assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
+import { archetypeOf, ARCHETYPE_COUNT, assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, setSoloLook, settleLooks, takenFor, type FigureRef, type LookChoices, type SeatLook } from './play/seat-look';
 import { PawnPreview } from './world/components/pawn-preview';
 import { FigurePhotos } from './world/components/figure-photo';
 import { TablePhotos, type TableShot } from './world/components/table-photos';
@@ -378,7 +378,10 @@ const hud = new Hud(document.body, config, pack, i18n, read, {
   },
   onSeatName: (i, name) => changeSetup(renameSeat(setup, limits, i, name)),
   onSeatLevel: (i, level) => changeSetup(setAiLevel(setup, i, level)),
-  onSeatLook: (i, change) => changeSetup(setLook(setup, i, { color: change.color, figure: change.figure as FigureRef | undefined }, lookChoicesNow())),
+  onSeatLook: (i, change) => {
+    const c = lookChoicesNow(), patch = { color: change.color, figure: change.figure as FigureRef | undefined };
+    changeSetup(atTable() !== setup && i === 0 ? setSoloLook(setup, patch, c) : setLook(setup, i, patch, c));
+  },
   onLookPreview: (canvas, i, angle) => showLookPreview(canvas, i, angle),
   onTheme: id => changeSetup({ ...setup, theme: id }),
   onChangeMode: () => toPicker(lobbyOnline),

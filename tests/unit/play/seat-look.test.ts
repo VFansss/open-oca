@@ -2,7 +2,7 @@
 // colour and figure, never one another occupied seat holds.
 import { describe, expect, it } from 'vitest';
 import { addSeat, defaultSetup, restoreSetup, seatGuest, settleNames, type MatchSetup, type SetupLimits } from '../../../src/play/match-setup';
-import { assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, settleLooks, takenFor } from '../../../src/play/seat-look';
+import { assignRandomPackFigures, defaultLook, lookChoices, lookOf, packFigureOf, parseLook, pickRandomPackFigure, setLook, setSoloLook, settleLooks, takenFor } from '../../../src/play/seat-look';
 
 const LIMITS: SetupLimits = { names: ['Ada', 'Bruna', 'Carlo', 'Dora', 'Elio', 'Fede'], minPlayers: 2 };
 const ONE_FIGURE = lookChoices(['stick-1'], 12);
@@ -83,6 +83,14 @@ describe('settling the looks after a change of seats or pack', () => {
   it('changes nothing when every look is already its own', () => {
     const s = settleLooks(two(), ONE_FIGURE);
     expect(settleLooks(s, ONE_FIGURE)).toBe(s);
+  });
+
+  it('setSoloLook lets seat 0 pick a colour or figure held by a hidden seat, and re-settles the hidden seat', () => {
+    const s = settleLooks(two(), ONE_FIGURE); // seat 0: color 0, pack:stick-1; seat 1: color 1, arch:0
+    const next = setSoloLook(s, { color: 1, figure: 'arch:0' }, ONE_FIGURE);
+    expect(lookOf(next, 0, ONE_FIGURE)).toEqual({ color: 1, figure: 'arch:0' });
+    expect(lookOf(next, 1, ONE_FIGURE).color).not.toBe(1);
+    expect(lookOf(next, 1, ONE_FIGURE).figure).not.toBe('arch:0');
   });
 });
 
