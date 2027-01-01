@@ -147,7 +147,7 @@ export function showGhost(screen: HTMLElement, tr: Translator, view: GhostView, 
     body = html`<p class="bad" role="alert">${t(view.error)}</p>`;
     buttons = html`<button class="primary retry">${t('ghost_retry')}</button>`;
   } else {
-    title = view.yours ? t('ghost_title_yours') : t('ghost_title', { name: view.by });
+    title = view.yours ? t('ghost_title_yours') : view.by ? t('ghost_title', { name: view.by }) : t('ghost_heading');
     const facts = html`<p class="gfacts"><span>${view.what}</span><span>${t('ghost_questions', { n: view.questions })}</span><span>${t(view.days === 1 ? 'ghost_days_one' : 'ghost_days', { n: view.days })}</span></p>`;
     const turn = view.turn === 'play' || view.turn === 'starting'
       ? html`<div class="gplay"><label class="row"><span>${t('join_name')}</span><input class="name" maxlength="16" autocomplete="nickname" value="${typed ?? view.name}" placeholder="${t('join_name_hint')}"${view.turn === 'starting' ? html` disabled` : ''}></label>

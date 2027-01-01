@@ -7,7 +7,7 @@ export type MonitorEventKind =
   | 'guest_join' | 'guest_leave'
   | 'path_direct' | 'path_relay' | 'path_fallback'
   | 'match_start' | 'match_end' | 'late_join'
-  | 'ghost_new' | 'ghost_start' | 'ghost_finish' | 'ghost_expired' | 'ghost_deleted'
+  | 'ghost_new' | 'ghost_start' | 'ghost_finish' | 'ghost_expired' | 'ghost_deleted' | 'ghost_hidden' | 'ghost_shown'
   | 'limit' | 'error';
 
 /** One event: when, what, and a short detail. */

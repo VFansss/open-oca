@@ -41,7 +41,7 @@ export interface GhostDetail extends GhostChallenge {
   readonly runs: readonly {
     /** What the monitor deletes it by; it says nothing of the player. */
     readonly id: string;
-    readonly name: string; readonly figure: string; readonly by: boolean; readonly done: boolean;
+    readonly name: string; readonly figure: string; readonly by: boolean; readonly done: boolean; readonly hidden: boolean;
     readonly started: number; readonly ended: number | null;
     /** The time from start to finish by the server's clock, beside the one declared; null for who launched it. */
     readonly elapsed: number | null;
@@ -65,7 +65,10 @@ export class Ghosts {
     private readonly now: () => number, private readonly random: RandomBytes, private readonly digest: Digest, private readonly pepper: string,
   ) {
     sql.exec('CREATE TABLE IF NOT EXISTS ghosts (code TEXT PRIMARY KEY, created INTEGER NOT NULL, expires INTEGER NOT NULL, game TEXT NOT NULL, setup TEXT NOT NULL, questions TEXT NOT NULL, checksum TEXT NOT NULL)');
-    sql.exec('CREATE TABLE IF NOT EXISTS ghost_runs (code TEXT NOT NULL, player TEXT NOT NULL, launcher INTEGER NOT NULL, name TEXT NOT NULL, figure TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, ok TEXT, moves TEXT, ms TEXT, PRIMARY KEY (code, player))');
+    sql.exec('CREATE TABLE IF NOT EXISTS ghost_runs (code TEXT NOT NULL, player TEXT NOT NULL, launcher INTEGER NOT NULL, name TEXT NOT NULL, figure TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, ok TEXT, moves TEXT, ms TEXT, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (code, player))');
+    // Existing databases created before `hidden` existed gain the column in place.
+    const cols = sql.exec('PRAGMA table_info(ghost_runs)').map(c => String(c.name));
+    if (!cols.includes('hidden')) sql.exec('ALTER TABLE ghost_runs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
     // Whose ghost the monitor deleted: only the hash, so that their one attempt stays used (decision 17).
     sql.exec('CREATE TABLE IF NOT EXISTS ghost_removed (code TEXT NOT NULL, player TEXT NOT NULL, PRIMARY KEY (code, player))');
     sql.exec('CREATE INDEX IF NOT EXISTS ghosts_by_expiry ON ghosts (expires)');
@@ -134,7 +137,7 @@ export class Ghosts {
       ...g, runs: this.runs(code).map(r => {
         const ended = r.ended === null ? null : Number(r.ended), by = Number(r.launcher) === 1;
         return {
-          id: runId(r), name: String(r.name), figure: String(r.figure), by, done: ended !== null, started: Number(r.started), ended,
+          id: runId(r), name: String(r.name), figure: String(r.figure), by, done: ended !== null, hidden: Number(r.hidden) === 1, started: Number(r.started), ended,
           elapsed: ended === null || by ? null : ended - Number(r.started), ok: String(r.ok ?? ''), moves: String(r.moves ?? ''), ms: timesOf(r),
         };
       }),
@@ -146,6 +149,19 @@ export class Ghosts {
     if (!this.challenge(code)) return false;
     for (const t of ['ghost_runs', 'ghost_removed', 'ghosts']) this.sql.exec(`DELETE FROM ${t} WHERE code = ?`, code);
     this.monitor.record({ at: this.now(), kind: 'ghost_deleted', detail: 'challenge' });
+    return true;
+  }
+
+  /**
+   * The monitor hides or shows one ghost of a challenge (including the launcher): a hidden ghost
+   * stays in the database so the attempt stays used, but leaves the leaderboard and the ghosts
+   * sent to players who start.
+   */
+  setRunHidden(code: string, id: string, hidden: boolean): boolean {
+    const run = this.challenge(code) && this.runs(code).find(r => runId(r) === id);
+    if (!run) return false;
+    this.sql.exec('UPDATE ghost_runs SET hidden = ? WHERE code = ? AND player = ?', hidden ? 1 : 0, code, String(run.player));
+    this.monitor.record({ at: this.now(), kind: hidden ? 'ghost_hidden' : 'ghost_shown', detail: 'ghost' });
     return true;
   }
 
@@ -197,7 +213,7 @@ export class Ghosts {
     this.sql.exec('INSERT INTO ghost_runs (code, player, launcher, name, figure, started) VALUES (?, ?, 0, ?, ?, ?)', code, player, b.name, b.figure, now);
     this.monitor.record({ at: now, kind: 'ghost_start' });
     return {
-      ok: 'start', runs: runs.filter(r => r.ended !== null).map(r => ({
+      ok: 'start', runs: runs.filter(r => r.ended !== null && Number(r.hidden) === 0).map(r => ({
         name: String(r.name), figure: String(r.figure), ok: String(r.ok), ms: timesOf(r), at: Number(r.ended), ...(Number(r.launcher) === 1 ? { by: true as const } : {}),
       })),
     };
@@ -232,7 +248,7 @@ export class Ghosts {
   private view(g: GhostChallenge & { readonly code: string; readonly created: number; readonly expires: number }, player: string | null): GhostView {
     const runs = this.runs(g.code);
     const open = player !== null && runs.some(r => r.player === player && r.ended !== null);
-    const board = runs.map((r): GhostRow => {
+    const board = runs.filter(r => Number(r.hidden) === 0).map((r): GhostRow => {
       const done = r.ended !== null, ok = String(r.ok ?? ''), ms = timesOf(r);
       return {
         name: String(r.name), figure: String(r.figure), done, score: ok.replaceAll('0', '').length, ms: ms.reduce((a, b) => a + b, 0), at: Number(done ? r.ended : r.started),

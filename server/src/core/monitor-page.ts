@@ -24,6 +24,7 @@ td, th { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--lin
 .scroll { overflow-x: auto; } tr[data-ghost] { cursor: pointer; } tr[data-ghost]:hover td { background: var(--bg); } a { color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 12px; font-variant-numeric: tabular-nums; } .chips .yes { border-color: var(--ok); } .chips .no { border-color: var(--bad); }
 .del { font: inherit; font-size: 13px; padding: 4px 12px; min-height: 32px; white-space: nowrap; border-radius: 999px; border: 1px solid var(--bad); background: none; color: var(--bad); cursor: pointer; } .del.sure { background: var(--bad); color: #fff; } .del:disabled { opacity: .5; } td .del { display: block; margin-top: 4px; }
+.vis { font: inherit; font-size: 13px; padding: 4px 12px; min-height: 32px; white-space: nowrap; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; display: block; margin-top: 4px; } .vis:disabled { opacity: .5; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
 .muted { color: var(--muted); } .bad { color: var(--bad); } form { display: flex; gap: 8px; margin: 40px 0; } form input { flex: 1; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 </style></head><body><main>
@@ -53,6 +54,8 @@ async function api(path, method = 'GET') {
 }
 /** A button that takes away what is at path; the first press only asks. */
 const del = (path, label, sure) => '<button class="del" data-del="' + esc(path) + '" data-label="' + esc(label) + '" data-sure="' + esc(sure) + '">' + esc(label) + '</button>';
+/** A button that hides or shows a ghost on the leaderboard. */
+const vis = (path, label) => '<button class="vis" data-vis="' + esc(path) + '">' + esc(label) + '</button>';
 const text = (label, value) => '<div class="card"><b class="text">' + value + '</b><span>' + label + '</span></div>';
 const card = (label, value, extra = '') => '<div class="card"><b>' + value + '</b><span>' + label + '</span>' + extra + '</div>';
 function meter(used, soft, limit) {
@@ -92,7 +95,9 @@ function renderGhost(g) {
   return '<div class="bar">' + back + del('ghosts/' + g.code, 'Delete the challenge', 'Delete it with all its ghosts?') + '</div><div class="cards">' + card('code', esc(g.code)) + text('ruleset · theme', esc(s.ruleset) + ' · ' + esc(s.theme)) + text('pack', esc(s.pack)) + text('game', esc(g.game))
     + text('created (UTC)', when(g.created)) + text('expires (UTC)', when(g.expires)) + '</div>'
     + table(['Ghost', 'Figure', 'State', 'Right', 'Time declared', 'Time on the server', 'Started (UTC)', 'Answers'], runs.map(r => '<tr>' + cells([
-      esc(r.name) + (r.by ? ' <span class="muted">(launched it)</span>' : del('ghosts/' + g.code + '/runs/' + r.id, 'Delete', 'Delete this ghost?')), esc(r.figure), r.done ? 'finished' : 'not finished', r.done ? right(r) + ' of ' + g.questions.length : '',
+      esc(r.name) + (r.by ? ' <span class="muted">(launched it)</span>' : '') + (r.hidden ? ' <span class="muted">(hidden)</span>' : '')
+        + vis('ghosts/' + g.code + '/runs/' + r.id + '/' + (r.hidden ? 'show' : 'hide'), r.hidden ? 'Show' : 'Hide')
+        + (r.by ? '' : del('ghosts/' + g.code + '/runs/' + r.id, 'Delete', 'Delete this ghost?')), esc(r.figure), r.done ? 'finished' : 'not finished', r.done ? right(r) + ' of ' + g.questions.length : '',
       r.done ? secs(sum(r.ms)) : '', r.elapsed === null ? '' : secs(r.elapsed), when(r.started),
       '<div class="chips">' + r.ms.map((t, i) => '<span class="' + (r.ok[i] === '1' ? 'yes' : 'no') + '">' + (i + 1) + ' ' + (r.ok[i] === '1' ? '✓' : '✗') + ' ' + (r.moves[i] === '-' ? 'no answer' : place(r.moves[i])) + ' ' + secs(t) + '</span>').join('') + '</div>',
     ]) + '</tr>'), 'No ghost.')
@@ -149,8 +154,15 @@ async function take(b) {
     if (b.dataset.del === 'ghosts/' + ghost) show('ghosts'); else await refresh();
   } catch (e) { b.disabled = false; calm(); $('stamp').textContent = 'Could not delete: ' + e.message; }
 }
+async function toggleVis(b) {
+  b.disabled = true;
+  try {
+    await api(b.dataset.vis, 'PATCH');
+    await refresh();
+  } catch (e) { b.disabled = false; $('stamp').textContent = 'Could not update: ' + e.message; }
+}
 const opened = e => e.target.closest('[data-ghost]');
-$('view').addEventListener('click', e => { const b = e.target.closest('[data-del]'), row = opened(e); if (b) take(b); else if (row) show('ghosts', row.dataset.ghost); else if (e.target.id === 'back') { e.preventDefault(); show('ghosts'); } });
+$('view').addEventListener('click', e => { const b = e.target.closest('[data-del]'), v = e.target.closest('[data-vis]'), row = opened(e); if (b) take(b); else if (v) toggleVis(v); else if (row) show('ghosts', row.dataset.ghost); else if (e.target.id === 'back') { e.preventDefault(); show('ghosts'); } });
 $('view').addEventListener('keydown', e => { const row = opened(e); if (row && e.key === 'Enter') show('ghosts', row.dataset.ghost); });
 start();
 `;
