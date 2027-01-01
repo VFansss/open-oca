@@ -151,7 +151,7 @@ export function validateSettings(raw: Record<string, unknown>, d: SettingsDefaul
     wait_for_me: bool(raw.wait_for_me),
     performance: bool(raw.performance),
     show_fps: bool(raw.show_fps),
-    miniatures: raw.miniatures === 'detailed' || raw.miniatures === 'auto' ? raw.miniatures : 'classic',
+    miniatures: raw.miniatures === 'detailed' || raw.miniatures === 'classic' ? raw.miniatures : 'auto',
     camera_shots: SHOT_FREQUENCIES.includes(raw.camera_shots as ShotFrequency) ? raw.camera_shots as ShotFrequency : 'rare',
     text_scale: scale(raw.text_scale, 1.5),
     reduce_motion: REDUCE_MOTION.includes(raw.reduce_motion as ReduceMotion) ? raw.reduce_motion as ReduceMotion : 'auto',
